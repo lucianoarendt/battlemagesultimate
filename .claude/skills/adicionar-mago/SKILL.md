@@ -1,0 +1,21 @@
+---
+name: adicionar-mago
+description: Passo a passo para criar um mago jogável novo no BattleMages, com habilidades, desenho, ícones, sons, bot e testes. Use quando pedirem personagem, mago ou herói novo.
+---
+
+# Adicionar um mago
+
+O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de arte e ícones exigem todas elas.
+
+1. **Dados.** Crie `packages/sim/src/content/mages/<id>.ts` a partir de `nivea.ts` e registre em `mages/index.ts`. Exatamente 5 habilidades, nesta ordem: básico, habilidade 1, habilidade 2, mobilidade, suprema.
+   - Combine os efeitos de `content/types.ts`. Ids de efeito são únicos no jogo todo.
+   - Preencha `ai` em cada habilidade; é só isso que o bot precisa.
+   - Se o efeito desejado não existe, crie um tipo genérico no motor, com teste. Nunca um `if` pelo id do mago.
+2. **Testes.** Em `packages/sim/test/abilities.test.ts`, um teste por habilidade que prove o que a descrição promete. O teste geral de mana e recarga já cobre o mago novo.
+3. **Desenho.** Crie `tools/art/mages/<id>.ts` com `(dst, dir, pose)` e registre em `tools/art/mages/index.ts`. Mãos, cajado, tronco e pernas seguem a pose: nada de mover a figura inteira. Silhueta e cores têm de ser reconhecíveis a 48 px.
+   - Confira com `npx tsx tools/art/preview.ts <id> <arquivo.png> 3`. O cajado não pode cobrir o rosto.
+4. **Ícones.** Cinco desenhos em `tools/art/icons.ts`.
+5. **Efeitos.** Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
+6. **Gere e olhe.** `npm run art`, `npm run dev`, e use as cinco habilidades no treino.
+7. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 40% e 60%. É só um indício: bot não joga como gente.
+8. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.

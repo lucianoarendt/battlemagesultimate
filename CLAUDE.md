@@ -1,0 +1,32 @@
+# BattleMages
+
+Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em português; identificadores no código em inglês.
+
+## Comandos
+- `npm run dev`: servidor (8787) e cliente (5173) juntos. `BM_NO_OPEN=1` não abre o navegador.
+- `npm run check`: tipos, lint e testes, uns 10 s. Rode antes de cada commit.
+- `npm run e2e`: navegadores de verdade em partidas inteiras, uns 2 min. Rode ao mexer em sala, rede ou telas. Um só: `npx playwright test -g "revanche"`.
+- `npm run art`: regenera sprites, chão, fonte e ícones. Rode depois de mexer em `tools/art` ou na grade de um mapa.
+- `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
+
+## Mapa
+| Pasta | O que é |
+|---|---|
+| `packages/sim` | As regras, puras e determinísticas. `content/` são os dados de magos e mapas; `engine/` é o motor |
+| `packages/protocol` | Mensagens cliente-servidor e a validação delas |
+| `apps/server` | `room.ts` tem as regras da sala, sem Cloudflare; `room-object.ts` é a casca do Durable Object |
+| `apps/client` | `game/` sessões local e online, `net/` conexão, `render/` canvas, `ui/` telas em DOM, `audio/` som sintetizado |
+| `tools/art` | Todo o desenho do jogo, em código |
+| `e2e` | Testes com navegadores |
+
+Para entender o fluxo de um tick online, leia `docs/architecture.md`. O porquê das escolhas está em `docs/adr`.
+
+## Invariantes
+1. A simulação só depende do estado e das entradas. Nada de relógio, `Math.random` ou import de fora (o lint barra).
+2. O servidor manda. O cliente envia intenção (botões e mira), nunca posição, dano ou resultado.
+3. Magos e mapas são dados. Se um mago novo pede `if (id === ...)` no motor, falta um efeito em `content/types.ts`.
+4. O estado da partida é JSON puro. Mudou o formato dele ou de uma mensagem, suba `PROTOCOL_VERSION`.
+5. PNG, fonte e `atlas.json` são gerados. Edite `tools/art`, nunca o arquivo final.
+6. O servidor não conta a um jogador onde está um rival escondido (`viewFor`).
+
+Para conteúdo novo, use as skills `adicionar-mago` e `adicionar-mapa`.

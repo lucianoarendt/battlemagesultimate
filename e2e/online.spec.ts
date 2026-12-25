@@ -3,7 +3,7 @@ import { Player } from './player.ts';
 
 const over = (s: { phase: string }): boolean => s.phase === 'matchEnd';
 
-test('partida inteira entre dois navegadores, com queda, volta e revanche', async ({ browser }, info) => {
+test('partida inteira entre dois navegadores, com queda e volta', async ({ browser }, info) => {
   const a = await Player.open(browser, 11);
   await a.page.locator('#nome').fill('Ana');
   const code = await a.create();
@@ -49,16 +49,27 @@ test('partida inteira entre dois navegadores, com queda, volta e revanche', asyn
   await expect(lose.page.getByRole('heading', { name: 'Derrota' })).toBeVisible();
   await win.page.screenshot({ path: info.outputPath('resultado.png') });
 
-  // Revanche na mesma sala, sem reiniciar nada, e a segunda partida também acaba.
-  await a.page.getByTestId('rematch').click();
-  await expect(b.page.getByText('Ana quer revanche!')).toBeVisible();
-  await b.page.getByTestId('rematch').click();
-  await Promise.all([a.fighting(), b.fighting()]);
-  const fresh = await a.state();
-  expect(fresh.score).toEqual([0, 0]); expect(fresh.round).toBe(1);
-  const [fa, fb] = await Promise.all([a.play(over), b.play(over)]);
-  expect(fa.winner).toBe(fb.winner);
-  await expect(a.page.getByTestId('rematch')).toBeVisible();
+  expect([...a.errors, ...b.errors]).toEqual([]);
+});
+
+test('revanche na mesma sala: a segunda partida começa do zero e também acaba', async ({ browser }) => {
+  const a = await Player.open(browser, 33), code = await a.create();
+  const b = await Player.open(browser, 44, `/?sala=${code}`);
+  await expect(b.page.getByTestId('code')).toHaveText(code);
+  await a.choose('ignara'); await b.choose('cronos');
+  for (const partida of [1, 2]) {
+    await Promise.all([a.fighting(), b.fighting()]);
+    const fresh = await a.state();
+    expect(fresh.score).toEqual([0, 0]); expect(fresh.round).toBe(1);
+    // Beto fica parado: o assunto aqui é a sala, não a luta.
+    await a.play(over);
+    await expect(a.page.getByRole('heading', { name: 'Vitória!' })).toBeVisible();
+    await expect(b.page.getByRole('heading', { name: 'Derrota' })).toBeVisible();
+    if (partida === 2) break;
+    await a.page.getByTestId('rematch').click();
+    await expect(b.page.getByText(/quer revanche!/)).toBeVisible();
+    await b.page.getByTestId('rematch').click();
+  }
   expect([...a.errors, ...b.errors]).toEqual([]);
 });
 

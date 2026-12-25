@@ -41,5 +41,5 @@ export function touchPad(controls: Controls): { el: HTMLElement; dispose: () => 
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) el.addEventListener(ev, () => set(bit, 0));
     return el;
   });
-  return { el: h('div', { class: 'touch' }, move, aim, ...buttons), dispose: () => { controls.touch = null; } };
+  return { el: h('div', { class: 'touch' }, h('p', { class: 'turn' }, 'Vire o celular de lado'), move, aim, ...buttons), dispose: () => { controls.touch = null; } };
 }

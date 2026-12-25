@@ -1,8 +1,9 @@
 // Custo do tick contra o limite de CPU do plano grátis. Uso: npx tsx packages/sim/test/bench.ts
 import { MAGE_IDS, MAP_IDS, botInput, createBot, createMatch, step } from '../src/index.ts';
 const costs: number[] = []; const wins: Record<string, [number, number]> = {}; let len = 0, games = 0, bytes = 0;
-for (let i = 0; i < 180; i++) {
-  const a = MAGE_IDS[i % 6]!, b = MAGE_IDS[(i + 1 + (Math.floor(i / 6) % 5)) % 6]!;
+const N = MAGE_IDS.length;
+for (let i = 0; i < N * 30; i++) {
+  const a = MAGE_IDS[i % N]!, b = MAGE_IDS[(i + 1 + (Math.floor(i / N) % (N - 1))) % N]!;
   const s = createMatch({ map: MAP_IDS[Math.floor(i / 2) % 4]!, mages: [a, b], seed: i * 77 });
   const bots = [createBot(i, 'dificil'), createBot(i + 9, 'dificil')] as const;
   while (s.phase !== 'matchEnd') {

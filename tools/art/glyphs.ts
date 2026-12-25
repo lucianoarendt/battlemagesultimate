@@ -20,7 +20,7 @@ export const GLYPHS: Record<string, string> = {
   '[': '##/#./#./#./#./#./##', ']': '##/.#/.#/.#/.#/.#/##',
 };
 /** Acentos: linhas acima da letra. A cedilha vai embaixo. */
-export const MARKS: Record<string, string> = { '\u0301': '..#/.#.', '\u0300': '#../.#.', '\u0302': '.#./#.#', '\u0303': '.#.#/#.#.', '\u0308': '#.#/...' };
+export const MARKS: Record<string, string> = { '\u0301': '..#/.#.', '\u0300': '#../.#.', '\u0302': '.#./#.#', '\u0303': '.##.#/#.##.', '\u0308': '#.#/...' };
 export const ACCENTED = [...'ÁÀÂÃÉÊÍÓÔÕÚÜÇáàâãéêíóôõúüçÑñ'];
 
 export interface Cell { x: number; y: number }
@@ -33,7 +33,7 @@ export function glyphCells(ch: string): { cells: Cell[]; width: number } {
   rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') cells.push({ x, y }); }));
   if (mark === '\u0327') cells.push({ x: 2, y: 7 }, { x: 1, y: 8 });
   else if (mark) {
-    const m = (MARKS[mark] ?? '').split('/'), mw = m[0]?.length ?? 0, top = base === base.toUpperCase() ? -3 : -1 + (base === 'i' ? 0 : 0);
+    const m = (MARKS[mark] ?? '').split('/'), mw = m[0]?.length ?? 0, top = base === base.toUpperCase() ? -3 : -1;
     m.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') cells.push({ x: x + Math.round((width - mw) / 2), y: top + y }); }));
   }
   return { cells, width };

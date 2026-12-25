@@ -1,0 +1,52 @@
+# Arquitetura
+
+## Quem depende de quem
+
+```
+packages/sim  <-  packages/protocol  <-  apps/server
+      ^                  ^
+      +------------------+------------  apps/client
+```
+
+`sim` não importa ninguém. Servidor e cliente rodam exatamente o mesmo `step(estado, entradas)`.
+
+## Um tick online
+
+1. O cliente lê teclado, mouse ou toque e monta `{ b, a, d }`: botões, ângulo e distância da mira. Só envia quando muda, ou a cada 400 ms, marcando o tick a que a entrada se destina.
+2. Na mesma hora ele aplica essa entrada na sua cópia do estado (predição). O próprio mago responde sem esperar a rede.
+3. O Durable Object da sala guarda a entrada na fila do jogador e a usa no tick certo. Se nada chegou, repete a última.
+4. A cada 2 ticks o servidor manda o estado e os eventos. `viewFor` tira dali a posição de um rival escondido.
+5. O cliente troca sua cópia pela do servidor e reaplica as entradas que ele ainda não viu. A diferença some em alguns quadros.
+6. O rival aparece 3 ticks no passado, interpolado entre dois estados recebidos.
+
+A margem com que as entradas chegam antes do tick se ajusta sozinha: o servidor devolve em `lead` com quanta folga chegou a última.
+
+## Vida de uma sala
+
+`lobby` → `match` → `over`, e de `over` direto para `match` na revanche.
+
+- **Queda**: a luta para para os dois. Cada jogador tem 25 s de tolerância, somados na partida inteira. Quem estoura perde.
+- **Volta**: o lugar é de quem tem o token, guardado em `sessionStorage`. Recarregar a página volta para a luta.
+- **Rede que some sem avisar**: 5 s de silêncio na luta contam como queda.
+- **Sala vazia**: apagada depois de 3 minutos.
+- **Reinício do servidor no meio da luta**: a luta se perde e os dois voltam para a sala.
+
+## Conteúdo
+
+Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos declarados em `content/types.ts`: projétil, área, muro, investida, teleporte, invocação, estado, cura e volta no tempo. Um mapa é uma grade ASCII e uma lista de mecânicas. O bot usa a dica `ai` de cada habilidade, então joga com qualquer mago.
+
+## Desenho
+
+`tools/art` desenha tudo com código. Cada mago é uma função `(direção, pose) → pixels`, em que a pose diz onde estão mãos, cajado, tronco e pernas naquele quadro. O resultado sai em folhas PNG e em `atlas.json`, e vai para o git: jogar não exige gerar a arte.
+
+Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução.
+
+## Testes
+
+| Onde | O que prova |
+|---|---|
+| `packages/sim/test` | Regras, as 30 habilidades, objetos, mecânicas dos mapas, determinismo |
+| `packages/protocol/test` | Mensagem malformada não passa |
+| `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
+| `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado |
+| `e2e` | Navegadores de verdade contra o servidor de verdade |

@@ -71,7 +71,7 @@ input#nome, input#codigo { background: var(--ink); min-width: 0; width: calc(100
 .icon { width: 42px; height: 42px; display: block; }
 .maps { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .map { font: inherit; color: var(--ash); background: var(--ink); border: 3px solid var(--ink); padding: 0; cursor: pointer; display: grid; }
-.map canvas { width: 126px; height: 78px; opacity: .65; } .map span { padding: 0 6px 3px; }
+.map canvas { width: 100%; min-width: 126px; height: 78px; opacity: .65; } .map span { padding: 0 6px 3px; }
 .map.on { border-color: var(--gold); color: var(--gold); } .map.on canvas, .map:hover canvas { opacity: 1; } .map:disabled { cursor: default; }
 .room { display: flex; align-items: center; gap: 12px; } .room output { font-size: 40px; letter-spacing: 4px; color: var(--gold); user-select: text; -webkit-user-select: text; }
 
@@ -111,12 +111,19 @@ input#nome, input#codigo { background: var(--ink); min-width: 0; width: calc(100
 .stick.move { left: 24px; } .stick.aim { right: 24px; } .stick.aim i { background: #ff7a6abb; }
 .tbtn { position: absolute; width: 56px; height: 56px; border-radius: 50%; font: inherit; color: var(--bone); background: #33202bcc; border: 4px solid #f3e6cf66; touch-action: none; } .tbtn:active { background: var(--blood); }
 .t1 { right: 170px; bottom: 20px; } .t2 { right: 164px; bottom: 88px; } .t3 { right: 116px; bottom: 146px; } .t4 { right: 44px; bottom: 168px; border-color: var(--gold); }
-@media (pointer: coarse) { .hud .abilities { bottom: auto; top: 96px; zoom: .6; } }
-@media (max-width: 1100px), (max-height: 760px) {
-  .preview { width: 220px; } .bust { width: 66px; } .map canvas { width: 88px; height: 55px; } .info { padding: 8px 12px; gap: 4px; } .info ul { gap: 2px; } .icon { width: 28px; height: 28px; } .info li { grid-template-columns: 28px 1fr; } .lore { display: none; } .slot .icon { width: 62px; height: 62px; }
+@media (max-height: 860px) { .info { padding: 8px 14px; gap: 5px; } .info ul { gap: 3px; } .bust { width: 72px; } .middle { gap: 10px; } .map canvas { min-width: 104px; height: 64px; } .info .lore { display: none; } .select { padding: 10px 20px; gap: 8px 18px; } }
+@media (max-width: 1100px), (max-height: 700px) {
+  .preview { width: 220px; } .bust { width: 66px; } .map canvas { min-width: 88px; height: 55px; } .info { padding: 8px 12px; gap: 4px; } .info ul { gap: 2px; } .icon { width: 28px; height: 28px; } .info li { grid-template-columns: 28px 1fr; } .info .lore { display: none; } .slot .icon { width: 62px; height: 62px; }
   .select { grid-template-columns: minmax(110px, 1fr) minmax(0, 620px) minmax(110px, 1fr); padding: 8px 12px; gap: 6px 12px; } .side .bust { width: 44px; height: 44px; } .announce { font-size: 50px; } .logo { width: 357px; } .menu .column { gap: 8px; } .btn.big { font-size: 20px; padding: 10px 18px 12px; } .fighter .preview { width: 130px; } .panel { padding: 14px 18px; gap: 8px; } .result h1 { font-size: 40px; }
 }
 @media (max-width: 720px) {
   .select { grid-template: auto auto auto auto / 1fr 1fr; } .middle { grid-column: 1 / -1; grid-row: 3; } .mages { grid-template-columns: repeat(3, 1fr); } .preview { width: 130px; } .plate strong { font-size: 20px; } .select h1 { font-size: 20px; } .menu { background: #12080ecc; } .pair { grid-template-columns: 1fr; } .settings { grid-template-columns: 1fr; } .options table { border-spacing: 8px 0; } .room output { font-size: 20px; }
 }
+/* Celular deitado: a interface inteira encolhe; os direcionais ficam no tamanho do dedo. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen, .hud { zoom: .62; } .screen.select { zoom: .54; } .hud .abilities { bottom: 30px; } .menu .column { width: 620px; }
+  .select { grid-template-columns: minmax(150px, 1fr) minmax(0, 780px) minmax(150px, 1fr); } .preview { width: 190px; } .info ul { grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+}
+.turn { display: none; }
+@media (pointer: coarse) and (orientation: portrait) { .turn { position: absolute; inset: auto 0 38%; display: block; margin: auto; width: max-content; max-width: 90vw; background: var(--soot); padding: 10px 18px; box-shadow: 0 0 0 3px var(--gold); } .hud .abilities { display: none; } }
 @media (prefers-reduced-motion: reduce) { .announce > div, .slot.pop, .spinner, .side.low .hp { animation: none; } }
