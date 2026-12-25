@@ -1,0 +1,116 @@
+import { SLOT_BTN, TICK_RATE, secs } from '../constants.ts';
+import type { AbilityDef, Effect, ProjectileSpec, WallSpec, ZoneSpec } from '../content/types.ts';
+import { TAU, aimToRad, clamp, q } from '../math.ts';
+import { rand } from '../rng.ts';
+import type { Mage } from '../state.ts';
+import { freeSpot, hitSolid } from './collision.ts';
+import { type Ctx, nextId, other, targetable } from './ctx.ts';
+import { healMage } from './damage.ts';
+import { applyStatus } from './status.ts';
+
+const MUZZLE = 18;
+
+export function shootProjectile(c: Ctx, sp: ProjectileSpec, owner: number, x: number, y: number, angle: number): void {
+  const n = sp.count ?? 1, spread = sp.spread ?? 0;
+  for (let i = 0; i < n; i++) {
+    const a = n === 1 ? angle : angle - spread / 2 + (spread * i) / (n - 1);
+    c.s.proj.push({
+      id: nextId(c.s), s: sp.id, o: owner,
+      x: q(x + Math.cos(a) * MUZZLE), y: q(y + Math.sin(a) * MUZZLE),
+      vx: q(Math.cos(a) * sp.speed), vy: q(Math.sin(a) * sp.speed),
+      t: 0, b: sp.bounce ?? 0, h: [],
+    });
+  }
+  c.ev.push({ k: 'shoot', s: sp.id, x: q(x), y: q(y), o: owner });
+}
+
+/** `t` começa negativo para efeitos em série: cada repetição espera sua vez. */
+export function addZone(c: Ctx, sp: ZoneSpec, owner: number, x: number, y: number, angle: number, wait = 0): void {
+  c.s.zones.push({ id: nextId(c.s), s: sp.id, o: owner, x: q(x), y: q(y), a: q(angle), t: -wait });
+}
+
+function castZone(c: Ctx, sp: ZoneSpec, owner: number, m: Mage, angle: number): void {
+  const foe = c.s.mages[other(owner)];
+  let x = m.x, y = m.y;
+  if (sp.at === 'aim') {
+    const d = clamp(m.ad, 0, sp.range ?? 300);
+    x += Math.cos(angle) * d; y += Math.sin(angle) * d;
+  } else if (sp.at === 'enemy' && targetable(foe)) { x = foe.x; y = foe.y; }
+  for (let i = 0; i < (sp.count ?? 1); i++) {
+    let zx = x, zy = y;
+    if (sp.step) { zx += Math.cos(angle) * sp.step * (i + 1); zy += Math.sin(angle) * sp.step * (i + 1); }
+    if (sp.scatter) {
+      const r = Math.sqrt(rand(c.s)) * sp.scatter, a = rand(c.s) * TAU;
+      zx += Math.cos(a) * r; zy += Math.sin(a) * r;
+    }
+    addZone(c, sp, owner, clamp(zx, 0, c.map.w), clamp(zy, 0, c.map.h), angle, secs((sp.stepDelay ?? 0) * i));
+  }
+}
+
+function raiseWall(c: Ctx, sp: WallSpec, owner: number, m: Mage, angle: number): void {
+  const cx = m.x + Math.cos(angle) * sp.dist, cy = m.y + Math.sin(angle) * sp.dist;
+  for (let i = 0; i < sp.count; i++) {
+    const off = (i - (sp.count - 1) / 2) * sp.spacing;
+    const x = cx - Math.sin(angle) * off, y = cy + Math.cos(angle) * off;
+    if (hitSolid(c.map, x, y, 4)) continue;
+    c.s.walls.push({ id: nextId(c.s), s: sp.id, o: owner, x: q(x), y: q(y), hp: sp.hp, t: secs(sp.life) });
+  }
+}
+
+function runEffect(c: Ctx, e: Effect, owner: number): void {
+  const m = c.s.mages[owner as 0 | 1];
+  const angle = aimToRad(m.aim);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  switch (e.type) {
+    case 'projectile': shootProjectile(c, e, owner, m.x, m.y, angle); break;
+    case 'zone': castZone(c, e, owner, m, angle); break;
+    case 'wall': raiseWall(c, e, owner, m, angle); break;
+    case 'dash':
+      m.dash = { s: e.id, dx: q(cos), dy: q(sin), t: 0, hit: false };
+      if (e.invuln) applyStatus(c, owner, { k: 'invuln', t: e.time });
+      break;
+    case 'blink': {
+      const p = freeSpot(c.s, c.map, m.x, m.y, cos, sin, e.distance);
+      c.ev.push({ k: 'blink', m: owner, x: m.x, y: m.y, x2: q(p.x), y2: q(p.y) });
+      m.x = q(p.x); m.y = q(p.y);
+      break;
+    }
+    case 'summon':
+      for (let i = 0; i < e.count; i++) {
+        const a = angle + ((i + 0.5) / e.count - 0.5) * 2.4;
+        const p = freeSpot(c.s, c.map, m.x, m.y, Math.cos(a), Math.sin(a), 38);
+        c.s.sums.push({ id: nextId(c.s), s: e.id, o: owner, x: q(p.x), y: q(p.y), hp: e.hp, t: secs(e.life), cd: secs(0.7), f: q(a) });
+        c.ev.push({ k: 'summon', x: q(p.x), y: q(p.y), s: e.id });
+      }
+      break;
+    case 'status': applyStatus(c, owner, e.status); break;
+    case 'heal': healMage(c, owner, e.amount); break;
+    case 'rewind': {
+      const back = Math.floor((e.seconds * TICK_RATE) / HIST_EVERY);
+      const at = Math.max(0, m.hist.length / 3 - back) * 3;
+      const [hx, hy, hhp] = [m.hist[at], m.hist[at + 1], m.hist[at + 2]];
+      if (hx === undefined || hy === undefined || hhp === undefined) break;
+      c.ev.push({ k: 'blink', m: owner, x: m.x, y: m.y, x2: hx, y2: hy });
+      m.x = hx; m.y = hy; m.kx = 0; m.ky = 0;
+      if (hhp > m.hp) healMage(c, owner, (hhp - m.hp) * e.healRatio);
+      m.hist = [];
+      break;
+    }
+  }
+}
+
+export const HIST_EVERY = 5;
+export const HIST_MAX = 16;
+
+export const needsHistory = (abilities: readonly AbilityDef[]): boolean =>
+  abilities.some((a) => a.effects.some((e) => e.type === 'rewind'));
+
+export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityDef): void {
+  const m = c.s.mages[owner as 0 | 1];
+  m.rv = c.s.tick + secs(0.7);
+  c.ev.push({ k: 'cast', m: owner, slot });
+  if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
+  for (const e of ab.effects) runEffect(c, e, owner);
+}
+
+export const SLOT_COUNT = SLOT_BTN.length;

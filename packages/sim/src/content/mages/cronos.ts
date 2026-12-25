@@ -1,0 +1,41 @@
+import type { MageDef } from '../types.ts';
+
+export const cronos: MageDef = {
+  id: 'cronos', name: 'Crona', title: 'A Relojoeira do Vazio',
+  lore: 'Já venceu esta luta. E perdeu. E venceu de novo.',
+  color: '#8d5fd3', magic: '#d59bff', speed: 164, manaRegen: 15, prefer: 240,
+  abilities: [
+    {
+      name: 'Ponteiro', desc: 'Vai e volta: pode acertar duas vezes.',
+      mana: 16, cooldown: 0.65, windup: 0.1, ai: { use: 'poke', range: 300 },
+      effects: [{ type: 'projectile', id: 'clock_hand', speed: 400, radius: 9, damage: 8, life: 1.7, boomerang: true, pierce: true }],
+    },
+    {
+      name: 'Miragem', desc: 'Some por um instante e deixa duas cópias que confundem o rival.',
+      mana: 40, cooldown: 12, windup: 0.1, ai: { use: 'defend', range: 999 },
+      effects: [
+        { type: 'summon', id: 'mirage', count: 2, hp: 14, speed: 150, damage: 0, radius: 11, life: 5, every: 1, ai: 'decoy' },
+        { type: 'status', status: { k: 'invis', t: 1.8 } },
+        { type: 'status', status: { k: 'haste', t: 1.8, v: 0.25 } },
+      ],
+    },
+    {
+      name: 'Bolha do Tempo', desc: 'Dentro dela, o rival e as magias dele quase param.',
+      mana: 45, cooldown: 11, windup: 0.2, ai: { use: 'area', range: 300 },
+      effects: [{ type: 'zone', id: 'time_bubble', at: 'aim', range: 320, radius: 80, delay: 0.25, duration: 3.5, every: 0.5, damage: 3, projectileSlow: 0.25, status: [{ k: 'slow', t: 0.6, v: 0.55 }] }],
+    },
+    {
+      name: 'Retrocesso', desc: 'Volta para onde estava há 2,5 segundos e recupera parte da vida perdida.',
+      mana: 40, cooldown: 11, windup: 0, ai: { use: 'escape', range: 200 },
+      effects: [{ type: 'rewind', seconds: 2.5, healRatio: 0.6 }],
+    },
+    {
+      name: 'Meia-Noite', desc: 'O relógio bate doze: quem estiver por perto congela no tempo e envelhece.',
+      mana: 80, cooldown: 34, windup: 0.45, ai: { use: 'burst', range: 190 },
+      effects: [
+        { type: 'zone', id: 'midnight', at: 'self', radius: 215, delay: 0.35, duration: 0, damage: 14, status: [{ k: 'stun', t: 1.4 }] },
+        { type: 'projectile', id: 'clock_hand', speed: 400, radius: 9, damage: 8, life: 1.7, boomerang: true, pierce: true, count: 12, spread: 5.76 },
+      ],
+    },
+  ],
+};

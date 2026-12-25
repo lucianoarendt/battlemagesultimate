@@ -1,0 +1,31 @@
+import { WORLD_SPECS } from './world.ts';
+import { MAGES } from './mages/index.ts';
+import { MAPS } from './maps/index.ts';
+import type { DashSpec, Effect, ProjectileSpec, SummonSpec, WallSpec, ZoneSpec } from './types.ts';
+
+/** O estado guarda só o id do efeito; estes índices levam de volta à definição. */
+export const PROJECTILES = new Map<string, ProjectileSpec>();
+export const ZONES = new Map<string, ZoneSpec>();
+export const WALLS = new Map<string, WallSpec>();
+export const DASHES = new Map<string, DashSpec>();
+export const SUMMONS = new Map<string, SummonSpec>();
+
+function register(e: Effect): void {
+  switch (e.type) {
+    case 'projectile': PROJECTILES.set(e.id, e); break;
+    case 'zone': ZONES.set(e.id, e); break;
+    case 'wall': WALLS.set(e.id, e); break;
+    case 'dash': DASHES.set(e.id, e); if (e.trail) register(e.trail); break;
+    case 'summon': SUMMONS.set(e.id, e); break;
+    default: break;
+  }
+}
+WORLD_SPECS.forEach(register);
+for (const mage of Object.values(MAGES)) for (const ab of mage.abilities) ab.effects.forEach(register);
+for (const map of Object.values(MAPS)) for (const m of map.mechanics) if (m.type === 'meteors') register(m.zone);
+
+export function spec<T>(index: Map<string, T>, id: string): T {
+  const s = index.get(id);
+  if (!s) throw new Error(`Efeito '${id}' não registrado`);
+  return s;
+}

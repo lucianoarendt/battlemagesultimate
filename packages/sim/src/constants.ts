@@ -1,0 +1,22 @@
+export const TICK_RATE = 30;
+export const TILE = 32;
+export const secs = (s: number): number => Math.round(s * TICK_RATE);
+
+export const MAX_HP = 100;
+export const MAX_MANA = 200;
+/** Raio dos pés: colide com cenário. */
+export const BODY_R = 12;
+/** Corpo atingível: cápsula vertical que cobre o sprite (ver collision.ts). */
+export const HURT_R = 12;
+export const HURT_UP = 16;
+
+export const ROUNDS_TO_WIN = 2;
+export const COUNTDOWN = secs(3);
+export const ROUND_END = secs(3.2);
+/** Depois disso a arena passa a ferir os dois, para toda rodada acabar. */
+export const SUDDEN_DEATH = secs(80);
+
+export const Btn = { Up: 1, Down: 2, Left: 4, Right: 8, Basic: 16, Skill1: 32, Skill2: 64, Move: 128, Ult: 256 } as const;
+export const BTN_MASK = 511;
+export const SLOT_BTN = [Btn.Basic, Btn.Skill1, Btn.Skill2, Btn.Move, Btn.Ult] as const;
+export const MAX_AIM_DIST = 640;

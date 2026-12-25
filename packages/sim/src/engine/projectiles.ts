@@ -1,0 +1,145 @@
+import { TICK_RATE, secs } from '../constants.ts';
+import { PROJECTILES, SUMMONS, ZONES, spec } from '../content/registry.ts';
+import type { ProjectileSpec } from '../content/types.ts';
+import { TAU, angleDiff, clamp, dist2, q } from '../math.ts';
+import type { Projectile } from '../state.ts';
+import { hitSolid, touchesMage } from './collision.ts';
+import { type Ctx, isFoe, targetable } from './ctx.ts';
+import { healMage, hurtMage, knock } from './damage.ts';
+import { applyStatus, hasStatus } from './status.ts';
+import { hurtObject, hurtSurroundings } from './targets.ts';
+
+const REHIT_WALL = 26;
+
+export function stepProjectiles(c: Ctx): void {
+  const alive: Projectile[] = [];
+  const list = c.s.proj;
+  c.s.proj = [];
+  for (const p of list) if (stepOne(c, p, spec(PROJECTILES, p.s))) alive.push(p);
+  // Efeitos podem ter criado projéteis novos durante o laço.
+  c.s.proj = alive.concat(c.s.proj);
+}
+
+/** Devolve false quando o projétil acaba. */
+function stepOne(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
+  if (++p.t > secs(sp.life)) { if (sp.explode) finish(c, p, sp); return false; }
+  steer(c, p, sp);
+  let slow = 1;
+  for (const z of c.s.zones) {
+    const zs = spec(ZONES, z.s);
+    if (zs.projectileSlow !== undefined && z.o !== p.o && z.t >= secs(zs.delay) && dist2(p.x, p.y, z.x, z.y) < zs.radius ** 2) slow = Math.min(slow, zs.projectileSlow);
+  }
+  const dx = (p.vx * slow) / TICK_RATE, dy = (p.vy * slow) / TICK_RATE;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+  for (let i = 0; i < steps; i++) {
+    p.x += dx / steps; p.y += dy / steps;
+    if (!collide(c, p, sp)) return false;
+    if (Math.sign(dx) !== Math.sign(p.vx) || Math.sign(dy) !== Math.sign(p.vy)) break; // refletiu neste passo
+  }
+  p.x = q(p.x); p.y = q(p.y);
+  if (sp.aura && p.t % secs(sp.aura.every) === 0) auraPulse(c, p, sp.aura);
+  return true;
+}
+
+function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
+  if (sp.boomerang) {
+    if (!p.back && p.t >= secs(sp.life * 0.42)) { p.back = true; p.h = []; }
+    const owner = p.o === 0 || p.o === 1 ? c.s.mages[p.o] : undefined;
+    if (p.back && owner) {
+      const d = Math.hypot(owner.x - p.x, owner.y - p.y) || 1;
+      p.vx = q(((owner.x - p.x) / d) * sp.speed); p.vy = q(((owner.y - p.y) / d) * sp.speed);
+      if (d < 18) p.t = secs(sp.life);
+    }
+  }
+  if (sp.homing) {
+    let best: { x: number; y: number } | undefined, bd = Infinity;
+    c.s.mages.forEach((m, i) => {
+      if (!isFoe(p.o, i) || !targetable(m) || hasStatus(m, 'invis')) return;
+      const d = dist2(m.x, m.y, p.x, p.y);
+      if (d < bd) { bd = d; best = m; }
+    });
+    if (!best) return;
+    const cur = Math.atan2(p.vy, p.vx);
+    const turn = sp.homing / TICK_RATE;
+    const a = cur + clamp(angleDiff(Math.atan2(best.y - p.y, best.x - p.x), cur), -turn, turn);
+    p.vx = q(Math.cos(a % TAU) * sp.speed); p.vy = q(Math.sin(a % TAU) * sp.speed);
+  }
+}
+
+function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
+  const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7));
+  if (solid) {
+    if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); return true; }
+    if (sp.boomerang && !p.back) { p.back = true; p.h = []; return true; }
+    if (!sp.boomerang) { finish(c, p, sp); return false; }
+  }
+  for (let i = 0; i < c.map.objects.length; i++) {
+    const o = c.map.objects[i]!;
+    if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' ? 14 : 0;
+    if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
+    if (o.k === 'mirror') {
+      const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
+      reflect(p, (p.x - o.x) / d, (p.y - o.y) / d, r + sp.radius - d);
+      if (!sp.boomerang) { p.o = -1; p.h = []; } // espelho devolve: passa a ferir qualquer um
+      c.ev.push({ k: 'impact', s: 'mirror', x: q(p.x), y: q(p.y) });
+      return true;
+    }
+    if (p.h.includes(-10 - i)) continue;
+    hurtObject(c, i, sp.damage + (sp.explode?.damage ?? 0), p.o);
+    if (!sp.pierce) { finish(c, p, sp); return false; }
+    p.h.push(-10 - i);
+  }
+  for (const w of c.s.walls) {
+    if (w.o === p.o || dist2(w.x, w.y, p.x, p.y) > (sp.radius + 11) ** 2) continue;
+    w.hp = q(w.hp - Math.min(sp.damage, REHIT_WALL));
+    finish(c, p, sp);
+    return false;
+  }
+  for (const sm of c.s.sums) {
+    if (sm.o === p.o || p.h.includes(sm.id)) continue;
+    if (dist2(sm.x, sm.y - 8, p.x, p.y) > (sp.radius + spec(SUMMONS, sm.s).radius) ** 2) continue;
+    sm.hp = q(sm.hp - sp.damage);
+    if (!sp.pierce) { finish(c, p, sp); return false; }
+    p.h.push(sm.id);
+  }
+  for (const i of [0, 1] as const) {
+    const m = c.s.mages[i];
+    if (!isFoe(p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
+    const dealt = hurtMage(c, i, sp.damage, { x: p.x, y: p.y, src: p.o });
+    sp.status?.forEach((s) => applyStatus(c, i, s));
+    if (sp.knockback) knock(c, i, p.x - p.vx, p.y - p.vy, sp.knockback);
+    if (sp.lifesteal && p.o >= 0) healMage(c, p.o, dealt * sp.lifesteal);
+    if (!sp.pierce) { finish(c, p, sp); return false; }
+    p.h.push(i);
+    c.ev.push({ k: 'impact', s: p.s, x: q(p.x), y: q(p.y) });
+  }
+  return true;
+}
+
+function reflect(p: Projectile, nx: number, ny: number, depth: number): void {
+  const dot = p.vx * nx + p.vy * ny;
+  if (dot < 0) { p.vx = q(p.vx - 2 * dot * nx); p.vy = q(p.vy - 2 * dot * ny); }
+  p.x += nx * (depth + 1); p.y += ny * (depth + 1);
+}
+
+function finish(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
+  c.ev.push({ k: 'impact', s: p.s, x: q(p.x), y: q(p.y) });
+  if (!sp.explode) return;
+  const { radius, damage } = sp.explode;
+  hurtSurroundings(c, p.x, p.y, radius, damage, p.o, true);
+  for (const i of [0, 1] as const) {
+    const m = c.s.mages[i];
+    if (isFoe(p.o, i) && targetable(m) && touchesMage(m, p.x, p.y, radius)) hurtMage(c, i, damage, { x: m.x, y: m.y, src: p.o });
+  }
+}
+
+function auraPulse(c: Ctx, p: Projectile, aura: NonNullable<ProjectileSpec['aura']>): void {
+  for (const i of [0, 1] as const) {
+    const m = c.s.mages[i];
+    if (!isFoe(p.o, i) || !targetable(m) || !touchesMage(m, p.x, p.y, aura.radius)) continue;
+    hurtMage(c, i, aura.damage, { x: m.x, y: m.y, src: p.o, soft: true });
+    c.ev.push({ k: 'zone', s: 'zap', x: p.x, y: p.y, a: q(Math.atan2(m.y - 16 - p.y, m.x - p.x)) });
+  }
+  hurtSurroundings(c, p.x, p.y, aura.radius * 0.6, aura.damage, p.o, false);
+}

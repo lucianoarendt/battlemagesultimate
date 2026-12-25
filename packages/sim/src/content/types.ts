@@ -1,0 +1,99 @@
+/** Vocabulário declarativo do conteúdo. Um mago novo combina estes efeitos; não precisa de código no motor. */
+
+export type StatusKind =
+  | 'slow' | 'root' | 'stun' | 'burn' | 'chill' | 'haste' | 'shield' | 'invis' | 'power' | 'invuln' | 'regen' | 'air';
+
+/** `v`: slow/haste/power = fração; burn/regen = por segundo; shield = pontos; chill = acúmulos. `t` em segundos. */
+export interface StatusSpec { k: StatusKind; t: number; v?: number }
+
+export interface ProjectileSpec {
+  type: 'projectile'; id: string;
+  speed: number; radius: number; damage: number; life: number;
+  count?: number; spread?: number;
+  pierce?: boolean; bounce?: number; homing?: number; knockback?: number;
+  status?: StatusSpec[]; lifesteal?: number;
+  explode?: { radius: number; damage: number };
+  /** Volta ao dono depois da metade da vida e pode acertar de novo. */
+  boomerang?: boolean;
+  /** Fere ao redor enquanto voa. */
+  aura?: { radius: number; damage: number; every: number };
+}
+
+export interface ZoneSpec {
+  type: 'zone'; id: string;
+  at: 'self' | 'aim' | 'enemy';
+  range?: number;
+  radius: number;
+  /** Com `length`, a área é uma faixa que sai do mago na direção da mira. */
+  length?: number;
+  delay: number; duration: number; every?: number;
+  damage: number; heal?: number; lifesteal?: number; knockback?: number; pull?: number;
+  status?: StatusSpec[];
+  /** Repetições: em linha (`step`), espalhadas (`scatter`), com atraso crescente (`stepDelay`). */
+  count?: number; step?: number; scatter?: number; stepDelay?: number;
+  follow?: boolean;
+  /** Multiplica a velocidade de projéteis inimigos dentro da área. */
+  projectileSlow?: number;
+}
+
+export interface WallSpec {
+  type: 'wall'; id: string;
+  count: number; spacing: number; dist: number; radius: number; hp: number; life: number;
+  contactDamage: number; status?: StatusSpec[];
+}
+export interface DashSpec {
+  type: 'dash'; id: string;
+  distance: number; time: number; damage: number; radius: number;
+  knockback?: number; status?: StatusSpec[]; invuln?: boolean;
+  trail?: ZoneSpec; trailEvery?: number;
+}
+export interface BlinkSpec { type: 'blink'; id: string; distance: number }
+export interface SummonSpec {
+  type: 'summon'; id: string;
+  count: number; hp: number; speed: number; damage: number; radius: number; life: number; every: number;
+  ai: 'chase' | 'decoy';
+}
+export interface StatusEffect { type: 'status'; status: StatusSpec }
+export interface HealEffect { type: 'heal'; amount: number }
+export interface RewindEffect { type: 'rewind'; seconds: number; healRatio: number }
+
+export type Effect =
+  | ProjectileSpec | ZoneSpec | WallSpec | DashSpec | BlinkSpec | SummonSpec | StatusEffect | HealEffect | RewindEffect;
+
+export interface AbilityDef {
+  name: string; desc: string;
+  mana: number; cooldown: number;
+  /** Preparação antes do efeito, em segundos. O mago anda devagar durante ela. */
+  windup: number;
+  effects: Effect[];
+  /** Dica para o bot: quando vale a pena usar. */
+  ai: { use: 'poke' | 'burst' | 'area' | 'defend' | 'escape' | 'engage'; range: number };
+}
+
+export interface MageDef {
+  id: string; name: string; title: string; lore: string;
+  /** Cor principal (UI) e cor da magia (luz, partículas). */
+  color: string; magic: string;
+  speed: number; manaRegen: number;
+  /** Distância que o bot tenta manter. */
+  prefer: number;
+  /** Ordem fixa: básico, habilidade 1, habilidade 2, mobilidade, suprema. */
+  abilities: [AbilityDef, AbilityDef, AbilityDef, AbilityDef, AbilityDef];
+}
+
+export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror';
+export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
+
+export type Mechanic =
+  | { type: 'meteors'; every: number; count: number; zone: ZoneSpec }
+  /** Células '-' viram lava durante `high` segundos, depois de `low` segundos secas. */
+  | { type: 'tide'; low: number; high: number; warn: number }
+  | { type: 'spikes'; period: number; active: number; warn: number; damage: number };
+
+export interface MapSource {
+  id: string; name: string; desc: string;
+  ambient: string; music: number;
+  mechanics: Mechanic[];
+  /** Grade ASCII; legenda em content/legend.ts. */
+  grid: string[];
+}

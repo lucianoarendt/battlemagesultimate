@@ -1,0 +1,81 @@
+import type { StatusKind } from './content/types.ts';
+import type { MageId } from './content/mages/index.ts';
+import type { MapId } from './content/maps/index.ts';
+
+/** Todo o estado é JSON puro: vai inteiro no snapshot e pode ser clonado, comparado e re-simulado. */
+export interface Input {
+  /** Botões (Btn). */ b: number;
+  /** Mira, 0..AIM_STEPS-1. */ a: number;
+  /** Distância da mira em px. */ d: number;
+}
+export const NO_INPUT: Readonly<Input> = { b: 0, a: 0, d: 0 };
+
+/** `t` em ticks. */
+export interface Status { k: StatusKind; t: number; v: number }
+export type AnimKind = 'none' | 'cast' | 'skill' | 'ult' | 'hurt';
+
+export interface Mage {
+  kind: MageId;
+  x: number; y: number;
+  /** Velocidade própria (importa no gelo) e empurrão. */
+  vx: number; vy: number; kx: number; ky: number;
+  hp: number; mana: number;
+  aim: number; ad: number;
+  cd: number[];
+  cast: { slot: number; t: number } | null;
+  dash: { s: string; dx: number; dy: number; t: number; hit: boolean } | null;
+  st: Status[];
+  /** Histórico x,y,hp a cada 5 ticks (só magos com Retrocesso). */
+  hist: number[];
+  dead: boolean;
+  /** Ticks até poder usar portal de novo. */
+  pc: number;
+  /** Visível a todos até este tick, mesmo em arbusto. */
+  rv: number;
+  an: AnimKind; at: number;
+  /** O servidor esconde a posição real: não serve de alvo na predição. */
+  ghost?: boolean;
+}
+export interface Projectile { id: number; s: string; o: number; x: number; y: number; vx: number; vy: number; t: number; b: number; h: number[]; back?: boolean }
+export interface Zone { id: number; s: string; o: number; x: number; y: number; a: number; t: number }
+export interface Wall { id: number; s: string; o: number; x: number; y: number; hp: number; t: number }
+export interface Summon { id: number; s: string; o: number; x: number; y: number; hp: number; t: number; cd: number; f: number }
+/** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
+export interface ObjState { hp: number; t: number; v: number }
+
+export type Phase = 'countdown' | 'fight' | 'roundEnd' | 'matchEnd';
+export interface MatchState {
+  tick: number; rng: number; nid: number;
+  map: MapId;
+  phase: Phase; pt: number;
+  round: number; score: [number, number];
+  /** Vencedor da última rodada: 0, 1 ou -1 (empate). */
+  winner: number;
+  /** Ticks de luta na rodada; move maré, espinhos e morte súbita. */
+  ft: number;
+  mages: [Mage, Mage];
+  proj: Projectile[]; zones: Zone[]; walls: Wall[]; sums: Summon[];
+  obj: ObjState[];
+}
+
+export type SimEvent =
+  | { k: 'cast'; m: number; slot: number }
+  | { k: 'shoot'; s: string; x: number; y: number; o: number }
+  | { k: 'impact'; s: string; x: number; y: number }
+  | { k: 'hit'; m: number; x: number; y: number; dmg: number }
+  | { k: 'block'; m: number; x: number; y: number }
+  | { k: 'heal'; m: number; x: number; y: number; v: number }
+  | { k: 'status'; m: number; s: StatusKind }
+  | { k: 'zone'; s: string; x: number; y: number; a: number }
+  | { k: 'blink'; m: number; x: number; y: number; x2: number; y2: number }
+  | { k: 'portal'; m: number; x: number; y: number; x2: number; y2: number }
+  | { k: 'break'; i: number }
+  | { k: 'spawn'; i: number }
+  | { k: 'rune'; i: number; m: number; v: number }
+  | { k: 'bounce'; i: number; m: number }
+  | { k: 'altar'; i: number; m: number }
+  | { k: 'summon'; x: number; y: number; s: string }
+  | { k: 'unsummon'; x: number; y: number; s: string }
+  | { k: 'wallbreak'; x: number; y: number }
+  | { k: 'death'; m: number; x: number; y: number }
+  | { k: 'phase'; p: Phase; w: number };

@@ -1,0 +1,101 @@
+import { BODY_R, Btn, MAX_AIM_DIST, MAX_MANA, SLOT_BTN, TICK_RATE, secs } from '../constants.ts';
+import { DASHES, spec } from '../content/registry.ts';
+import { AIM_STEPS, clamp, q } from '../math.ts';
+import type { Input, Mage } from '../state.ts';
+import { moveBody, terrainAt, touchesMage } from './collision.ts';
+import { type Ctx, mageDef, other, targetable } from './ctx.ts';
+import { hurtMage, knock } from './damage.ts';
+import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
+import { applyStatus, hasStatus, statusValue } from './status.ts';
+
+const ANIM_TICKS = { none: 0, cast: 9, skill: 15, ult: 24, hurt: 8 } as const;
+const ICE_GRIP = 0.075;
+const CAST_SLOW = 0.55;
+
+export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
+  const m = c.s.mages[idx];
+  if (m.dead) return;
+  const def = mageDef(m);
+  const stunned = hasStatus(m, 'stun');
+  for (let i = 0; i < m.cd.length; i++) if (m.cd[i]! > 0) m.cd[i]!--;
+  if (m.pc > 0) m.pc--;
+  m.mana = q(Math.min(MAX_MANA, m.mana + def.manaRegen / TICK_RATE));
+  if (m.an !== 'none' && c.s.tick - m.at >= ANIM_TICKS[m.an]) m.an = 'none';
+  if (!stunned) {
+    m.aim = ((input.a % AIM_STEPS) + AIM_STEPS) % AIM_STEPS;
+    m.ad = clamp(input.d, 0, MAX_AIM_DIST);
+    stepCasting(c, idx, m, input);
+  }
+  if (m.dash) stepDash(c, idx, m);
+  else stepWalk(c, idx, m, stunned ? 0 : input.b);
+  if (needsHistory(def.abilities) && c.s.tick % HIST_EVERY === 0) {
+    m.hist.push(m.x, m.y, m.hp);
+    if (m.hist.length > HIST_MAX * 3) m.hist.splice(0, 3);
+  }
+}
+
+function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void {
+  const abilities = mageDef(m).abilities;
+  if (m.cast) {
+    if (--m.cast.t <= 0) {
+      const { slot } = m.cast;
+      m.cast = null;
+      releaseAbility(c, idx, slot, abilities[slot]!);
+    }
+    return;
+  }
+  if (m.dash) return;
+  // Suprema primeiro, básico por último: segurar o ataque não atrapalha as habilidades.
+  for (let slot = SLOT_BTN.length - 1; slot >= 0; slot--) {
+    const ab = abilities[slot]!;
+    if (!(input.b & SLOT_BTN[slot]!) || m.cd[slot]! > 0 || m.mana < ab.mana) continue;
+    if (hasStatus(m, 'root') && ab.effects.some((e) => e.type === 'dash')) continue;
+    m.mana = q(m.mana - ab.mana);
+    m.cd[slot] = secs(ab.cooldown);
+    m.an = slot === 0 ? 'cast' : slot === 4 ? 'ult' : 'skill';
+    m.at = c.s.tick;
+    if (ab.windup > 0) m.cast = { slot, t: Math.max(1, secs(ab.windup)) };
+    else releaseAbility(c, idx, slot, ab);
+    return;
+  }
+}
+
+function stepWalk(c: Ctx, idx: number, m: Mage, b: number): void {
+  let dx = (b & Btn.Right ? 1 : 0) - (b & Btn.Left ? 1 : 0);
+  let dy = (b & Btn.Down ? 1 : 0) - (b & Btn.Up ? 1 : 0);
+  if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
+  const airborne = hasStatus(m, 'air');
+  const ground = airborne ? 'floor' : terrainAt(c.map, m.x, m.y);
+  let speed = mageDef(m).speed * (1 + statusValue(m, 'haste')) * (1 - statusValue(m, 'slow'));
+  if (m.cast) speed *= CAST_SLOW;
+  if (ground === 'water') speed *= 0.62;
+  if (hasStatus(m, 'root')) speed = 0;
+  if (ground === 'ice') {
+    m.vx = q(m.vx + (dx * speed * 1.12 - m.vx) * ICE_GRIP);
+    m.vy = q(m.vy + (dy * speed * 1.12 - m.vy) * ICE_GRIP);
+  } else { m.vx = q(dx * speed); m.vy = q(dy * speed); }
+  moveBody(c.s, c.map, m, (m.vx + m.kx) / TICK_RATE, (m.vy + m.ky) / TICK_RATE, BODY_R, idx);
+  m.x = q(m.x); m.y = q(m.y);
+  const decay = airborne ? 0.95 : 0.8;
+  m.kx = Math.abs(m.kx) < 6 ? 0 : q(m.kx * decay);
+  m.ky = Math.abs(m.ky) < 6 ? 0 : q(m.ky * decay);
+}
+
+function stepDash(c: Ctx, idx: number, m: Mage): void {
+  const d = m.dash!;
+  const sp = spec(DASHES, d.s);
+  const total = Math.max(1, secs(sp.time));
+  if (sp.trail && d.t % Math.max(1, secs(sp.trailEvery ?? 0.1)) === 0) addZone(c, sp.trail, idx, m.x, m.y, 0);
+  const step = sp.distance / total;
+  moveBody(c.s, c.map, m, d.dx * step, d.dy * step, BODY_R, idx);
+  m.x = q(m.x); m.y = q(m.y);
+  m.vx = q(d.dx * step * TICK_RATE * 0.5); m.vy = q(d.dy * step * TICK_RATE * 0.5);
+  const foeIdx = other(idx), foe = c.s.mages[foeIdx];
+  if (!d.hit && sp.damage > 0 && targetable(foe) && touchesMage(foe, m.x, m.y - 6, sp.radius)) {
+    d.hit = true;
+    hurtMage(c, foeIdx, sp.damage, { x: foe.x, y: foe.y, src: idx });
+    if (sp.knockback) knock(c, foeIdx, m.x - d.dx * 20, m.y - d.dy * 20, sp.knockback);
+    sp.status?.forEach((s) => applyStatus(c, foeIdx, s));
+  }
+  if (++d.t >= total) m.dash = null;
+}

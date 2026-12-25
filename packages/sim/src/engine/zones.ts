@@ -1,0 +1,59 @@
+import { HURT_R, HURT_UP, secs } from '../constants.ts';
+import { ZONES, spec } from '../content/registry.ts';
+import type { ZoneSpec } from '../content/types.ts';
+import { segDist2 } from '../math.ts';
+import type { Mage, Zone } from '../state.ts';
+import { type Ctx, isFoe, other, targetable } from './ctx.ts';
+import { healMage, hurtMage, knock } from './damage.ts';
+import { applyStatus, hasStatus } from './status.ts';
+import { hurtSurroundings } from './targets.ts';
+
+export function stepZones(c: Ctx): void {
+  const list = c.s.zones;
+  c.s.zones = [];
+  const alive = list.filter((z) => stepZone(c, z, spec(ZONES, z.s)));
+  c.s.zones = alive.concat(c.s.zones);
+}
+
+function stepZone(c: Ctx, z: Zone, sp: ZoneSpec): boolean {
+  z.t++;
+  const owner = z.o === 0 || z.o === 1 ? c.s.mages[z.o] : undefined;
+  if (owner && sp.follow) { z.x = owner.x; z.y = owner.y; }
+  // Série que caça o rival: cada raio mira onde ele está quando o aviso aparece.
+  if (z.t === 1 && sp.at === 'enemy' && owner) {
+    const foe = c.s.mages[other(z.o)];
+    if (targetable(foe)) { z.x = foe.x; z.y = foe.y; }
+  }
+  const active = z.t - secs(sp.delay);
+  if (active < 0) return true;
+  if (active === 0) c.ev.push({ k: 'zone', s: z.s, x: z.x, y: z.y, a: z.a });
+  if (active === 0 || (sp.every && active % secs(sp.every) === 0)) pulse(c, z, sp);
+  return active < secs(sp.duration);
+}
+
+function inside(z: Zone, sp: ZoneSpec, m: Mage): boolean {
+  if (sp.length) {
+    const ex = z.x + Math.cos(z.a) * sp.length, ey = z.y + Math.sin(z.a) * sp.length;
+    return Math.min(segDist2(m.x, m.y, z.x, z.y, ex, ey), segDist2(m.x, m.y - HURT_UP, z.x, z.y, ex, ey)) <= (sp.radius + HURT_R) ** 2;
+  }
+  return (m.x - z.x) ** 2 + (m.y - z.y) ** 2 <= (sp.radius + HURT_R * 0.5) ** 2;
+}
+
+function pulse(c: Ctx, z: Zone, sp: ZoneSpec): void {
+  for (const i of [0, 1] as const) {
+    const m = c.s.mages[i];
+    if (!isFoe(z.o, i) || !targetable(m) || hasStatus(m, 'air') || !inside(z, sp, m)) continue;
+    const dealt = hurtMage(c, i, sp.damage, { x: m.x, y: m.y, src: z.o, soft: !!sp.every });
+    if (sp.lifesteal && z.o >= 0) healMage(c, z.o, dealt * sp.lifesteal);
+    sp.status?.forEach((s) => applyStatus(c, i, s));
+    if (sp.knockback) knock(c, i, z.x, z.y, sp.knockback);
+  }
+  if (sp.heal && z.o >= 0 && inside(z, sp, c.s.mages[z.o as 0 | 1])) healMage(c, z.o, sp.heal);
+  if (sp.damage <= 0) return;
+  if (!sp.length) { hurtSurroundings(c, z.x, z.y, sp.radius, sp.damage, z.o, sp.damage >= 10); return; }
+  const n = Math.ceil(sp.length / 24);
+  for (let k = 0; k <= n; k++) {
+    const d = (sp.length * k) / n;
+    hurtSurroundings(c, z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, sp.radius, sp.damage / 2, z.o, false);
+  }
+}

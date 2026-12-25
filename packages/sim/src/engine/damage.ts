@@ -1,0 +1,64 @@
+import { MAX_HP, secs } from '../constants.ts';
+import { q } from '../math.ts';
+import type { Ctx } from './ctx.ts';
+import { getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
+
+export interface HitInfo {
+  x: number; y: number;
+  /** Índice do mago que causou, ou -1. */
+  src: number;
+  /** Dano contínuo: não interrompe animação. */
+  soft?: boolean;
+  /** Ignora escudo e invulnerabilidade (morte súbita). */
+  raw?: boolean;
+}
+
+/** Único lugar que tira vida de mago. Devolve o dano que passou. */
+export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): number {
+  const m = c.s.mages[idx as 0 | 1];
+  if (m.dead || m.ghost || c.s.phase !== 'fight' || amount <= 0) return 0;
+  if (!hit.raw && hasStatus(m, 'invuln')) return 0;
+  let dmg = amount;
+  const src = hit.src === 0 || hit.src === 1 ? c.s.mages[hit.src] : undefined;
+  if (src) dmg *= 1 + statusValue(src, 'power');
+  const shield = hit.raw ? undefined : getStatus(m, 'shield');
+  if (shield) {
+    const absorbed = Math.min(shield.v, dmg);
+    shield.v = q(shield.v - absorbed);
+    dmg -= absorbed;
+    c.ev.push({ k: 'block', m: idx, x: hit.x, y: hit.y });
+    if (shield.v <= 0) removeStatus(m, 'shield');
+  }
+  dmg = q(Math.min(dmg, m.hp));
+  if (dmg <= 0) return 0;
+  m.hp = q(m.hp - dmg);
+  m.rv = c.s.tick + secs(0.6);
+  c.ev.push({ k: 'hit', m: idx, x: q(hit.x), y: q(hit.y), dmg });
+  if (!hit.soft) {
+    removeStatus(m, 'invis');
+    if (m.an === 'none' || m.an === 'hurt') { m.an = 'hurt'; m.at = c.s.tick; }
+  }
+  if (m.hp <= 0) {
+    m.dead = true; m.cast = null; m.dash = null; m.st = []; m.at = c.s.tick;
+    c.ev.push({ k: 'death', m: idx, x: m.x, y: m.y });
+  }
+  return dmg;
+}
+
+export function healMage(c: Ctx, idx: number, amount: number): void {
+  const m = c.s.mages[idx as 0 | 1];
+  if (m.dead) return;
+  const v = q(Math.min(amount, MAX_HP - m.hp));
+  if (v <= 0) return;
+  m.hp = q(m.hp + v);
+  c.ev.push({ k: 'heal', m: idx, x: m.x, y: m.y, v });
+}
+
+export function knock(c: Ctx, idx: number, fromX: number, fromY: number, force: number): void {
+  const m = c.s.mages[idx as 0 | 1];
+  if (m.dead || m.ghost || hasStatus(m, 'invuln')) return;
+  const dx = m.x - fromX, dy = m.y - fromY;
+  const len = Math.hypot(dx, dy) || 1;
+  m.kx = q(m.kx + (dx / len) * force);
+  m.ky = q(m.ky + (dy / len) * force);
+}
