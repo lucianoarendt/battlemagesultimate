@@ -27,7 +27,7 @@ export const cronos: MageDef = {
     {
       name: 'Retrocesso', desc: 'Volta para onde estava há 2,5 segundos e recupera parte da vida perdida.',
       mana: 40, cooldown: 11, windup: 0, ai: { use: 'escape', range: 200 },
-      effects: [{ type: 'rewind', seconds: 2.5, healRatio: 0.6 }],
+      effects: [{ type: 'rewind', seconds: 2.5, healRatio: 0.5 }],
     },
     {
       name: 'Meia-Noite', desc: 'O relógio bate doze: quem estiver por perto congela no tempo e envelhece.',

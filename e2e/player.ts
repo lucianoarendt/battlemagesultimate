@@ -48,10 +48,17 @@ export class Player {
       const v = await this.see();
       if (!v?.online) { await this.page.waitForTimeout(100); continue; }
       if (done(v.s)) { await this.press(0); return v.s; }
-      await this.press(v.s.phase === 'fight' ? botInput(this.bot, v.s, v.viewer).b : 0);
+      await this.press(v.s.phase === 'fight' ? this.decide(v) : 0);
       await this.page.waitForTimeout(25);
     }
     throw new Error('a partida não terminou a tempo');
+  }
+  /** Sem mouse, a mira segue o passo: para atirar, anda na direção do rival, como uma pessoa faria. */
+  private decide({ s, viewer }: Seen): number {
+    const b = botInput(this.bot, s, viewer).b, me = s.mages[viewer], foe = s.mages[viewer === 0 ? 1 : 0];
+    if (!(b & ~15)) return b;
+    const k = (Math.round((Math.atan2(foe.y - me.y, foe.x - me.x) / Math.PI) * 4) + 8) % 8;
+    return (b & ~15) | [Btn.Right, Btn.Right | Btn.Down, Btn.Down, Btn.Down | Btn.Left, Btn.Left, Btn.Left | Btn.Up, Btn.Up, Btn.Up | Btn.Right][k]!;
   }
   private async press(b: number): Promise<void> {
     for (const [bit, key] of KEYS) if ((b ^ this.held) & bit) await (b & bit ? this.page.keyboard.down(key) : this.page.keyboard.up(key));

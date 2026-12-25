@@ -92,7 +92,7 @@ describe('cronos', () => {
     const s = fight('cronos', 'roberson'); s.mages[0].hist = [];
     run(s, 80, () => [press(Btn.Left), { ...NO_INPUT }]); const x = s.mages[0].x;
     s.mages[0].hp = 40; run(s, 3, tap(Btn.Move));
-    expect(s.mages[0].x).toBeGreaterThan(x + 50); expect(s.mages[0].hp).toBe(76);
+    expect(s.mages[0].x).toBeGreaterThan(x + 50); expect(s.mages[0].hp).toBe(70);
   });
   it('meia-noite congela em volta', () => { const r = use('cronos', Btn.Ult, 26); expect(r.foe.hp).toBeLessThan(90); expect(hasStatus(r.foe, 'stun')).toBe(true); });
 });

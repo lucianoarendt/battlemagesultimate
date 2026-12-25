@@ -24,7 +24,7 @@ Limites conferidos na documentação da Cloudflare em 25/12/2026. Confira de nov
 
 Na estimativa, o limite que chega primeiro é o de requisições. Passou do limite, as chamadas falham até 00:00 UTC. Não há cobrança.
 
-CPU: um tick custa em média 0,006 ms na máquina de desenvolvimento (`npm run bench`). O limite de 10 ms do plano gratuito é por requisição HTTP. A página de Durable Objects fala em 30 s, renovados a cada mensagem recebida, sem deixar claro se vale no gratuito. Falta medir em produção.
+CPU: um tick custa em média 0,006 a 0,008 ms na máquina de desenvolvimento (`npm run bench`). O limite de 10 ms do plano gratuito é por requisição HTTP. A página de Durable Objects fala em 30 s, renovados a cada mensagem recebida, sem deixar claro se vale no gratuito. Falta medir em produção.
 
 ## Consequências
 

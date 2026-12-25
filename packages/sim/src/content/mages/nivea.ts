@@ -8,7 +8,7 @@ export const nivea: MageDef = {
     {
       name: 'Lasca de Gelo', desc: 'Cada acerto esfria; o quarto congela o rival.',
       mana: 13, cooldown: 0.54, windup: 0.1, ai: { use: 'poke', range: 430 },
-      effects: [{ type: 'projectile', id: 'ice_shard', speed: 340, radius: 8, damage: 8, life: 1.35, status: [{ k: 'chill', t: 3.5, v: 1 }, { k: 'slow', t: 0.8, v: 0.18 }] }],
+      effects: [{ type: 'projectile', id: 'ice_shard', speed: 350, radius: 8, damage: 8, life: 1.35, status: [{ k: 'chill', t: 3.5, v: 1 }, { k: 'slow', t: 0.8, v: 0.18 }] }],
     },
     {
       name: 'Nova Glacial', desc: 'Onda de frio ao redor que congela por um momento.',
