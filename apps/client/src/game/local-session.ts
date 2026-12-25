@@ -1,0 +1,41 @@
+import { type LastSeen, type MatchConfig, type MatchState, type SimEvent, TICK_RATE, createMatch, freshLastSeen, step, viewFor } from '@bm/sim';
+import { type InputSource, type RenderState, type Session, cloneState, lerpState } from './session.ts';
+
+export interface LocalOptions extends MatchConfig { names: [string, string]; viewer: 0 | 1 | null; sources: [InputSource, InputSource] }
+
+/** Partida sem rede: treino, dois no teclado e a luta de demonstração do menu. */
+export class LocalSession implements Session {
+  readonly names: [string, string];
+  readonly viewer: 0 | 1 | null;
+  readonly state: MatchState;
+  paused = false;
+  private prev: MatchState;
+  private readonly seen: LastSeen;
+  private readonly sources: [InputSource, InputSource];
+  private events: SimEvent[] = [];
+  private last = 0;
+  private acc = 0;
+
+  constructor(o: LocalOptions) {
+    this.names = o.names; this.viewer = o.viewer; this.sources = o.sources;
+    this.state = createMatch(o);
+    this.prev = cloneState(this.state);
+    this.seen = freshLastSeen(this.state);
+  }
+
+  frame(now: number): RenderState {
+    const dt = Math.min(0.25, (now - (this.last || now)) / 1000);
+    this.last = now;
+    if (!this.paused) this.acc += dt * TICK_RATE;
+    while (this.acc >= 1) {
+      this.acc--;
+      this.prev = cloneState(this.state);
+      const [a, b] = this.state.mages;
+      this.events.push(...step(this.state, [this.sources[0]({ me: a, foe: b }), this.sources[1]({ me: b, foe: a })]));
+    }
+    const time = this.state.tick - 1 + this.acc;
+    const shown = this.viewer === null ? this.state : viewFor(this.state, this.viewer, this.seen);
+    return { s: lerpState(this.prev, shown, this.acc), time, mageTime: [time, time] };
+  }
+  drain(): SimEvent[] { const e = this.events; this.events = []; return e; }
+}

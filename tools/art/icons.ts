@@ -1,0 +1,59 @@
+import { MAGES, MAGE_IDS, type MageId } from '@bm/sim';
+import { FX } from './fx.ts';
+import { PROPS } from './props.ts';
+import { Img, type RGBA, hex, mix, tone } from './raster.ts';
+
+export const ICON = 28;
+type Draw = (l: Img, c: RGBA) => void;
+const INK = hex('#0b080d'), W = hex('#ffffff');
+
+/** Carimba um quadro da arte do jogo centrado e, se preciso, reduzido. */
+const use = (set: 'fx' | 'props', name: string, frame: number, scale = 1, dx = 0, dy = 0): Draw => (l) => {
+  const s = (set === 'fx' ? FX : PROPS)[name]!, f = s.frames[frame]!;
+  let x0 = f.w, x1 = 0, y0 = f.h, y1 = 0;
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.alpha(x - f.ox, y - f.oy)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let y = -14; y < 14; y++) for (let x = -14; x < 14; x++) {
+    const sx = Math.round((x - dx) / scale + (x0 + x1) / 2), sy = Math.round((y - dy) / scale + (y0 + y1) / 2);
+    if (sx < 0 || sy < 0 || sx >= f.w || sy >= f.h) continue;
+    const i = (sy * f.w + sx) * 4; if (f.d[i + 3]) l.set(x, y, [f.d[i]!, f.d[i + 1]!, f.d[i + 2]!, 255]);
+  }
+};
+const many = (...ds: Draw[]): Draw => (l, c) => ds.forEach((d) => d(l, c));
+const bolt = (x: number, k: number): Draw => (l) => l.poly([[x + 3 * k, -11 * k], [x - 5 * k, 1 * k], [x - 1 * k, 1 * k], [x - 4 * k, 11 * k], [x + 6 * k, -2 * k], [x + 1 * k, -2 * k]], (_x, y) => (y < 0 ? hex('#fffde0') : hex('#ffe95e')));
+const arrows: Draw = (l, c) => { for (const x of [-8, -1, 6]) l.poly([[x - 3, -7], [x + 2, 0], [x - 3, 7], [x, 7], [x + 6, 0], [x, -7]], x === 6 ? W : mix(c, W, (x + 8) / 20)); };
+
+const ICONS: Record<MageId, [Draw, Draw, Draw, Draw, Draw]> = {
+  necromante: [
+    use('fx', 'soul_orb', 0, 0.75), use('fx', 'skeleton_walk', 1, 0.72),
+    (l) => { l.line(-11, 9, 8, -8, hex('#7a0f1c'), 5); l.line(-11, 9, 8, -8, hex('#ff5a5a'), 3); l.line(-11, 9, 8, -8, hex('#ffd9d0'), 1); l.ball(7, -7, 4, 4, [hex('#7a1024'), hex('#c92a44'), hex('#ffc4c4')]); },
+    (l) => { l.ball(-6, 7, 7, 3, [hex('#120a1c'), hex('#2a1838')]); l.poly([[2, -10], [9, 8], [-3, 8]], hex('#451211')); l.disc(3, -7, 3, hex('#ece0d0')); for (let i = 0; i < 6; i++) l.set(-8 + i * 2, 3 - ((i * 5) % 8), hex('#8f6bd0')); },
+    many(use('fx', 'hands', 2, 0.6, -7, 3), use('fx', 'hands', 3, 0.6, 7, 3), use('fx', 'hands', 1, 0.8, 0, -1)),
+  ],
+  roberson: [use('fx', 'wooden_arrow', 0, 0.48), use('fx', 'roots', 2, 0.3), use('props', 'thorn', 2, 0.62), (l) => { for (let x = -12; x <= 12; x++) { const u = Math.abs(x / 12), y = 4 - u ** 3 * 12; l.rect(x, y, 1, 5 - u * 2, x % 5 === 0 ? hex('#9a8a7f') : hex('#e6e2dc')); } l.line(4, -10, -2, 9, hex('#614f46'), 2); }, use('fx', 'great_roots', 2, 0.31)],
+  ignara: [use('fx', 'fireball', 0, 0.7), use('fx', 'meteor', 0, 0.45), many(use('fx', 'flame', 0, 0.6, -7, 4), use('fx', 'flame', 1, 0.7, 1, -1), use('fx', 'flame', 0, 0.8, 7, -6)), (l) => { arrows(l, hex('#e8622c')); for (let i = 0; i < 9; i++) l.set(-12 + i * 3, 10 - (i % 3), hex('#ffd76b')); }, many(use('fx', 'meteor', 0, 0.28, -7, -3), use('fx', 'meteor', 1, 0.28, 1, 4), use('fx', 'meteor', 2, 0.28, 8, -4))],
+  nivea: [use('fx', 'ice_shard', 0, 0.62), (l) => { for (const r of [11, 7]) l.ring(0, 0, r, 2, hex(r === 11 ? '#79c8e8' : '#ffffff')); for (let a = 0; a < 6; a++) l.line(0, 0, Math.cos(a * 1.047) * 10, Math.sin(a * 1.047) * 10, hex('#b8ecfb')); }, (l) => l.poly([[0, -10], [9, -6], [8, 4], [0, 11], [-8, 4], [-9, -6]], (x, y) => tone([hex('#3f8fc0'), hex('#79c8e8'), hex('#b8ecfb'), W], 0.7 - x / 22 - y / 40, x, y)), (l) => { arrows(l, hex('#3f8fc0')); l.line(-12, 10, 12, 10, W); }, (l) => { for (const [x, y, r] of [[0, 0, 8], [-8, -7, 3], [8, 7, 3], [8, -8, 2], [-8, 8, 2]] as const) for (let a = 0; a < 3; a++) { const c = Math.cos(a * 1.047 + 0.5) * r, s = Math.sin(a * 1.047 + 0.5) * r; l.line(x - c, y - s, x + c, y + s, W); } }],
+  voltaire: [use('fx', 'spark', 1, 0.72), bolt(0, 1), use('fx', 'static_orb', 0, 0.66), (l) => { arrows(l, hex('#d1a52a')); }, many(bolt(-7, 0.62), bolt(0, 0.85), bolt(7, 0.62))],
+  cronos: [use('fx', 'clock_hand', 1, 0.75), (l) => { for (const [x, c] of [[-7, '#43286e'], [7, '#43286e'], [0, '#8d5fd3']] as const) { l.poly([[x, -6], [x + 6, 10], [x - 6, 10]], hex(c)); l.disc(x, -6, 4, x ? hex('#76597a') : hex('#c9a9c0')); l.line(x - 3, -6, x + 3, -6, hex('#ffdd7a')); } }, (l, c) => { l.ball(0, 0, 11, 11, [hex('#2a1849'), hex('#43286e'), hex('#8d5fd3'), c]); l.line(0, 0, 0, -7, W); l.line(0, 0, 5, 2, W); l.disc(-5, -6, 1.5, W); }, (l) => { l.ring(1, 0, 9, 2, hex('#d8aa3f')); l.rect(-10, -11, 8, 9, [0, 0, 0, 0]); l.poly([[-11, -4], [-3, -10], [-2, -1]], hex('#ffdd7a')); l.line(1, 0, 1, -5, W); l.line(1, 0, 5, 0, W); }, (l) => { l.ring(0, 0, 11, 2, hex('#ffdd7a')); for (let i = 0; i < 12; i++) l.set(Math.sin(i * 0.5236) * 8, -Math.cos(i * 0.5236) * 8, W); l.line(0, 0, 0, -7, W, 2); }],
+};
+
+/** 5 colunas (habilidades) x 6 linhas (magos). */
+export function buildIcons(file: string): void {
+  const sheet = new Img(ICON * 5, ICON * MAGE_IDS.length);
+  MAGE_IDS.forEach((id, row) => ICONS[id].forEach((draw, col) => {
+    const magic = hex(MAGES[id].magic), bg = new Img(ICON, ICON).at(ICON / 2, ICON / 2), l = new Img(ICON, ICON).at(ICON / 2, ICON / 2);
+    for (let y = -14; y < 14; y++) for (let x = -14; x < 14; x++) bg.set(x, y, tone([hex('#120d18'), mix(hex('#120d18'), magic, 0.18), mix(hex('#120d18'), magic, 0.36), mix(hex('#120d18'), magic, col === 4 ? 0.7 : 0.5)], 1 - Math.hypot(x + 1, y + 1) / 17, x, y, 0.8));
+    draw(l, magic);
+    l.outline(INK); bg.blit(l);
+    sheet.blit(bg, col * ICON, row * ICON);
+  }));
+  sheet.save(file);
+}
+
+/** Ícone da aba: o orbe do Necromante, o primeiro feitiço que o jogo teve. */
+export function buildFavicon(file: string): void {
+  const l = new Img(ICON, ICON).at(ICON / 2, ICON / 2), big = new Img(ICON * 2, ICON * 2);
+  ICONS.necromante[0]!(l, hex(MAGES.necromante.magic));
+  l.outline(INK).at(0, 0);
+  for (let y = 0; y < ICON; y++) for (let x = 0; x < ICON; x++) { const i = (y * ICON + x) * 4; big.rect(x * 2, y * 2, 2, 2, [l.d[i]!, l.d[i + 1]!, l.d[i + 2]!, l.d[i + 3]!]); }
+  big.save(file);
+}

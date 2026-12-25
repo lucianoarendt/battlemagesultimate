@@ -1,0 +1,41 @@
+/** Poses compartilhadas: cada mago traduz estes números para as próprias partes. */
+export const DIRS = ['down', 'side', 'up'] as const;
+export type Dir = (typeof DIRS)[number];
+
+export const ANIMS = { idle: 6, walk: 8, cast: 5, skill: 6, ult: 8, hurt: 3, death: 8, victory: 8, dash: 4 } as const;
+export type Anim = keyof typeof ANIMS;
+export const FPS: Record<Anim, number> = { idle: 7, walk: 13, cast: 17, skill: 13, ult: 11, hurt: 12, death: 9, victory: 9, dash: 14 };
+
+export interface Pose {
+  anim: Anim; f: number; n: number;
+  /** Fase cíclica em radianos. */ ph: number;
+  /** Subida do corpo (negativo = para cima). */ bob: number;
+  /** Inclinação para a frente, em px no topo. */ lean: number;
+  /** Balanço da barra do manto. */ sway: number;
+  /** Abertura extra do manto. */ flare: number;
+  /** Passo: -1..1. */ foot: number;
+  /** Quanto a mão do cajado sobe e avança. */ up: number; reach: number;
+  /** Ângulo do cajado, 0 = em pé. */ staff: number;
+  /** Mão livre sobe. */ free: number;
+  /** Brilho da magia 0..1. */ glow: number;
+  /** Queda 0..1. */ fall: number;
+  /** Pescoço. */ nod: number;
+}
+
+export function pose(anim: Anim, f: number): Pose {
+  const n = ANIMS[anim], ph = (f / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+  const p: Pose = { anim, f, n, ph, bob: 0, lean: 0, sway: s * 0.7, flare: 0, foot: 0, up: 0, reach: 0, staff: 0, free: 0, glow: 0, fall: 0, nod: 0 };
+  const k = (a: readonly number[]): number => a[f] ?? 0;
+  switch (anim) {
+    case 'idle': Object.assign(p, { bob: s > 0.3 ? 1 : 0, up: s * 0.8, nod: c > 0.4 ? 1 : 0, glow: 0.12 + 0.1 * s }); break;
+    case 'walk': Object.assign(p, { bob: -Math.abs(s) * 2.2, lean: 2, sway: Math.sin(ph) * 2.4, foot: s, up: -Math.abs(c) * 1.5, staff: s * 0.1, free: s * 2, nod: Math.abs(c) > 0.7 ? 1 : 0 }); break;
+    case 'cast': Object.assign(p, { lean: k([-1, -3, 4, 3, 1]), up: k([4, 8, 3, 2, 1]), reach: k([-2, -4, 7, 6, 2]), staff: k([-0.25, -0.5, 0.6, 0.45, 0.15]), glow: k([0.4, 0.9, 1, 0.6, 0.2]), sway: k([1, 2, -3, -2, -1]), free: k([1, 3, -2, -1, 0]), bob: k([0, -1, 1, 1, 0]) }); break;
+    case 'skill': Object.assign(p, { bob: k([1, -1, -3, -3, -2, 0]), up: k([2, 8, 12, 12, 8, 3]), free: k([3, 9, 13, 13, 8, 3]), flare: k([0, 2, 5, 6, 4, 1]), glow: k([0.3, 0.7, 1, 1, 0.7, 0.3]), sway: s * 2, nod: -1 }); break;
+    case 'ult': Object.assign(p, { bob: k([2, -1, -5, -8, -9, -9, -7, -2]), up: k([0, 6, 12, 14, 14, 14, 10, 4]), free: k([0, 6, 12, 15, 15, 15, 10, 4]), flare: k([0, 2, 6, 9, 8, 9, 6, 2]), glow: k([0.3, 0.6, 1, 1, 1, 1, 0.8, 0.4]), sway: Math.sin(ph * 2) * 2.5, nod: -1 }); break;
+    case 'hurt': Object.assign(p, { lean: k([-5, -4, -2]), nod: k([-2, -1, 0]), bob: k([0, 1, 0]), free: k([6, 4, 1]), staff: k([-0.4, -0.3, -0.1]), sway: k([4, 2, 0]) }); break;
+    case 'death': Object.assign(p, { fall: k([0.06, 0.18, 0.38, 0.6, 0.82, 0.96, 1, 1]), lean: k([-4, -2, 1, 2, 2, 1, 0, 0]), staff: k([-0.2, -0.1, 0.25, 0.7, 1.15, 1.42, 1.5, 1.5]), free: k([7, 5, 2, 0, 0, 0, 0, 0]), sway: k([2, 1, 0, 0, 0, 0, 0, 0]) }); break;
+    case 'victory': Object.assign(p, { bob: k([2, -3, -7, -5, 0, 1, 0, 0]), up: k([2, 8, 13, 14, 13, 12, 13, 12]), free: k([0, 6, 11, 11, 9, 9, 10, 9]), flare: k([0, 1, 4, 5, 2, 0, 0, 0]), glow: k([0, 0.4, 0.9, 1, 0.8, 0.6, 0.8, 0.6]), staff: k([0, 0, 0.1, 0.12, 0, -0.08, 0, 0.08]), sway: s * 1.5 }); break;
+    case 'dash': Object.assign(p, { lean: 9, sway: -7 + (f % 2) * 2, bob: -2, reach: 3, staff: 0.7, flare: 2, glow: 0.5, foot: f % 2 ? 1 : -1, free: -3 }); break;
+  }
+  return p;
+}

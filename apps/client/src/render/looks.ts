@@ -1,0 +1,33 @@
+import type { MapId } from '@bm/sim';
+import type { SfxName } from '../audio/sfx.ts';
+
+/** Aparência de cada efeito pelo id usado na simulação. Id sem entrada cai em DEFAULT_LOOK. */
+export interface Look {
+  /** Do mais claro ao mais escuro: partículas gastam a lista. */ c: readonly string[];
+  light: string;
+  cast?: SfxName; hit?: SfxName;
+  /** Projétil gira sozinho em vez de apontar para onde vai. */ spin?: boolean;
+}
+const SOUL = ['#ffffff', '#c4e4ff', '#6fb7ff', '#3f7fe0'], FIRE = ['#fff4c4', '#ffd76b', '#ff9a3d', '#e8622c', '#7a2417'], ICE = ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
+const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
+export const DEFAULT_LOOK: Look = { c: ['#ffffff', '#cccccc', '#777777'], light: '#ffffff' };
+export const LOOKS: Record<string, Look> = {
+  soul_orb: { c: SOUL, light: '#5aa0ff', cast: 'soul', hit: 'hit' },
+  drain: { c: BLOOD, light: '#ff3a4a', cast: 'drain' }, shadow_pool: { c: SHADOW, light: '#4a2f7a' }, grave_hands: { c: ['#bff0d6', '#74b89c', '#3f7a68', '#24463f'], light: '#5fe0b0', cast: 'summon' },
+  wooden_arrow: { c: ['#d89a70', '#b97a56', '#22b14c', '#5fc77b'], light: '#8fd08a', cast: 'arrow', hit: 'hit' },
+  roots: { c: WOOD, light: '#5fc77b', cast: 'roots' }, great_roots: { c: WOOD, light: '#5fc77b', cast: 'roots' },
+  fireball: { c: FIRE, light: '#ff8a3a', cast: 'fire', hit: 'boom' }, flame: { c: FIRE, light: '#ff7a2a', cast: 'fire' }, meteor: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, meteor_small: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, ember: { c: FIRE, light: '#ff6a1a' }, volcano_rock: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, barrel_boom: { c: FIRE, light: '#ffb04a', cast: 'boom' },
+  ice_shard: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, ice_splinter: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, frost_nova: { c: ICE, light: '#9fe8ff', cast: 'nova' }, frost_trail: { c: ICE, light: '#7fdcff' }, blizzard: { c: ICE, light: '#a8e8ff', cast: 'nova' },
+  spark: { c: VOLT, light: '#ffe95e', cast: 'zap', hit: 'zap' }, static_orb: { c: VOLT, light: '#d8c8ff', cast: 'zap', spin: true }, bolt: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, thunderclap: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, sky_strike: { c: VOLT, light: '#fff3a0', cast: 'thunder' },
+  clock_hand: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', spin: true }, time_bubble: { c: TIME, light: '#b07aff', cast: 'clock' }, midnight: { c: TIME, light: '#e0b0ff', cast: 'bell' },
+  altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
+};
+export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;
+
+export interface MapLook { ambient: string; border: 'round' | 'wall'; weather: 'polen' | 'poeira' | 'brasa' | 'neve'; torches: boolean; back: string; leaf: readonly string[]; dust: readonly string[] }
+export const MAP_LOOKS: Record<MapId, MapLook> = {
+  floresta: { ambient: '#efe6cf', border: 'round', weather: 'polen', torches: false, back: '#1f4a1c', leaf: ['#b4e68c', '#51aa4c', '#22622c'], dust: ['#a8c98a', '#6d9a58'] },
+  cripta: { ambient: '#a09ac6', border: 'wall', weather: 'poeira', torches: true, back: '#0d0a18', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
+  vulcao: { ambient: '#c29a8c', border: 'wall', weather: 'brasa', torches: false, back: '#140a0b', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#9a7a72', '#5e4543'] },
+  gelo: { ambient: '#b9d0ee', border: 'wall', weather: 'neve', torches: false, back: '#1a2c44', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
+};

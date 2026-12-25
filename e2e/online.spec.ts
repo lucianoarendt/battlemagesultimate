@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test';
+import { Player } from './player.ts';
+
+const over = (s: { phase: string }): boolean => s.phase === 'matchEnd';
+
+test('partida inteira entre dois navegadores, com queda, volta e revanche', async ({ browser }, info) => {
+  const a = await Player.open(browser, 11);
+  await a.page.locator('#nome').fill('Ana');
+  const code = await a.create();
+  const b = await Player.open(browser, 22);
+  await b.page.locator('#nome').fill('Beto');
+  await b.page.locator('#codigo').fill(code.toLowerCase());
+  await b.page.getByTestId('join').click();
+  await expect(b.page.getByTestId('code')).toHaveText(code);
+  await a.choose('necromante'); await b.choose('roberson');
+  await Promise.all([a.fighting(), b.fighting()]);
+
+  // Quem anda num navegador anda no outro.
+  const before = (await b.state()).mages[0];
+  await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(600); await a.page.keyboard.up('KeyD'); await a.page.waitForTimeout(400);
+  const mine = (await a.state()).mages[0], seen = (await b.state()).mages[0];
+  expect(seen.x).toBeGreaterThan(before.x + 30);
+  expect(Math.hypot(mine.x - seen.x, mine.y - seen.y)).toBeLessThan(3);
+  await a.page.screenshot({ path: info.outputPath('ana.png') }); await b.page.screenshot({ path: info.outputPath('beto.png') });
+
+  // A rede do Beto cai: a luta para dos dois lados e continua de onde estava.
+  await b.cut();
+  await expect(a.page.getByText(/Beto caiu\. Esperando \d+ s/)).toBeVisible();
+  await expect(b.page.getByText('Conexão perdida')).toBeVisible();
+  await a.page.waitForTimeout(500);
+  const frozen = (await a.state()).ft;
+  await a.page.waitForTimeout(1200);
+  expect((await a.state()).ft).toBe(frozen);
+  b.up();
+  await expect(a.page.getByText(/Beto caiu/)).toBeHidden();
+  await expect.poll(async () => (await b.state()).ft).toBeGreaterThan(frozen);
+
+  // Recarregar a página no meio da luta também volta para o mesmo lugar.
+  await b.page.reload();
+  await b.fighting();
+  expect((await b.see())!.viewer).toBe(1);
+
+  const [ea, eb] = await Promise.all([a.play(over), b.play(over)]);
+  expect(ea.winner).toBe(eb.winner);
+  expect(ea.score).toEqual(eb.score);
+  expect(Math.max(...ea.score)).toBe(2);
+  const [win, lose] = ea.winner === 0 ? [a, b] : [b, a];
+  await expect(win.page.getByRole('heading', { name: 'Vitória!' })).toBeVisible();
+  await expect(lose.page.getByRole('heading', { name: 'Derrota' })).toBeVisible();
+  await win.page.screenshot({ path: info.outputPath('resultado.png') });
+
+  // Revanche na mesma sala, sem reiniciar nada, e a segunda partida também acaba.
+  await a.page.getByTestId('rematch').click();
+  await expect(b.page.getByText('Ana quer revanche!')).toBeVisible();
+  await b.page.getByTestId('rematch').click();
+  await Promise.all([a.fighting(), b.fighting()]);
+  const fresh = await a.state();
+  expect(fresh.score).toEqual([0, 0]); expect(fresh.round).toBe(1);
+  const [fa, fb] = await Promise.all([a.play(over), b.play(over)]);
+  expect(fa.winner).toBe(fb.winner);
+  await expect(a.page.getByTestId('rematch')).toBeVisible();
+  expect([...a.errors, ...b.errors]).toEqual([]);
+});
+
+test('quem cai e não volta perde; o outro volta para a sala', async ({ browser }) => {
+  const a = await Player.open(browser, 1), code = await a.create();
+  const b = await Player.open(browser, 2, `/?sala=${code}`);
+  await expect(b.page.getByTestId('code')).toHaveText(code);
+  await a.choose('voltaire'); await b.choose('nivea');
+  await a.fighting();
+  await b.page.context().close();
+  await expect(a.page.getByRole('heading', { name: 'Vitória!' })).toBeVisible({ timeout: 40_000 });
+  await expect(a.page.getByText('O rival abandonou a partida.')).toBeVisible();
+  await a.page.getByTestId('change').click();
+  await expect(a.page.getByTestId('code')).toHaveText(code);
+  expect(a.errors).toEqual([]);
+});
+
+test('partida rápida junta dois; sala cheia e código errado avisam', async ({ browser }) => {
+  const [a, b] = await Promise.all([Player.open(browser, 3), Player.open(browser, 4)]);
+  await a.page.getByTestId('quick').click(); await expect(a.page.getByText('Procurando rival…')).toBeVisible();
+  await b.page.getByTestId('quick').click();
+  await expect(a.page.getByTestId('code')).toBeVisible(); await expect(b.page.getByTestId('code')).toBeVisible();
+  const code = (await a.page.getByTestId('code').textContent())!;
+  await expect(b.page.getByTestId('code')).toHaveText(code);
+  await a.choose('ignara'); await b.choose('cronos');
+  await Promise.all([a.fighting(), b.fighting()]);
+  const c = await Player.open(browser, 5, `/?sala=${code}`);
+  await expect(c.page.getByRole('alert')).toHaveText('Essa sala já tem dois magos.');
+  await c.page.locator('#codigo').fill('ZZZZ9'); await c.page.getByTestId('join').click();
+  await expect(c.page.getByRole('alert')).toHaveText('Sala não encontrada. Confira o código.');
+  // Abandonar pelo menu de pausa encerra na hora.
+  await a.page.keyboard.press('Escape'); await a.page.getByTestId('leave').click();
+  await expect(b.page.getByText('O rival abandonou a partida.')).toBeVisible();
+});
