@@ -4,9 +4,10 @@ import type { ProjectileSpec } from '../content/types.ts';
 import { TAU, angleDiff, clamp, dist2, q } from '../math.ts';
 import type { Projectile } from '../state.ts';
 import { hitSolid, touchesMage } from './collision.ts';
-import { type Ctx, isFoe, targetable } from './ctx.ts';
+import { type Ctx, hostile, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
+import { prey, strikeFoe, strikeFoes } from './story/foes.ts';
 import { hurtObject, hurtSurroundings } from './targets.ts';
 
 const REHIT_WALL = 26;
@@ -54,10 +55,11 @@ function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
   if (sp.homing) {
     let best: { x: number; y: number } | undefined, bd = Infinity;
     c.s.mages.forEach((m, i) => {
-      if (!isFoe(p.o, i) || !targetable(m) || hasStatus(m, 'invis')) return;
+      if (!hostile(c.s, p.o, i) || !targetable(m) || hasStatus(m, 'invis')) return;
       const d = dist2(m.x, m.y, p.x, p.y);
       if (d < bd) { bd = d; best = m; }
     });
+    if (c.s.story) best = prey(c, p.o, p.x, p.y, 420) ?? undefined;
     if (!best) return;
     const cur = Math.atan2(p.vy, p.vx);
     const turn = sp.homing / TICK_RATE;
@@ -67,7 +69,7 @@ function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
 }
 
 function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
-  const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7));
+  const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7), true);
   if (solid) {
     if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); return true; }
     if (sp.boomerang && !p.back) { p.back = true; p.h = []; return true; }
@@ -76,7 +78,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
-    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' ? 14 : 0;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' ? 14 : o.k === 'door' || o.k === 'pillar' ? 15 : 0;
     if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
     if (o.k === 'mirror') {
       const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
@@ -85,27 +87,29 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       c.ev.push({ k: 'impact', s: 'mirror', x: q(p.x), y: q(p.y) });
       return true;
     }
+    if (o.k === 'door' || o.k === 'pillar') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, sp.damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }
     p.h.push(-10 - i);
   }
   for (const w of c.s.walls) {
-    if (w.o === p.o || dist2(w.x, w.y, p.x, p.y) > (sp.radius + 11) ** 2) continue;
+    if (!hostile(c.s, w.o, p.o) || dist2(w.x, w.y, p.x, p.y) > (sp.radius + 11) ** 2) continue;
     w.hp = q(w.hp - Math.min(sp.damage, REHIT_WALL));
     finish(c, p, sp);
     return false;
   }
   for (const sm of c.s.sums) {
-    if (sm.o === p.o || p.h.includes(sm.id)) continue;
+    if (!hostile(c.s, sm.o, p.o) || (sm.e && sm.e.rise > 0) || p.h.includes(sm.id)) continue;
     if (dist2(sm.x, sm.y - 8, p.x, p.y) > (sp.radius + spec(SUMMONS, sm.s).radius) ** 2) continue;
-    sm.hp = q(sm.hp - sp.damage);
+    if (sm.e) strikeFoe(c, sm, { dmg: sp.damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
+    else sm.hp = q(sm.hp - sp.damage);
     if (!sp.pierce) { finish(c, p, sp); return false; }
     p.h.push(sm.id);
   }
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
-    if (!isFoe(p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
+    if (!hostile(c.s, p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
     const dealt = hurtMage(c, i, sp.damage, { x: p.x, y: p.y, src: p.o, s: p.s });
     sp.status?.forEach((s) => applyStatus(c, i, s));
     if (sp.knockback) knock(c, i, p.x - p.vx, p.y - p.vy, sp.knockback);
@@ -128,18 +132,20 @@ function finish(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
   if (!sp.explode) return;
   const { radius, damage } = sp.explode;
   hurtSurroundings(c, p.x, p.y, radius, damage, p.o, true);
+  strikeFoes(c, (sm, r) => dist2(sm.x, sm.y - 8, p.x, p.y) <= (radius + r) ** 2, { dmg: damage, src: p.o, x: p.x, y: p.y });
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
-    if (isFoe(p.o, i) && targetable(m) && touchesMage(m, p.x, p.y, radius)) hurtMage(c, i, damage, { x: m.x, y: m.y, src: p.o, s: p.s });
+    if (hostile(c.s, p.o, i) && targetable(m) && touchesMage(m, p.x, p.y, radius)) hurtMage(c, i, damage, { x: m.x, y: m.y, src: p.o, s: p.s });
   }
 }
 
 function auraPulse(c: Ctx, p: Projectile, aura: NonNullable<ProjectileSpec['aura']>): void {
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
-    if (!isFoe(p.o, i) || !targetable(m) || !touchesMage(m, p.x, p.y, aura.radius)) continue;
+    if (!hostile(c.s, p.o, i) || !targetable(m) || !touchesMage(m, p.x, p.y, aura.radius)) continue;
     hurtMage(c, i, aura.damage, { x: m.x, y: m.y, src: p.o, s: p.s, soft: true });
     c.ev.push({ k: 'zone', s: 'zap', x: p.x, y: p.y, a: q(Math.atan2(m.y - 16 - p.y, m.x - p.x)) });
   }
+  strikeFoes(c, (sm, r) => dist2(sm.x, sm.y - 8, p.x, p.y) <= (aura.radius + r) ** 2, { dmg: aura.damage, src: p.o, x: p.x, y: p.y });
   hurtSurroundings(c, p.x, p.y, aura.radius * 0.6, aura.damage, p.o, false);
 }

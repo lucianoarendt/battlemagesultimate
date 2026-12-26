@@ -1,6 +1,7 @@
 import type { StatusKind } from './content/types.ts';
 import type { MageId } from './content/mages/index.ts';
 import type { MapId } from './content/maps/index.ts';
+import type { DungeonId } from './content/story/index.ts';
 
 /** Todo o estado é JSON puro: vai inteiro no snapshot e pode ser clonado, comparado e re-simulado. */
 export interface Input {
@@ -43,7 +44,35 @@ export interface Mage {
 export interface Projectile { id: number; s: string; o: number; x: number; y: number; vx: number; vy: number; t: number; b: number; h: number[]; back?: boolean }
 export interface Zone { id: number; s: string; o: number; x: number; y: number; a: number; t: number }
 export interface Wall { id: number; s: string; o: number; x: number; y: number; hp: number; t: number }
-export interface Summon { id: number; s: string; o: number; x: number; y: number; hp: number; t: number; cd: number; f: number }
+export interface Summon { id: number; s: string; o: number; x: number; y: number; hp: number; t: number; cd: number; f: number; /** Só inimigos da história. */ e?: Foe }
+/** Corpo e cabeça de um inimigo. Tempos em ticks. */
+export interface Foe {
+  /** Golpe em curso (índice em `attacks`), ou -1. */ act: number;
+  /** Quanto falta da preparação e da pausa depois do golpe. */ wind: number; after: number;
+  /** Espera até poder golpear de novo. */ rest: number;
+  /** Saindo do chão. */ rise: number; /** Não sofre dano. */ inv: number;
+  phase: number; kx: number; ky: number; st: Status[];
+  /** Tick do último golpe que levou. */ hurt: number;
+  /** Está andando (animação). */ go: boolean;
+}
+/** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
+export type RoomState = 0 | 1 | 2;
+/** O que uma fogueira guarda. É tudo o que se precisa para voltar dela. */
+export interface StorySave { x: number; y: number; known: number[]; relics: string[]; rooms: RoomState[]; lit: number[]; gone: number[]; frag: number; uc: number }
+export interface StoryState {
+  dungeon: DungeonId;
+  /** Magias que o herói já lembrou. */ known: number[];
+  relics: string[]; boons: Record<string, number>;
+  rooms: RoomState[];
+  /** Sala em luta, ou -1; próxima onda e espera até ela. */ at: number; wave: number; wait: number;
+  /** Relíquias oferecidas. Enquanto existe, o tempo para. */ pick: string[] | null;
+  /** Fragmentos de alma juntados nesta tentativa. */ frag: number;
+  /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
+  /** Ticks desde que a suprema foi usada. */ spent: number;
+  save: StorySave;
+  over: '' | 'morte' | 'vitoria';
+}
+export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'pick' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 
@@ -60,6 +89,8 @@ export interface MatchState {
   mages: [Mage, Mage];
   proj: Projectile[]; zones: Zone[]; walls: Wall[]; sums: Summon[];
   obj: ObjState[];
+  /** Só no modo história. Donos ali: 0 e 1 são o lado do jogador, 2 são os inimigos. */
+  story?: StoryState;
 }
 
 export type SimEvent =
@@ -82,4 +113,9 @@ export type SimEvent =
   | { k: 'unsummon'; x: number; y: number; s: string }
   | { k: 'wallbreak'; x: number; y: number }
   | { k: 'death'; m: number; x: number; y: number }
-  | { k: 'phase'; p: Phase; w: number };
+  | { k: 'phase'; p: Phase; w: number }
+  | { k: 'foehit'; id: number; x: number; y: number; dmg: number }
+  | { k: 'foedeath'; s: string; x: number; y: number }
+  | { k: 'foeact'; s: string; a: string; x: number; y: number }
+  /** `v`: sala, magia, altar ou relíquia, conforme o momento. */
+  | { k: 'story'; e: StoryBeat; v: number };

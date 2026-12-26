@@ -7,6 +7,8 @@ import { moveBody, terrainAt, touchesMage } from './collision.ts';
 import { type Ctx, mageDef, other, targetable } from './ctx.ts';
 import { hurtMage, knock } from './damage.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
+import { cooldownScale, manaScale } from './story/gifts.ts';
+import { strikeFoes } from './story/foes.ts';
 import { applyStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 const ANIM_TICKS = { none: 0, cast: 9, skill: 15, ult: 42, hurt: 8 } as const;
@@ -22,7 +24,7 @@ export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
   const stunned = hasStatus(m, 'stun');
   for (let i = 0; i < m.cd.length; i++) if (m.cd[i]! > 0) m.cd[i]!--;
   if (m.pc > 0) m.pc--;
-  m.mana = q(Math.min(MAX_MANA, m.mana + def.manaRegen / TICK_RATE));
+  m.mana = q(Math.min(MAX_MANA, m.mana + (def.manaRegen * manaScale(c.s)) / TICK_RATE));
   if (c.s.phase === 'fight' && c.s.ft % TICK_RATE === 0) gainCharge(m, ULT.second);
   if (m.an !== 'none' && c.s.tick - m.at >= ANIM_TICKS[m.an]) m.an = 'none';
   if (!stunned) {
@@ -59,7 +61,7 @@ function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void
     if (hasStatus(m, 'root') && ab.effects.some((e) => e.type === 'dash')) continue;
     if (slot === MOVE_SLOT) removeStatus(m, 'charm');
     m.mana = q(m.mana - ab.mana);
-    m.cd[slot] = secs(ab.cooldown);
+    m.cd[slot] = secs(ab.cooldown * cooldownScale(c.s));
     m.an = slot === 0 ? 'cast' : slot === 4 ? 'ult' : 'skill';
     m.at = c.s.tick;
     if (slot === ULT_SLOT) m.rv = Math.max(m.rv, c.s.tick + secs(ab.windup)); // ninguém carrega a suprema escondido
@@ -106,7 +108,8 @@ function stepDash(c: Ctx, idx: number, m: Mage): void {
   m.x = q(m.x); m.y = q(m.y);
   m.vx = q(d.dx * step * TICK_RATE * 0.5); m.vy = q(d.dy * step * TICK_RATE * 0.5);
   const foeIdx = other(idx), foe = c.s.mages[foeIdx];
-  if (!d.hit && sp.damage > 0 && targetable(foe) && touchesMage(foe, m.x, m.y - 6, sp.radius)) {
+  if (!d.hit && sp.damage > 0) strikeFoes(c, (sm, r) => (sm.x - m.x) ** 2 + (sm.y - m.y) ** 2 <= (sp.radius + r) ** 2 && (d.hit = true), { dmg: sp.damage, src: idx, x: m.x - d.dx * 20, y: m.y - d.dy * 20, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}) });
+  if (!d.hit && sp.damage > 0 && !c.s.story && targetable(foe) && touchesMage(foe, m.x, m.y - 6, sp.radius)) {
     d.hit = true;
     hurtMage(c, foeIdx, sp.damage, { x: foe.x, y: foe.y, src: idx, s: d.s });
     if (sp.knockback) knock(c, foeIdx, m.x - d.dx * 20, m.y - d.dy * 20, sp.knockback);

@@ -1,9 +1,10 @@
-import { MAX_HP, ULT, secs } from '../constants.ts';
+import { ULT, secs } from '../constants.ts';
 import { ULT_EFFECTS } from '../content/registry.ts';
 import { q } from '../math.ts';
 import { gainCharge } from './charge.ts';
 import type { Ctx } from './ctx.ts';
-import { getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
+import { armorScale, maxHp, risesAgain } from './story/gifts.ts';
+import { applyStatus, getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 export interface HitInfo {
   x: number; y: number;
@@ -24,7 +25,7 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead || m.ghost || c.s.phase !== 'fight' || amount <= 0) return 0;
   if (!hit.raw && hasStatus(m, 'invuln')) return 0;
-  let dmg = amount;
+  let dmg = amount * armorScale(c.s);
   const src = hit.src === 0 || hit.src === 1 ? c.s.mages[hit.src] : undefined;
   if (src) dmg *= 1 + statusValue(src, 'power');
   const shield = hit.raw ? undefined : getStatus(m, 'shield');
@@ -49,7 +50,11 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
     removeStatus(m, 'invis');
     if (m.an === 'none' || m.an === 'hurt') { m.an = 'hurt'; m.at = c.s.tick; }
   }
-  if (m.hp <= 0) {
+  if (m.hp <= 0 && risesAgain(c.s)) {
+    c.s.story!.rose = true; m.hp = 45;
+    applyStatus(c, idx, { k: 'invuln', t: 2 });
+    c.ev.push({ k: 'story', e: 'rose', v: 0 });
+  } else if (m.hp <= 0) {
     m.dead = true; m.cast = null; m.dash = null; m.st = []; m.at = c.s.tick;
     c.ev.push({ k: 'death', m: idx, x: m.x, y: m.y });
   }
@@ -59,7 +64,7 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
 export function healMage(c: Ctx, idx: number, amount: number): void {
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead) return;
-  const v = q(Math.min(amount, MAX_HP - m.hp));
+  const v = q(Math.min(amount, maxHp(c.s) - m.hp));
   if (v <= 0) return;
   m.hp = q(m.hp + v);
   c.ev.push({ k: 'heal', m: idx, x: m.x, y: m.y, v });

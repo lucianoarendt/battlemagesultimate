@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, TILE, chooseRelic, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
+import { idle, run, tap } from './helpers.ts';
+import { playThrough } from './autopilot.ts';
+
+const fresh = (extra: Partial<Parameters<typeof createDungeon>[0]> = {}): MatchState => createDungeon({ dungeon: 'cripta', seed: 5, ...extra });
+const put = (s: MatchState, c: number, r: number): void => { Object.assign(s.mages[0], { x: (c + 0.5) * TILE, y: (r + 0.5) * TILE }); };
+const def = DUNGEONS.cripta, room = (id: string): number => def.rooms.findIndex((r) => r.id === id);
+/** Sala já aberta e com o primeiro inimigo de pé. */
+function inFight(id: string, known = [0, 1, 2, 3]): MatchState {
+  const s = fresh(), st = s.story!, [c, r, w, h] = def.rooms[room(id)]!.rect;
+  st.known = [...known]; st.rooms = st.rooms.map((_, i) => (i < room(id) ? 2 : 0));
+  put(s, Math.floor(c + w / 2), Math.floor(r + h / 2)); run(s, 48);
+  return s;
+}
+
+describe('dungeon', () => {
+  it('se completa do começo ao fim, passando pelas salas obrigatórias', () => {
+    for (const seed of [13, 26, 65]) {
+      const r = playThrough(seed);
+      expect(r.stuck, `semente ${seed} travou em ${r.s.story!.rooms.join('')}`).toBe(false);
+      expect(r.s.story!.over).toBe('vitoria');
+      expect(r.s.story!.known).toEqual([0, 1, 2, 3, 4]);
+    }
+  });
+  it('dá sempre o mesmo resultado com as mesmas entradas', () => {
+    const a = playThrough(26), b = playThrough(26);
+    expect(a.s).toEqual(b.s);
+  });
+  it('o estado continua sendo JSON puro', () => {
+    const s = inFight('corredor');
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+  it('só solta as magias já lembradas', () => {
+    const s = fresh(), ev = run(s, 10, tap(Btn.Move | Btn.Skill2 | Btn.Skill1));
+    expect(ev.some((e) => e.k === 'cast')).toBe(false);
+    s.story!.known.push(1);
+    expect(run(s, 20, tap(Btn.Skill1)).some((e) => e.k === 'summon' && e.s === 'skeleton')).toBe(true);
+  });
+  it('fecha a sala durante a luta e abre depois', () => {
+    const s = inFight('corredor'), door = MAPS[s.map].objects.findIndex((o) => o.k === 'door' && Math.floor(o.x / TILE) === 17);
+    expect(s.obj[door]!.hp).toBe(1);
+    s.story!.wave = 9; s.sums = []; run(s, 40);
+    expect(s.story!.rooms[room('corredor')]).toBe(2);
+    expect(s.obj[door]!.hp).toBe(0);
+  });
+  it('para o tempo enquanto se escolhe a relíquia', () => {
+    const s = inFight('corredor'); s.story!.wave = 9; s.sums = []; run(s, 40);
+    const { pick } = s.story!, t = s.tick;
+    expect(pick).toHaveLength(3); expect(new Set(pick).size).toBe(3);
+    run(s, 10); expect(s.tick).toBe(t);
+    expect(chooseRelic(s, 1)).toBe(pick![1]); run(s, 1);
+    expect(s.tick).toBe(t + 1); expect(s.story!.relics).toEqual([pick![1]]);
+  });
+  it('só se passa o abismo com o Passo Sombrio, mesmo com a mira um pouco torta', () => {
+    for (const [known, crosses] of [[[0], false], [[0, 3], true]] as const) {
+      const s = fresh(); s.story!.rooms = s.story!.rooms.map((_, i) => (i === room('portao') ? 0 : 2)); s.story!.known = [...known];
+      put(s, 23, 38); run(s, 2);
+      run(s, 90, (t) => [{ b: Btn.Left | (t === 30 ? Btn.Move : 0), a: 512 + 22, d: 200 }, idle[1]]);
+      expect(s.mages[0].x < 20 * TILE).toBe(crosses);
+    }
+  });
+  it('ninguém atravessa porta fechada nem parede com o Passo Sombrio', () => {
+    const s = fresh(); s.story!.known = [0, 3]; put(s, 14, 6); run(s, 40, tap(Btn.Move, 0));
+    expect(s.mages[0].x).toBeLessThan(17 * TILE);
+  });
+  it('volta da fogueira com o que se tinha nela', () => {
+    const s = fresh(); s.story!.rooms = s.story!.rooms.map((_, i) => (i <= room('galeria') ? 2 : 0)); s.story!.relics = ['pressa']; s.story!.frag = 7;
+    const fire = MAPS[s.map].objects.findIndex((o) => o.k === 'fire' && Math.floor(o.y / TILE) === 38), o = MAPS[s.map].objects[fire]!;
+    Object.assign(s.mages[0], { x: o.x, y: o.y + 20, hp: 10 });
+    const ev = run(s, 3);
+    expect(ev.some((e) => e.k === 'story' && e.e === 'fire')).toBe(true);
+    expect(s.mages[0].hp).toBe(100); expect(s.story!.known).toContain(3);
+    const back = fresh({ save: JSON.parse(JSON.stringify(s.story!.save)) as typeof s.story.save });
+    expect(back.story).toMatchObject({ relics: ['pressa'], frag: 7, known: [0, 3] });
+    expect(Math.hypot(back.mages[0].x - o.x, back.mages[0].y - o.y)).toBeLessThan(60);
+    expect(back.obj[fire]!.v).toBe(1);
+  });
+  it('morrer encerra a tentativa', () => {
+    const s = inFight('corredor'); s.mages[0].hp = 0.5; s.mages[0].st = [{ k: 'burn', t: 60, v: 9 }];
+    const ev = run(s, 30);
+    expect(s.story!.over).toBe('morte'); expect(ev.filter((e) => e.k === 'story' && e.e === 'over')).toHaveLength(1);
+  });
+});
+
+describe('inimigos', () => {
+  it('não se ferem entre si e ferem o herói', () => {
+    const s = inFight('corredor'), hp = s.sums.reduce((n, f) => n + f.hp, 0);
+    s.mages[0].hp = 100; const ev = run(s, 120);
+    expect(s.sums.filter((f) => f.e).reduce((n, f) => n + f.hp, 0)).toBe(hp);
+    expect(ev.some((e) => e.k === 'hit' && e.m === 0)).toBe(true);
+  });
+  it('o Dreno Vital fere cada um uma vez e devolve vida', () => {
+    const s = inFight('caixao'), foe = s.sums[0]!, m = s.mages[0]; m.hp = 50;
+    Object.assign(foe, { x: m.x + 80, y: m.y }); foe.hp = 26; foe.e!.rest = 90; foe.e!.act = -1;
+    const ev = run(s, 25, tap(Btn.Skill2));
+    expect(ev.filter((e) => e.k === 'foehit')).toHaveLength(1);
+    expect(foe.hp).toBeCloseTo(9); expect(m.hp).toBeCloseTo(58.5);
+  });
+  it('o Portão dos Mortos toma os esqueletos, mas não o guardião', () => {
+    const s = inFight('altares', [0, 1, 2, 3, 4]); s.mages[0].uc = 100; s.mages[0].hp = 100;
+    const before = s.sums.filter((f) => f.e).length;
+    const ev = run(s, 40, tap(Btn.Ult));
+    expect(before).toBe(3); expect(s.sums.filter((f) => f.e)).toHaveLength(0);
+    expect(ev.find((e) => e.k === 'story' && e.e === 'turn')).toMatchObject({ v: 3 });
+  });
+  it('o Carcereiro se solta na metade da vida e a suprema volta', () => {
+    const s = inFight('portao'), boss = s.sums.find((f) => f.s === 'carcereiro')!;
+    boss.hp = FOES['carcereiro']!.hp / 2 - 1; run(s, 2);
+    expect(boss.e!.phase).toBe(2); expect(boss.e!.inv).toBeGreaterThan(0);
+    expect(s.story!.known).toContain(4); expect(s.mages[0].uc).toBe(100);
+  });
+  it('todo golpe avisa pelo menos 0,3 s antes', () => {
+    for (const f of Object.values(FOES)) for (const a of f.attacks) for (const e of a.effects) expect(a.windup + (e.type === 'zone' ? e.delay : 0), `${f.id}: ${a.anim}`).toBeGreaterThanOrEqual(0.44);
+  });
+});
+
+describe('relíquias, melhorias e desbloqueio', () => {
+  it('cada relíquia muda alguma coisa', () => {
+    const orb = (relics: string[]): MatchState => { const s = fresh(); s.story!.relics = relics; run(s, 5, tap(Btn.Basic)); return s; };
+    expect(orb([]).proj).toHaveLength(1); expect(orb(['alma_gemea']).proj).toHaveLength(2);
+    expect(orb(['orbe_faminto']).proj[0]!.s).toBe('soul_orb_deep');
+    expect(orb(['pressa']).mages[0].cd[0]!).toBeLessThan(orb([]).mages[0].cd[0]!);
+    const s = fresh(); s.story!.relics = ['segunda_morte']; s.mages[0].hp = 1; s.mages[0].st = [{ k: 'burn', t: 60, v: 9 }]; run(s, 20);
+    expect(s.mages[0].hp).toBe(45); expect(s.story!.over).toBe('');
+    expect(Object.keys(RELICS).length).toBe(12);
+  });
+  it('as melhorias valem só na história', () => {
+    const s = fresh({ boons: { vida: 3 } });
+    expect(maxHp(s)).toBe(130); expect(s.mages[0].hp).toBe(130);
+    expect(maxHp(createMatch({ map: 'floresta', mages: ['necromante', 'roberson'], seed: 1 }))).toBe(100);
+    for (const b of Object.values(BOONS)) expect(b.costs).toHaveLength(3);
+  });
+  it('a dungeon não aparece entre as arenas nem passa pela rede', () => {
+    expect(MAP_IDS).not.toContain('masmorra_cripta'); expect(isMapId('masmorra_cripta')).toBe(false);
+  });
+  it('um mago só fica preso quando o capítulo dele existe', () => {
+    expect(freeMages(MAGE_IDS, [])).toEqual(MAGE_IDS);
+    const later = CHAPTERS.map((c) => (c.frees === 'roberson' ? { ...c, dungeon: 'cripta' as const } : c));
+    expect(freeMages(MAGE_IDS, [], later)).not.toContain('roberson');
+    expect(freeMages(MAGE_IDS, [1, 2], later)).toContain('roberson');
+    expect(freeMages(MAGE_IDS, [], later)).toContain('necromante');
+  });
+  it('o duelo não ganhou campo nenhum no estado', () => {
+    const s = createMatch({ map: 'cripta', mages: ['necromante', 'roberson'], seed: 1 }); step(s, idle);
+    expect('story' in s).toBe(false);
+  });
+});

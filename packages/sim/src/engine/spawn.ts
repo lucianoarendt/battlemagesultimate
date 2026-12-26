@@ -7,6 +7,8 @@ import { freeSpot, hitSolid } from './collision.ts';
 import { type Ctx, nextId, other, targetable } from './ctx.ts';
 import { healMage } from './damage.ts';
 import { applyStatus } from './status.ts';
+import { prey } from './story/foes.ts';
+import { gifted } from './story/gifts.ts';
 
 const MUZZLE = 18;
 
@@ -24,18 +26,25 @@ export function shootProjectile(c: Ctx, sp: ProjectileSpec, owner: number, x: nu
   c.ev.push({ k: 'shoot', s: sp.id, x: q(x), y: q(y), o: owner });
 }
 
+/** Em quem cai um efeito que persegue: o rival no duelo, o inimigo mais perto na história. */
+export function mark(c: Ctx, owner: number, x: number, y: number): { x: number; y: number } | null {
+  if (c.s.story) return prey(c, owner, x, y, 640);
+  const foe = c.s.mages[other(owner)];
+  return targetable(foe) ? foe : null;
+}
+
 /** `t` começa negativo para efeitos em série: cada repetição espera sua vez. */
 export function addZone(c: Ctx, sp: ZoneSpec, owner: number, x: number, y: number, angle: number, wait = 0): void {
   c.s.zones.push({ id: nextId(c.s), s: sp.id, o: owner, x: q(x), y: q(y), a: q(angle), t: -wait });
 }
 
-function castZone(c: Ctx, sp: ZoneSpec, owner: number, m: Mage, angle: number): void {
-  const foe = c.s.mages[other(owner)];
+export function castZone(c: Ctx, sp: ZoneSpec, owner: number, m: Pick<Mage, 'x' | 'y' | 'ad'>, angle: number): void {
+  const foe = sp.at === 'enemy' ? mark(c, owner, m.x, m.y) : null;
   let x = m.x, y = m.y;
   if (sp.at === 'aim') {
     const d = clamp(m.ad, 0, sp.range ?? 300);
     x += Math.cos(angle) * d; y += Math.sin(angle) * d;
-  } else if (sp.at === 'enemy' && targetable(foe)) { x = foe.x; y = foe.y; }
+  } else if (foe) { x = foe.x; y = foe.y; }
   else if (sp.at === 'arena') { x = c.map.w / 2; y = c.map.h / 2; }
   for (let i = 0; i < (sp.count ?? 1); i++) {
     let zx = x, zy = y;
@@ -76,7 +85,7 @@ function runEffect(c: Ctx, e: Effect, owner: number): void {
       if (e.invuln) applyStatus(c, owner, { k: 'invuln', t: e.time });
       break;
     case 'blink': {
-      const p = freeSpot(c.s, c.map, m.x, m.y, cos, sin, e.distance);
+      const p = c.s.story ? leap(c, m, angle, e.distance) : freeSpot(c.s, c.map, m.x, m.y, cos, sin, e.distance);
       c.ev.push({ k: 'blink', m: owner, x: m.x, y: m.y, x2: q(p.x), y2: q(p.y) });
       m.x = q(p.x); m.y = q(p.y);
       break;
@@ -105,6 +114,16 @@ function runEffect(c: Ctx, e: Effect, owner: number): void {
   }
 }
 
+/** Num corredor estreito, um passo um pouco torto não morre na parede: procura o rumo vizinho que vai mais longe. */
+function leap(c: Ctx, m: Mage, angle: number, distance: number): { x: number; y: number } {
+  let best = { x: m.x, y: m.y }, score = 0;
+  for (const off of [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45]) {
+    const p = freeSpot(c.s, c.map, m.x, m.y, Math.cos(angle + off), Math.sin(angle + off), distance), v = Math.hypot(p.x - m.x, p.y - m.y) - Math.abs(off) * 60;
+    if (v > score) { best = p; score = v; }
+  }
+  return best;
+}
+
 export const HIST_EVERY = 5;
 export const HIST_MAX = 16;
 
@@ -116,7 +135,7 @@ export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityD
   m.rv = c.s.tick + secs(0.7);
   c.ev.push({ k: 'cast', m: owner, slot });
   if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
-  for (const e of ab.effects) runEffect(c, e, owner);
+  for (const e of gifted(c.s, ab.effects)) runEffect(c, e, owner);
 }
 
 export const SLOT_COUNT = SLOT_BTN.length;

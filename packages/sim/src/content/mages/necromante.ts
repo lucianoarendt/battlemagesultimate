@@ -32,7 +32,7 @@ export const necromante: MageDef = {
       name: 'Portão dos Mortos', desc: 'O portão se abre: mãos colossais agarram o chão sob o rival, uma após a outra, e o Ceifador sai para caçá-lo.',
       mana: 0, cooldown: 0, windup: 1, ai: { use: 'area', range: 420 },
       effects: [
-        { type: 'zone', id: 'ult_gate', at: 'self', radius: 0, delay: 0, duration: 4.6, damage: 0, scene: true },
+        { type: 'zone', id: 'ult_gate', at: 'self', radius: 0, delay: 0, duration: 4.6, damage: 0, scene: true, claims: 460 },
         { type: 'zone', id: 'giant_hand', at: 'enemy', radius: 56, delay: 0.75, duration: 0.7, damage: 12, status: [{ k: 'slow', t: 0.5, v: 0.25 }], count: 4, wait: 0.35, stepDelay: 0.85 },
         {
           type: 'summon', id: 'reaper', count: 1, hp: 60, speed: 104, damage: 0, radius: 16, life: 8, every: 1.7, ai: 'chase',

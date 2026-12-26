@@ -45,6 +45,8 @@ export interface ZoneSpec {
   /** Só marca lugar e tempo, para o cliente desenhar por cima. Não fere ninguém. */
   scene?: boolean;
   follow?: boolean;
+  /** Na história: os mortos-vivos pequenos a esta distância passam para o lado de quem conjurou. */
+  claims?: number;
   /** Multiplica a velocidade de projéteis inimigos dentro da área. */
   projectileSlow?: number;
 }
@@ -99,7 +101,7 @@ export interface MageDef {
   abilities: [AbilityDef, AbilityDef, AbilityDef, AbilityDef, AbilityDef];
 }
 
-export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror';
+export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

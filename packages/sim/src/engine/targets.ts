@@ -3,7 +3,7 @@ import { SUMMONS, spec } from '../content/registry.ts';
 import { BARREL_BOOM } from '../content/world.ts';
 import { dist2, q } from '../math.ts';
 import { randInt } from '../rng.ts';
-import type { Ctx } from './ctx.ts';
+import { type Ctx, hostile } from './ctx.ts';
 import { addZone } from './spawn.ts';
 
 const RESPAWN = { barrel: secs(16), crystal: secs(20), bush: secs(14) } as const;
@@ -31,8 +31,8 @@ export function hurtSurroundings(c: Ctx, x: number, y: number, r: number, dmg: n
     if (o.k === 'bush' && !cutBushes) return;
     if (dist2(o.x, o.y, x, y) <= (r + 12) ** 2) hurtObject(c, i, dmg, src);
   });
-  for (const w of c.s.walls) if (w.o !== src && dist2(w.x, w.y, x, y) <= (r + 12) ** 2) w.hp = q(w.hp - dmg);
+  for (const w of c.s.walls) if (hostile(c.s, w.o, src) && dist2(w.x, w.y, x, y) <= (r + 12) ** 2) w.hp = q(w.hp - dmg);
   for (const sm of c.s.sums) {
-    if (sm.o !== src && dist2(sm.x, sm.y - 8, x, y) <= (r + spec(SUMMONS, sm.s).radius) ** 2) sm.hp = q(sm.hp - dmg);
+    if (!sm.e && hostile(c.s, sm.o, src) && dist2(sm.x, sm.y - 8, x, y) <= (r + spec(SUMMONS, sm.s).radius) ** 2) sm.hp = q(sm.hp - dmg);
   }
 }

@@ -1,0 +1,161 @@
+import { BODY_R, TILE, secs } from '../../constants.ts';
+import type { MapDef } from '../../content/load-map.ts';
+import { MAPS } from '../../content/maps/index.ts';
+import { DUNGEONS } from '../../content/story/index.ts';
+import { FOES } from '../../content/story/foes.ts';
+import { RELICS } from '../../content/story/relics.ts';
+import type { DungeonDef, RoomDef } from '../../content/story/types.ts';
+import { ALTAR_SOUL } from '../../content/world.ts';
+import { dist2 } from '../../math.ts';
+import { randInt } from '../../rng.ts';
+import type { MatchState, StoryBeat, StorySave, StoryState } from '../../state.ts';
+import type { Ctx } from '../ctx.ts';
+import { healMage } from '../damage.ts';
+import { shootProjectile } from '../spawn.ts';
+import { foeDef, foesLeft, prey, spawnFoe } from './foes.ts';
+import { maxHp } from './gifts.ts';
+
+/** O diretor da dungeon: abre e fecha portas, manda as ondas, entrega magias e relíquias, guarda a volta. */
+const MAP = (s: MatchState): MapDef => MAPS[s.map];
+const TOUCH = 40, INSET = 26;
+const ALTAR_FULL = secs(1.6);
+const ULT_REST = secs(12);
+export const STORY_ALTAR = ALTAR_FULL;
+
+export const dungeonOf = (st: StoryState): DungeonDef => DUNGEONS[st.dungeon];
+const beat = (c: Ctx, e: StoryBeat, v = 0): void => { c.ev.push({ k: 'story', e, v }); };
+const inRoom = (r: RoomDef, x: number, y: number, inset = 0): boolean => { const [a, b, w, h] = r.rect; return x > a * TILE + inset && y > b * TILE + inset && x < (a + w) * TILE - inset && y < (b + h) * TILE - inset; };
+
+export function learn(c: Ctx, slot: number): void {
+  const st = c.s.story!, m = c.s.mages[0];
+  if (st.known.includes(slot)) return;
+  st.known.push(slot); st.known.sort();
+  m.cd[slot] = 0; m.mana = Math.max(m.mana, 120);
+  beat(c, 'learn', slot);
+}
+const learnOn = (c: Ctx, r: RoomDef, on: NonNullable<RoomDef['learn']>['on']): void => { if (r.learn?.on === on) learn(c, r.learn.slot); };
+
+export function stepStory(c: Ctx): void {
+  const st = c.s.story!, def = dungeonOf(st), m = c.s.mages[0];
+  if (m.dead) { if (!st.over) { st.over = 'morte'; beat(c, 'over', 0); } return; }
+  if (m.us && ++st.spent >= ULT_REST) { m.us = false; m.ud = 0; st.spent = 0; }
+  if (st.at < 0) enter(c, st, def); else fight(c, st, def.rooms[st.at]!);
+  setDoors(c.s, def);
+  c.map.objects.forEach((o, i) => { if (dist2(o.x, o.y, m.x, m.y) < TOUCH ** 2) touch(c, st, def, i, o.k); else if (o.k === 'altar' && c.s.obj[i]!.v < ALTAR_FULL) c.s.obj[i]!.v = Math.max(0, c.s.obj[i]!.v - 1); });
+}
+
+function enter(c: Ctx, st: StoryState, def: DungeonDef): void {
+  const m = c.s.mages[0], at = def.rooms.findIndex((r, i) => st.rooms[i] === 0 && inRoom(r, m.x, m.y, INSET));
+  if (at < 0) return;
+  const r = def.rooms[at]!;
+  beat(c, 'room', at);
+  learnOn(c, r, 'start');
+  if (r.waves.length === 0) { st.rooms[at] = 2; return; }
+  st.at = at; st.rooms[at] = 1; st.wave = 0; st.wait = secs(0.5);
+}
+
+const altarsIn = (c: Ctx, r: RoomDef): number[] => c.map.objects.flatMap((o, i) => (o.k === 'altar' && inRoom(r, o.x, o.y) ? [i] : []));
+
+function fight(c: Ctx, st: StoryState, r: RoomDef): void {
+  half(c, r);
+  if (foesLeft(c) > 0) return;
+  if (st.wait > 0) { st.wait--; return; }
+  if (st.wave < r.waves.length) {
+    for (const f of r.waves[st.wave]!) spawnFoe(c, f.foe, (f.at[0] + 0.5) * TILE, (f.at[1] + 0.5) * TILE);
+    beat(c, 'wave', st.wave++); st.wait = secs(0.7);
+    return;
+  }
+  if (r.altars && altarsIn(c, r).some((i) => c.s.obj[i]!.v < ALTAR_FULL)) return;
+  const at = st.at;
+  st.rooms[at] = 2; st.at = -1; st.frag += r.frag;
+  c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
+  beat(c, 'clear', at);
+  if (at === dungeonOf(st).rooms.length - 1) { st.over = 'vitoria'; beat(c, 'over', 1); return; }
+  healMage(c, 0, 18);
+  if (r.relic) offer(c, st, r.relic === 'rara');
+}
+
+/** O chefe chega à metade: solta-se, quebra os pilares de dentro e a memória que faltava volta. */
+function half(c: Ctx, r: RoomDef): void {
+  const boss = c.s.sums.find((sm) => sm.e && FOES[sm.s]?.boss);
+  if (!boss?.e || boss.e.phase > 1 || boss.hp > foeDef(boss).hp / 2) return;
+  const m = c.s.mages[0];
+  Object.assign(boss.e, { phase: 2, inv: secs(2.5), act: -1, wind: 0, after: 0, rest: secs(0.5) });
+  c.s.zones = c.s.zones.filter((z) => z.o !== 2); c.s.proj = c.s.proj.filter((p) => p.o !== 2);
+  c.map.objects.forEach((o, i) => { if (o.k === 'pillar' && c.s.obj[i]!.hp > 0 && dist2(o.x, o.y, boss.x, boss.y) < 300 ** 2) { c.s.obj[i]!.hp = 0; c.ev.push({ k: 'break', i }); } });
+  const [a, b, w, h] = r.rect;
+  for (const [x, y] of [[a + 3, b + 7], [a + w - 4, b + 7], [a + 3, b + h - 5], [a + w - 4, b + h - 5]] as const) spawnFoe(c, 'ossudo', (x + 0.5) * TILE, (y + 0.5) * TILE);
+  beat(c, 'half');
+  learnOn(c, r, 'half');
+  m.uc = 100; m.us = false; c.s.story!.spent = 0;
+}
+
+/** Três relíquias diferentes que ainda não se tem e que servem para o que já se sabe. */
+function offer(c: Ctx, st: StoryState, rare: boolean): void {
+  const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (r.slot === undefined || st.known.includes(r.slot)) && (!r.mage || r.mage === c.s.mages[0].kind));
+  const pool = fits.filter((r) => !!r.rare === rare), out: string[] = [];
+  while (out.length < 3 && pool.length) out.push(pool.splice(randInt(c.s, pool.length), 1)[0]!.id);
+  const rest = fits.filter((r) => !out.includes(r.id) && !r.rare);
+  while (out.length < 3 && rest.length) out.push(rest.splice(randInt(c.s, rest.length), 1)[0]!.id);
+  if (out.length) { st.pick = out; beat(c, 'pick'); }
+}
+/** A escolha do jogador. Fora dela o tempo não anda. */
+export function chooseRelic(s: MatchState, i: number): string | null {
+  const st = s.story, id = st?.pick?.[i];
+  if (!st || !id) return null;
+  st.relics.push(id); st.pick = null;
+  return id;
+}
+
+function setDoors(s: MatchState, def: DungeonDef): void {
+  const st = s.story!, state = (id: string): number => st.rooms[def.rooms.findIndex((r) => r.id === id)] ?? 0;
+  for (const d of def.doors) {
+    const shut = (d.after !== undefined && state(d.after) !== 2) || d.seals.some((id) => state(id) === 1);
+    for (const [c, r] of d.cells) { const i = doorAt(s, c, r); s.obj[i]!.hp = shut ? 1 : 0; }
+  }
+}
+const doors = new Map<string, Map<string, number>>();
+function doorAt(s: MatchState, c: number, r: number): number {
+  let index = doors.get(s.map);
+  if (!index) { index = new Map(MAP(s).objects.flatMap((o, i) => (o.k === 'door' ? [[`${Math.floor(o.x / TILE)},${Math.floor(o.y / TILE)}`, i] as const] : []))); doors.set(s.map, index); }
+  const i = index.get(`${c},${r}`);
+  if (i === undefined) throw new Error(`Sem porta em ${c},${r}`);
+  return i;
+}
+
+function touch(c: Ctx, st: StoryState, def: DungeonDef, i: number, k: string): void {
+  const o = c.map.objects[i]!, ob = c.s.obj[i]!, m = c.s.mages[0];
+  if (k === 'altar' && ob.v < ALTAR_FULL) {
+    const at = def.rooms.findIndex((r) => inRoom(r, o.x, o.y));
+    if (st.rooms[at] !== 1 || ++ob.v < ALTAR_FULL) return;
+    beat(c, 'altar', i); learnOn(c, def.rooms[at]!, 'altar');
+    const foe = prey(c, 0, o.x, o.y);
+    shootProjectile(c, ALTAR_SOUL, 0, o.x, o.y, foe ? Math.atan2(foe.y - o.y, foe.x - o.x) : 0);
+  }
+  if (k === 'letter' && ob.hp > 0) { ob.hp = 0; st.frag += 2; beat(c, 'letter', i); }
+  if (k === 'fire' && st.at < 0 && (ob.v === 0 || m.hp < maxHp(c.s))) {
+    const fresh = ob.v === 0; ob.v = 1;
+    healMage(c, 0, maxHp(c.s)); m.mana = 200;
+    const r = def.rooms.find((x) => inRoom(x, o.x, o.y)); if (r) learnOn(c, r, 'fire');
+    st.save = saveAt(c.s, o.x, o.y + BODY_R + 22);
+    if (fresh) beat(c, 'fire', i);
+  }
+}
+
+export function saveAt(s: MatchState, x: number, y: number): StorySave {
+  const st = s.story!, map = MAP(s);
+  const gone = map.objects.flatMap((o, i) => (s.obj[i]!.hp <= 0 && (o.k === 'letter' || o.k === 'rune') ? [i] : []));
+  const lit = map.objects.flatMap((o, i) => ((o.k === 'altar' || o.k === 'fire') && s.obj[i]!.v > 0 ? [i] : []));
+  return { x, y, known: [...st.known], relics: [...st.relics], rooms: st.rooms.map((r) => (r === 2 ? 2 : 0)), lit, gone, frag: st.frag, uc: s.mages[0].uc };
+}
+/** Arruma objetos e portas para quem começa, ou volta de uma fogueira. */
+export function setTheStage(s: MatchState): void {
+  const st = s.story!, map = MAP(s);
+  map.objects.forEach((o, i) => {
+    const ob = s.obj[i]!;
+    if (o.k === 'rune') { ob.hp = 1; ob.v = 0; }
+    if (st.save.gone.includes(i)) { ob.hp = 0; ob.t = Number.MAX_SAFE_INTEGER; }
+    if (st.save.lit.includes(i)) ob.v = o.k === 'altar' ? ALTAR_FULL : 1;
+  });
+  setDoors(s, dungeonOf(st));
+}

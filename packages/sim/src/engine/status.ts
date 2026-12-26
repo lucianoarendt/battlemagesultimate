@@ -5,6 +5,7 @@ import type { Mage, Status } from '../state.ts';
 import type { Ctx } from './ctx.ts';
 import { breakCast } from './charge.ts';
 import { hurtMage } from './damage.ts';
+import { maxHp } from './story/gifts.ts';
 
 const CHILL_FREEZE = 4;
 const BURN_EVERY = 10;
@@ -46,6 +47,6 @@ export function tickStatuses(c: Ctx, idx: number): void {
   const burn = getStatus(m, 'burn');
   if (burn && c.s.tick % BURN_EVERY === 0) hurtMage(c, idx, q((burn.v * BURN_EVERY) / TICK_RATE), { x: m.x, y: m.y, src: -1, credit: idx === 0 ? 1 : 0, soft: true });
   const regen = getStatus(m, 'regen');
-  if (regen) m.hp = q(Math.min(100, m.hp + regen.v / TICK_RATE));
+  if (regen) m.hp = q(Math.min(maxHp(c.s), m.hp + regen.v / TICK_RATE));
   m.st = m.st.filter((s) => s.t > 0);
 }

@@ -55,22 +55,22 @@ export function stepWorld(c: Ctx): void {
 function stepObject(c: Ctx, i: number, k: ObjectKind): void {
   const o = c.map.objects[i]!, st = c.s.obj[i]!;
   if (st.hp <= 0) {
-    if (c.s.tick < st.t) return;
+    if (k === 'door' || k === 'pillar' || k === 'letter' || c.s.tick < st.t) return;
     if ((k === 'barrel' || k === 'crystal') && c.s.mages.some((m) => !m.dead && dist2(m.x, m.y, o.x, o.y) < 34 ** 2)) return; // não nasce em cima de ninguém
     if (k === 'rune') { st.hp = 1; st.v = randInt(c.s, RUNES.length); }
     else st.hp = initialObject(k).hp;
     c.ev.push({ k: 'spawn', i });
     return;
   }
-  if (k === 'altar') { stepAltar(c, i); return; }
+  if (k === 'altar') { if (!c.s.story) stepAltar(c, i); return; }
   if (k !== 'rune' && k !== 'mushroom' && k !== 'portal') return;
   for (const mi of [0, 1] as const) {
     const m = c.s.mages[mi];
     if (m.dead || m.ghost || dist2(m.x, m.y, o.x, o.y) > (BODY_R + 12) ** 2) continue;
     if (k === 'rune') {
-      st.hp = 0; st.t = c.s.tick + RUNE_EVERY;
+      st.hp = 0; st.t = c.s.story ? Number.MAX_SAFE_INTEGER : c.s.tick + RUNE_EVERY;
       c.ev.push({ k: 'rune', i, m: mi, v: st.v });
-      if (st.v === 0) healMage(c, mi, 25);
+      if (st.v === 0) healMage(c, mi, c.s.story ? 40 : 25);
       else if (st.v === 1) m.mana = q(Math.min(200, m.mana + 100));
       else applyStatus(c, mi, { k: 'power', t: 7, v: 0.35 });
       return;

@@ -4,9 +4,10 @@ import type { Terrain } from '../content/legend.ts';
 import type { MapDef } from '../content/load-map.ts';
 import { clamp, dist2, segDist2 } from '../math.ts';
 import type { Mage, MatchState } from '../state.ts';
+import { hostile } from './ctx.ts';
 
 /** Objetos do mapa que ocupam espaço enquanto inteiros, com o raio. */
-export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0 };
+export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17 };
 
 export const terrainAt = (map: MapDef, x: number, y: number): Terrain =>
   map.terrain[Math.floor(y / TILE) * map.cols + Math.floor(x / TILE)] ?? 'floor';
@@ -14,14 +15,14 @@ export const terrainAt = (map: MapDef, x: number, y: number): Terrain =>
 export const charAt = (map: MapDef, x: number, y: number): string =>
   map.grid[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] ?? '#';
 
-/** Um círculo toca algum sólido fixo? Devolve a normal do contato, ou null. */
-export function hitSolid(map: MapDef, x: number, y: number, r: number): { nx: number; ny: number; depth: number } | null {
+/** Um círculo toca algum sólido fixo? Devolve a normal do contato, ou null. O que voa passa por cima do abismo. */
+export function hitSolid(map: MapDef, x: number, y: number, r: number, flying = false): { nx: number; ny: number; depth: number } | null {
   const c0 = Math.floor((x - r) / TILE), c1 = Math.floor((x + r) / TILE);
   const r0 = Math.floor((y - r) / TILE), r1 = Math.floor((y + r) / TILE);
   let best: { nx: number; ny: number; depth: number } | null = null;
   for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) {
     const solid = SOLIDS[map.grid[row]?.[col] ?? '#'];
-    if (!solid) continue;
+    if (!solid || (flying && solid.low)) continue;
     const cx = col * TILE + TILE / 2, cy = row * TILE + TILE / 2;
     let px = cx, py = cy, pr = solid.r;
     if (solid.shape === 'box') {
@@ -58,7 +59,7 @@ export function moveBody(s: MatchState, map: MapDef, b: { x: number; y: number }
       const or = SOLID_OBJ[o.k];
       if (or && (s.obj[oi]?.hp ?? 0) > 0) pushOut(b, o.x, o.y, r + or);
     });
-    for (const w of s.walls) if (w.o !== owner) pushOut(b, w.x, w.y, r + 10);
+    for (const w of s.walls) if (hostile(s, w.o, owner)) pushOut(b, w.x, w.y, r + 10);
   }
   b.x = clamp(b.x, TILE + r, map.w - TILE - r);
   b.y = clamp(b.y, TILE + r, map.h - TILE - r);
@@ -72,6 +73,15 @@ function pushOut(b: { x: number; y: number }, ox: number, oy: number, min: numbe
   b.y += ((b.y - oy) / d) * (min - d);
 }
 
+/** Numa dungeon, ninguém atravessa parede nem porta fechada. Abismo, sim. */
+function walled(s: MatchState, map: MapDef, fx: number, fy: number, dx: number, dy: number, distance: number): boolean {
+  for (let d = 0; d <= distance; d += 8) {
+    const x = fx + dx * d, y = fy + dy * d;
+    if (charAt(map, x, y) === '#' || map.objects.some((o, i) => o.k === 'door' && s.obj[i]!.hp > 0 && dist2(o.x, o.y, x, y) < 20 ** 2)) return true;
+  }
+  return false;
+}
+
 /** Um ponto livre perto do pedido, para teleporte: recua na direção da origem até caber. */
 export function freeSpot(s: MatchState, map: MapDef, fx: number, fy: number, dx: number, dy: number, distance: number): { x: number; y: number } {
   for (let d = distance; d > 0; d -= 8) {
@@ -79,6 +89,7 @@ export function freeSpot(s: MatchState, map: MapDef, fx: number, fy: number, dx:
     if (x < TILE + BODY_R || y < TILE + BODY_R || x > map.w - TILE - BODY_R || y > map.h - TILE - BODY_R) continue;
     if (hitSolid(map, x, y, BODY_R)) continue;
     if (map.objects.some((o, i) => SOLID_OBJ[o.k] && (s.obj[i]?.hp ?? 0) > 0 && dist2(o.x, o.y, x, y) < (SOLID_OBJ[o.k]! + BODY_R) ** 2)) continue;
+    if (s.story && walled(s, map, fx, fy, dx, dy, d)) continue;
     return { x, y };
   }
   return { x: fx, y: fy };

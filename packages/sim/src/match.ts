@@ -1,4 +1,4 @@
-import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SUDDEN_DEATH, TICK_RATE } from './constants.ts';
+import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SLOT_BTN, SUDDEN_DEATH, TICK_RATE } from './constants.ts';
 import type { MageId } from './content/mages/index.ts';
 import { MAPS, type MapId } from './content/maps/index.ts';
 import './content/registry.ts';
@@ -8,14 +8,15 @@ import { stepMage } from './engine/mage.ts';
 import { stepMinions } from './engine/minions.ts';
 import { stepProjectiles } from './engine/projectiles.ts';
 import { tickStatuses } from './engine/status.ts';
+import { stepStory } from './engine/story/story.ts';
 import { initialObject, stepWorld } from './engine/world.ts';
 import { stepZones } from './engine/zones.ts';
 import { radToAim } from './math.ts';
-import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent } from './state.ts';
+import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent, type StoryState } from './state.ts';
 
 export interface MatchConfig { map: MapId; mages: [MageId, MageId]; seed: number }
 
-function freshMage(kind: MageId, x: number, y: number, aim: number, uc = 0): Mage {
+export function freshMage(kind: MageId, x: number, y: number, aim: number, uc = 0): Mage {
   return {
     kind, x, y, vx: 0, vy: 0, kx: 0, ky: 0, hp: MAX_HP, mana: MAX_MANA, aim, ad: 100,
     uc, us: false, ud: 0, cd: [0, 0, 0, 0, 0],
@@ -54,6 +55,7 @@ function startRound(s: MatchState): void {
 /** Avança um tick. Muta `s` e devolve o que aconteceu, para som e efeitos. */
 export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<Input>]): SimEvent[] {
   const c: Ctx = { s, map: MAPS[s.map], ev: [] };
+  if (s.story?.pick || s.story?.over) return c.ev;
   s.tick++;
   if (s.phase === 'matchEnd') return c.ev;
   if (s.phase === 'countdown') {
@@ -65,20 +67,25 @@ export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<
   if (fighting) s.ft++;
   for (const i of [0, 1] as const) {
     tickStatuses(c, i);
-    stepMage(c, i, fighting ? inputs[i] : { ...NO_INPUT, a: s.mages[i].aim });
+    stepMage(c, i, fighting ? (s.story ? masked(s.story, inputs[i]) : inputs[i]) : { ...NO_INPUT, a: s.mages[i].aim });
   }
   stepProjectiles(c);
   stepZones(c);
   stepMinions(c);
   if (fighting) {
     stepWorld(c);
-    suddenDeath(c);
-    judge(c);
+    if (s.story) stepStory(c);
+    else { suddenDeath(c); judge(c); }
   } else if (--s.pt <= 0) {
     if (Math.max(...s.score) >= ROUNDS_TO_WIN) setPhase(c, 'matchEnd', s.winner);
     else { startRound(s); c.ev.push({ k: 'phase', p: 'countdown', w: -1 }); }
   }
   return c.ev;
+}
+
+/** O herói da história só usa as magias que já lembrou. */
+function masked(st: StoryState, i: Readonly<Input>): Input {
+  return { ...i, b: SLOT_BTN.reduce((b, bit, slot) => (st.known.includes(slot) ? b : b & ~bit), i.b) };
 }
 
 function setPhase(c: Ctx, p: MatchState['phase'], w: number): void {

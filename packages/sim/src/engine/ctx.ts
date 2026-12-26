@@ -10,5 +10,7 @@ export const mageDef = (m: Mage): MageDef => MAGES[m.kind];
 export const other = (i: number): 0 | 1 => (i === 0 ? 1 : 0);
 export const targetable = (m: Mage): boolean => !m.dead && !m.ghost;
 export const nextId = (s: MatchState): number => ++s.nid;
-/** Donos: 0 e 1 são magos; -1 é o cenário, que atinge os dois. */
-export const isFoe = (owner: number, mageIdx: number): boolean => owner !== mageIdx;
+/** Dono dos inimigos da história. */
+export const FOE = 2;
+/** Donos: 0 e 1 são magos; -1 é o cenário, que atinge todos. Na história os dois magos são do mesmo lado. */
+export const hostile = (s: MatchState, a: number, b: number): boolean => (s.story && (a === 0 || a === 1) && (b === 0 || b === 1) ? false : a !== b);
