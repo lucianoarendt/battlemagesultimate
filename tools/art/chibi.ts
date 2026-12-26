@@ -1,23 +1,30 @@
+import { hold, stride } from './aim.ts';
 import type { Dir, Pose } from './pose.ts';
 import { Img, type RGBA, type Ramp, hex, mix } from './raster.ts';
 import { INK, bell, part } from './parts.ts';
 
 /** Corpo anime de cabeça grande, comum a todos. Cada mago põe cabelo, roupa e cajado por cima. */
 export interface Rig {
-  side: boolean; back: boolean;
+  dir: Dir; side: boolean; back: boolean;
+  /** Em 3/4, de frente ou de costas. */ diag: boolean;
+  /** O rosto não está de frente nem de costas: lado ou 3/4. */ turned: boolean;
+  /** Quanto a linha do meio do corpo (fecho, broche, cinto) desvia do eixo. */ cx: number;
   /** 1 em pé, perto de 0 caído. */ k: number;
   by: number; lx: number;
   /** Altura dos ombros e do quadril. */ shY: number; hipY: number;
   headX: number; headY: number;
   /** Mão do cajado e mão livre. */ hx: number; hy: number; fx: number; fy: number;
+  /** Ângulo do cajado, encurtamento e sobra de trás. */ ang: number; len: number; butt: number;
 }
+export const view = (dir: Dir): Pick<Rig, 'dir' | 'side' | 'back' | 'diag' | 'turned'> => ({ dir, side: dir === 'side', back: dir === 'up' || dir === 'rear', diag: dir === 'front' || dir === 'rear', turned: dir === 'side' || dir === 'front' });
 export function rig(dir: Dir, p: Pose, o: { lift?: number } = {}): Rig {
-  const side = dir === 'side', back = dir === 'up', k = 1 - p.fall * 0.72, by = p.bob - (p.fall > 0 ? 0 : o.lift ?? 0), lx = p.lean * (side ? 0.9 : 0.3);
+  const v = view(dir), { side, diag } = v, k = 1 - p.fall * 0.72, by = p.bob - (p.fall > 0 ? 0 : o.lift ?? 0), lx = p.lean * (side ? 0.9 : diag ? 0.6 : 0.3), shY = -21 * k + by;
+  const std = { hx: (side ? 16 : 14) + p.reach * (side ? 1 : 0.5) + lx * 0.5 - p.fall * 2, hy: Math.min(-3, -12 * k + by - p.up * 0.95) };
   return {
-    side, back, k, by, lx, shY: -21 * k + by, hipY: -12 * k + by,
-    headX: lx * 1.1 + (side ? 1 : 0) + p.fall * 7, headY: -32 * k + by + p.nod * 0.7 - p.fall * 1.5,
-    hx: (side ? 16 : 14) + p.reach * (side ? 1 : 0.5) + lx * 0.5 - p.fall * 2, hy: Math.min(-3, -12 * k + by - p.up * 0.95),
-    fx: side ? -7 + lx * 0.5 - p.free * 0.25 : -13, fy: Math.min(-3, -11 * k + by - p.free * 0.95),
+    ...v, cx: side ? 3 : dir === 'front' ? 2.2 : dir === 'rear' ? -2 : 0, k, by, lx, shY, hipY: -12 * k + by,
+    headX: lx * 1.1 + (side ? 1 : diag ? 0.6 : 0) + p.fall * 7, headY: -32 * k + by + p.nod * 0.7 - p.fall * 1.5,
+    ...hold(p, std, (side ? 1.5 : diag ? 3.8 : 4.8) + lx, shY + 2.5, 10.5, 11, [17, 17]),
+    fx: side ? -7 + lx * 0.5 - p.free * 0.25 : diag ? -11.5 : -13, fy: Math.min(-3, -11 * k + by - p.free * 0.95),
   };
 }
 
@@ -78,18 +85,18 @@ function eye(l: Img, x: number, y: number, m: Mood, f: FaceLook, far: boolean, o
 
 /** Rosto: bochecha redonda, queixo suave. O cabelo entra depois, por cima. */
 export function face(dst: Img, r: Rig, p: Pose, f: FaceLook): void {
-  const cx = r.headX + (r.side ? 1.2 : 0), cy = r.headY, W = 9.8, m = mood(p), big = dst.s > 1;
+  const cx = r.headX + (r.side ? 1.4 : r.turned ? 1.1 : 0), cy = r.headY, W = 9.8, m = mood(p), big = dst.s > 1;
   part(dst, (l) => {
     l.fill(cx - W - 1, cy - 9, cx + W + 1, cy + 9, (x, y) => {
-      const v = (y - cy) / 9, w = v < 0 ? W * Math.sqrt(1 - v * v) : W * Math.pow(Math.max(0, 1 - Math.pow(v, 2.7)), 0.5), d = Math.abs(x - cx);
+      const v = (y - cy) / 9, w = v < 0 ? W * Math.sqrt(Math.max(0, 1 - v * v)) : W * Math.pow(Math.max(0, 1 - Math.pow(v, 2.7)), 0.5), d = Math.abs(x - cx);
       if (d > w + (big ? 0 : 0.35)) return null;
       return y < cy - 1.6 || x - cx > w - 1.7 || v > 0.9 ? f.skin[1]! : f.skin[2]!;
     });
-    if (!r.side) return;
-    l.ball(cx - 7.2, cy + 1.5, 1.7, 2.3, f.skin); // orelha
+    if (r.side) { l.poly([[cx + W - 1, cy + 0.4], [cx + W + 1.3, cy + 3.2], [cx + W - 1.2, cy + 4]], f.skin[2]!); l.ball(cx - 3.4, cy + 2, 1.8, 2.4, f.skin); } // de perfil: nariz e orelha
+    else if (r.turned) l.ball(cx - 7.4, cy + 1.5, 1.5, 2.2, f.skin);
   }, mix(f.skin[0]!, INK, 0.5));
   part(dst, (l) => {
-    const ey = cy + 1.5, eyes: readonly [number, boolean, number][] = r.side ? [[cx + 0.3, false, -1], [cx + 7.2, true, 1]] : [[cx - 4.8, false, -1], [cx + 4.8, false, 1]];
+    const ey = cy + 1.5, eyes: readonly [number, boolean, number][] = r.side ? [[cx + 5.6, false, 1]] : r.turned ? [[cx - 0.6, false, -1], [cx + 6.6, true, 1]] : [[cx - 4.8, false, -1], [cx + 4.8, false, 1]];
     for (const [x, far, out] of eyes) {
       if (f.only && out < 0) continue;
       eye(l, x, ey, m, f, far, out);
@@ -97,11 +104,11 @@ export function face(dst: Img, r: Rig, p: Pose, f: FaceLook): void {
       if (big) l.hair(x - 1.8, by + (out < 0 ? tilt : -tilt), x + 1.8, by + (out < 0 ? -tilt : tilt), f.brow);
     }
     const blush = f.blush;
-    if (blush) for (const x of r.side ? [cx - 3.6, cx + 8] : [cx - 7, cx + 7]) {
+    if (blush) for (const x of r.side ? [cx + 2.8] : r.turned ? [cx - 4, cx + 7.8] : [cx - 7, cx + 7]) {
       if (big) { l.fill(x - 2.2, cy + 4, x + 2.2, cy + 6.6, (px, py) => (((px - x) / 2.1) ** 2 + ((py - cy - 5.3) / 1.2) ** 2 <= 1 ? [blush[0], blush[1], blush[2], 130] : null)); for (const o of [-0.8, 0.3]) l.hair(x + o, cy + 5.6, x + o + 0.5, cy + 4.9, blush); }
       else { l.set(x, cy + 5, blush); l.set(x + (x < cx ? 1 : -1), cy + 5, blush); }
     }
-    const mx = cx + (r.side ? 4.2 : 0), my = cy + 6.2, c = f.mouth ?? hex('#7a2b33'), loud = p.glow > 0.7 || m === 'happy' || m === 'hurt';
+    const mx = cx + (r.side ? 7 : r.turned ? 3.4 : 0), my = cy + 6.2, c = f.mouth ?? hex('#7a2b33'), loud = p.glow > 0.7 || m === 'happy' || m === 'hurt';
     if (big) {
       if (loud) { l.fill(mx - 1.7, my - 0.6, mx + 1.7, my + 1.9, (x, y) => (((x - mx) / 1.6) ** 2 + ((y - my + 0.5) / 2.2) ** 2 <= 1 && y > my - 0.5 ? (y > my + 0.8 ? hex('#e8788a') : c) : null)); }
       else if (f.rest === 'cat') for (const s of [-1, 1]) for (let t = 0; t <= 1; t += 0.05) l.disc(mx + s * t * 1.7, my + Math.sin(t * Math.PI) * 0.75, 0.24, c);
@@ -116,7 +123,8 @@ export function cap(l: Img, r: Rig, hair: Ramp, o: { rx?: number; ry?: number; l
   l.fill(cx - rx, cy - ry, cx + rx, cy + ry, (x, y) => {
     const u = (x - cx) / rx, v = (y - cy) / ry;
     if (u * u + v * v > 1) return null;
-    if (!r.back && y > cy + line + (r.side && o.nape !== false && x < cx - 3 ? 7 : 0) + Math.abs(u) ** 3 * 4) return null;
+    if (r.dir === 'rear' && o.nape !== false && u > 0.6 && v > 0.1) return null; // sobra a bochecha
+    if (!r.back && y > cy + line + (r.turned && o.nape !== false && x < cx - (r.side ? 1 : 5) ? 7 : 0) + Math.abs(u) ** 3 * 4) return null;
     const ring = v + 0.5 - u * u * 0.34 + Math.sin(x * 2.1) * 0.035;
     if (Math.abs(ring) < 0.09 && Math.abs(u + 0.12) < 0.62) return hair[top]!;
     return u > 0.62 || v > 0.55 ? hair[mid - 1]! : hair[mid]!;
@@ -139,18 +147,25 @@ export function dress(l: Img, r: Rig, p: Pose, d: Dress): void {
   if (hem) l.fill(-w1 - 4, bottom - 6, w1 + 4, bottom + 2, (x, y) => { const u = (x - p.sway + (r.side ? 1.5 : 0)) / w1, edge = bottom - Math.abs(u) ** 3 * 2.5; return Math.abs(u) <= 0.97 && y > edge - 1.6 && y <= edge - 0.4 ? hem : null; });
 }
 
+/** Em 3/4 de costas ainda se vê a curva da bochecha e a ponta do cílio. */
+export function cheek(dst: Img, r: Rig, skin: Ramp, lash: RGBA, x = 8, y = 2.4): void {
+  if (r.dir !== 'rear') return;
+  part(dst, (l) => l.ball(r.headX + x, r.headY + y, 2.8, 4.6, skin), mix(skin[0]!, INK, 0.5)); part(dst, (l) => l.hair(r.headX + x + 2.4, r.headY + y - 1.6, r.headX + x + 3.4, r.headY + y - 2.4, lash), null);
+}
+
 export function legs(dst: Img, r: Rig, p: Pose, leg: Ramp, boot: Ramp): void {
   if (p.fall > 0.6) return;
+  const [vx, vy] = stride(r.dir, p), toe = r.side ? 2 : r.diag ? 1.3 : 0;
   for (const s of [-1, 1]) part(dst, (l) => {
-    const st = s * p.foot, x = r.side ? st * 5 + s * 2.2 : s * 3.4, up = st > 0.2 ? 2.5 : 0;
-    l.limb(s * 2, -8 + r.by, x, -3 - up, 2, 1.9, leg); l.limb(x, -2.6 - up, x + (r.side ? 1.8 : 0), -1.2 - up, 2.5, 2.3, boot);
+    const st = s * p.foot, x = s * (r.side ? 2.2 : r.diag ? 3 : 3.6) + st * vx * 4.6, y = st * vy * 3.4, up = st > 0.2 ? 2.2 : 0;
+    l.limb(s * 2, -8 + r.by, x, -3 - up + y, 2, 1.9, leg); l.limb(x, -2.6 - up + y, x + toe, -1.2 - up + y, 2.5, 2.3, boot);
   });
 }
 
 /** Manga e mão. `s` é o lado: -1 livre, 1 cajado. */
 export function arm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, skin: Ramp, cuff = 3.2, trim?: RGBA): void {
   part(dst, (l) => {
-    l.limb(s * (r.side ? 1.5 : 4.6) + r.lx, r.shY + 2.5, x, y, 2.4, cuff, sleeve);
+    l.limb(s * (r.side ? 1.5 : r.diag ? 3.9 : 4.6) + r.lx, r.shY + 2.5, x, y, 2.4, cuff, sleeve);
     if (trim) { const a = Math.atan2(y - r.shY - 2, x - s * 4), n: [number, number] = [-Math.sin(a), Math.cos(a)]; l.line(x + n[0] * cuff, y + n[1] * cuff, x - n[0] * cuff, y - n[1] * cuff, trim); }
   });
   part(dst, (l) => l.ball(x + s * 1.3, y - 0.3, 1.9, 1.9, skin));

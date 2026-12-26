@@ -8,7 +8,8 @@ import { Camera } from './camera.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
 import { Lighting } from './lighting.ts';
 import { MAP_LOOKS, look } from './looks.ts';
-import { chooseShot, drawMage, mageColor, mageTint } from './mage-view.ts';
+import { type Facing, type Gait, facing, gait } from './facing.ts';
+import { type Motion, STILL, chooseShot, drawMage, mageColor, mageTint, staffTip } from './mage-view.ts';
 import { Particles } from './particles.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
@@ -45,6 +46,12 @@ export class Scene {
   private fx: FxWorld;
   private lastPos: [number, number][] = [[0, 0], [0, 0]];
   private moving: [number, number] = [0, 0];
+  /** Para onde cada um está desenhado e como anda: guardados para não tremer nas fronteiras. */
+  private readonly face: [Facing | null, Facing | null] = [null, null];
+  private readonly vel: [[number, number], [number, number]] = [[0, 0], [0, 0]];
+  private readonly step: [Gait, Gait] = ['walk', 'walk'];
+  /** Tiros que acabaram de sair: nascem na ponta do cajado e alcançam a posição verdadeira. */
+  private readonly born = new Map<number, { dx: number; dy: number; t: number }>();
   private torches: [number, number][] = [];
   private clock = 0;
   /** Segundos desde que os dois começaram a chegar pelas laterais; nulo quando já estão no lugar. */
@@ -55,7 +62,7 @@ export class Scene {
 
   constructor(canvas: HTMLCanvasElement, assets: Assets) {
     this.canvas = canvas; this.assets = assets;
-    this.fx = { ps: this.ps, cam: this.cam, shots: [], flashes: [], bounce: new Map(), viewer: null };
+    this.fx = { ps: this.ps, cam: this.cam, shots: [], flashes: [], bounce: new Map(), viewer: null, muzzle: () => null };
     const fit = (): void => this.resize();
     addEventListener('resize', fit); fit();
   }
@@ -65,7 +72,7 @@ export class Scene {
 
   show(session: Session | null, wholeMap: MapId | null = null): void {
     this.session = session; this.map = null; this.coming = null; this.ps.clear(); this.cam.reset();
-    this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null;
+    this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null; this.face[0] = this.face[1] = null; this.born.clear();
     this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
     this.resize();
   }
@@ -95,6 +102,8 @@ export class Scene {
     this.clock += dt;
     if (this.coming !== null && ((this.coming += dt) >= ARRIVE || s.phase !== 'countdown')) { this.coming = null; s.mages.forEach((m) => this.ps.burst(m.x, m.y, { n: 16, c: ['#ffffff', mageColor(m.kind)], speed: 90, life: 0.5, z: 2, glow: true })); this.cam.shake(0.12); }
     this.aimCamera(rs, dt);
+    s.mages.forEach((m, i) => { this.face[i] = facing(m.aim, this.face[i]); });
+    this.fx.muzzle = (o, x, y) => this.muzzle(s, o, x, y);
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
     this.track(rs, dt);
     this.ps.update(dt);
@@ -118,6 +127,18 @@ export class Scene {
     this.ps.drawLabels(g);
     this.present();
     return rs;
+  }
+
+  /** Ponta do cajado do dono, se o tiro nasceu junto dele (e não de um cogumelo, espelho ou miragem). */
+  private muzzle(s: RenderState['s'], owner: number, x: number, y: number): [number, number] | null {
+    const m = s.mages[owner as 0 | 1] as Mage | undefined, f = this.face[owner as 0 | 1];
+    if (!m || !f || m.ghost || Math.hypot(m.x - x, m.y - y) > 44) return null;
+    const [dx, dy] = staffTip(m.kind, f); return [m.x + dx, m.y + dy];
+  }
+  private motion(m: Mage, i: 0 | 1): Motion {
+    if (this.moving[i] <= 24) return STILL;
+    const g = gait(this.vel[i][0], this.vel[i][1], m.aim, this.step[i]); this.step[i] = g.gait;
+    return { moving: true, ...g };
   }
 
   private present(): void {
@@ -145,6 +166,7 @@ export class Scene {
       const [px, py] = this.lastPos[i]!, turn = m.kind === 'roberson' && !m.dead ? clamp((m.y - py) / Math.max(dt, 0.004) / 900, -0.14, 0.14) : 0, v = Math.hypot(m.x - px, m.y - py) / Math.max(dt, 0.004);
       this.lastPos[i] = [m.x, m.y]; this.heel[i] = this.heel[i]! * 0.86 + turn * 0.14;
       this.moving[i] = this.moving[i]! * 0.7 + (v > 900 ? 0 : v) * 0.3;
+      if (v < 900) { const w = this.vel[i]!, q = Math.max(dt, 0.004); w[0] = w[0] * 0.75 + ((m.x - px) / q) * 0.25; w[1] = w[1] * 0.75 + ((m.y - py) / q) * 0.25; }
       if (m.ghost || m.dead) return;
       const c = mageColor(m.kind);
       if (this.moving[i]! > 60 && Math.random() < dt * 9) this.ps.burst(m.x, m.y, { n: 1, c: MAP_LOOKS[s.map].dust, speed: 14, life: 0.4, z: 1 });
@@ -155,6 +177,9 @@ export class Scene {
       if (hasStatus(m, 'power') && Math.random() < dt * 20) this.ps.burst(m.x, m.y, { n: 1, c: ['#fff2c0', '#ffc04a'], speed: 8, up: 70, life: 0.6, z: 2, glow: true, spread: 12 });
       if (hasStatus(m, 'regen') && Math.random() < dt * 10) this.ps.burst(m.x, m.y, { n: 1, c: ['#7dff9a'], speed: 8, up: 50, life: 0.6, z: 4 });
     });
+    const flying = new Set(s.proj.map((p) => p.id));
+    for (const id of this.born.keys()) if (!flying.has(id)) this.born.delete(id);
+    for (const p of s.proj) { const b = this.born.get(p.id); if (b) { b.t += dt; continue; } const at = this.muzzle(s, p.o, p.x, p.y); this.born.set(p.id, at ? { dx: at[0] - p.x, dy: at[1] - (p.y - 18), t: 0 } : { dx: 0, dy: 0, t: 1 }); }
     for (const p of s.proj) if (Math.random() < dt * 45) this.ps.burst(p.x, p.y, { n: 1, c: look(p.s).c, speed: 12, life: 0.35, z: 18, glow: p.s !== 'wooden_arrow', spread: 3 });
     for (const z of s.zones) {
       const sp = spec(ZONES, z.s), on = z.t - secs(sp.delay);
@@ -216,14 +241,19 @@ export class Scene {
     const v = this.session!.viewer;
     for (const z of s.zones) drawZoneGround(g, z, z.t + (time % 1), v === null ? z.o >= 0 : z.o === v, light);
     // Mira do próprio jogador
-    if (v !== null && s.phase === 'fight' && !s.mages[v].dead) this.drawAim(g, s.mages[v]);
+    if (s.phase === 'fight') s.mages.forEach((m, i) => { if ((v === null || v === i) && !m.dead) this.drawAim(g, m, v !== null); });
   }
   private tideAlpha = 1;
 
-  private drawAim(g: G, m: Mage): void {
-    const a = (m.aim / 1024) * Math.PI * 2;
-    g.fillStyle = mageColor(m.kind); g.globalAlpha = 0.55;
-    for (let d = 26; d < Math.min(110, Math.max(40, m.ad)); d += 10) g.fillRect(Math.round(m.x + Math.cos(a) * d) - 1, Math.round(m.y - 12 + Math.sin(a) * d) - 1, 2, 2);
+  /** No chão, só para quem joga: um arco curto com uma ponta e, com mouse, os pontos até o alvo. */
+  private drawAim(g: G, m: Mage, dots: boolean): void {
+    const a = (m.aim / 1024) * Math.PI * 2, at = (q: number, d: number): [number, number] => [m.x + Math.cos(q) * d, m.y + Math.sin(q) * d * 0.62];
+    g.strokeStyle = mageColor(m.kind); g.globalAlpha = 0.6; g.lineWidth = 2;
+    g.beginPath(); for (let q = -0.5; q <= 0.51; q += 0.125) g.lineTo(...at(a + q, 25)); g.stroke();
+    g.beginPath(); g.moveTo(...at(a - 0.16, 28)); g.lineTo(...at(a, 35)); g.lineTo(...at(a + 0.16, 28)); g.closePath(); g.fillStyle = mageColor(m.kind); g.fill(); g.globalAlpha = 1;
+    if (!dots) return;
+    g.fillStyle = mageColor(m.kind); g.globalAlpha = 0.4;
+    for (let d = 46; d < Math.min(110, Math.max(40, m.ad)); d += 10) g.fillRect(Math.round(m.x + Math.cos(a) * d) - 1, Math.round(m.y - 12 + Math.sin(a) * d) - 1, 2, 2);
     g.globalAlpha = 1;
   }
 
@@ -258,7 +288,8 @@ export class Scene {
         this.shadow(g, p.x, p.y, 6, 0.25);
         // Rotação em 32 passos: gira sem o sprite cintilar
         const rot = lk.spin ? 0 : (Math.round((Math.atan2(p.vy, p.vx) / Math.PI) * 16) / 16) * Math.PI;
-        blit(g, assets.fx, meta, this.clock * 14 + p.id, p.x, p.y - 18, rot || 0.0001);
+        const b = this.born.get(p.id), k = b ? Math.max(0, 1 - b.t / 0.14) : 0;
+        blit(g, assets.fx, meta, this.clock * 14 + p.id, p.x + (b?.dx ?? 0) * k, p.y - 18 + (b?.dy ?? 0) * k, rot || 0.0001);
       } });
     }
     list.sort((a, b) => a.y - b.y);
@@ -273,7 +304,7 @@ export class Scene {
     this.shadow(g, sm.x, sm.y, 10);
     if (sm.s === 'mirage') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);
-      const own = this.session!.viewer === sm.o, shot = chooseShot({ ...rs.s, phase: 'fight' }, 0, { ...o, dead: false, dash: null, st: [], an: 'none', aim }, rs.time + sm.id * 5, true);
+      const own = this.session!.viewer === sm.o, shot = chooseShot({ ...rs.s, phase: 'fight' }, 0, { ...o, dead: false, dash: null, st: [], an: 'none', aim }, rs.time + sm.id * 5, facing(aim), { ...STILL, moving: true });
       drawMage(g, this.assets, o.kind, shot, sm.x, sm.y, own ? 0.55 : 1);
       return;
     }
@@ -286,10 +317,10 @@ export class Scene {
   private drawOneMage(g: G, rs: RenderState, i: 0 | 1): void {
     const { s } = rs, m = s.mages[i], time = rs.mageTime[i], v = this.session!.viewer, { light } = this;
     const air = getStatus(m, 'air'), lift = air ? Math.sin((1 - air.t / secs(0.55)) * Math.PI) * 34 : 0;
-    const shot = chooseShot(s, i, m, time, this.moving[i]! > 24);
+    const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), this.motion(m, i));
     const hidden = hasStatus(m, 'invis') || (v !== null && i === v && inBush(s, i));
     if (this.coming !== null) {
-      const k = 1 - (1 - this.coming / ARRIVE) ** 3, side = i === 0 ? -1 : 1, x = m.x + side * 230 * (1 - k), run = { anim: 'dash', frame: Math.floor(this.clock * 14) % 4, dir: 'side', flip: side > 0 } as const;
+      const k = 1 - (1 - this.coming / ARRIVE) ** 3, side = i === 0 ? -1 : 1, x = m.x + side * 230 * (1 - k), run = { anim: 'dash', frame: Math.floor(this.clock * 14) % 4, dir: 2, off: 0, flip: side > 0 } as const;
       for (let q = 3; q > 0; q--) drawMage(g, this.assets, m.kind, run, x + side * q * 22 * (1 - k), m.y, 0.4 - q * 0.09, { color: mageColor(m.kind), k: 0.8 });
       this.shadow(g, x, m.y, 15); drawMage(g, this.assets, m.kind, run, x, m.y, Math.min(1, k * 2)); return;
     }

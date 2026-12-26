@@ -20,11 +20,11 @@ function vine(l: Img, x: number, y: number, ang: number, curl: number, len: numb
 
 /** Caveira de predador: testa baixa, órbitas fundas em ângulo, dentes à mostra e uma coroa de galhos. */
 function skull(dst: Img, r: Rig, p: Pose, grow: number): void {
-  const { side, back } = r, x = r.headX + (side ? 2 : 0), y = r.headY + (side ? 1 : 0), big = dst.s > 1, dead = p.anim === 'death' && p.f > 2, jaw = p.glow > 0.6 || p.anim === 'victory' ? 3 : p.anim === 'hurt' ? 2 : p.anim === 'idle' && p.f > 3 ? 0.6 : 0;
+  const { side, back } = r, x = r.headX + (side ? 2 : 0), tu = r.turned && !side, y = r.headY + (side ? 1 : 0), big = dst.s > 1, dead = p.anim === 'death' && p.f > 2, jaw = p.glow > 0.6 || p.anim === 'victory' ? 3 : p.anim === 'hurt' ? 2 : p.anim === 'idle' && p.f > 3 ? 0.6 : 0;
   part(dst, (l) => { for (const s of [-1, 1]) { const b = side ? -3 : 0; l.limb(x + b + s * 4, y - 6, x + b + s * 8, y - 12, 1.7, 1.2, ROOT); l.limb(x + b + s * 8, y - 12, x + b + s * 7, y - 19, 1.2, 0.3, ROOT, 0.1); l.limb(x + b + s * 8, y - 12, x + b + s * 13, y - 15, 1, 0.25, ROOT); l.limb(x + b + s * 5.5, y - 9, x + b + s * 2.5, y - 14.5, 1, 0.25, ROOT, 0.1); } });
   part(dst, (l) => { vine(l, x - 6, y - 3, -2.6, 0.2, 13, grow, p.ph); vine(l, x + (side ? -3 : 6), y - 3, -0.5, -0.2, 12, grow, p.ph + 1); if (back) vine(l, x, y + 3, 1.9, -0.12, 15, grow, p.ph + 2); }, VINE[0]!);
   if (!back) part(dst, (l) => { // mandíbula pesada
-    const jx = x + (side ? 2.4 : 0);
+    const jx = x + (side ? 2.4 : tu ? 1.4 : 0);
     l.fill(jx - 7, y + 4, jx + 7, y + 13 + jaw, (a, b) => { const v = (b - y - 4) / (7.2 + jaw), w = v < 0.55 ? 6.2 : 6.2 - (v - 0.55) * 7; return v > 1 || Math.abs(a - jx) > w ? null : a - jx > w - 2 || v > 0.82 ? BONE[0]! : BONE[1]!; });
     l.fill(jx - 4.6, y + 5, jx + 4.6, y + 9 + jaw, (a, b) => { const t = b - y - 5, gap = Math.abs((((a - jx) / 1.6 + 20) % 1) - 0.5) > (big ? 0.36 : 0.3), low = t > 1.8 + jaw; return gap || (!low && t > 1.8) ? INK : BONE[low ? 2 : 3]!; });
   });
@@ -34,8 +34,8 @@ function skull(dst: Img, r: Rig, p: Pose, grow: number): void {
       if ((u / w) ** 2 + (v > 0.55 ? (v - 0.1) ** 2 : v * v) > 1) return null;
       return u > 0.48 || v > 0.72 ? BONE[0]! : u > 0.12 ? BONE[1]! : (u + 0.4) ** 2 + (v + 0.55) ** 2 < 0.1 ? BONE[3]! : BONE[2]!;
     });
-    if (back) { l.hair(x - 2, y - 7, x + 1, y - 2, INK); l.hair(x + 1, y - 2, x - 1, y + 2, INK); return; }
-    const eyes: readonly [number, number, number][] = side ? [[x + 1.8, 1, 1], [x + 7, 1, 0.55]] : [[x - 3.8, -1, 1], [x + 3.8, 1, 1]];
+    if (back) { const q = x + r.cx; l.hair(q - 2, y - 7, q + 1, y - 2, INK); l.hair(q + 1, y - 2, q - 1, y + 2, INK); return; }
+    const eyes: readonly [number, number, number][] = side ? [[x + 4.4, 1, 1]] : tu ? [[x - 1.6, -1, 1], [x + 5.6, 1, 0.78]] : [[x - 3.8, -1, 1], [x + 3.8, 1, 1]];
     for (const [e, o, k] of eyes) {
       l.poly([[e - o * 2.9 * k, y + 0.4], [e + o * 3.2 * k, y - 2.8], [e + o * 3.4 * k, y + 1.4], [e + o * 0.6 * k, y + 3.8], [e - o * 2.3 * k, y + 2.8]], INK);
       l.line(e - o * 3 * k, y - 0.6, e + o * 3.5 * k, y - 3.8, BONE[side || o < 0 ? 3 : 1]!); // arco da testa franzido
@@ -43,7 +43,7 @@ function skull(dst: Img, r: Rig, p: Pose, grow: number): void {
       const lit = p.anim === 'enter' && p.f === 5 ? 0.45 : 1; l.disc(e, y + 0.9, (big ? 1.7 : 1.3) * lit, [125, 255, 138, 110]); l.disc(e, y + 0.9, (big ? 1 : 0.6) * lit, GLOW); l.disc(e, y + 0.9, 0.45 * lit, hex('#f2ffe8'));
       if (p.glow > 0.25) for (let i = 0; i < 6; i++) l.set(e + o * (1.6 + i * 0.9), y + 0.2 - i * 0.6, [125, 255, 138, 180 - i * 28]);
     }
-    const nx = x + (side ? 5.2 : 0); l.poly([[nx, y + 1.8], [nx + 1.4, y + 4.8], [nx, y + 4], [nx - 1.4, y + 4.8]], INK);
+    const nx = x + (side ? 7.6 : tu ? 2.3 : 0); l.poly([[nx, y + 1.8], [nx + 1.4, y + 4.8], [nx, y + 4], [nx - 1.4, y + 4.8]], INK);
     l.hair(x - 5, y - 7.4, x - 2.6, y - 5, INK); l.hair(x - 2.6, y - 5, x - 3.8, y - 3, INK); l.hair(x - 2.6, y - 5, x - 0.4, y - 5.6, BONE[0]!);
   });
   if (!back) part(dst, (l) => { // o que nasce por dentro
@@ -54,20 +54,20 @@ function skull(dst: Img, r: Rig, p: Pose, grow: number): void {
 }
 
 export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
-  const r = grimRig(dir, p, { lift: 5, hunch: 5 }), { side, back, k, lx } = r, rowing = p.anim === 'walk' || (p.anim === 'enter' && p.f < 4);
+  const r = grimRig(dir, p, { lift: 5, hunch: 5 }), { side, back, k, lx } = r, rowing = p.anim === 'walk' || p.anim === 'strafe' || (p.anim === 'enter' && p.f < 4);
   const grow = p.anim === 'select' ? Math.min(1.35, 0.1 + p.f * 0.14) : p.anim === 'enter' ? 0.5 : 0.75 + Math.sin(p.ph) * 0.07 + p.glow * 0.5;
   if (p.fall > 0.75) { // a barca virou; a caveira rolou para fora, com os cipós ainda agarrados
     part(dst, (l) => { shaft(l, 18, -3, 1.45, 14, 16, ROOT, 2); }); part(dst, (l) => wreck(l, p.f)); part(dst, (l) => { vine(l, -14, -4, -1.2, 0.18, 22, 1, 0); vine(l, 12, -5, -2, -0.15, 16, 1, 1); }, VINE[0]!);
     skull(dst, { ...r, side: false, back: false, headX: -24, headY: -10 }, p, 0.6); return;
   }
-  const hx = r.hx + (side ? 2 : 2) + (rowing && side ? Math.sin(p.ph) * 4 : 0), hy = r.hy + (rowing ? Math.cos(p.ph) * 2 : 0), tilt = p.staff * 0.8 + (rowing && side ? -Math.sin(p.ph) * 0.22 : 0);
+  const hx = r.hx + (side ? 2 : 2) + (rowing && side && p.aim === null ? Math.sin(p.ph) * 4 : 0), hy = r.hy + (rowing ? Math.cos(p.ph) * 2 : 0), tilt = r.ang * (p.aim === null ? 0.8 : 1) + (rowing && side && p.aim === null ? -Math.sin(p.ph) * 0.22 : 0);
   const staff = (): void => {
-    aura(dst, hx + Math.sin(tilt) * 17, hy - 17, 12, GLOW, p.glow);
+    aura(dst, hx + Math.sin(tilt) * 17 * r.len, hy - Math.cos(tilt) * 17 * r.len, 12, GLOW, p.glow);
     part(dst, (l) => {
-      const tip = shaft(l, hx, hy, tilt, 16 - p.up * 0.3, Math.max(6, -hy - 6), ROOT, 3);
+      const tip = shaft(l, hx, hy, tilt, ((p.aim === null ? 16 : 22) - p.up * 0.3) * r.len, Math.min(r.butt, Math.max(6, -hy - 6)), ROOT, 3);
       l.limb(tip.x, tip.y, tip.x - 6, tip.y - 6, 1.8, 0.4, ROOT); l.limb(tip.x, tip.y, tip.x + 5, tip.y - 8, 1.8, 0.3, ROOT); l.limb(tip.x - 3, tip.y - 3, tip.x - 2, tip.y - 10, 1.1, 0.25, ROOT); l.limb(tip.x + 2, tip.y - 3, tip.x + 8, tip.y - 3.4, 1, 0.25, ROOT);
     });
-    part(dst, (l) => { vine(l, hx + 1, hy + 5, -1.9, 0.12, 18, Math.min(1, grow), p.ph); }, VINE[0]!);
+    part(dst, (l) => { if (p.aim === null) vine(l, hx + 1, hy + 5, -1.9, 0.12, 18, Math.min(1, grow), p.ph); else vine(l, hx, hy, tilt - 1.9, 0.16, 11, Math.min(1, grow), p.ph); }, VINE[0]!);
   };
   const hand = (x: number, y: number, s: number): void => part(dst, (l) => { l.ball(x, y, 2.4, 2, BONE); for (const d of [-1.5, 0, 1.5]) { l.limb(x + s * 0.8, y + d * 0.6, x + s * 3.2, y + d + 0.6, 0.75, 0.6, BONE); l.limb(x + s * 3.2, y + d + 0.6, x + s * 4.4, y + d + 2.8, 0.6, 0.2, BONE); } });
   /** Manga em farrapos que pende do pulso. */
@@ -82,7 +82,7 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
     for (const s of side ? [-1.6, -0.6] : [-1, 1]) l.limb(s * 6 + lx, r.shY - 1, s * 9 + lx, r.shY - 7, 1.4, 0.3, BONE); // vértebras furando o manto
   });
   if (!back) { // peito aberto: costelas e o que cresce dentro
-    const cx = (side ? 4 : 0) + lx * 0.8, cy = r.shY + 13 * k, h = 7 * k;
+    const cx = (side ? 4 : r.cx) + lx * 0.8, cy = r.shY + 13 * k, h = 7 * k;
     part(dst, (l) => {
       l.fill(cx - 6, cy - h, cx + 6, cy + h, (x, y) => (((x - cx) / 5.6) ** 2 + ((y - cy) / h) ** 2 > 1 ? null : INK)); l.disc(cx, cy, 3, [70, 190, 90, 90]); l.disc(cx, cy, 1.4, [125, 255, 138, 150]);
       for (let i = 0; i < 4; i++) for (const s of [-1, 1]) l.lock(cx, cy - h * 0.7 + i * 2.8 * k, cx + s * 5, cy - h * 0.85 + i * 2.8 * k, cx + s * 4, cy + i * 2.6 * k - h * 0.35, 0.95, BONE, 0);
@@ -94,7 +94,6 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
   if (p.anim === 'select' && p.f > 4) part(dst, (l) => { for (const [x, a, c] of [[-22, -1.9, 0.05], [-13, -1.4, -0.09], [14, -1.8, 0.09], [23, -1.3, -0.05]] as const) vine(l, x, 0, a, c, 46, Math.min(1, (p.f - 4) / 5), p.ph, 1.9); }, VINE[0]!);
   skull(dst, r, p, grow);
   if (side) free();
-  if (!back) staff();
-  sleeve(1, hx - 1.5, hy); hand(hx, hy, 1);
-  barge(dst, dir, p, true);
+  if (p.aim === null || back) { if (!back) staff(); sleeve(1, hx - 1.5, hy); hand(hx, hy, 1); barge(dst, dir, p, true); return; }
+  barge(dst, dir, p, true); staff(); sleeve(1, hx - 1.5, hy); hand(hx, hy, 1); // mirando, o cajado passa por cima da proa
 }

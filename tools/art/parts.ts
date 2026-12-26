@@ -38,11 +38,14 @@ export function bell(l: Img, b: Bell): void {
   });
 }
 
+/** A última ponta desenhada: o gerador anota de onde sai a magia. */
+export let lastTip: StaffTip = { x: 0, y: 0, ang: 0 };
 export interface StaffTip { x: number; y: number; ang: number }
 /** Cajado que passa pela mão (hx,hy). Devolve a ponta de cima. */
 export function shaft(l: Img, hx: number, hy: number, ang: number, up: number, down: number, r: Ramp, w = 2): StaffTip {
   const sx = Math.sin(ang), cy = Math.cos(ang);
   const tip = { x: hx + sx * up, y: hy - cy * up, ang };
+  lastTip = tip;
   l.line(tip.x, tip.y, hx - sx * down, hy + cy * down, r[1]!, w);
   l.line(tip.x, tip.y, hx - sx * down * 0.3, hy + cy * down * 0.3, r[Math.min(2, r.length - 1)]!, 1);
   return tip;

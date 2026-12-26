@@ -7,25 +7,29 @@ import { FX } from './fx.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
 import { ICON, buildFavicon, buildIcons } from './icons.ts';
 import { MAGE_ART } from './mages/index.ts';
-import { FOOT_X, FOOT_Y, FRAME, layer } from './parts.ts';
-import { ANIMS, ARENA_ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, pose } from './pose.ts';
+import { AIM_OFFSETS, AIM_STEP, YAW } from './aim.ts';
+import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
+import { AIMED_ANIMS, ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, TURNED_ANIMS, pose } from './pose.ts';
 import { PROPS, type PropSprite } from './props.ts';
 import { Img } from './raster.ts';
 
 const OUT = 'apps/client/public/art';
 mkdirSync(OUT, { recursive: true });
-const anims = ARENA_ANIMS;
-const COLS = 14, perDir = anims.reduce((a, k) => a + ANIMS[k], 0);
+const total = (list: readonly Anim[]): number => list.reduce((a, k) => a + ANIMS[k], 0);
+// A folha da arena: primeiro o que aponta para a mira (direção x 3 ângulos), depois o que só vira o corpo, e a vitória no fim.
+const COLS = 28, perAim = total(AIMED_ANIMS), perDir = total(TURNED_ANIMS), turnedAt = DIRS.length * AIM_OFFSETS.length * perAim, victoryAt = turnedAt + DIRS.length * perDir;
+/** Onde fica a ponta do cajado no disparo, por mago e ângulo. */
+const tips: Record<string, [number, number][]> = {};
 const BIG = 3, BIG_COLS = 7, bigTotal = BIG_ANIMS.reduce((a, k) => a + ANIMS[k], 0);
 
 for (const id of MAGE_IDS) {
-  const sheet = new Img(COLS * FRAME, Math.ceil((perDir * DIRS.length) / COLS) * FRAME);
+  const sheet = new Img(COLS * FRAME, Math.ceil((victoryAt + ANIMS.victory) / COLS) * FRAME);
   let i = 0;
-  for (const dir of DIRS) for (const a of anims) for (let f = 0; f < ANIMS[a]; f++, i++) {
-    const fr = layer();
-    MAGE_ART[id](fr, dir, pose(a, f));
-    sheet.blit(fr, (i % COLS) * FRAME, Math.floor(i / COLS) * FRAME);
-  }
+  const put = (dir: (typeof DIRS)[number], a: Anim, f: number, aim: number | null): void => { const fr = layer(); MAGE_ART[id](fr, dir, pose(a, f, aim)); sheet.blit(fr, (i % COLS) * FRAME, Math.floor(i / COLS) * FRAME); i++; };
+  const tip: [number, number][] = tips[id] = [];
+  for (const dir of DIRS) for (const off of AIM_OFFSETS) for (const a of AIMED_ANIMS) for (let f = 0; f < ANIMS[a]; f++) { put(dir, a, f, YAW[dir] + off * AIM_STEP); if (a === 'cast' && f === 2) { const [x, y] = along(lastTip, 0, 6); tip.push([Math.round(x), Math.round(y)]); } }
+  for (const dir of DIRS) for (const a of TURNED_ANIMS) for (let f = 0; f < ANIMS[a]; f++) put(dir, a, f, a === 'hurt' ? YAW[dir] : null);
+  for (let f = 0; f < ANIMS.victory; f++) put('down', 'victory', f, null);
   sheet.save(`${OUT}/mage_${id}.png`);
   // Retrato grande, de frente: as mesmas funções em resolução tripla
   const big = new Img(BIG_COLS * FRAME, Math.ceil(bigTotal / BIG_COLS) * FRAME, BIG);
@@ -62,5 +66,5 @@ for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, perDir, icon: ICON, dirs: DIRS, anims: table(anims), big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx }, null, 1)}\n`);
 console.log('arte pronta');

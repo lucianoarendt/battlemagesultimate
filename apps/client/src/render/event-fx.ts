@@ -5,7 +5,8 @@ import { MAP_LOOKS, look } from './looks.ts';
 import type { Particles } from './particles.ts';
 
 export interface OneShot { fx: string; x: number; y: number; t: number; life: number }
-export interface FxWorld { ps: Particles; cam: Camera; shots: OneShot[]; flashes: { x: number; y: number; r: number; c: string; t: number; life: number }[]; bounce: Map<number, number>; viewer: 0 | 1 | null }
+export interface FxWorld { ps: Particles; cam: Camera; shots: OneShot[]; flashes: { x: number; y: number; r: number; c: string; t: number; life: number }[]; bounce: Map<number, number>; viewer: 0 | 1 | null;
+  /** Ponta do cajado de quem atirou, se o tiro saiu mesmo dele. */ muzzle: (owner: number, x: number, y: number) => [number, number] | null }
 
 const RUNE_FX = [{ c: ['#ffc4c4', '#ff6a78', '#c92a44'], text: 'VIDA' }, { c: ['#e0f2ff', '#69b0ff', '#2f6ae0'], text: 'MANA' }, { c: ['#fff2c0', '#ffc04a', '#d97e1c'], text: 'PODER' }] as const;
 const STATUS_TEXT: Partial<Record<string, [string, string]>> = { root: ['PRESO', '#8fd06a'], stun: ['CONGELADO', '#aef0ff'], charm: ['ENCANTADO', '#ff9cc4'], shield: ['ESCUDO', '#d8f5fd'], invis: ['SUMIU', '#d59bff'] };
@@ -18,8 +19,8 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
   const flash = (x: number, y: number, r: number, c: string, life = 0.25): void => { w.flashes.push({ x, y, r, c, t: life, life }); };
   switch (e.k) {
     case 'shoot': {
-      const l = look(e.s);
-      play(l.cast, e.x); ps.burst(e.x, e.y, { n: 7, c: l.c, speed: 80, life: 0.3, glow: true, z: 18 }); flash(e.x, e.y - 18, 44, l.light, 0.15);
+      const l = look(e.s), [x, y] = w.muzzle(e.o, e.x, e.y) ?? [e.x, e.y - 18];
+      play(l.cast, e.x); ps.burst(x, y + 18, { n: 7, c: l.c, speed: 80, life: 0.3, glow: true, z: 18 }); flash(x, y, 44, l.light, 0.15);
       break;
     }
     case 'cast': {

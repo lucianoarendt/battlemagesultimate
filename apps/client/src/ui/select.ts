@@ -25,14 +25,15 @@ class Side {
   private readonly note = h('em');
   private ready = false;
   private readonly i: 0 | 1;
+  private readonly assets: Assets;
   constructor(assets: Assets, i: 0 | 1, onPick: () => void) {
-    this.i = i; this.portrait = new Portrait(assets, i === 1);
+    this.i = i; this.assets = assets; this.portrait = new Portrait(assets, i === 1);
     this.el = h('button', { class: `duelist s${i}`, 'data-seat': String(i), onclick: onPick }, h('i', { class: 'light' }), this.portrait.el, h('div', { class: 'tag' }, this.name, h('div', {}, this.who, this.note)));
     this.el.prepend(sigil());
   }
   /** Animação e som do mago escolhido. Escolher outro no meio corta a anterior. */
   flash(mage: MageId): void {
-    this.portrait.set(mage); this.portrait.enter();
+    this.portrait.set(mage); this.portrait.enter(); this.assets.mage(mage); // já adianta a folha da arena
     this.el.style.setProperty('--c', MAGES[mage].color);
     enterSound(mage, this.i === 0 ? -1 : 1);
     this.el.classList.remove('burst'); void this.el.offsetWidth; this.el.classList.add('burst');

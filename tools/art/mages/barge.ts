@@ -1,3 +1,4 @@
+import { YAW } from '../aim.ts';
 import { type Dir, INK, type Img, type Pose, type Ramp, aura, hex, part, ramp } from './kit.ts';
 
 export const BONE = ramp('#5d5249', '#a3947e', '#dccdb0', '#fff8e4');
@@ -27,7 +28,7 @@ function briar(l: Img, pts: readonly (readonly [number, number])[]): void {
 
 /** Barca funerária: madeira pálida, costelas de osso e proa esculpida. `front` é a parte que passa na frente do passageiro. */
 export function barge(dst: Img, dir: Dir, p: Pose, front: boolean): void {
-  const dash = p.anim === 'dash', row = p.anim === 'walk' || p.anim === 'enter', rock = (row ? Math.sin(p.ph) * 1.4 : Math.sin(p.ph) * 0.8 + p.sway * 0.3), rear = dash ? 9 : p.anim === 'enter' && p.f === 4 ? 6 : row ? 1.5 : 0;
+  const dash = p.anim === 'dash', row = p.anim === 'walk' || p.anim === 'strafe' || p.anim === 'enter', rock = (row ? Math.sin(p.ph) * 1.4 : Math.sin(p.ph) * 0.8 + p.sway * 0.3), rear = dash ? 9 : p.anim === 'enter' && p.f === 4 ? 6 : row ? 1.5 : 0;
   if (dir === 'side') {
     const L = 25, tilt = (u: number): number => -rear * (u + 0.35) + rock * u;
     const rim = (u: number): number => -8 - Math.max(0, (u - 0.5) / 0.5) ** 2 * 11 - Math.max(0, (-u - 0.5) / 0.5) ** 2 * 11 + tilt(u), keel = (u: number): number => 2 - Math.abs(u) ** 2.6 * 13 + tilt(u);
@@ -55,6 +56,7 @@ export function barge(dst: Img, dir: Dir, p: Pose, front: boolean): void {
     }, null);
     return;
   }
+  if (dir === 'front' || dir === 'rear') { hull(dst, dir, p, front, dash, row, rock, rear); return; }
   // De frente e de costas: o casco em escorço, a ponta mais perto embaixo
   const back = dir === 'up', W = 18, tw = rock * 0.5;
   if (!front) {
@@ -77,6 +79,29 @@ export function barge(dst: Img, dir: Dir, p: Pose, front: boolean): void {
   if (back) { part(dst, (l) => { l.limb(0, 3, 0, -8, 2, 1.7, BONE); l.ring(0, -11, 3.4, 1.4, BONE[2]!); l.disc(0, -11, 1.3, WOOD[0]!); }); return; }
   part(dst, (l) => l.limb(0, 3, 0, -7 - rear * 0.4, 2.4, 2, BONE)); figurehead(dst, 0, -8 - rear * 0.5, false);
   part(dst, (l) => { l.limb(-W + 2, -10, -W - 2, -20, 1.2, 0.9, WOOD); l.limb(-W - 2, -20, -W - 6, -21, 0.9, 0.6, WOOD); }); lantern(dst, -W - 6, -19.5, p);
+}
+
+/** O casco em 3/4: superfície inteira projetada, a banda de lá atrás do passageiro e a de cá na frente. */
+function hull(dst: Img, dir: 'front' | 'rear', p: Pose, front: boolean, dash: boolean, row: boolean, rock: number, lift: number): void {
+  const L = 25, W = 13, fx = Math.sin(YAW[dir]), fy = Math.cos(YAW[dir]), ry = -Math.sin(YAW[dir]), rx = Math.cos(YAW[dir]), n = 2.4;
+  const wide = (s: number): number => W * Math.sqrt(Math.max(0, 1 - Math.abs(s) ** n)), up = (s: number): number => lift * (s + 0.35) - rock * s;
+  const rimZ = (s: number): number => 8 + Math.max(0, Math.abs(s) - 0.45) ** 2 * 24 + up(s), keelZ = (s: number): number => -1 + Math.max(0, Math.abs(s) - 0.35) ** 2 * 15 + up(s);
+  const at = (s: number, q: number, v: number): [number, number] => { const u = s * L, w = q * wide(s) * (1 - v * v * 0.55), z = rimZ(s) * (1 - v) + keelZ(s) * v; return [u * fx + w * rx, (u * fy + w * ry) * 0.5 - z]; };
+  const near = ry > 0 ? 1 : -1, skin = (q: number, inner: boolean): void => part(dst, (l) => {
+    const d = 0.55 / l.s;
+    for (let v = 1; v >= 0; v -= 0.035 / Math.sqrt(l.s)) for (let s = -1; s <= 1; s += 0.018 / l.s) {
+      const [x, y] = at(s, q, v), rib = Math.abs((((s + 2) * 3.7) % 1) - 0.5), lit = dir === 'front' ? s < 0.2 : s < -0.1;
+      const c = v < 0.1 ? BONE[v < 0.05 ? 3 : 2]! : inner ? WOOD[v < 0.4 ? 1 : 0]! : rib < 0.11 && Math.abs(s) < 0.86 ? BONE[v > 0.72 ? 0 : lit ? 2 : 1]! : Math.abs((v * 3) % 1 - 0.5) > 0.42 ? WOOD[0]! : WOOD[v < 0.36 ? (lit ? 3 : 2) : v < 0.7 ? 2 : 1]!;
+      l.disc(x, y, Math.max(d, 0.75), c);
+    }
+  });
+  const [px, py] = at(1, 0, 0), [qx, qy] = at(-1, 0, 0);
+  const prow = (): void => { part(dst, (l) => { l.limb(px, py + 1, px + 3, py - 8, 1.2, 0.9, WOOD); l.limb(px + 3, py - 8, px + 8, py - 8, 0.9, 0.5, WOOD); }); figurehead(dst, px, py, dir === 'front'); lantern(dst, px + 8, py - 6, p); };
+  const stern = (): void => part(dst, (l) => { l.limb(qx, qy + 2, qx - 2.4, qy - 4, 1.8, 1.4, WOOD); l.limb(qx - 2.4, qy - 4, qx + 0.6, qy - 7.5, 1.4, 1, WOOD); l.limb(qx + 0.6, qy - 7.5, qx + 2.4, qy - 5, 1, 0.5, WOOD); });
+  if (!front) { water(dst, 26, p, dash || row); skin(-near, true); if (dir === 'rear') prow(); else stern(); return; }
+  skin(near, false);
+  part(dst, (l) => briar(l, [-0.75, -0.55, -0.35, -0.12, 0.12].map((s, i) => at(s, near, i % 2 ? 0.55 : 0.12))), VINE[0]!);
+  if (dir === 'front') prow(); else stern();
 }
 
 /** Água espectral e névoa embaixo do casco. */

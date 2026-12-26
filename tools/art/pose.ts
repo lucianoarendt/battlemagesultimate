@@ -1,12 +1,16 @@
 /** Poses compartilhadas: cada mago traduz estes números para as próprias partes. */
-export const DIRS = ['down', 'side', 'up'] as const;
+/** Os cinco corpos desenhados: frente, 3/4 de frente, lado, 3/4 de costas e costas. Espelhados, dão as oito direções. */
+export const DIRS = ['down', 'front', 'side', 'rear', 'up'] as const;
 export type Dir = (typeof DIRS)[number];
 
-export const ANIMS = { idle: 6, walk: 8, cast: 5, skill: 6, ult: 8, hurt: 3, death: 8, victory: 8, dash: 4, select: 14, enter: 6 } as const;
+export const ANIMS = { idle: 6, walk: 8, strafe: 8, cast: 5, skill: 6, ult: 8, hurt: 3, death: 8, victory: 8, dash: 4, select: 14, enter: 6 } as const;
 export type Anim = keyof typeof ANIMS;
-export const FPS: Record<Anim, number> = { idle: 7, walk: 13, cast: 17, skill: 13, ult: 11, hurt: 12, death: 9, victory: 9, dash: 14, select: 11, enter: 12 };
+export const FPS: Record<Anim, number> = { idle: 7, walk: 13, strafe: 13, cast: 17, skill: 13, ult: 11, hurt: 12, death: 9, victory: 9, dash: 14, select: 11, enter: 12 };
 /** `select` e `enter` só existem nos retratos grandes: a pose de escolha e a chegada pela lateral. */
-export const ARENA_ANIMS = (Object.keys(ANIMS) as Anim[]).filter((a) => a !== 'select' && a !== 'enter');
+/** O cajado aponta para a mira. */
+export const AIMED_ANIMS = ['idle', 'walk', 'strafe', 'cast', 'skill', 'dash'] as const satisfies readonly Anim[];
+/** Só o corpo vira. A vitória é sempre de frente. */
+export const TURNED_ANIMS = ['ult', 'hurt', 'death'] as const satisfies readonly Anim[];
 export const BIG_ANIMS = ['idle', 'select', 'victory', 'enter'] as const satisfies readonly Anim[];
 
 export interface Pose {
@@ -23,15 +27,18 @@ export interface Pose {
   /** Brilho da magia 0..1. */ glow: number;
   /** Queda 0..1. */ fall: number;
   /** Pescoço. */ nod: number;
+  /** Mira, em radianos a partir da frente e para a direita da tela; nulo segura o cajado em pé. */ aim: number | null;
 }
 
-export function pose(anim: Anim, f: number): Pose {
+export function pose(anim: Anim, f: number, aim: number | null = null): Pose {
   const n = ANIMS[anim], ph = (f / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
-  const p: Pose = { anim, f, n, ph, bob: 0, lean: 0, sway: s * 0.7, flare: 0, foot: 0, up: 0, reach: 0, staff: 0, free: 0, glow: 0, fall: 0, nod: 0 };
+  const p: Pose = { anim, f, n, ph, bob: 0, lean: 0, sway: s * 0.7, flare: 0, foot: 0, up: 0, reach: 0, staff: 0, free: 0, glow: 0, fall: 0, nod: 0, aim };
   const k = (a: readonly number[]): number => a[f] ?? 0;
   switch (anim) {
     case 'idle': Object.assign(p, { bob: s > 0.3 ? 1 : 0, up: s * 0.8, nod: c > 0.4 ? 1 : 0, glow: 0.12 + 0.1 * s }); break;
     case 'walk': Object.assign(p, { bob: -Math.abs(s) * 2.2, lean: 2, sway: Math.sin(ph) * 2.4, foot: s, up: -Math.abs(c) * 1.5, staff: s * 0.1, free: s * 2, nod: Math.abs(c) > 0.7 ? 1 : 0 }); break;
+    // Passo de lado: as pernas cruzam o corpo, que continua virado para a mira
+    case 'strafe': Object.assign(p, { bob: -Math.abs(s) * 1.8, sway: Math.sin(ph) * 2, foot: s, up: -Math.abs(c), staff: s * 0.06, free: s * 1.5 }); break;
     case 'cast': Object.assign(p, { lean: k([-1, -3, 4, 3, 1]), up: k([4, 8, 3, 2, 1]), reach: k([-2, -4, 7, 6, 2]), staff: k([-0.25, -0.5, 0.6, 0.45, 0.15]), glow: k([0.4, 0.9, 1, 0.6, 0.2]), sway: k([1, 2, -3, -2, -1]), free: k([1, 3, -2, -1, 0]), bob: k([0, -1, 1, 1, 0]) }); break;
     case 'skill': Object.assign(p, { bob: k([1, -1, -3, -3, -2, 0]), up: k([2, 8, 12, 12, 8, 3]), free: k([3, 9, 13, 13, 8, 3]), flare: k([0, 2, 5, 6, 4, 1]), glow: k([0.3, 0.7, 1, 1, 0.7, 0.3]), sway: s * 2, nod: -1 }); break;
     case 'ult': Object.assign(p, { bob: k([2, -1, -5, -8, -9, -9, -7, -2]), up: k([0, 6, 12, 14, 14, 14, 10, 4]), free: k([0, 6, 12, 15, 15, 15, 10, 4]), flare: k([0, 2, 6, 9, 8, 9, 6, 2]), glow: k([0.3, 0.6, 1, 1, 1, 1, 0.8, 0.4]), sway: Math.sin(ph * 2) * 2.5, nod: -1 }); break;

@@ -21,7 +21,7 @@ export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
   const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy, k } = r, drag = p.sway * 1.1 - (side ? p.lean * 0.7 : 0);
   const staff = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 17, Math.max(3, -hy), SILVER); });
+    part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (17) * r.len, Math.min(r.butt, Math.max(3, -hy)), SILVER); });
     const [cx, cy] = along(tip, 0, 7);
     aura(dst, cx, cy, 13, COLD, 0.3 + p.glow * 0.7);
     part(dst, (l) => { for (const [d, n] of [[-1.05, 6], [1.05, 6], [-0.5, 8], [0.5, 8], [0, 14 + p.glow * 3]] as const) { const [x, y] = along(tip, 0, 1); shard(l, x, y, tip.ang + d, n, 2.1, ICE); } }, EDGE);
@@ -35,34 +35,34 @@ export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
   }, EDGE);
 
   if (p.anim === 'select' && p.f > 3) bloom(dst, p);
-  if (back) staff();
+  if (back && dir !== 'up') staff();
   if (side || back) free();
   legs(dst, r, p, FUR, ROBE);
   part(dst, (l) => dress(l, r, p, { ramp: ROBE, w0: 4.6, w1: 11.5, bottom: -3, curve: 1.3 }), EDGE);
   part(dst, (l) => { // barra e fecho de pele
     const w = 11.5 + p.flare * 0.8 + p.fall * 5;
     for (let x = -w; x <= w; x += 2.6) l.ball(x + p.sway - (side ? 1.5 : 0), -3 - Math.abs(x / w) ** 3 * 2.4 + Math.min(0, r.by) * 0.5, 2.1, 1.9, FUR);
-    if (!back) for (let y = r.shY + 4; y < -4; y += 2.4) l.ball((side ? 4 : 0) + r.lx * (y / r.shY), y, 1.5, 1.5, FUR);
+    if (!back) for (let y = r.shY + 4; y < -4; y += 2.4) l.ball(r.cx * 1.3 + r.lx * (y / r.shY), y, 1.5, 1.5, FUR);
   }, EDGE);
   if (!side && !back) free();
   part(dst, (l) => { for (let i = -3; i <= 3; i++) l.ball(r.lx + i * 2.3, r.shY + 1.5 - Math.abs(i) * 0.2, 2.6, 2.3, FUR); }, EDGE);
   if (side) braid(headX - 5, -1);
 
   // Capuz felpudo de orelhinhas, cabelo claro escapando
-  const ear = (s: number): void => part(dst, (l) => { const x = headX + s * (side ? 5 : 7.5) - (side ? 2 : 0), y = headY - 10; l.limb(x, y + 2, x + s * 1.6 + drag * 0.2, y - 4, 3.4, 2.1, ROBE); l.limb(x, y + 1, x + s * 1.2 + drag * 0.2, y - 3, 1.5, 1, ramp('#c78fb4', '#f2b8cf', '#ffd9e4')); }, EDGE);
+  const ear = (s: number): void => part(dst, (l) => { const x = headX + s * (side ? 5 : r.diag ? 6.6 : 7.5) - (side ? 2 : r.cx * 0.4), y = headY - 10; l.limb(x, y + 2, x + s * 1.6 + drag * 0.2, y - 4, 3.4, 2.1, ROBE); l.limb(x, y + 1, x + s * 1.2 + drag * 0.2, y - 3, 1.5, 1, ramp('#c78fb4', '#f2b8cf', '#ffd9e4')); }, EDGE);
   aura(dst, headX, headY - 10, 12, COLD, 0.12 + p.glow * 0.5);
   ear(-1); ear(1);
-  if (side) part(dst, (l) => l.ball(headX - 2.4, headY, 10.6, 11.4, ROBE), EDGE);
+  if (r.turned) part(dst, (l) => l.ball(headX - (side ? 3.4 : 1.8), headY, 10.6, 11.4, ROBE), EDGE);
   if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#1d2a66'), hex('#2a55b8'), hex('#4aa8f0'), hex('#c4f6ff')], brow: HAIR[0]!, blush: hex('#f5a3b8'), lashes: true, rest: 'smile' });
-  part(dst, (l) => { if (!back) { fringe(l, r, HAIR, side ? [[-6, -7.5, 6, 3], [-1, -3, 0, 3.4], [3, 3, -1.6, 3.2], [6, 9, -0.5, 2.6]] : [[-7, -9.5, 7, 2.8], [7, 9.5, 7, 2.8], [-4, -6.5, -0.5, 3.2], [4, 6.5, -0.5, 3.2], [-1.4, -2, -1.8, 2.8], [1.4, 2, -1.8, 2.8]], drag * 0.3); } }, EDGE);
+  part(dst, (l) => { if (!back) { fringe(l, r, HAIR, r.turned ? [[-6, -7.5, 6, 3], [-1, -3, 0, 3.4], [3, 3, -1.6, 3.2], [6, 9, -0.5, 2.6]] : [[-7, -9.5, 7, 2.8], [7, 9.5, 7, 2.8], [-4, -6.5, -0.5, 3.2], [4, 6.5, -0.5, 3.2], [-1.4, -2, -1.8, 2.8], [1.4, 2, -1.8, 2.8]], drag * 0.3); } }, EDGE);
   part(dst, (l) => cap(l, r, ROBE, { rx: 12, ry: 11.6, line: back ? 0 : -6, nape: false }), EDGE);
   if (!back) part(dst, (l) => { // aro de pele em volta do rosto
-    const cx = headX - (side ? 0.8 : 0), n = 11;
-    for (let i = 0; i <= n; i++) { const a = Math.PI * (1.08 + (i / n) * (side ? 0.8 : 0.84)); l.ball(cx + Math.cos(a) * 11, headY + 0.5 + Math.sin(a) * 9.4, 2, 2, FUR); }
+    const cx = headX - (side ? 0.4 : 0), n = 11;
+    for (let i = 0; i <= n; i++) { const a = Math.PI * (1.08 + (i / n) * (r.turned ? 0.8 : 0.84)); l.ball(cx + Math.cos(a) * 11, headY + 0.5 + Math.sin(a) * 9.4, 2, 2, FUR); }
   }, EDGE);
-  if (!back) part(dst, (l) => flake(l, headX + (side ? 2 : 0), headY - 9, dst.s > 1 ? 3.4 : 2, 0.52, hex('#ffffff')), dst.s > 1 ? ROBE[0]! : null);
-  if (back) { braid(headX - 5, -1); braid(headX + 5, 1); } else if (!side) { braid(headX - 9.5, -1); braid(headX + 9.5, 1); }
-  if (!back) staff();
+  if (!back) part(dst, (l) => flake(l, headX + r.cx, headY - 9, dst.s > 1 ? 3.4 : 2, 0.52, hex('#ffffff')), dst.s > 1 ? ROBE[0]! : null);
+  if (back) { braid(headX - 5 + r.cx, -1); braid(headX + 5 + r.cx, 1); } else if (!side) { braid(headX - (r.diag ? 7.6 : 9.5), -1); braid(headX + (r.diag ? 9 : 9.5), 1); }
+  if (!back || dir === 'up') staff();
   arm(dst, r, 1, hx - 1.5, hy, ROBE, SKIN, 3); part(dst, (l) => l.ball(hx - 2.4, hy + 0.3, 2.8, 2.3, FUR), EDGE); part(dst, (l) => l.ball(hx, hy, 1.9, 1.9, SKIN));
 }
 
