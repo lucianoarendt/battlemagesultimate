@@ -1,4 +1,5 @@
 import { Img, type RGBA, type Ramp, hex, ramp, tone } from './raster.ts';
+import { heart } from './chibi.ts';
 import type { PropSprite } from './props.ts';
 
 /** Projéteis apontam para a direita; o cliente gira. Invocações têm o pé na origem. */
@@ -7,6 +8,7 @@ function strip(w: number, h: number, ax: number, ay: number, n: number, draw: (l
 }
 const FIRE = ramp('#b3261a', '#e8622c', '#ff9a3d', '#ffd76b', '#fff4c4');
 const ICE = ramp('#1f5c8c', '#3f8fc0', '#79c8e8', '#b8ecfb', '#ffffff');
+const LOVE = ramp('#c01f55', '#ff4f82', '#ffb0c8', '#ffffff');
 const BONE = ramp('#6b6152', '#a79b84', '#ddd3ba', '#f8f2de');
 
 const comet = (r: Ramp, size: number, tail: number) => (l: Img, _f: number, ph: number): void => {
@@ -41,6 +43,9 @@ export const FX: Record<string, PropSprite> = {
   spark: strip(40, 20, 28, 10, 4, (l, f) => { let y = 0; for (let x = -24; x < 8; x += 5) { const ny = ((f * 7 + x * 3 + 90) % 9) - 4; l.line(x, y, x + 5, x > 0 ? 0 : ny, x > -10 ? hex('#fffde0') : hex('#ffe95e')); y = ny; } l.ball(6, 0, 4, 4, ramp('#e6a820', '#ffe95e', '#fffde0')); }, hex('#6b4a08')),
   static_orb: strip(48, 48, 24, 24, 6, (l, f, ph) => { l.ball(0, 0, 11, 11, ramp('#2a2f7a', '#5a55c9', '#b0a4ff', '#fff7a8')); l.disc(0, 0, 5, hex('#fffde0')); for (let i = 0; i < 5; i++) { const a = ph + i * 1.26, b = a + 0.5 + ((f * 3 + i) % 3) * 0.2; l.line(Math.cos(a) * 9, Math.sin(a) * 9, Math.cos(b) * 15, Math.sin(b) * 15, hex('#ffe95e')); l.line(Math.cos(b) * 15, Math.sin(b) * 15, Math.cos(b + 0.3) * 19, Math.sin(b + 0.3) * 19, hex('#fffde0')); } }, null),
   clock_hand: strip(48, 48, 24, 24, 8, (l, _f, ph) => { const g = ramp('#5f420f', '#d8aa3f', '#ffdd7a', '#fff7cf'); const c = Math.cos(ph), s = Math.sin(ph), at = (x: number, y: number): [number, number] => [x * c - y * s, x * s + y * c]; l.poly([at(-16, 0), at(-3, -4), at(17, 0), at(-3, 4)], (x, y) => ((x * -s + y * c) < 0 ? g[2]! : g[1]!)); l.ring(0, 0, 5, 1.6, g[3]!); l.disc(0, 0, 1.6, hex('#8d5fd3')); }, hex('#2a1849')),
+  love_heart: strip(48, 32, 32, 16, 6, (l, f, ph) => { for (let i = 0; i < 5; i++) heart(l, -9 - i * 4.4, Math.sin(ph + i * 1.3) * 4, 3 - i * 0.45, LOVE); heart(l, 0, 0, 8 + (f % 3) * 0.4, LOVE); }, hex('#5a1840')),
+  kiss: strip(64, 48, 36, 24, 6, (l, f, ph) => { for (const s of [-1, 1]) l.lock(-3, s * 5, -10, s * (15 + Math.sin(ph) * 3), -19, s * (11 + Math.sin(ph) * 4), 4.4, ramp('#e8a8c8', '#ffe0ec', '#ffffff', '#ffffff'), 0.4); heart(l, 1, 0, 11 + (f % 3) * 0.5, LOVE); }, hex('#5a1840')),
+  heart_drop: strip(48, 72, 24, 56, 4, (l, _f, ph) => { for (let j = 0; j < 40; j += 2) l.disc(Math.sin(ph + j * 0.3) * 2, -12 - j, 7 * (1 - j / 42), [255, 156 + j, 196 + j, 190 - j * 4]); heart(l, 0, -8, 14, LOVE); }, null),
   altar_soul: strip(40, 24, 26, 12, 6, comet(ramp('#1c6b58', '#3fbf9a', '#8cf0cf', '#e6fff6'), 6, 18), hex('#0b2f2a')),
   skeleton_walk: strip(40, 44, 18, 38, 6, (l, f) => skeleton(l, f, true), hex('#0b080d')),
   skeleton_rise: strip(40, 44, 18, 38, 5, (l, f) => skeleton(l, 0, false, (f + 1) / 5), hex('#0b080d')),

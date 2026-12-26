@@ -96,3 +96,21 @@ describe('cronos', () => {
   });
   it('meia-noite congela em volta', () => { const r = use('cronos', Btn.Ult, 26); expect(r.foe.hp).toBeLessThan(90); expect(hasStatus(r.foe, 'stun')).toBe(true); });
 });
+describe('amora', () => {
+  it('coraçãozinho faz curva atrás do rival', () => { const s = fight('amora', 'roberson', { at: [200, 278, 480, 278] }); run(s, 45, tap(Btn.Basic, 40)); expect(s.mages[1].hp).toBe(93); });
+  it('beijo encanta: o rival anda até ela e não ataca', () => {
+    const s = fight('amora', 'roberson', { at: [200, 278, 380, 278] }); run(s, 26, tap(Btn.Skill1));
+    expect(hasStatus(s.mages[1], 'charm')).toBe(true); const x = s.mages[1].x;
+    const ev = run(s, 15, () => [{ ...NO_INPUT }, press(Btn.Right | Btn.Basic, 512)]);
+    expect(s.mages[1].x).toBeLessThan(x - 25); expect(ev.some((e) => e.k === 'cast' && e.m === 1)).toBe(false);
+    run(s, 30); expect(hasStatus(s.mages[1], 'charm')).toBe(false);
+  });
+  it('a mobilidade quebra o encanto', () => {
+    const s = fight('amora', 'roberson', { at: [200, 278, 380, 278] }); run(s, 28, tap(Btn.Skill1));
+    run(s, 2, () => [{ ...NO_INPUT }, press(Btn.Move, 512)]);
+    expect(hasStatus(s.mages[1], 'charm')).toBe(false); expect(s.mages[1].cd[3]).toBeGreaterThan(0);
+  });
+  it('escudo protege e cura', () => { const r = use('amora', Btn.Skill2, 60); expect(hasStatus(r.me, 'shield')).toBe(true); expect(r.me.hp).toBeGreaterThan(54); });
+  it('laço afasta a Amora e puxa o rival', () => { const r = use('amora', Btn.Move, 20, near); expect(r.me.x).not.toBe(200); expect(r.foe.hp).toBe(93); expect(r.foe.x).toBeLessThan(250); });
+  it('chuva fere o rival e cura a Amora', () => { const r = use('amora', Btn.Ult, 110); expect(r.foe.hp).toBeLessThan(90); expect(r.me.hp).toBeGreaterThan(52); });
+});

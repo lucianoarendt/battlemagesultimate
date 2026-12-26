@@ -52,6 +52,7 @@ export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: Mage
 export function mageTint(m: Mage, time: number): Tint | null {
   if (!m.dead && m.an === 'hurt' && time - m.at < 3) return { color: '#ffffff', k: 0.85 };
   if (hasStatus(m, 'stun')) return { color: '#a8e4ff', k: 0.45 };
+  if (hasStatus(m, 'charm')) return { color: '#ff8ab4', k: 0.28 };
   if (hasStatus(m, 'burn') && Math.floor(time / 4) % 2) return { color: '#ff7a2a', k: 0.28 };
   const chill = getStatus(m, 'chill');
   if (chill) return { color: '#7fdcff', k: 0.1 + chill.v * 0.08 };

@@ -3,7 +3,7 @@ import { Btn, MAGE_IDS, MAP_IDS, MAPS, type MatchState, NO_INPUT, SUDDEN_DEATH, 
 import { fight, idle, press, run, tap } from './helpers.ts';
 
 function botMatch(seed: number, i: number): { s: MatchState; minMana: number; minHp: number; ticks: number } {
-  const s = createMatch({ map: MAP_IDS[i % 4]!, mages: [MAGE_IDS[i % 6]!, MAGE_IDS[(i * 5 + 1 + Math.floor(i / 6)) % 6]!], seed });
+  const s = createMatch({ map: MAP_IDS[i % 4]!, mages: [MAGE_IDS[i % MAGE_IDS.length]!, MAGE_IDS[(i * 5 + 1 + Math.floor(i / 7)) % MAGE_IDS.length]!], seed });
   const bots = [createBot(seed + 1, 'dificil'), createBot(seed + 2, 'normal')] as const;
   let minMana = Infinity, minHp = Infinity, ticks = 0;
   while (s.phase !== 'matchEnd' && ticks < 30 * 60 * 12) {

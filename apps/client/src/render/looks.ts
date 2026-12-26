@@ -9,7 +9,7 @@ export interface Look {
   /** Projétil gira sozinho em vez de apontar para onde vai. */ spin?: boolean;
 }
 const SOUL = ['#ffffff', '#c4e4ff', '#6fb7ff', '#3f7fe0'], FIRE = ['#fff4c4', '#ffd76b', '#ff9a3d', '#e8622c', '#7a2417'], ICE = ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
-const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
+const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
 export const DEFAULT_LOOK: Look = { c: ['#ffffff', '#cccccc', '#777777'], light: '#ffffff' };
 export const LOOKS: Record<string, Look> = {
   soul_orb: { c: SOUL, light: '#5aa0ff', cast: 'soul', hit: 'hit' },
@@ -20,6 +20,7 @@ export const LOOKS: Record<string, Look> = {
   ice_shard: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, ice_splinter: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, frost_nova: { c: ICE, light: '#9fe8ff', cast: 'nova' }, frost_trail: { c: ICE, light: '#7fdcff' }, blizzard: { c: ICE, light: '#a8e8ff', cast: 'nova' },
   spark: { c: VOLT, light: '#ffe95e', cast: 'zap', hit: 'zap' }, static_orb: { c: VOLT, light: '#d8c8ff', cast: 'zap', spin: true }, bolt: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, thunderclap: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, sky_strike: { c: VOLT, light: '#fff3a0', cast: 'thunder' },
   clock_hand: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', spin: true }, time_bubble: { c: TIME, light: '#b07aff', cast: 'clock' }, midnight: { c: TIME, light: '#e0b0ff', cast: 'bell' },
+  love_heart: { c: LOVE, light: '#ff8ab4', cast: 'love', hit: 'love' }, kiss: { c: LOVE, light: '#ff6aa0', cast: 'kiss', hit: 'charm' }, ribbon: { c: LOVE, light: '#ff9cc4', cast: 'love' }, heart_rain: { c: LOVE, light: '#ff7aa8', cast: 'charm' },
   altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
 };
 export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;

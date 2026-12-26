@@ -8,7 +8,7 @@ export interface OneShot { fx: string; x: number; y: number; t: number; life: nu
 export interface FxWorld { ps: Particles; cam: Camera; shots: OneShot[]; flashes: { x: number; y: number; r: number; c: string; t: number; life: number }[]; bounce: Map<number, number>; viewer: 0 | 1 | null }
 
 const RUNE_FX = [{ c: ['#ffc4c4', '#ff6a78', '#c92a44'], text: 'VIDA' }, { c: ['#e0f2ff', '#69b0ff', '#2f6ae0'], text: 'MANA' }, { c: ['#fff2c0', '#ffc04a', '#d97e1c'], text: 'PODER' }] as const;
-const STATUS_TEXT: Partial<Record<string, [string, string]>> = { root: ['PRESO', '#8fd06a'], stun: ['CONGELADO', '#aef0ff'], shield: ['ESCUDO', '#d8f5fd'], invis: ['SUMIU', '#d59bff'] };
+const STATUS_TEXT: Partial<Record<string, [string, string]>> = { root: ['PRESO', '#8fd06a'], stun: ['CONGELADO', '#aef0ff'], charm: ['ENCANTADO', '#ff9cc4'], shield: ['ESCUDO', '#d8f5fd'], invis: ['SUMIU', '#d59bff'] };
 
 /** Traduz o que a simulação contou em som, partículas e tremor. */
 export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
@@ -94,5 +94,6 @@ function zoneFx(e: Extract<SimEvent, { k: 'zone' }>, s: MatchState, w: FxWorld, 
     ps.scorch(e.x, e.y, r * 0.6, '#160c0a', 7); cam.shake(e.s === 'meteor_small' ? 0.16 : 0.4);
   }
   if (sp.duration === 0) { ps.ring(e.x, e.y, 6, r * 1.05, l.c[1]!, 0.4, 5); ps.ring(e.x, e.y, 2, r * 0.7, '#ffffff', 0.3, 3); ps.burst(e.x, e.y, { n: Math.round(r / 4), c: l.c, speed: r * 2.4, up: 40, life: 0.5, glow: true, z: 6 }); flash(e.x, e.y, r * 2.2, l.light, 0.32); }
+  if (e.s === 'heart_rain') cam.shake(0.1);
   if (e.s === 'midnight') { for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ps.bolt(e.x + Math.cos(a) * r * 0.8, e.y + Math.sin(a) * r * 0.7, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.88, '#ffdd7a', 0.7, 2, 0); } cam.shake(0.45); }
 }

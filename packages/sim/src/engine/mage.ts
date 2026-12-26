@@ -6,11 +6,13 @@ import { moveBody, terrainAt, touchesMage } from './collision.ts';
 import { type Ctx, mageDef, other, targetable } from './ctx.ts';
 import { hurtMage, knock } from './damage.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
-import { applyStatus, hasStatus, statusValue } from './status.ts';
+import { applyStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 const ANIM_TICKS = { none: 0, cast: 9, skill: 15, ult: 24, hurt: 8 } as const;
 const ICE_GRIP = 0.075;
 const CAST_SLOW = 0.55;
+/** Mobilidade: a única habilidade que funciona sob encanto, e que o quebra. */
+const MOVE_SLOT = 3;
 
 export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
   const m = c.s.mages[idx];
@@ -49,7 +51,9 @@ function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void
   for (let slot = SLOT_BTN.length - 1; slot >= 0; slot--) {
     const ab = abilities[slot]!;
     if (!(input.b & SLOT_BTN[slot]!) || m.cd[slot]! > 0 || m.mana < ab.mana) continue;
+    if (slot !== MOVE_SLOT && hasStatus(m, 'charm')) continue;
     if (hasStatus(m, 'root') && ab.effects.some((e) => e.type === 'dash')) continue;
+    if (slot === MOVE_SLOT) removeStatus(m, 'charm');
     m.mana = q(m.mana - ab.mana);
     m.cd[slot] = secs(ab.cooldown);
     m.an = slot === 0 ? 'cast' : slot === 4 ? 'ult' : 'skill';
@@ -64,6 +68,12 @@ function stepWalk(c: Ctx, idx: number, m: Mage, b: number): void {
   let dx = (b & Btn.Right ? 1 : 0) - (b & Btn.Left ? 1 : 0);
   let dy = (b & Btn.Down ? 1 : 0) - (b & Btn.Up ? 1 : 0);
   if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
+  const charm = statusValue(m, 'charm');
+  if (charm) { // anda até quem encantou e para a um passo dele
+    const foe = c.s.mages[other(idx)], fx = foe.x - m.x, fy = foe.y - m.y, d = Math.hypot(fx, fy);
+    const k = d > BODY_R * 3 && !foe.dead ? charm / d : 0;
+    dx = fx * k; dy = fy * k;
+  }
   const airborne = hasStatus(m, 'air');
   const ground = airborne ? 'floor' : terrainAt(c.map, m.x, m.y);
   let speed = mageDef(m).speed * (1 + statusValue(m, 'haste')) * (1 - statusValue(m, 'slow'));

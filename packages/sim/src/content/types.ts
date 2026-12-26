@@ -1,9 +1,9 @@
 /** Vocabulário declarativo do conteúdo. Um mago novo combina estes efeitos; não precisa de código no motor. */
 
 export type StatusKind =
-  | 'slow' | 'root' | 'stun' | 'burn' | 'chill' | 'haste' | 'shield' | 'invis' | 'power' | 'invuln' | 'regen' | 'air';
+  | 'slow' | 'root' | 'stun' | 'burn' | 'chill' | 'haste' | 'shield' | 'invis' | 'power' | 'invuln' | 'regen' | 'air' | 'charm';
 
-/** `v`: slow/haste/power = fração; burn/regen = por segundo; shield = pontos; chill = acúmulos. `t` em segundos. */
+/** `v`: slow/haste/power = fração; burn/regen = por segundo; shield = pontos; chill = acúmulos; charm = fração da velocidade ao andar até o rival. `t` em segundos. */
 export interface StatusSpec { k: StatusKind; t: number; v?: number }
 
 export interface ProjectileSpec {
@@ -27,7 +27,7 @@ export interface ZoneSpec {
   /** Com `length`, a área é uma faixa que sai do mago na direção da mira. */
   length?: number;
   delay: number; duration: number; every?: number;
-  damage: number; heal?: number; lifesteal?: number; knockback?: number; pull?: number;
+  damage: number; heal?: number; lifesteal?: number; /** Empurra para longe do centro; negativo puxa. */ knockback?: number;
   status?: StatusSpec[];
   /** Repetições: em linha (`step`), espalhadas (`scatter`), com atraso crescente (`stepDelay`). */
   count?: number; step?: number; scatter?: number; stepDelay?: number;

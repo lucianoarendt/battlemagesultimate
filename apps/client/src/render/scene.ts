@@ -283,6 +283,7 @@ export class Scene {
     const shield = getStatus(m, 'shield');
     if (shield) { g.strokeStyle = '#d8f5fd'; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.22 + 0.08 * Math.sin(this.clock * 6); g.beginPath(); g.ellipse(m.x, m.y - 24, 25, 33, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.85; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
     if (hasStatus(m, 'root')) blit(g, this.assets.fx, FX['roots']!, 4, m.x, m.y + 4, 0, 0.6);
+    if (hasStatus(m, 'charm')) for (let k = 0; k < 3; k++) { const a = this.clock * 4 + k * 2.09; blit(g, this.assets.fx, FX['love_heart']!, 0, m.x + Math.cos(a) * 18, m.y - 56 + Math.sin(a) * 6, 0.0001, 0.6); }
     if (hasStatus(m, 'stun')) { g.globalAlpha = 0.55; g.fillStyle = '#b8ecfb'; g.beginPath(); g.moveTo(m.x - 19, m.y + 3); g.lineTo(m.x - 21, m.y - 30); g.lineTo(m.x - 6, m.y - 56); g.lineTo(m.x + 9, m.y - 52); g.lineTo(m.x + 21, m.y - 26); g.lineTo(m.x + 17, m.y + 4); g.closePath(); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
   }
 

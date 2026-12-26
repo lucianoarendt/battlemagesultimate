@@ -1,11 +1,12 @@
 import { MAGES, MAGE_IDS, type MageId } from '@bm/sim';
 import { FX } from './fx.ts';
+import { heart } from './chibi.ts';
 import { PROPS } from './props.ts';
-import { Img, type RGBA, hex, mix, tone } from './raster.ts';
+import { Img, type RGBA, hex, mix, ramp, tone } from './raster.ts';
 
 export const ICON = 28;
 type Draw = (l: Img, c: RGBA) => void;
-const INK = hex('#0b080d'), W = hex('#ffffff');
+const INK = hex('#0b080d'), W = hex('#ffffff'), LOVE = ramp('#c01f55', '#ff4f82', '#ffb0c8', '#ffffff');
 
 /** Carimba um quadro da arte do jogo centrado e, se preciso, reduzido. */
 const use = (set: 'fx' | 'props', name: string, frame: number, scale = 1, dx = 0, dy = 0): Draw => (l) => {
@@ -34,9 +35,10 @@ const ICONS: Record<MageId, [Draw, Draw, Draw, Draw, Draw]> = {
   nivea: [use('fx', 'ice_shard', 0, 0.62), (l) => { for (const r of [11, 7]) l.ring(0, 0, r, 2, hex(r === 11 ? '#79c8e8' : '#ffffff')); for (let a = 0; a < 6; a++) l.line(0, 0, Math.cos(a * 1.047) * 10, Math.sin(a * 1.047) * 10, hex('#b8ecfb')); }, (l) => l.poly([[0, -10], [9, -6], [8, 4], [0, 11], [-8, 4], [-9, -6]], (x, y) => tone([hex('#3f8fc0'), hex('#79c8e8'), hex('#b8ecfb'), W], 0.7 - x / 22 - y / 40, x, y)), (l) => { arrows(l, hex('#3f8fc0')); l.line(-12, 10, 12, 10, W); }, (l) => { for (const [x, y, r] of [[0, 0, 8], [-8, -7, 3], [8, 7, 3], [8, -8, 2], [-8, 8, 2]] as const) for (let a = 0; a < 3; a++) { const c = Math.cos(a * 1.047 + 0.5) * r, s = Math.sin(a * 1.047 + 0.5) * r; l.line(x - c, y - s, x + c, y + s, W); } }],
   voltaire: [use('fx', 'spark', 1, 0.72), bolt(0, 1), use('fx', 'static_orb', 0, 0.66), (l) => { arrows(l, hex('#d1a52a')); }, many(bolt(-7, 0.62), bolt(0, 0.85), bolt(7, 0.62))],
   cronos: [use('fx', 'clock_hand', 1, 0.75), (l) => { for (const [x, c] of [[-7, '#43286e'], [7, '#43286e'], [0, '#8d5fd3']] as const) { l.poly([[x, -6], [x + 6, 10], [x - 6, 10]], hex(c)); l.disc(x, -6, 4, x ? hex('#76597a') : hex('#c9a9c0')); l.line(x - 3, -6, x + 3, -6, hex('#ffdd7a')); } }, (l, c) => { l.ball(0, 0, 11, 11, [hex('#2a1849'), hex('#43286e'), hex('#8d5fd3'), c]); l.line(0, 0, 0, -7, W); l.line(0, 0, 5, 2, W); l.disc(-5, -6, 1.5, W); }, (l) => { l.ring(1, 0, 9, 2, hex('#d8aa3f')); l.rect(-10, -11, 8, 9, [0, 0, 0, 0]); l.poly([[-11, -4], [-3, -10], [-2, -1]], hex('#ffdd7a')); l.line(1, 0, 1, -5, W); l.line(1, 0, 5, 0, W); }, (l) => { l.ring(0, 0, 11, 2, hex('#ffdd7a')); for (let i = 0; i < 12; i++) l.set(Math.sin(i * 0.5236) * 8, -Math.cos(i * 0.5236) * 8, W); l.line(0, 0, 0, -7, W, 2); }],
+  amora: [use('fx', 'love_heart', 0, 0.8), (l) => { heart(l, -1, 1, 9, LOVE); for (const [x, y] of [[9, -9], [-10, -8], [10, 6]] as const) { l.line(x - 2, y, x + 2, y, W); l.line(x, y - 2, x, y + 2, W); } }, (l) => { l.poly([[0, -11], [10, -7], [9, 4], [0, 12], [-9, 4], [-10, -7]], (x, y) => tone([hex('#a83c78'), hex('#ee7cae'), hex('#ffd0de'), W], 0.72 - x / 22 - y / 40, x, y)); heart(l, 0, 0, 5, LOVE); }, (l) => { for (let i = 0; i < 40; i++) { const t = i / 39, x = -12 + t * 24, y = Math.sin(t * 9) * 6; l.rect(x, y, 2, 5, Math.cos(t * 9) > 0 ? hex('#ffb0c8') : hex('#dd5a90')); } }, (l) => { heart(l, -7, -4, 5, LOVE); heart(l, 7, -6, 4, LOVE); heart(l, 1, 5, 7, LOVE); }],
 };
 
-/** 5 colunas (habilidades) x 6 linhas (magos). */
+/** 5 colunas (habilidades), uma linha por mago. */
 export function buildIcons(file: string): void {
   const sheet = new Img(ICON * 5, ICON * MAGE_IDS.length);
   MAGE_IDS.forEach((id, row) => ICONS[id].forEach((draw, col) => {

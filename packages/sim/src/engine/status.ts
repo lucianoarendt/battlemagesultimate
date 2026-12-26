@@ -13,7 +13,7 @@ export const hasStatus = (m: Mage, k: StatusKind): boolean => m.st.some((s) => s
 export const statusValue = (m: Mage, k: StatusKind): number => getStatus(m, k)?.v ?? 0;
 export function removeStatus(m: Mage, k: StatusKind): void { m.st = m.st.filter((s) => s.k !== k); }
 
-const HARMFUL: ReadonlySet<StatusKind> = new Set(['slow', 'root', 'stun', 'burn', 'chill']);
+const HARMFUL: ReadonlySet<StatusKind> = new Set(['slow', 'root', 'stun', 'burn', 'chill', 'charm']);
 
 export function applyStatus(c: Ctx, idx: number, spec: StatusSpec): void {
   const m = c.s.mages[idx as 0 | 1];
@@ -35,7 +35,7 @@ export function applyStatus(c: Ctx, idx: number, spec: StatusSpec): void {
     m.st.push({ k: spec.k, t, v });
     c.ev.push({ k: 'status', m: idx, s: spec.k });
   }
-  if (spec.k === 'stun') m.cast = null;
+  if (spec.k === 'stun' || spec.k === 'charm') m.cast = null;
 }
 
 export function tickStatuses(c: Ctx, idx: number): void {

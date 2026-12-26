@@ -57,6 +57,19 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
       if (on < 0 && left < fall) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, z.s === 'meteor' ? 1.4 : 1);
       break;
     }
+    case 'heart_rain': {
+      const fall = Math.min(13, delay), left = -on;
+      if (on < 0 && left < fall) blit(g, assets.fx, FX['heart_drop']!, t / 2, z.x, z.y - left * 20, 0, 1);
+      break;
+    }
+    case 'ribbon': {
+      if (on >= 0) return;
+      const k = Math.min(1, t / 5); // fita em espiral que se fecha
+      g.save(); g.lineWidth = 4; g.lineCap = 'round';
+      for (const [w, c] of [[5, '#5a1840'], [3, '#ff7aa8']] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i * 0.21 + t * 0.4, r = sp.radius * (i / 60) * k * (1 - Math.max(0, t - 5) / 9); g.lineTo(z.x + Math.cos(a) * r, z.y - 6 + Math.sin(a) * r * 0.7); } g.stroke(); }
+      g.restore();
+      break;
+    }
     case 'ember':
       for (let i = 0; i < 4; i++) blit(g, assets.fx, FX['flame']!, (t / 3 + i * 2) % 6, z.x - 12 + i * 8, z.y - 4 + (i % 2) * 6, 0, Math.min(1, (total - on) / 10) * 0.7);
       break;

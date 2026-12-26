@@ -12,10 +12,13 @@ O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de
    - Preencha `ai` em cada habilidade; é só isso que o bot precisa.
    - Se o efeito desejado não existe, crie um tipo genérico no motor, com teste. Nunca um `if` pelo id do mago.
 2. **Testes.** Em `packages/sim/test/abilities.test.ts`, um teste por habilidade que prove o que a descrição promete. O teste geral de mana e recarga já cobre o mago novo.
-3. **Desenho.** Crie `tools/art/mages/<id>.ts` com `(dst, dir, pose)` e registre em `tools/art/mages/index.ts`. Mãos, cajado, tronco e pernas seguem a pose: nada de mover a figura inteira. Silhueta e cores têm de ser reconhecíveis a 48 px.
-   - Confira com `npx tsx tools/art/preview.ts <id> <arquivo.png> 3`. O cajado não pode cobrir o rosto.
+3. **Desenho.** Crie `tools/art/mages/<id>.ts` com `(dst, dir, pose)` a partir de `amora.ts` e registre em `tools/art/mages/index.ts`. O corpo anime (rosto, olhos, cabelo, roupa, braços) vem de `tools/art/chibi.ts`; o mago põe cores, penteado, acessórios e cajado.
+   - As mesmas funções geram a arena (1 pixel por unidade) e o retrato grande (3 por unidade). Traço fino é `l.hair`.
+   - `pose.anim === 'select'` é a animação de escolha: desenhe atrás do mago um efeito só dele.
+   - Confira com `npx tsx tools/art/preview.ts <id> <arquivo.png> 3` e com resolução 3 (`... 1 select down 3`). O cajado não pode cobrir o rosto.
 4. **Ícones.** Cinco desenhos em `tools/art/icons.ts`.
 5. **Efeitos.** Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
 6. **Gere e olhe.** `npm run art`, `npm run dev`, e use as cinco habilidades no treino.
 7. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 40% e 60%. É só um indício: bot não joga como gente.
-8. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.
+8. Mago novo com status novo: texto em `event-fx.ts`, tom em `mage-view.ts`.
+9. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.
