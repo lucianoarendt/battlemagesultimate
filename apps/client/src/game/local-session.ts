@@ -16,9 +16,9 @@ export class LocalSession implements Session {
   private last = 0;
   private acc = 0;
 
-  constructor(o: LocalOptions) {
+  constructor(o: LocalOptions, state = createMatch(o)) {
     this.names = o.names; this.viewer = o.viewer; this.sources = o.sources;
-    this.state = createMatch(o);
+    this.state = state;
     this.prev = cloneState(this.state);
     this.seen = freshLastSeen(this.state);
   }

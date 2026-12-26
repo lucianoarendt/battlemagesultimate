@@ -1,0 +1,131 @@
+import type { MageId } from '@bm/sim';
+import { sfx } from '../audio/sfx.ts';
+import { ATLAS, type Assets, FOES, type SpriteMeta } from '../render/assets.ts';
+import { calm, settings } from '../settings.ts';
+import { h } from './dom.ts';
+
+type G = CanvasRenderingContext2D;
+/** Largura e altura dos panoramas de `tools/art/scenes.ts`. */
+export const PAN_W = 760, PAN_H = 400;
+const TYPE = 38, AGAIN = 2.4;
+
+export interface Title { at: number; until: number; kicker?: string; name: string; sub?: string; /** `lado` deixa o centro livre para um cartaz. */ place?: 'centro' | 'lado' | 'baixo'; color?: string }
+export interface Shot {
+  secs: number;
+  draw(c: Cine, t: number): void;
+  /** Falas: segundo em que entra, texto e segundo em que sai. */
+  lines?: readonly (readonly [at: number, text: string, until: number])[];
+  cues?: readonly (readonly [at: number, run: () => void])[];
+  title?: Title;
+  fadeIn?: number; fadeOut?: number;
+}
+export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+export const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
+export const ease = (k: number): number => k * k * (3 - 2 * k);
+export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
+/** Acaso fixo: o mesmo índice dá sempre o mesmo número. */
+export const rnd = (i: number): number => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+
+/**
+ * Toca uma sequência de planos por cima do jogo parado. Cada plano é função do tempo, então dá para pular, repetir e gravar.
+ * Pular pede dois toques: quem ainda martelava o ataque não perde a cena sem querer.
+ */
+export class Cine {
+  readonly el: HTMLElement;
+  readonly assets: Assets;
+  W = 640; H = 360;
+  g: G;
+  private readonly canvas = h('canvas', { 'aria-hidden': 'true' });
+  private readonly line = h('p', { class: 'fala', role: 'status' });
+  private readonly card = h('div', { class: 'letreiro' });
+  private readonly hint = h('button', { class: 'link pular', 'data-testid': 'skip', onclick: (e: Event) => { e.stopPropagation(); this.end(); } }, 'Pular');
+  private readonly shots: readonly Shot[];
+  private readonly onEnd: () => void;
+  private readonly fit: () => void;
+  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false;
+
+  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void) {
+    this.assets = assets; this.shots = shots; this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
+    this.el = h('section', { class: 'screen cine', onclick: () => this.press() }, this.canvas, h('i', { class: 'tarja alto' }), h('i', { class: 'tarja baixo' }), this.card, this.line, this.hint);
+    this.fit = () => {
+      const dpr = Math.min(3, devicePixelRatio || 1), pw = innerWidth * dpr, ph = innerHeight * dpr;
+      let k = Math.max(1, Math.floor(ph / 340)); if (pw / k > PAN_W) k = Math.ceil(pw / PAN_W);
+      this.canvas.width = this.W = Math.ceil(pw / k); this.canvas.height = this.H = Math.ceil(ph / k);
+    };
+    this.fit(); addEventListener('resize', this.fit);
+  }
+  get over(): boolean { return this.done; }
+  /** Um toque avisa; o segundo pula. */
+  press(): void { if (this.asked > 0) { this.end(); return; } this.asked = AGAIN; this.hint.textContent = 'De novo para pular'; this.hint.classList.add('sim'); }
+  /** Some sem avisar: outra tela assumiu. */
+  drop(): void { this.done = true; removeEventListener('resize', this.fit); this.el.remove(); }
+  end(): void { if (this.done) return; this.done = true; removeEventListener('resize', this.fit); this.el.remove(); this.onEnd(); }
+
+  tick(dt: number): void {
+    if (this.done) return;
+    const shot = this.shots[this.i]; if (!shot) { this.end(); return; }
+    const from = this.t; this.t += dt;
+    for (const [at, run] of shot.cues ?? []) if (from <= at && this.t > at) run();
+    if (this.asked > 0 && (this.asked -= dt) <= 0) { this.hint.textContent = 'Pular'; this.hint.classList.remove('sim'); }
+    this.jolt = Math.max(0, this.jolt - dt * 1.7);
+    this.speak(shot); this.letter(shot); this.paint(shot);
+    if (this.t >= shot.secs) { this.t = 0; this.i++; this.shown = ''; this.said = 0; this.titled = false; this.line.textContent = ''; this.card.replaceChildren(); if (this.i >= this.shots.length) this.end(); }
+  }
+  private speak(s: Shot): void {
+    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), text = now?.[1] ?? '';
+    if (text !== this.shown) { this.shown = text; this.said = 0; this.line.textContent = ''; }
+    if (!now) return;
+    const n = calm() ? text.length : Math.min(text.length, Math.floor((this.t - now[0]) * TYPE));
+    if (n !== this.said) { if (Math.floor(n / 3) !== Math.floor(this.said / 3)) sfx('type'); this.said = n; this.line.replaceChildren(h('span', {}, text.slice(0, n)), h('span', { class: 'resto' }, text.slice(n))); }
+  }
+  private letter({ title: l }: Shot): void {
+    const on = !!l && this.t >= l.at && this.t < l.until; if (on === this.titled) return;
+    this.titled = on; this.card.className = `letreiro ${l?.place ?? 'centro'} ${on ? 'on' : ''}`;
+    if (on && l) { this.card.style.setProperty('--c', l.color ?? '#b9a6ff'); this.card.replaceChildren(...(l.kicker ? [h('span', {}, l.kicker)] : []), h('strong', {}, l.name), ...(l.sub ? [h('em', {}, l.sub)] : [])); }
+  }
+  private paint(s: Shot): void {
+    const { g, W, H } = this;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#040309'; g.fillRect(0, 0, W, H);
+    g.save(); if (this.jolt > 0 && settings.shake && !calm()) g.translate(Math.round(Math.sin(this.t * 83) * this.jolt ** 2 * 9), Math.round(Math.cos(this.t * 71) * this.jolt ** 2 * 7));
+    s.draw(this, this.t); g.restore();
+    const a = 1 - Math.min(span(this.t, 0, s.fadeIn ?? 0.5), 1 - span(this.t, s.secs - (s.fadeOut ?? 0.4), s.secs));
+    if (a > 0) { g.globalAlpha = a; g.fillStyle = '#040309'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  }
+
+  // ---- ferramentas dos planos
+  shake(v: number): void { this.jolt = Math.max(this.jolt, v); }
+  /** Um clarão por vez, nunca branco cheio. */
+  flash(k: number, c = '#ffffff'): void { if (k <= 0) return; const { g } = this; g.save(); g.globalAlpha = k * (calm() ? 0.15 : 0.6); g.fillStyle = c; g.fillRect(-40, -40, this.W + 80, this.H + 80); g.restore(); }
+  /** Camada de panorama. `x` em pontos do desenho; o pé dela encosta no pé da tela. */
+  layer(name: string, x: number, y = 0): void { const img = this.assets.extra(`cena_${name}`); if (img) this.g.drawImage(img, Math.round(-Math.max(0, Math.min(PAN_W - this.W, x))), Math.round(this.H - PAN_H + y)); }
+  sprite(sheet: string, m: SpriteMeta | undefined, f: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number } = {}): void {
+    const img = sheet === 'props' ? this.assets.props : this.assets.extra(sheet); if (!img || !m) return;
+    this.stamp(img, m.x + (Math.floor(f) % m.n) * m.w, m.y, m.w, m.h, m.ax, m.ay, x, y, o);
+  }
+  foe(name: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void { this.sprite('foes', FOES[name], f, x, y, o); }
+  /** Mago em tamanho de jogo, de lado (`dir` 2) ou de costas. */
+  mage(kind: MageId, anim: 'idle' | 'walk', f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number } = {}): void {
+    const img = this.assets.mage(kind), F = ATLAS.frame; if (!img) return;
+    const a = ATLAS.anims[anim], aimed = ATLAS.aimed.includes(anim), dir = o.dir ?? 2, i = (aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + (Math.floor(f) % a.n);
+    this.stamp(img, (i % ATLAS.cols) * F, Math.floor(i / ATLAS.cols) * F, F, F, ATLAS.footX, ATLAS.footY, x, y, o);
+  }
+  /** Cartaz parado, pela cintura para cima ou inteiro. */
+  poster(kind: MageId, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void {
+    const { big } = ATLAS, C = ATLAS.frame * big.scale, i = big.anims.idle.at + (Math.floor(f) % big.anims.idle.n);
+    this.stamp(this.assets.big[kind], (i % big.cols) * C, Math.floor(i / big.cols) * C, C, C, ATLAS.footX * big.scale, ATLAS.footY * big.scale, x, y, o);
+  }
+  private readonly tmp = document.createElement('canvas');
+  private stamp(img: HTMLImageElement, sx: number, sy: number, w: number, hh: number, ax: number, ay: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number }): void {
+    const { g } = this; let src: CanvasImageSource = img;
+    if (o.tint) {
+      const { tmp } = this; if (tmp.width < w || tmp.height < hh) { tmp.width = Math.max(tmp.width, w); tmp.height = Math.max(tmp.height, hh); }
+      const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'copy'; t.globalAlpha = 1; t.drawImage(img, sx, sy, w, hh, 0, 0, w, hh); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, w, hh); src = tmp; sx = sy = 0;
+    }
+    g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(Math.round(x), Math.round(y)); const k = o.k ?? 1; g.scale(o.flip ? -k : k, k); g.drawImage(src, sx, sy, w, hh, -ax, -ay, w, hh); g.restore();
+  }
+  /** Luz em degraus, com cara de pixel. */
+  glow(x: number, y: number, r: number, c: string, k = 1): void { const { g } = this; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let i = 1; i <= 6; i++) { g.globalAlpha = k * 0.11; g.beginPath(); g.arc(x, y, (r * i) / 6, 0, 7); g.fill(); } g.restore(); }
+  dot(x: number, y: number, s: number, c: string, a = 1): void { const { g } = this, was = g.globalAlpha; g.globalAlpha = was * clamp01(a); g.fillStyle = c; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.ceil(s), Math.ceil(s)); g.globalAlpha = was; }
+  /** Almas que sobem de uma faixa, em laço. */
+  souls(t: number, n: number, x0: number, x1: number, y: number, up: number, c: readonly string[] = ['#ffffff', '#c4e4ff', '#6fb7ff']): void { for (let i = 0; i < n; i++) { const q = (t * (0.16 + rnd(i) * 0.2) + rnd(i + 40)) % 1; this.dot(mixn(x0, x1, rnd(i + 90)) + Math.sin(t * 1.4 + i) * 9, y - q * up, 2 + rnd(i + 7) * 3 * (1 - q), c[i % c.length]!, Math.sin(q * Math.PI)); } }
+}

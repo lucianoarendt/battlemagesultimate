@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, TILE, chooseRelic, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
+import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, type StorySave, TILE, chooseRelic, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
 import { idle, run, tap } from './helpers.ts';
 import { playThrough } from './autopilot.ts';
 
@@ -71,7 +71,7 @@ describe('dungeon', () => {
     const ev = run(s, 3);
     expect(ev.some((e) => e.k === 'story' && e.e === 'fire')).toBe(true);
     expect(s.mages[0].hp).toBe(100); expect(s.story!.known).toContain(3);
-    const back = fresh({ save: JSON.parse(JSON.stringify(s.story!.save)) as typeof s.story.save });
+    const back = fresh({ save: JSON.parse(JSON.stringify(s.story!.save)) as StorySave });
     expect(back.story).toMatchObject({ relics: ['pressa'], frag: 7, known: [0, 3] });
     expect(Math.hypot(back.mages[0].x - o.x, back.mages[0].y - o.y)).toBeLessThan(60);
     expect(back.obj[fire]!.v).toBe(1);

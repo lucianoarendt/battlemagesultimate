@@ -54,6 +54,17 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
       if (on < 0 && left < fall) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, z.s === 'meteor' ? 1.4 : 1);
       break;
     }
+    case 'dynamite': {
+      if (on >= 0) break;
+      const k = t / delay, h = Math.sin(Math.min(1, k * 2.2) * Math.PI) * 60, x = z.x + (1 - Math.min(1, k * 2.2)) * -30, y = z.y - h;
+      g.save(); g.translate(Math.round(x), Math.round(y) - 5); g.rotate(k < 0.45 ? k * 26 : 0.4); g.fillStyle = '#5c120c'; g.fillRect(-8, -4, 16, 8); g.fillStyle = '#c8352a'; g.fillRect(-7, -3, 14, 3); g.fillStyle = '#f0d9a0'; g.fillRect(-2, -4, 3, 8); g.fillStyle = Math.floor(t / 2) % 2 ? '#fff4c4' : '#ff9a3d'; g.fillRect(8, -6, 4, 4); g.restore();
+      break;
+    }
+    case 'crypt_rock': {
+      const left = -on; if (on >= 0 || left > 14) break;
+      const y = z.y - left * 22; g.fillStyle = '#221d33'; g.beginPath(); g.ellipse(z.x, y - 12, 17, 15, 0, 0, 7); g.fill(); g.fillStyle = '#6b6389'; g.beginPath(); g.ellipse(z.x - 3, y - 16, 12, 9, 0, 0, 7); g.fill();
+      break;
+    }
     case 'heart_rain': {
       const fall = Math.min(13, delay), left = -on;
       if (on < 0 && left < fall) blit(g, assets.fx, FX['heart_drop']!, t / 2, z.x, z.y - left * 20, 0, 1);

@@ -1,4 +1,4 @@
-import type { MapId } from '@bm/sim';
+import type { ArenaId, MapId } from '@bm/sim';
 import type { SfxName } from '../audio/sfx.ts';
 
 /** Aparência de cada efeito pelo id usado na simulação. Id sem entrada cai em DEFAULT_LOOK. */
@@ -10,7 +10,7 @@ export interface Look {
   /** Projétil gira sozinho em vez de apontar para onde vai. */ spin?: boolean;
 }
 const SOUL = ['#ffffff', '#c4e4ff', '#6fb7ff', '#3f7fe0'], FIRE = ['#fff4c4', '#ffd76b', '#ff9a3d', '#e8622c', '#7a2417'], ICE = ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
-const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], GRAVE = ['#d0ffe4', '#7cc8a4', '#3f8a74', '#12302e'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
+const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], GRAVE = ['#d0ffe4', '#7cc8a4', '#3f8a74', '#12302e'], BONE = ['#fff8e2', '#dfd2ae', '#a8977a', '#6a5a4a'], RUST = ['#ffe0b0', '#d8935a', '#a85a2c', '#3a1c14'], STEAM = ['#ffffff', '#c6cbdb', '#8d92a6', '#5c6072'], DUST = ['#c6bfdc', '#938bb0', '#6b6389', '#453e60'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
 export const DEFAULT_LOOK: Look = { c: ['#ffffff', '#cccccc', '#777777'], light: '#ffffff' };
 export const LOOKS: Record<string, Look> = {
   soul_orb: { c: SOUL, light: '#5aa0ff', cast: 'soul', hit: 'hit' },
@@ -23,14 +23,19 @@ export const LOOKS: Record<string, Look> = {
   judgment: { c: VOLT, light: '#fff3a0', cast: 'judgment' }, hour: { c: TIME, light: '#ffdd7a', cast: 'clock' }, echo_hand: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', spin: true, sprite: 'clock_hand' },
   clock_hand: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', spin: true }, time_bubble: { c: TIME, light: '#b07aff', cast: 'clock' }, midnight: { c: TIME, light: '#e0b0ff', cast: 'bell' },
   love_heart: { c: LOVE, light: '#ff8ab4', cast: 'love', hit: 'love' }, kiss: { c: LOVE, light: '#ff6aa0', cast: 'kiss', hit: 'charm' }, ribbon: { c: LOVE, light: '#ff9cc4', cast: 'love' }, heart_rain: { c: LOVE, light: '#ff7aa8', cast: 'charm' }, giant_heart: { c: LOVE, light: '#ff7aa8', cast: 'heartfall' },
+  soul_orb_deep: { c: SOUL, light: '#8ab8ff', sprite: 'soul_orb', cast: 'soul', hit: 'hit' }, drain_deep: { c: BLOOD, light: '#ff3a4a', cast: 'drain' }, bone_burst: { c: BONE, light: '#c4e4ff', cast: 'bones' },
+  bone_slash: { c: BONE, light: '#ffd9a0', cast: 'swing' }, pick_slash: { c: RUST, light: '#ffb070', cast: 'swing' }, mace_slam: { c: BONE, light: '#c0b8ff', cast: 'thud' }, grave_crack: { c: BONE, light: '#a090ff', cast: 'thud' },
+  bone_arrow: { c: BONE, light: '#ff7a5a', cast: 'arrow', hit: 'hit' }, steam_shot: { c: STEAM, light: '#ffcf80', cast: 'blunder', hit: 'hit' }, dynamite: { c: FIRE, light: '#ffb04a', cast: 'boom' },
+  chain_sweep: { c: RUST, light: '#ff9a50', cast: 'chain' }, chain_hook: { c: RUST, light: '#ff6a3a', cast: 'chain' }, jail_stomp: { c: DUST, light: '#b0a4ff', cast: 'quake' }, crypt_rock: { c: DUST, light: '#8f86c0', cast: 'thud' }, cell_key: { c: ['#ffffff', '#ffdd7a', '#d8aa3f', '#5f420f'], light: '#ffdd7a', cast: 'keys', hit: 'hit', spin: true },
   altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
 };
 export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;
 
-export interface MapLook { ambient: string; border: 'round' | 'wall'; weather: 'polen' | 'poeira' | 'brasa' | 'neve'; torches: boolean; back: string; leaf: readonly string[]; dust: readonly string[] }
+export interface MapLook { /** De qual arena vêm as paredes e os enfeites. */ skin: ArenaId; ambient: string; border: 'round' | 'wall'; weather: 'polen' | 'poeira' | 'brasa' | 'neve'; torches: boolean; back: string; leaf: readonly string[]; dust: readonly string[] }
 export const MAP_LOOKS: Record<MapId, MapLook> = {
-  floresta: { ambient: '#efe6cf', border: 'round', weather: 'polen', torches: false, back: '#1f4a1c', leaf: ['#b4e68c', '#51aa4c', '#22622c'], dust: ['#a8c98a', '#6d9a58'] },
-  cripta: { ambient: '#a09ac6', border: 'wall', weather: 'poeira', torches: true, back: '#0d0a18', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
-  vulcao: { ambient: '#c29a8c', border: 'wall', weather: 'brasa', torches: false, back: '#140a0b', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#9a7a72', '#5e4543'] },
-  gelo: { ambient: '#b9d0ee', border: 'wall', weather: 'neve', torches: false, back: '#1a2c44', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
+  floresta: { skin: 'floresta', ambient: '#efe6cf', border: 'round', weather: 'polen', torches: false, back: '#1f4a1c', leaf: ['#b4e68c', '#51aa4c', '#22622c'], dust: ['#a8c98a', '#6d9a58'] },
+  cripta: { skin: 'cripta', ambient: '#a09ac6', border: 'wall', weather: 'poeira', torches: true, back: '#0d0a18', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
+  vulcao: { skin: 'vulcao', ambient: '#c29a8c', border: 'wall', weather: 'brasa', torches: false, back: '#140a0b', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#9a7a72', '#5e4543'] },
+  gelo: { skin: 'gelo', ambient: '#b9d0ee', border: 'wall', weather: 'neve', torches: false, back: '#1a2c44', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
+  masmorra_cripta: { skin: 'cripta', ambient: '#716a9c', border: 'wall', weather: 'poeira', torches: false, back: '#07060d', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
 };

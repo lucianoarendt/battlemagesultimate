@@ -25,7 +25,7 @@ async function film(page: Page, id: MageId, map: MapId, raw: boolean): Promise<s
     ] });
     scene.show(s); let now = 1000; const tick = (sec: number): void => { for (let t = 0; t < sec; t += 1 / 50) { now += 20; scene.render(now, 0.02); } };
     tick(3.3);
-    const open = { floresta: [430, 400], cripta: [430, 420], vulcao: [300, 250], gelo: [430, 420] }[map] as [number, number];
+    const open = ({ floresta: [430, 400], cripta: [430, 420], vulcao: [300, 250], gelo: [430, 420] } as Record<string, [number, number]>)[map]!;
     Object.assign(s.state.mages[0], { x: open[0], y: open[1], uc: 100 }); Object.assign(s.state.mages[1], { x: open[0] + 190, y: open[1] - 10 }); tick(0.5); go = true;
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, all: string[] = []; c.width = W; c.height = H; g.imageSmoothingEnabled = false;
     for (let t = 0; t < SECS; t += 1 / FPS) {

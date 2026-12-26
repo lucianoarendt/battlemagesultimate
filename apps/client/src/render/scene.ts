@@ -1,11 +1,12 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, MAPS, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FOES, MAPS, STORY_ALTAR, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { calm, settings } from '../settings.ts';
-import { type Assets, FX, PROPS, blit } from './assets.ts';
+import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
 import { Camera } from './camera.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
+import { Doors, drawFoe, drawFoeBar, drawSlash } from './foe-view.ts';
 import { Lighting } from './lighting.ts';
 import { MAP_LOOKS, look } from './looks.ts';
 import { type Facing, type Gait, facing, gait } from './facing.ts';
@@ -15,19 +16,26 @@ import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ul
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
 type G = CanvasRenderingContext2D;
-interface Solid { y: number; x: number; sprite: string }
+interface Solid { y: number; x: number; sprite: string; /** Quadro fixo, para o que não balança. */ frame?: number }
 /** Duração da chegada na arena, em segundos. */
 const ARRIVE = 0.5;
 const TALL: ReadonlySet<string> = new Set(['necromante', 'roberson', 'voltaire']);
 interface Drawable { y: number; draw: () => void }
 
+/** Parede sem vizinho aberto fica no escuro. */
+function buried(grid: readonly string[], c: number, r: number): boolean {
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((grid[r + j]?.[c + i] ?? '#') !== '#') return false;
+  return true;
+}
 function solidsOf(id: MapId): Solid[] {
-  const map = MAPS[id], wall = MAP_LOOKS[id].border === 'wall', out: Solid[] = [];
+  const map = MAPS[id], { skin } = MAP_LOOKS[id], wall = MAP_LOOKS[id].border === 'wall', out: Solid[] = [];
   map.grid.forEach((row, r) => [...row].forEach((ch, c) => {
     const x = c * TILE + TILE / 2, y = r * TILE + TILE / 2;
-    if (ch === '#') out.push(wall ? { x: c * TILE, y: (r + 1) * TILE, sprite: `border_${id}` } : { x, y: y + 14, sprite: `border_${id}` });
-    if (ch === 'T') out.push({ x, y: y + 10, sprite: `tall_${id}` });
-    if (ch === 'o') out.push({ x, y: y + 12, sprite: `low_${id}` });
+    if (ch === '#' && buried(map.grid, c, r)) return;
+    if (ch === '#') out.push(wall ? { x: c * TILE, y: (r + 1) * TILE, sprite: `border_${skin}` } : { x, y: y + 14, sprite: `border_${skin}` });
+    if (ch === 'T') out.push({ x, y: y + 10, sprite: `tall_${skin}` });
+    if (ch === 'K') out.push({ x, y: y + 12, sprite: 'coffin', frame: 1 });
+    if (ch === 'o') out.push({ x, y: y + 12, sprite: `low_${skin}` });
   }));
   return out;
 }
@@ -55,6 +63,7 @@ export class Scene {
   /** Tiros que acabaram de sair: nascem na ponta do cajado e alcançam a posição verdadeira. */
   private readonly born = new Map<number, { dx: number; dy: number; t: number }>();
   private torches: [number, number][] = [];
+  private readonly doors = new Doors();
   private clock = 0;
   /** Segundos desde que os dois começaram a chegar pelas laterais; nulo quando já estão no lugar. */
   private coming: number | null = null;
@@ -109,7 +118,7 @@ export class Scene {
     s.mages.forEach((m, i) => { this.face[i] = facing(m.aim, this.face[i]); });
     this.fx.muzzle = (o, x, y) => this.muzzle(s, o, x, y);
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
-    this.track(rs, dt);
+    this.track(rs, dt); this.doors.step(s, dt);
     this.ps.update(dt);
     this.weather(s.map, dt); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
 
@@ -152,7 +161,9 @@ export class Scene {
   }
 
   private setMap(id: MapId): void {
-    this.map = id; this.solids = solidsOf(id); this.torches = [];
+    this.map = id; this.solids = solidsOf(id); this.torches = []; this.doors.reset();
+    // Numa dungeon as tochas ficam nas paredes do fundo de cada sala.
+    if (this.session!.story) MAPS[id].grid.forEach((row, r, grid) => [...row].forEach((ch, c) => { if (ch === '#' && c % 5 === 2 && '.' === grid[r + 1]?.[c] && grid[r + 1]![c - 1] === '.' && grid[r + 1]![c + 1] === '.') this.torches.push([c * TILE + 16, (r + 1) * TILE + 4]); }));
     if (MAP_LOOKS[id].torches) { const m = MAPS[id]; for (let c = 3; c < m.cols - 2; c += 5) this.torches.push([c * TILE + 16, TILE + 4], [c * TILE + 16, (m.rows - 1) * TILE + 6]); }
   }
 
@@ -163,6 +174,8 @@ export class Scene {
     else { const m = s.mages[v], a = (m.aim / 1024) * Math.PI * 2, d = Math.min(m.ad, 260) * 0.24; x = m.x + Math.cos(a) * d; y = m.y + Math.sin(a) * d; }
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
     if (foe && !foe.ghost) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
+    const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
+    if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 50 - s.mages[v].y, -220, 220) * 0.32; }
     this.cam.follow(x, y, map.w, map.h, dt, settings.shake);
   }
 
@@ -217,13 +230,13 @@ export class Scene {
       const S = img.height;
       for (let y = Math.floor(cam.y / S) * S; y < cam.y + cam.h; y += S) for (let x = Math.floor(cam.x / S) * S; x < cam.x + cam.w; x += S) g.drawImage(img, f * S, 0, S, S, x, y, S, S);
     }
-    const tideImg = assets.tide[s.map], lvl = hazardLevel(map, 'tide', s.ft);
+    const tideImg = assets.tide[s.map as ArenaId], lvl = hazardLevel(map, 'tide', s.ft);
     if (tideImg) {
       const now = lvl === 2 ? 0 : lvl === 1 ? 0.72 + 0.2 * Math.sin(this.clock * 14) : 1;
       this.tideAlpha += (now - this.tideAlpha) * 0.12;
       if (this.tideAlpha > 0.02) { g.globalAlpha = this.tideAlpha; g.drawImage(tideImg, 0, 0); g.globalAlpha = 1; }
     }
-    g.drawImage(assets.ground[s.map], 0, 0);
+    const ground = groundOf(assets, s.map); if (ground) g.drawImage(ground, 0, 0);
     if (hot) map.terrain.forEach((t, i) => { if ((t === 'lava' || (t === 'tide' && lvl === 2)) && (i % map.cols + Math.floor(i / map.cols)) % 2 === 0) light.add((i % map.cols) * TILE + 16, Math.floor(i / map.cols) * TILE + 16, 62, '#ff6a1a', 0.42 + 0.08 * Math.sin(this.clock * 3 + i)); });
     const spikes = hazardLevel(map, 'spikes', s.ft);
     map.terrain.forEach((t, i) => { if (t === 'spikes') blit(g, assets.props, PROPS['spikes']!, spikes, (i % map.cols) * TILE + 16, Math.floor(i / map.cols) * TILE + 18); });
@@ -236,7 +249,7 @@ export class Scene {
       }
       if (o.k === 'altar') {
         blit(g, assets.props, PROPS['altar']!, 0, o.x, o.y);
-        const ready = s.tick >= st.t, k = Math.abs(st.v) / ALTAR_CHARGE;
+        const ready = !!s.story || s.tick >= st.t, k = Math.abs(st.v) / (s.story ? STORY_ALTAR : ALTAR_CHARGE);
         if (ready) light.add(o.x, o.y, 60 + k * 60, '#4fe0b0', 0.4 + k * 0.6);
         g.strokeStyle = ready ? '#8cf0cf' : '#443f5e'; g.lineWidth = 2; g.beginPath(); g.ellipse(o.x, o.y - 4, 20, 10, 0, 0, Math.PI * 2); g.stroke();
         if (k > 0) { g.strokeStyle = mageColor(s.mages[st.v > 0 ? 0 : 1].kind); g.lineWidth = 4; g.beginPath(); g.ellipse(o.x, o.y - 4, 28, 14, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke(); }
@@ -274,7 +287,7 @@ export class Scene {
   private drawSorted(g: G, rs: RenderState): void {
     const { s, time } = rs, { assets, cam, light } = this, list: Drawable[] = [], map = MAPS[s.map];
     const v = this.session!.viewer;
-    for (const o of this.solids) if (cam.sees(o.x, o.y, 100)) list.push({ y: o.y, draw: () => blit(g, assets.props, PROPS[o.sprite]!, this.clock * 2.4 + o.x * 0.01, o.x, o.y) });
+    for (const o of this.solids) if (cam.sees(o.x, o.y, 100)) list.push({ y: o.y, draw: () => blit(g, assets.props, PROPS[o.sprite]!, o.frame ?? this.clock * 2.4 + o.x * 0.01, o.x, o.y) });
     for (const [x, y] of this.torches) { light.add(x, y - 24, 92 + Math.sin(this.clock * 11 + x) * 5, '#ff9a4a', 0.85); if (cam.sees(x, y)) list.push({ y: y + 1, draw: () => blit(g, assets.props, PROPS['torch']!, this.clock * 10 + x, x, y) }); }
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!, up = st.hp > 0;
@@ -282,17 +295,21 @@ export class Scene {
       const put = (name: string, frame: number, dy = 0, alpha = 1): void => { list.push({ y: o.y + dy, draw: () => { g.globalAlpha = alpha; blit(g, assets.props, PROPS[name]!, frame, o.x, o.y + dy); g.globalAlpha = 1; } }); };
       if (o.k === 'bush') {
         const inside = v !== null && Math.hypot(s.mages[v].x - o.x, s.mages[v].y - o.y) < 40;
-        if (up) put(`bush_${s.map}`, this.clock * 4 + i, 16, inside ? 0.55 : 1); else put('stump', 0, 10);
+        if (up) put(`bush_${MAP_LOOKS[s.map].skin}`, this.clock * 4 + i, 16, inside ? 0.55 : 1); else put('stump', 0, 10);
       }
       if (o.k === 'barrel' && up) { put('barrel', this.clock * 8 + i, 9); light.add(o.x, o.y - 10, 34, '#ff7a2a', 0.45); }
       if (o.k === 'crystal' && up) { put('crystal', this.clock * 7 + i, 10); light.add(o.x, o.y - 14, 56, '#4a8bea', 0.7); }
       if (o.k === 'mirror') { put('mirror', this.clock * 5 + i, 12); light.add(o.x, o.y - 20, 50, '#b8ecfb', 0.5); }
       if (o.k === 'mushroom') { const b = this.fx.bounce.get(i); put('mushroom', b === undefined ? 0 : 1 + Math.min(4, Math.floor((0.4 - b) / 0.08)), 10); }
       if (o.k === 'portal') { put('portal', this.clock * 10, 14); light.add(o.x, o.y - 14, 76, '#7a4aff', 0.8); }
+      if (o.k === 'door') put('gate_bars', this.doors.frame(i), 14);
+      if (o.k === 'fire') { put('soul_fire', st.v > 0 ? 1 + (this.clock * 10) % 6 : 0, 8); if (st.v > 0) light.add(o.x, o.y - 24, 190 + Math.sin(this.clock * 9) * 8, '#5aa0ff', 0.95); }
+      if (o.k === 'pillar') put('boss_pillar', up ? 0 : 1, 14);
+      if (o.k === 'letter' && up) { put('letter', this.clock * 5, 4); light.add(o.x, o.y - 8, 46, '#ff8ab4', 0.7); }
     });
     for (const w of s.walls) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
     for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + (time % 1)) });
-    for (const sh of this.fx.shots) list.push({ y: sh.y + 2, draw: () => blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) });
+    for (const sh of this.fx.shots) list.push({ y: sh.y + 2, draw: () => (sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
     list.push(...ultBodies(this.stage(rs)));
     for (const sm of s.sums) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });
@@ -324,6 +341,7 @@ export class Scene {
 
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss; this.shadow(g, sm.x, sm.y, boss ? 62 : FOES[sm.s]!.radius + 2, boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.e.phase > 1 ? '#ff6a3a' : '#4fd6c8', 0.7); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);
@@ -350,6 +368,7 @@ export class Scene {
     }
     if (!again) this.shadow(g, m.x, m.y, 15 - lift * 0.15);
     if (!again) light.add(m.x, m.y - 24, m.cast ? 110 : 64, mageColor(m.kind), m.cast ? 0.9 : 0.35);
+    if (!again && s.story) light.add(m.x, m.y - 20, 210, '#8f86c8', 0.55); // numa masmorra escura, quem joga enxerga em volta de si
     if (m.dash || shot.anim === 'dash') for (let k = 3; k > 0; k--) drawMage(g, this.assets, m.kind, shot, m.x - (m.dash?.dx ?? 0) * k * 13, m.y - (m.dash?.dy ?? 0) * k * 13, 0.32 - k * 0.07, { color: mageColor(m.kind), k: 0.7 });
     drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
     const shield = getStatus(m, 'shield');
@@ -363,13 +382,14 @@ export class Scene {
   private drawBars(g: G, { s }: RenderState): void {
     if (this.coming !== null) return; // os dois ainda estão deslizando para o lugar
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '10px BattleMages';
+    for (const sm of s.sums) if (sm.e) drawFoeBar(g, sm);
     s.mages.forEach((m, i) => {
       if (m.ghost || m.dead || s.phase === 'matchEnd') return;
       const v = this.session!.viewer;
       if (v !== null && i !== v && hasStatus(m, 'invis')) return;
       const x = Math.round(m.x) - 17, y = Math.round(m.y) + 8;
       g.fillStyle = '#140b12'; g.fillRect(x - 1, y - 1, 36, 9);
-      g.fillStyle = '#e0303a'; g.fillRect(x, y, Math.ceil(34 * clamp(m.hp / 100, 0, 1)), 4);
+      g.fillStyle = '#e0303a'; g.fillRect(x, y, Math.ceil(34 * clamp(m.hp / maxHp(s), 0, 1)), 4);
       const sh = getStatus(m, 'shield'); if (sh) { g.fillStyle = '#d8f5fd'; g.fillRect(x, y, Math.ceil(34 * clamp(sh.v / 100, 0, 1)), 2); }
       g.fillStyle = '#3f7fe0'; g.fillRect(x, y + 5, Math.ceil(34 * clamp(m.mana / 200, 0, 1)), 2);
       const name = this.session!.names[i]!;

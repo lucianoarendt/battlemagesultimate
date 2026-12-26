@@ -15,6 +15,8 @@ export interface Session {
   readonly names: [string, string];
   /** Lado do jogador; null quando os dois lados estão na mesma tela. */
   readonly viewer: 0 | 1 | null;
+  /** Uma dungeon da história, e não uma luta entre magos. */
+  readonly story?: boolean;
   frame(now: number): RenderState | null;
   /** Eventos ainda não mostrados. */
   drain(): SimEvent[];

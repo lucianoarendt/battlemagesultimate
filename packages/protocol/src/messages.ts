@@ -1,4 +1,4 @@
-import type { Input, MageId, MapId, MatchState, SimEvent } from '@bm/sim';
+import type { ArenaId, Input, MageId, MatchState, SimEvent } from '@bm/sim';
 
 /** Suba ao mudar o formato de qualquer mensagem ou do MatchState: clientes velhos recebem pedido para recarregar. */
 export const PROTOCOL_VERSION = 3;
@@ -10,7 +10,7 @@ export const MAX_MESSAGE = 400;
 export const KEEPALIVE = 'ka';
 export const KEEPALIVE_REPLY = 'ok';
 
-export type MapChoice = MapId | 'sorteio';
+export type MapChoice = ArenaId | 'sorteio';
 
 export type ClientMessage =
   | { t: 'hello'; v: number; name: string; token?: string }
@@ -29,7 +29,7 @@ export type ErrorCode = 'versao' | 'sala-cheia' | 'sala-inexistente' | 'substitu
 export type ServerMessage =
   | { t: 'welcome'; v: number; slot: 0 | 1; token: string; code: string }
   | { t: 'lobby'; phase: RoomPhase; map: MapChoice; players: [LobbyPlayer | null, LobbyPlayer | null] }
-  | { t: 'start'; map: MapId; mages: [MageId, MageId]; names: [string, string] }
+  | { t: 'start'; map: ArenaId; mages: [MageId, MageId]; names: [string, string] }
   /** `lead`: com quantos ticks de folga chegou a última entrada deste jogador. */
   | { t: 's'; s: MatchState; ev: SimEvent[]; lead: number }
   | { t: 'pause'; slot: 0 | 1; left: number }

@@ -1,6 +1,6 @@
 import { type ClientMessage, type LobbyPlayer, type MapChoice, PROTOCOL_VERSION, type RoomPhase, type ServerMessage } from '@bm/protocol';
 import {
-  type LastSeen, MAP_IDS, type MageId, type MapId, type MatchState, type SimEvent, TICK_RATE,
+  type ArenaId, type LastSeen, MAP_IDS, type MageId, type MapId, type MatchState, type SimEvent, TICK_RATE,
   createMatch, eventVisible, forfeit, freshLastSeen, isHidden, step, viewFor,
 } from '@bm/sim';
 import { InputQueue } from './input-queue.ts';
@@ -149,7 +149,7 @@ export class Room {
 
   private sendStart(slot: Slot): void {
     const [a, b] = this.rec.players;
-    if (this.match && a && b) this.send(slot, { t: 'start', map: this.match.map, mages: [this.match.mages[0].kind, this.match.mages[1].kind], names: [a.name, b.name] });
+    if (this.match && a && b) this.send(slot, { t: 'start', map: this.match.map as ArenaId, mages: [this.match.mages[0].kind, this.match.mages[1].kind], names: [a.name, b.name] });
   }
 
   private finish(ev: SimEvent[], reason: 'luta' | 'abandono'): void {

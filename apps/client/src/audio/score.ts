@@ -63,4 +63,7 @@ export const ARRANGEMENTS: readonly Arrangement[] = [
   { eighth: 0.31, shift: -7, drums: 0.75, harp: 0.7, choir: 1.25, bells: 1.1 },
   { eighth: 0.26, shift: -2, drums: 1, harp: 0.75, choir: 1.15, bells: 0.6 },
   { eighth: 0.295, shift: -3, drums: 0.7, harp: 1, choir: 1, bells: 1.2 },
+  // A história: a masmorra quase sem tambor, só coro e sino; e o chefe, no mesmo tom e com tudo.
+  { eighth: 0.37, shift: -7, drums: 0.3, harp: 0.45, choir: 1.4, bells: 1.25 },
+  { eighth: 0.245, shift: -7, drums: 1, harp: 0.6, choir: 1.4, bells: 0.9 },
 ];

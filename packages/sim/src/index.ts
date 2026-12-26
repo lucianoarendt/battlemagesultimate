@@ -8,7 +8,7 @@ export * from './dungeon.ts';
 export * from './content/story/index.ts';
 export { STORY_ALTAR, chooseRelic, dungeonOf } from './engine/story/story.ts';
 export { foeDef } from './engine/story/foes.ts';
-export { maxHp } from './engine/story/gifts.ts';
+export { cooldownScale, maxHp } from './engine/story/gifts.ts';
 export * from './bot.ts';
 export * from './content/types.ts';
 export * from './content/legend.ts';

@@ -102,7 +102,7 @@ function bacamarte(l: Img, a: Act, f: number): void {
   piece(l, (q) => { q.limb(x + 3, sh + 4, gx + 6, gy + 2, 3.4, 2.6, COAT); q.ball(gx + 7, gy + 2, 2.8, 2.6, LEATHER); }); piece(l, (q) => { q.limb(x - 5, sh + 4, x - 2, gy + 5, 3.4, 2.8, COAT); q.limb(x - 2, gy + 5, gx - 4, gy + 2, 2.8, 2.6, LEATHER); });
   piece(l, (q) => q.ball(x + 1, sh - 5, 7, 7, SKIN)); piece(l, (q) => { q.poly([[x - 1, sh - 3], [x + 9, sh - 4], [x + 8, sh + 4], [x + 3, sh + 7], [x - 1, sh + 3]], hex('#7a3a1c')); q.line(x + 1, sh, x + 3, sh + 5, hex('#a85a2c')); });
   l.rect(x + 3, sh - 7, 2, 2, INK); l.rect(x + 7, sh - 7, 2, 2, INK); l.line(x + 2, sh - 9, x + 5, sh - 8, hex('#7a3a1c'));
-  piece(l, (q) => { q.fill(x - 7, sh - 18, x + 9, sh - 9, (px, py) => (px < x - 5 || px > x + 7 ? null : IRON[px < x - 1 ? 3 : 2]!)); q.rect(x - 9, sh - 11, 20, 3, IRON[1]!); q.rect(x - 5, sh - 14, 13, 2, RUST[2]!); });
+  piece(l, (q) => { q.fill(x - 7, sh - 18, x + 9, sh - 9, (px) => (px < x - 5 || px > x + 7 ? null : IRON[px < x - 1 ? 3 : 2]!)); q.rect(x - 9, sh - 11, 20, 3, IRON[1]!); q.rect(x - 5, sh - 14, 13, 2, RUST[2]!); });
 }
 
 /** Pele de pedra úmida do Carcereiro. */

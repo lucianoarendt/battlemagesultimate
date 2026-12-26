@@ -1,0 +1,150 @@
+import { CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, chooseRelic, dungeonMap, dungeonOf } from '@bm/sim';
+import { playMusic } from '../audio/music.ts';
+import { sfx } from '../audio/sfx.ts';
+import type { InputSource } from '../game/session.ts';
+import { StorySession } from '../game/story-session.ts';
+import type { Assets } from '../render/assets.ts';
+import { settings } from '../settings.ts';
+import { Cine } from '../ui/cine.ts';
+import { h } from '../ui/dom.ts';
+import { type Ticking, waiting } from '../ui/menus.ts';
+import { StoryHud } from '../ui/story-hud.ts';
+import { chapterEnd, chapterMap, fallen, letterPanel, relicChoice } from '../ui/story-screens.ts';
+import { CENAS, type CenaId, DAWN, NIGHT } from './cripta-cenas.ts';
+import { progress, saveProgress } from './progress.ts';
+
+/** O que a história pede a quem costura as telas. */
+export interface Host {
+  readonly assets: Assets; readonly solo: InputSource;
+  /** Troca a tela inteira. */ show(el: HTMLElement, moving?: Ticking): void;
+  /** Põe uma janela por cima da luta parada. */ over(el: HTMLElement): void;
+  arena(s: StorySession, hud: StoryHud): void;
+  /** Liga ou desliga os comandos de luta. */ control(on: boolean): void;
+  /** O nome do botão de cada magia no aparelho em uso. */ labels(): (string | Node)[];
+  /** Como se anda, mira e ataca no aparelho em uso. */ basics(): (string | Node)[];
+  leave(): void; menu(): void; pause(): void;
+}
+const LETTER = ['Achei um jeito de entrar aqui sem acordar ninguém. Só você consegue dormir com tanta corrente em volta.', 'Quando sair, procura a luz verde na floresta. Ele finge que não, mas está com saudade de conversar com alguém vivo. Ou quase.'];
+const BOSS_MUSIC = 6;
+
+/** Conduz a história: mapa, cenas, tentativas na dungeon e o que cada acontecimento mostra na tela. */
+export class StoryMode {
+  private readonly host: Host;
+  private session: StorySession | null = null;
+  private hud: StoryHud | null = null;
+  private cine: Cine | null = null;
+  private panel: HTMLElement | null = null;
+  private queue: { t: number; run: () => void }[] = [];
+  private dungeon: DungeonId = 'cripta';
+  /** Fragmentos desta dungeon que já estão no bolso. */
+  private banked = 0; private earned = 0; private falls = 0; private spent = 0;
+  private hintFor = 0; private ticket = 0;
+  constructor(host: Host) { this.host = host; }
+
+  /** Uma cena ou janela tomou a tela: a pausa comum não se aplica. */
+  get busy(): boolean { return !!this.cine || !!this.panel; }
+  get watching(): boolean { return !!this.cine; }
+  press(): void { this.cine?.press(); }
+  /** Sai de tudo. Chamado sempre que outra parte do jogo assume a tela. */
+  stop(): void { this.ticket++; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.queue = []; }
+
+  map(): void {
+    this.stop(); this.host.leave();
+    this.host.show(chapterMap(this.host.assets, () => progress, { play: (fresh) => void this.enter(fresh), replay: () => this.map(), back: () => this.host.menu(), changed: (p) => saveProgress(p) }));
+  }
+  private async enter(fresh: boolean): Promise<void> {
+    const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket;
+    this.host.show(waiting('Descendo à cripta…', () => this.map()));
+    assets.mage(def.hero); assets.giant(def.hero);
+    await assets.ready([...NIGHT, `ground_${dungeonMap(this.dungeon)}`]);
+    while (!assets.mage(def.hero)) await new Promise((r) => setTimeout(r, 40));
+    if (ticket !== this.ticket) return;
+    void assets.ready(DAWN); // a cena do fim vem baixando durante o jogo
+    const run = fresh ? null : progress.run;
+    this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
+    if (run) { this.start(run.save); return; }
+    saveProgress({ run: null });
+    playMusic(MAPS[dungeonMap(this.dungeon)].music);
+    this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => { this.start(); });
+  }
+
+  private start(save?: StorySave): void {
+    this.queue = []; this.panel = null;
+    const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: progress.boons, ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
+    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.host.labels(), () => this.host.pause());
+    this.session = s; this.hud = hud; this.host.arena(s, hud); playMusic(MAPS[s.state.map].music);
+    if (!save || !save.lit.length) this.hint(12, ...this.host.basics());
+  }
+
+  tick(dt: number): void {
+    this.cine?.tick(dt);
+    if (this.busy || this.session?.paused) return;
+    for (const q of this.queue) q.t -= dt;
+    const due = this.queue.filter((q) => q.t <= 0); this.queue = this.queue.filter((q) => q.t > 0);
+    for (const q of due) q.run();
+    if (this.hintFor > 0 && (this.hintFor -= dt) <= 0) this.hud?.hint();
+  }
+  private later(t: number, run: () => void): void { this.queue.push({ t, run }); }
+  private hint(secs: number, ...what: (Node | string)[]): void { this.hintFor = secs; this.hud?.hint(...what); }
+  private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
+
+  /** Toca uma cena com o jogo parado e segue dali. */
+  private play(id: CenaId, then: () => void): void {
+    if (this.session) this.hold(true);
+    this.cine = new Cine(this.host.assets, CENAS[id], () => { if (!this.cine) return; this.cine = null; if (!progress.seen.includes(id)) saveProgress({ seen: [...progress.seen, id] }); then(); });
+    this.host.over(this.cine.el);
+  }
+  private open(el: HTMLElement): void { this.panel = el; this.hold(true); this.host.over(el); }
+  private close(): void { this.panel?.remove(); this.panel = null; this.hold(false); }
+
+  /** Acontecimentos da simulação, no quadro em que aparecem. */
+  heard(e: SimEvent): void { if (e.k === 'story' && this.session) this.beat(e.e, e.v); }
+  private beat(b: StoryBeat, v: number): void {
+    const s = this.session!, st = s.state.story!, hud = this.hud!, def = dungeonOf(st);
+    if (b === 'room') {
+      const r = def.rooms[v]!, boss = v === def.rooms.length - 1;
+      if (boss) {
+        const go = (): void => { this.hold(false); playMusic(BOSS_MUSIC); hud.announce('O Carcereiro', 'bad', 1800); };
+        if (progress.seen.includes('chefe')) go(); else this.play('chefe', go);
+        return;
+      }
+      if (r.id !== 'caixao') hud.announce(r.name, 'lugar', 1900);
+      if (r.altars) this.later(2.2, () => this.hint(9, 'Fique ao lado de um altar até ele acender. Os dois precisam estar acesos.'));
+    }
+    if (b === 'clear' && v === 0) this.later(0.4, () => { hud.announce('A porta se abriu', 'lugar', 1600); });
+    if (b === 'clear' && def.rooms[v]!.id === 'altares') this.later(1.4, () => this.hint(9, 'Dois caminhos: pelo oeste, o ossário. Pelo sul, a galeria dos espinhos, mais dura e com uma relíquia rara.'));
+    if (b === 'learn' && v !== 4) this.remember(v);
+    if (b === 'altar') this.hint(0.01);
+    if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
+    if (b === 'pick') this.later(0.7, () => { const ids = s.state.story?.pick; if (!ids) return; this.open(relicChoice(ids, (i) => { const id = chooseRelic(s.state, i); this.close(); if (id) sfx('rune'); })); });
+    if (b === 'letter') this.later(0.5, () => this.open(letterPanel('Uma carta, com cheiro de morango', LETTER, 'Sem assinatura. Só um coração.', () => this.close())));
+    if (b === 'half') { const go = (): void => { this.hold(false); this.remember(4); }; if (progress.seen.includes('memoria')) go(); else this.play('memoria', go); }
+    if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);
+    if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
+    if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.later(3, () => this.win()); else { this.falls++; this.later(1.7, () => this.fell()); } }
+  }
+  private remember(slot: number): void {
+    const a = MAGES[this.session!.state.mages[0].kind].abilities[slot]!, key = this.host.labels()[slot];
+    sfx('memory'); this.hud!.glow(slot); this.hud!.announce(`Você se lembrou: ${a.name}`, 'memoria', 2600);
+    this.later(0.6, () => this.hint(10, h('kbd', {}, key ?? ''), ` ${slot === 3 ? `${a.desc} Atravessa o abismo: aponte para o outro lado.` : a.desc}`));
+  }
+  /** O que a fogueira guarda também vai para o navegador. Fragmento guardado não se perde. */
+  private bank(save: StorySave): void { const more = Math.max(0, save.frag - this.banked); this.banked = Math.max(this.banked, save.frag); this.earned += more; saveProgress({ frag: progress.frag + more, run: { dungeon: this.dungeon, save: structuredClone(save) } }); }
+
+  private fell(): void {
+    const s = this.session; if (!s) return;
+    const st = s.state.story!, room = st.at >= 0 ? dungeonOf(st).rooms[st.at]!.name : dungeonOf(st).name;
+    this.open(fallen(room, { retry: () => this.start(st.save), map: () => this.map() }));
+  }
+  private win(): void {
+    const s = this.session; if (!s) return;
+    const st = s.state.story!, def = dungeonOf(st), first = !progress.done.includes(def.chapter), more = Math.max(0, st.frag - this.banked), frag = this.earned + more;
+    saveProgress({ frag: progress.frag + more, done: [...new Set([...progress.done, def.chapter])], run: null });
+    this.play('fim', () => {
+      const next = CHAPTERS.find((c) => c.n === def.chapter + 1);
+      this.host.leave(); playMusic(0);
+      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'} ainda está sendo escrita.` }, { map: () => this.map(), menu: () => this.host.menu() });
+      this.stop(); this.host.show(end.el, end); sfx('win');
+    });
+  }
+}

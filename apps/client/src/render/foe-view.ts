@@ -1,0 +1,72 @@
+import { FOES, MAPS, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
+import { type Assets, FOES as SPRITES } from './assets.ts';
+
+type G = CanvasRenderingContext2D;
+const RISE = secs(0.9);
+/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe o Carcereiro. */
+const tmp = document.createElement('canvas'); tmp.width = 250; tmp.height = 226;
+const tg = tmp.getContext('2d')!;
+/** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
+const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra']);
+
+export interface FoeShot { sprite: string; frame: number }
+/** Sai só do estado, como nos magos: 0 e 1 armando, o resto batendo. */
+export function foeShot(sm: Summon, time: number): FoeShot {
+  const e = sm.e!, def = FOES[sm.s]!, act = e.act >= 0 ? def.attacks[e.act] : undefined, step = time / 30 + sm.id * 0.37;
+  if (def.boss) {
+    const id = e.phase > 1 ? `${sm.s}2` : sm.s;
+    if (e.inv > 0 && e.phase > 1) return { sprite: `${id}_urra`, frame: 1 + (Math.floor(time / 3) % 2) };
+    if (act && BOSS_ACTS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : delayed(act, e.after) ? 0 : 1 + (e.after < secs(act.after) * 0.45 ? 1 : 0) };
+    return { sprite: `${id}_idle`, frame: Math.floor(step * (e.go ? 6 : 3)) % 4 };
+  }
+  if (act) return e.wind > 0 ? { sprite: `${sm.s}_wind`, frame: e.wind < secs(act.windup) * 0.5 ? 1 : 0 } : { sprite: `${sm.s}_hit`, frame: Math.min(2, Math.floor((1 - e.after / Math.max(1, secs(act.after))) * 3)) };
+  return { sprite: `${sm.s}_walk`, frame: e.go ? Math.floor(step * 9) % 6 : Math.floor(step * 2) % 2 };
+}
+/** O golpe do chefe só desce quando o aviso no chão acaba; até lá ele segura o braço no alto. */
+function delayed(act: (typeof FOES)[string]['attacks'][number], after: number): boolean {
+  const z = act.effects.find((x) => x.type === 'zone');
+  return !!z && z.type === 'zone' && secs(act.after) - after < Math.min(secs(z.delay) * 0.5, secs(act.after) * 0.5);
+}
+
+export function drawFoe(g: G, assets: Assets, sm: Summon, time: number): void {
+  const sheet = assets.extra('foes'), e = sm.e!, { sprite, frame } = foeShot(sm, time), m = SPRITES[sprite];
+  if (!sheet || !m) return;
+  const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, hurt = time - e.hurt < 3, frozen = e.st.some((s) => s.k === 'stun'), cold = e.st.some((s) => s.k === 'chill' || s.k === 'slow'), burn = e.st.some((s) => s.k === 'burn') && Math.floor(time / 4) % 2 === 0;
+  const tint: [string, number] | null = hurt ? ['#ffffff', 0.8] : frozen ? ['#a8e4ff', 0.5] : burn ? ['#ff7a2a', 0.3] : cold ? ['#7fdcff', 0.22] : null;
+  let src: CanvasImageSource = sheet, sx = m.x + (frame % m.n) * m.w, sy = m.y;
+  if (tint) {
+    tg.globalCompositeOperation = 'copy'; tg.globalAlpha = 1; tg.drawImage(sheet, sx, sy, m.w, m.h, 0, 0, m.w, m.h);
+    tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = tint[1]; tg.fillStyle = tint[0]; tg.fillRect(0, 0, m.w, m.h);
+    src = tmp; sx = sy = 0;
+  }
+  g.save(); g.translate(Math.round(sm.x), Math.round(sm.y));
+  // Quem nasce sobe do chão: a parte enterrada fica cortada na linha dos pés.
+  if (up < 1) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7) * 1), Math.round(m.ay * (1 - up) ** 1.4)); }
+  if (flip) g.scale(-1, 1);
+  if (e.inv > 0 && e.phase < 2) g.globalAlpha = 0.6;
+  g.drawImage(src, sx, sy, m.w, m.h, -m.ax, -m.ay, m.w, m.h);
+  g.restore();
+}
+
+/** Barrinha de vida, só depois do primeiro golpe. O chefe tem a dele no alto da tela. */
+export function drawFoeBar(g: G, sm: Summon): void {
+  const def = FOES[sm.s]!; if (def.boss || sm.hp >= def.hp || sm.hp <= 0) return;
+  const w = def.id === 'guardiao' ? 40 : 28, x = Math.round(sm.x - w / 2), y = Math.round(sm.y) + 7;
+  g.fillStyle = '#140b12'; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = '#e8863a'; g.fillRect(x, y, Math.ceil(w * clamp(sm.hp / def.hp, 0, 1)), 3);
+}
+/** Corpo a corpo de um inimigo: o rastro branco da lâmina quando a área bate. */
+export function drawSlash(g: G, id: string, x: number, y: number, a: number, k: number): void {
+  const r = spec(ZONES, id).radius + 6;
+  g.save(); g.translate(Math.round(x), Math.round(y) - 14); g.rotate(a); g.globalAlpha = (1 - k) * 0.9;
+  for (const [w, c] of [[7, '#8a2a1a'], [3, '#fff3d8']] as const) { g.strokeStyle = c; g.lineWidth = w * (1 - k * 0.6); g.beginPath(); g.ellipse(-r * 0.4, 0, r, r * 0.85, 0, -1.1 + k * 0.7, 1.1 * Math.min(1, 0.2 + k * 2.4)); g.stroke(); }
+  g.restore();
+}
+
+/** Portas: guardam quanto já desceram, para a animação não depender da simulação. */
+export class Doors {
+  private open: number[] = [];
+  reset(): void { this.open = []; }
+  /** 0 fechada, 4 toda no chão. */
+  step(s: MatchState, dt: number): void { MAPS[s.map].objects.forEach((o, i) => { if (o.k !== 'door') return; const to = s.obj[i]!.hp > 0 ? 0 : 4, now = this.open[i] ?? to; this.open[i] = now + clamp(to - now, -dt * 16, dt * 9); }); }
+  frame(i: number): number { return Math.round(this.open[i] ?? 0); }
+}

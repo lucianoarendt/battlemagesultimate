@@ -10,7 +10,7 @@ import { sigil } from './sigil.ts';
 
 /** Atalhos de tela que dependem do controle ligado. */
 export interface PadLinks { open(): void }
-export interface MenuHandlers { quick(): void; create(): void; join(code: string): void; training(): void; duo(): void; options(): void; color(c: string): void }
+export interface MenuHandlers { story(): void; quick(): void; create(): void; join(code: string): void; training(): void; duo(): void; options(): void; color(c: string): void }
 export interface Ticking { el: HTMLElement; tick(dt: number): void }
 const btn = (label: string, id: string, on: () => void, cls = 'link'): HTMLButtonElement => h('button', { class: cls, 'data-testid': id, onclick: () => { sfx('ui'); on(); } }, label);
 
@@ -32,7 +32,7 @@ export function mainMenu(assets: Assets, on: MenuHandlers, message: string | nul
     h('div', { class: 'column' },
       h('h1', { 'aria-label': 'BattleMages' }, h('span', {}, 'Battle'), h('span', {}, 'Mages')),
       message ? h('p', { class: 'warn', role: 'alert' }, message) : null,
-      btn('Partida rápida', 'quick', on.quick, 'main'), open, friend,
+      btn('Partida rápida', 'quick', on.quick, 'main'), btn('História', 'story', on.story), open, friend,
       btn('Treinar', 'training', on.training), btn('Dois jogadores aqui', 'duo', on.duo)),
     h('footer', {}, name, btn('Ajustes', 'options', on.options)));
   return { el, tick: (dt) => { if ((wait -= dt) <= 0 && (!calm() || !portrait.mage)) call(); portrait.tick(dt); } };

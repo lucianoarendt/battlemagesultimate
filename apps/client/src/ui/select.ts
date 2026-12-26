@@ -15,6 +15,7 @@ export interface SelectState {
   /** Lugares que quem está nesta tela pode mexer. */ mine: (0 | 1)[];
   map: MapChoice; canMap: boolean;
   action: string; hint: string;
+  /** Por que um mago ainda não pode ser escolhido naquele lugar; nulo quando pode. */ lock?: (seat: 0 | 1, id: MageId) => string | null;
   /** Modo de dois: cada jogador tem o seu cursor na fileira e confirma sozinho. */ duo?: { cursors: [MageId, MageId]; ready: [boolean, boolean]; help: [Node[], Node[]] };
 }
 export interface SelectHandlers { mage(seat: 0 | 1, id: MageId): void; map(id: MapChoice): void; action(): void; back(): void }
@@ -91,9 +92,9 @@ export class SelectScreen {
     this.more = h('button', { class: 'link', 'data-testid': 'spells', 'aria-expanded': 'false', onclick: () => { sfx('ui'); this.toggleSpells(); } }, 'Ver magias');
     const grid = h('div', { class: 'mages', role: 'group', 'aria-label': 'Magos' }, ...MAGE_IDS.map((id) => {
       const b = h('button', { class: 'arch', 'data-mage': id, 'aria-label': MAGES[id].name, onclick: () => {
-        if (this.seat === null) return;
+        if (this.seat === null || this.state.lock?.(this.seat, id)) return;
         this.sides[this.seat].flash(id); on.mage(this.seat, id);
-      } }, h('div', { class: 'window' }, bust(assets, id)), h('span', {}, MAGES[id].name), h('i', { class: 'token t0' }, '1'), h('i', { class: 'token t1' }, '2'));
+      } }, h('div', { class: 'window' }, bust(assets, id)), h('span', {}, MAGES[id].name), h('em', { class: 'preso' }), h('i', { class: 'token t0' }, '1'), h('i', { class: 'token t1' }, '2'));
       b.style.setProperty('--c', MAGES[id].color); this.cards.set(id, b);
       return b;
     }));
@@ -123,7 +124,7 @@ export class SelectScreen {
     this.state = s;
     if (this.seat === null || !s.mine.includes(this.seat)) this.seat = s.mine[0] ?? null;
     this.sides.forEach((side, i) => { side.update(s.seats[i as Place], s.mine.includes(i as Place), this.seat === i && !s.duo, s.duo ? !s.duo.ready[i as Place] : s.mine.length > 1); side.help.replaceChildren(...(s.duo?.help[i as Place] ?? [])); });
-    for (const [id, el] of this.cards) { el.classList.toggle('c0', s.duo?.cursors[0] === id && !s.duo.ready[0]); el.classList.toggle('c1', s.duo?.cursors[1] === id && !s.duo.ready[1]); el.classList.toggle('p0', s.seats[0]?.mage === id); el.classList.toggle('p1', s.seats[1]?.mage === id); el.setAttribute('aria-pressed', String(this.seat !== null && s.seats[this.seat]?.mage === id)); el.classList.toggle('locked', this.seat === null); }
+    for (const [id, el] of this.cards) { const why = this.seat === null ? null : s.lock?.(this.seat, id) ?? null; el.classList.toggle('trancado', !!why); el.querySelector('.preso')!.textContent = why ?? ''; el.setAttribute('aria-label', why ? `${MAGES[id].name}: ${why}` : MAGES[id].name); el.classList.toggle('c0', s.duo?.cursors[0] === id && !s.duo.ready[0]); el.classList.toggle('c1', s.duo?.cursors[1] === id && !s.duo.ready[1]); el.classList.toggle('p0', s.seats[0]?.mage === id); el.classList.toggle('p1', s.seats[1]?.mage === id); el.setAttribute('aria-pressed', String(this.seat !== null && s.seats[this.seat]?.mage === id)); el.classList.toggle('locked', this.seat === null); }
     for (const [id, el] of this.maps) { el.classList.toggle('on', s.map === id); el.toggleAttribute('disabled', !s.canMap); el.setAttribute('aria-pressed', String(s.map === id)); }
     if (newMap) { this.thumb(this.arena, s.map); this.arenaName.textContent = s.map === 'sorteio' ? 'Sorteio' : MAPS[s.map].name; }
     this.go.textContent = s.action; this.hint.textContent = s.hint;
