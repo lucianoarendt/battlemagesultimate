@@ -2,32 +2,32 @@ import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, mix, ramp } from './raster.ts';
 
 /** Inimigos do modo história. Olham para a direita, com o pé na origem; o cliente espelha. */
-const INK = hex('#0b080d'), TAU = Math.PI * 2;
-type Draw = (q: Img) => void;
-function piece(dst: Img, draw: Draw, ink: RGBA | null = INK): void { const l = new Img(dst.w / dst.s, dst.h / dst.s, dst.s).at(dst.ox, dst.oy); l.dith = 0; draw(l); dst.blit(ink ? l.outline(ink) : l); }
-const set = (w: number, h: number, ax: number, ay: number, n: number, draw: (l: Img, f: number) => void, s = 1): PropSprite =>
+export const INK = hex('#0b080d'), TAU = Math.PI * 2;
+export type Draw = (q: Img) => void;
+export function piece(dst: Img, draw: Draw, ink: RGBA | null = INK): void { const l = new Img(dst.w / dst.s, dst.h / dst.s, dst.s).at(dst.ox, dst.oy); l.dith = 0; draw(l); dst.blit(ink ? l.outline(ink) : l); }
+export const set = (w: number, h: number, ax: number, ay: number, n: number, draw: (l: Img, f: number) => void, s = 1): PropSprite =>
   ({ ax: ax * s, ay: ay * s, frames: Array.from({ length: n }, (_, f) => { const l = new Img(w, h, s).at(ax, ay); l.dith = 0; draw(l, f); return l; }) });
 
-const BONE = ramp('#6a5a4a', '#a8977a', '#dfd2ae', '#fff8e2'), RUST = ramp('#3a1c14', '#74371f', '#a85a2c', '#d8935a'), IRON = ramp('#1b1c26', '#373a49', '#5c6072', '#8d92a6', '#c6cbdb');
-const LEATHER = ramp('#2a1810', '#4f3020', '#7a4e30', '#a87446'), COAT = ramp('#33210f', '#6b4316', '#a56a1f', '#d99a34'), BRASS = ramp('#5a3a10', '#9c6a1c', '#d9a23a', '#ffe08a'), WOOD = ramp('#24140b', '#472a16', '#6e4424', '#966236'), SKIN = ramp('#6b3b28', '#a8694a', '#d79a72', '#f3c79c');
-const TOMB = ramp('#1a1a2c', '#33344f', '#575a7c', '#8488ab', '#bcc0da'), RAG = ramp('#1c1224', '#35203e', '#55335c', '#7c4f80');
+export const BONE = ramp('#6a5a4a', '#a8977a', '#dfd2ae', '#fff8e2'), RUST = ramp('#3a1c14', '#74371f', '#a85a2c', '#d8935a'), IRON = ramp('#1b1c26', '#373a49', '#5c6072', '#8d92a6', '#c6cbdb');
+export const LEATHER = ramp('#2a1810', '#4f3020', '#7a4e30', '#a87446'), COAT = ramp('#33210f', '#6b4316', '#a56a1f', '#d99a34'), BRASS = ramp('#5a3a10', '#9c6a1c', '#d9a23a', '#ffe08a'), WOOD = ramp('#24140b', '#472a16', '#6e4424', '#966236'), SKIN = ramp('#6b3b28', '#a8694a', '#d79a72', '#f3c79c');
+export const TOMB = ramp('#1a1a2c', '#33344f', '#575a7c', '#8488ab', '#bcc0da'), RAG = ramp('#1c1224', '#35203e', '#55335c', '#7c4f80');
 const EVIL = hex('#ff5a3c'), EVIL2 = hex('#ffd0a0');
 
 /** Pose de um golpe: `walk` 0..5, `wind` 0..1 (armando), `hit` 0..2 (golpe e volta). */
-type Act = 'walk' | 'wind' | 'hit';
-const N: Record<Act, number> = { walk: 6, wind: 2, hit: 3 };
-interface Rig { step: number; bob: number; lean: number; arm: number }
-function rig(a: Act, f: number): Rig {
+export type Act = 'walk' | 'wind' | 'hit';
+export const N: Record<Act, number> = { walk: 6, wind: 2, hit: 3 };
+export interface Rig { step: number; bob: number; lean: number; arm: number }
+export function rig(a: Act, f: number): Rig {
   if (a === 'walk') { const p = (f / 6) * TAU; return { step: Math.sin(p), bob: -Math.abs(Math.sin(p)) * 1.6, lean: 1, arm: 0.5 + Math.sin(p) * 0.18 }; }
   if (a === 'wind') return { step: 0.35, bob: 1, lean: -3 - f, arm: -1.9 - f * 0.35 };
   return { step: -0.7, bob: 1, lean: [6, 6, 3][f]!, arm: [0.9, 1.25, 1][f]! };
 }
-const polar = (x: number, y: number, a: number, d: number): [number, number] => [x + Math.cos(a) * d, y + Math.sin(a) * d];
-function legs(l: Img, r: Rig, hip: number, w: number, leg: Ramp, boot: Ramp, spread = 3): void {
+export const polar = (x: number, y: number, a: number, d: number): [number, number] => [x + Math.cos(a) * d, y + Math.sin(a) * d];
+export function legs(l: Img, r: Rig, hip: number, w: number, leg: Ramp, boot: Ramp, spread = 3): void {
   for (const s of [-1, 1]) piece(l, (q) => { const x = s * spread * 0.6 + s * r.step * 7, up = Math.max(0, s * r.step) * 3; q.limb(s * 1.6, hip, (s * 1.6 + x) / 2 + 1.6, hip * 0.5 - up, w, w * 0.8, leg); q.limb((s * 1.6 + x) / 2 + 1.6, hip * 0.5 - up, x, -2 - up, w * 0.85, w * 0.8, boot); q.limb(x, -1.6 - up, x + w * 1.5, -1.2 - up, w * 0.85, w * 0.6, boot); });
 }
 /** Caveira de lado, com o olho aceso. */
-function skull(l: Img, x: number, y: number, r: number, eye: RGBA = EVIL): void {
+export function skull(l: Img, x: number, y: number, r: number, eye: RGBA = EVIL): void {
   piece(l, (q) => { q.poly([[x - r * 0.1, y + r * 0.4], [x + r * 0.95, y + r * 0.4], [x + r * 0.8, y + r * 1.25], [x + r * 0.1, y + r * 1.15]], BONE[1]!); q.ball(x, y, r * 1.02, r * 0.95, BONE, 0.12); });
   l.disc(x + r * 0.62, y + r * 0.12, r * 0.34, INK); l.disc(x + r * 0.02, y + r * 0.12, r * 0.28, INK); l.disc(x + r * 0.66, y + r * 0.14, r * 0.17, eye); l.set(x + r * 0.66, y + r * 0.1, EVIL2);
   for (const k of [0.25, 0.5, 0.75]) l.line(x + r * k, y + r * 0.78, x + r * k, y + r * 1.05, BONE[0]!);
@@ -125,10 +125,10 @@ function bossPose(a: BossAct, f: number): BossPose {
   if (a === 'urra') return { ...base, bob: [4, -8, -6][f]!, lean: [6, -8, -6][f]!, head: [[36, -120], [18, -150], [20, -148]][f] as [number, number], near: [[44, -62, 40, -24], [70, -104, 94, -140], [70, -102, 96, -132]][f] as BossPose['near'], far: [[-50, -62, -44, -26], [-68, -106, -90, -138], [-68, -104, -92, -130]][f] as BossPose['far'], cage: 1.3 };
   return base;
 }
-function links(q: Img, pts: readonly (readonly [number, number])[], r: Ramp, size = 4): void {
+export function links(q: Img, pts: readonly (readonly [number, number])[], r: Ramp, size = 4): void {
   for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay] = pts[i]!, [bx, by] = pts[i + 1]!, n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / (size * 1.7))); for (let k = 0; k < n; k++) { const x = ax + ((bx - ax) * k) / n, y = ay + ((by - ay) * k) / n; if ((i + k) % 2) q.ball(x, y, size, size * 0.72, r); else q.ball(x, y, size * 0.6, size, r, -0.1); q.disc(x, y, size * 0.28, r[0]!); } }
 }
-function key(q: Img, x: number, y: number, a: number, s: number, r: Ramp): void {
+export function key(q: Img, x: number, y: number, a: number, s: number, r: Ramp): void {
   const at = (u: number, v: number): [number, number] => [x + (Math.cos(a) * u - Math.sin(a) * v) * s, y + (Math.sin(a) * u + Math.cos(a) * v) * s];
   const [x1, y1] = at(24, 0); q.limb(x, y, x1, y1, 2.4 * s, 2.4 * s, r); q.ring(...at(-7, 0), 7.5 * s, 3.4 * s, r[2]!);
   for (const [u, v] of [[17, 8], [23, 10]] as const) { const [a0, b0] = at(u, 0), [a1, b1] = at(u, v); q.limb(a0, b0, a1, b1, 2.2 * s, 2.2 * s, r, 0.1); }

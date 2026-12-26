@@ -3,7 +3,9 @@ import { type Assets, PROPS, blit } from './assets.ts';
 import type { Lighting } from './lighting.ts';
 
 type G = CanvasRenderingContext2D;
-const WHO = ['alma_dama', 'alma_cavaleiro', 'alma_monge'], BREATH = 4, STAND = 0, BOW = 1, KNEEL = 2, PROSTRATE = 3;
+/** Quem vem prestar homenagem em cada dungeon, e a luz que trazem. */
+const COURT = { cripta: { who: ['alma_dama', 'alma_cavaleiro', 'alma_monge'], c: '#6fb7ff' }, floresta: { who: ['alma_raposa', 'alma_carvalho', 'alma_cervo'], c: '#6fe0b0' } } as const;
+const BREATH = 4, STAND = 0, BOW = 1, KNEEL = 2, PROSTRATE = 3;
 /** Altura das mãos de quem está de joelhos. */
 const HANDS = 46;
 /** O cortejo, em segundos desde a oferta: cada uma sai do canto um pouco depois da outra; prostram-se juntas. */
@@ -18,8 +20,8 @@ function along(from: { x: number; y: number }, soul: Soul, i: number, t: number)
 }
 /** Uma alma do cortejo: entra pelo canto `from`, prostra-se diante do herói e ergue a relíquia. */
 export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, soul: Soul, i: number, clock: number, from: { x: number; y: number }): void {
-  const t = soul.v < 0 ? END + soul.v / TICK_RATE : END, k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), sheet = PROPS[WHO[i % 3]!]!;
-  const pose = t < BOWS ? STAND : t < DOWN ? BOW : t < UP ? PROSTRATE : KNEEL, left = s.mages[0].x < soul.x - 10;
+  const t = soul.v < 0 ? END + soul.v / TICK_RATE : END, k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), court = COURT[s.story!.dungeon as keyof typeof COURT] ?? COURT.cripta, sheet = PROPS[court.who[i % 3]!]!, hero = s.mages[s.story!.lead];
+  const pose = t < BOWS ? STAND : t < DOWN ? BOW : t < UP ? PROSTRATE : KNEEL, left = hero.x < soul.x - 10;
   const put = (at: { x: number; y: number }, alpha: number): void => {
     if (alpha <= 0) return;
     g.save(); g.globalAlpha = alpha; g.translate(Math.round(at.x), Math.round(at.y)); if (left) g.scale(-1, 1);
@@ -28,7 +30,7 @@ export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, s
   const here = along(from, soul, i, t), age = t - i * LAG;
   if (age <= 0) return;
   if (age < TRIP + 0.4) for (let n = 5; n > 0; n--) put(along(from, soul, i, t - n * 0.07), 0.3 * (1 - n / 6) * Math.min(1, (TRIP + 0.4 - age) / 0.4)); // rastro de fumaça
-  light.add(here.x, here.y - 24, 74 + k * 40, '#6fb7ff', 0.8);
+  light.add(here.x, here.y - 24, 74 + k * 40, court.c, 0.8);
   put(here, 0.88 * Math.min(1, age / 0.3));
   if (t < LIFT) return;
   const up = Math.min(1, (t - LIFT) / (END - LIFT)), hy = soul.y - HANDS * (0.4 + 0.6 * ease(up)) - 12 + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6;

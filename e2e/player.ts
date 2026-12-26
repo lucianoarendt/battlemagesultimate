@@ -4,7 +4,7 @@ import { type Bot, Btn, type MageId, type MatchState, botInput, createBot } from
 const KEYS: readonly (readonly [number, string])[] = [[Btn.Up, 'KeyW'], [Btn.Down, 'KeyS'], [Btn.Left, 'KeyA'], [Btn.Right, 'KeyD'], [Btn.Basic, 'KeyF'], [Btn.Skill1, 'KeyG'], [Btn.Skill2, 'KeyH'], [Btn.Move, 'Space'], [Btn.Ult, 'KeyT']];
 interface Seen { s: MatchState; viewer: 0 | 1; online: boolean; rtt: number }
 
-/** Uma pessoa num navegador próprio: contexto separado, teclado de verdade, conexão que dá para derrubar. */
+/** Uma pessoa num navegador próprio: contexto separado, capítulos `done` já vencidos, teclado de verdade, conexão que dá para derrubar. */
 export class Player {
   readonly page: Page;
   readonly errors: string[] = [];
@@ -17,7 +17,7 @@ export class Player {
 
   private constructor(page: Page, seed: number) { this.page = page; this.bot = createBot(seed, 'dificil'); }
 
-  static async open(browser: Browser, seed: number, path = '/'): Promise<Player> {
+  static async open(browser: Browser, seed: number, path = '/', done: readonly number[] = [1, 2]): Promise<Player> {
     const page = await (await browser.newContext()).newPage(), p = new Player(page, seed);
     page.on('pageerror', (e) => p.errors.push(e.message));
     await page.routeWebSocket(/\/api\/room\//, (ws) => {
@@ -27,6 +27,7 @@ export class Player {
       server.onMessage((m) => { p.note('←', m); ws.send(m); });
     });
     await page.addInitScript(() => sessionStorage.setItem('bm:debug', '1'));
+    await page.addInitScript((d) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: d })); }, done);
     await page.addInitScript(() => {
       const log: string[] = []; Object.assign(window, { bmLog: log });
       const add = (what: string): void => { log.push(`${Date.now() % 1e6} ${what}`); if (log.length > 60) log.shift(); };

@@ -51,6 +51,7 @@ export const SOUL_PROPS: Record<string, PropSprite> = { alma_dama: souls('dama')
 
 const BONE = ramp('#6a5a4a', '#a8977a', '#dfd2ae', '#fff8e2'), GOLD = ramp('#5a3a10', '#9c6a1c', '#d9a23a', '#ffe08a', '#fff6cf'), BLOOD = ramp('#3d0714', '#7d1023', '#c5203a', '#ff5a6a', '#ffc0c0'), CLOTH = ramp('#170e24', '#2e1c47', '#51327a', '#7d57ad', '#b493dc');
 const ORB = ramp('#123a7a', '#2f78d8', '#6fb7ff', '#c4e4ff', '#ffffff'), ICE = ramp('#16495e', '#2f8fae', '#7fdcf0', '#d8faff', '#ffffff'), GREEN = ramp('#0d3b33', '#1f7a66', '#45c9a0', '#a8ffe0', '#ffffff'), IRON = ramp('#1b1c26', '#373a49', '#5c6072', '#8d92a6', '#c6cbdb'), WOOD = ramp('#24140b', '#472a16', '#6e4526', '#99683a'), FIRE = ramp('#7a2417', '#e8622c', '#ffb04a', '#fff0b0');
+const LEAF = ramp('#123a1c', '#22762f', '#4fc05a', '#9be878', '#e0ffb8');
 const skull = (q: Img, x: number, y: number, r: number, eye: RGBA, pal: Ramp = BONE): void => {
   q.poly([[x - r * 0.55, y + r * 0.5], [x + r * 0.55, y + r * 0.5], [x + r * 0.45, y + r * 1.3], [x - r * 0.45, y + r * 1.3]], pal[1]!); q.ball(x, y, r, r * 0.94, pal, 0.14);
   for (const s of [-1, 1]) { q.disc(x + s * r * 0.4, y + r * 0.18, r * 0.28, INK); q.disc(x + s * r * 0.4, y + r * 0.2, r * 0.13, eye); }
@@ -80,6 +81,18 @@ const RELIC_ART: Record<string, (l: Img) => void> = {
   coroa_rachada: (l) => { piece(l, (q) => { q.poly([[-12, -4], [-7, 1], [-5, -9], [-1.6, 0], [-3, 9], [-10, 9]], (x) => GOLD[Math.max(1, Math.min(4, Math.round(2.2 - x / 7)))]!); }); piece(l, (q) => { q.poly([[2.5, 1], [6, -10], [8, 0], [13, -5], [11.5, 8], [1, 10]], (x) => GOLD[Math.max(0, Math.min(3, Math.round(2.6 - x / 8)))]!); }); for (const [x, y] of [[-7, 5], [7, 5]] as const) { l.disc(x, y, 2, BLOOD[2]!); l.disc(x - 0.5, y - 0.5, 0.9, BLOOD[4]!); } for (const [x, y] of [[-12, -4], [-5, -9], [6, -10], [13, -5]] as const) l.disc(x, y, 1.5, GOLD[4]!); l.line(0, -7, -1, -3, FIRE[3]!); },
   // Caveira com chama verde: levanta de novo.
   segunda_morte: (l) => { piece(l, (q) => { for (const s of [-1, 0, 1]) q.lock(s * 6, 2, s * 10, -6, s * 4, -13, 4, GREEN, 0.3); q.ball(0, 0, 9.5, 9, GREEN, -0.2); }); piece(l, (q) => { skull(q, 0, 1, 7.4, GREEN[3]!); }); l.line(-3, -5, -1, -2, BONE[0]!); l.line(-1, -2, -2, 0, BONE[0]!); },
+  // Duas flechas de galho, uma para cada lado.
+  flecha_gemea: (l) => { for (const s of [-1, 1]) piece(l, (q) => { q.limb(-s * 6, 12, s * 8, -8, 1.4, 1.4, WOOD); q.poly([[s * 11, -13], [s * 4, -8], [s * 11, -4]], LEAF[3]!); q.poly([[-s * 9, 13], [-s * 7, 7], [-s * 3, 9]], LEAF[2]!); }); l.disc(0, 3, 2.2, GOLD[2]!); },
+  // Raiz que desce em garra, com a seiva acesa.
+  raiz_profunda: (l) => { piece(l, (q) => { q.limb(0, -12, 0, -2, 4.6, 4, WOOD); for (const [x, y] of [[-11, 8], [-5, 13], [4, 13], [11, 7]] as const) q.lock(0, -3, x * 0.9, 0, x, y, 3, WOOD, 0.2); q.lock(0, -12, -7, -16, -9, -9, 2.2, LEAF, 0.4); q.lock(0, -12, 7, -16, 9, -9, 2.2, LEAF, 0.4); }); for (const y of [-8, -3, 2]) l.disc(Math.sin(y) * 1.4, y, 1.4, LEAF[4]!); },
+  // Espinho com dentes.
+  espinho_voraz: (l) => { piece(l, (q) => { q.poly([[-7, 12], [8, 12], [5, -1], [1, -14], [-3, -2]], (x, y) => LEAF[Math.max(0, Math.min(3, Math.round(2.2 - x / 5 - y / 16)))]!); q.poly([[-5, 4], [-14, -1], [-4, -2]], LEAF[1]!); q.poly([[5, 2], [13, -5], [3, -4]], LEAF[1]!); }); for (let i = 0; i < 4; i++) l.poly([[-5 + i * 3, 4], [-2.4 + i * 3, 4], [-3.7 + i * 3, 8]], BONE[3]!); l.disc(-1, 0, 1.5, BLOOD[3]!); l.disc(3, 0, 1.5, BLOOD[3]!); },
+  // A proa da barca, em costela e osso.
+  quilha_de_osso: (l) => { piece(l, (q) => { q.poly([[-14, 0], [9, 0], [14, -9], [12, 5], [5, 11], [-9, 11]], (_, y) => WOOD[Math.max(0, Math.min(3, Math.round(2 - y / 8)))]!); q.lock(9, 1, 15, -4, 11, -13, 2.4, BONE, 0.3); }); for (let i = 0; i < 4; i++) l.lock(-10 + i * 5, 0, -12 + i * 5, 6, -8 + i * 4.6, 10, 1.3, BONE, 0.2); skull(l, 11, -10, 4, GREEN[2]!); },
+  // Lanterna de almas do barqueiro.
+  lanterna: (l) => { l.disc(0, 2, 13, hex('#6fe0b0', 60)); piece(l, (q) => { q.ring(0, -11, 4, 1.8, IRON[3]!); q.poly([[-8, -5], [0, -10], [8, -5]], IRON[2]!); q.rect(-8, 9, 17, 3, IRON[3]!); }); l.poly([[-6, -5], [6, -5], [7, 9], [-7, 9]], GREEN[0]!); l.lock(0, 8, -6, 1, 1, -4, 4.4, GREEN, 0.6); l.disc(0, 4, 2.4, GREEN[4]!); for (const x of [-7, 0, 7]) l.line(x, -5, x, 9, IRON[1]!); },
+  // Dois dedos de osso, entrelaçados, com um nó de vinha.
+  amizade_antiga: (l) => { for (const s of [-1, 1]) piece(l, (q) => { q.limb(s * 13, 9, s * 4, 2, 2.4, 2.4, BONE); q.lock(s * 4, 2, -s * 4, -3, -s * 5, 5, 2.4, BONE, 0.3); q.ball(s * 13, 9, 3.2, 3, BONE); }); piece(l, (q) => { q.lock(-6, 0, 0, -12, 6, 0, 2.4, LEAF, 0.4); q.poly([[0, -6], [4, -13], [8, -9]], LEAF[3]!); q.poly([[0, -6], [-4, -13], [-8, -9]], LEAF[4]!); }); l.disc(0, -5, 2, GOLD[3]!); },
   // Coração de gelo, com uma veia ainda acesa.
   coracao_frio: (l) => { piece(l, (q) => { q.poly([[0, 13], [-11, 1], [-11, -6], [-6, -10], [0, -6], [6, -10], [11, -6], [11, 1]], (x, y) => ICE[Math.max(0, Math.min(3, Math.round(2.2 - x / 8 - y / 10)))]!); q.limb(3, -8, 5, -13, 1.8, 1.5, ICE); }); l.poly([[-8, -5], [-4, -7], [-2, -2], [-7, 1]], ICE[3]!); for (const [a, b, c, d] of [[0, -5, 2, 0], [2, 0, -1, 5], [2, 0, 6, 2], [-1, 5, 0, 10]] as const) l.line(a, b, c, d, BLOOD[3]!); l.poly([[-3, 7], [-6, 3], [-1, 3]], ICE[1]!); },
 };

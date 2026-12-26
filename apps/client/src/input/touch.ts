@@ -1,4 +1,4 @@
-import { Btn } from '@bm/sim';
+import { Btn, StoryBtn } from '@bm/sim';
 import { h } from '../ui/dom.ts';
 import type { Controls } from './controls.ts';
 
@@ -35,8 +35,8 @@ export function touchPad(controls: Controls): { el: HTMLElement; dispose: () => 
     set(15, b);
   });
   const aim = stick('aim', (dx, dy, on) => { state.angle = on ? Math.atan2(dy, dx) : null; set(Btn.Basic, on ? Btn.Basic : 0); });
-  const buttons = ([['1', Btn.Skill1], ['2', Btn.Skill2], ['3', Btn.Move], ['4', Btn.Ult]] as const).map(([label, bit]) => {
-    const el = h('button', { class: `tbtn t${label}`, 'aria-label': `Habilidade ${label}` }, label);
+  const buttons = ([['1', Btn.Skill1], ['2', Btn.Skill2], ['3', Btn.Move], ['4', Btn.Ult], ['⇄', StoryBtn.Swap]] as const).map(([label, bit]) => {
+    const el = h('button', { class: `tbtn t${label === '⇄' ? 'troca' : label}`, 'aria-label': label === '⇄' ? 'Trocar de mago' : `Habilidade ${label}` }, label);
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); set(bit, bit); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) el.addEventListener(ev, () => set(bit, 0));
     return el;

@@ -44,17 +44,17 @@ export function waiting(text: string, cancel: () => void): HTMLElement {
   return el;
 }
 
-export function options(back: () => void, leave: (() => void) | null, pad: PadLinks): HTMLElement {
+export function options(back: () => void, leave: (() => void) | null, pad: PadLinks, more: HTMLElement | null = null): HTMLElement {
   const slider = (label: string, key: 'sound' | 'music'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'range', min: '0', max: '100', value: String(settings[key] * 100), oninput: (e) => { saveSettings({ [key]: Number((e.target as HTMLInputElement).value) / 100 }); applyVolume(); }, onchange: () => sfx('rune') }));
   const check = (label: string, key: 'muted' | 'shake' | 'assist' | 'rumble'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'checkbox', checked: settings[key], onchange: (e) => { saveSettings({ [key]: (e.target as HTMLInputElement).checked }); applyVolume(); } }));
   const row = (a: string, ...b: string[]): HTMLElement => h('tr', {}, h('th', {}, a), ...b.map((x) => h('td', {}, x)));
-  const keys = h('table', { hidden: true }, h('thead', {}, row('', 'Mouse', 'Só teclado', 'Jogador 2', 'Controle')), h('tbody', {}, row('Andar', 'WASD', 'WASD ou setas', 'Setas', 'Analógico esquerdo'), row('Atacar', 'Clique', 'F', 'K', 'R2 ou R1'), row('Habilidade 1', 'Q', 'G', 'J', 'L1 ou quadrado'), row('Habilidade 2', 'E', 'H', 'L', 'L2 ou bola'), row('Mobilidade', 'Espaço', 'Espaço', 'M', 'Xis'), row('Suprema', 'R', 'T', 'I', 'Triângulo')));
+  const keys = h('table', { hidden: true }, h('thead', {}, row('', 'Mouse', 'Só teclado', 'Jogador 2', 'Controle')), h('tbody', {}, row('Andar', 'WASD', 'WASD ou setas', 'Setas', 'Analógico esquerdo'), row('Atacar', 'Clique', 'F', 'K', 'R2 ou R1'), row('Habilidade 1', 'Q', 'G', 'J', 'L1 ou quadrado'), row('Habilidade 2', 'E', 'H', 'L', 'L2 ou bola'), row('Mobilidade', 'Espaço', 'Espaço', 'M', 'Xis'), row('Suprema', 'R', 'T', 'I', 'Triângulo'), row('Trocar de mago (história)', 'Tab ou X', 'Tab ou X', '', 'Select ou R3')));
   const show = btn('Ver controles', 'controls', () => { keys.hidden = !keys.hidden; show.textContent = keys.hidden ? 'Ver controles' : 'Esconder controles'; });
   const close = btn(leave ? 'Continuar' : 'Voltar', 'back', back, 'main'); close.dataset['back'] = '';
   return h('section', { class: 'screen center shade options' },
     h('h1', {}, leave ? 'Pausa' : 'Ajustes'),
     h('div', { class: 'settings' }, slider('Efeitos', 'sound'), slider('Música', 'music'), check('Mudo (N)', 'muted'), check('Tremor de tela', 'shake'), check('Ajuda de mira no controle', 'assist'), check('Vibração do controle', 'rumble')),
-    btn('Testar e configurar controle', 'pads', pad.open), keys, show, close, leave ? btn('Abandonar partida', 'leave', leave) : null);
+    more, btn('Testar e configurar controle', 'pads', pad.open), keys, show, close, leave ? btn('Abandonar partida', 'leave', leave) : null);
 }
 
 export interface ResultInfo { title: string; sub: string; winner: 0 | 1; mages: [MageId, MageId]; names: [string, string]; score: [number, number]; damage: [number, number]; casts: [number, number]; good: boolean }

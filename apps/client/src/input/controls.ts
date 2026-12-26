@@ -1,4 +1,4 @@
-import { Btn, type Input, clamp, radToAim } from '@bm/sim';
+import { Btn, type Input, StoryBtn, clamp, radToAim } from '@bm/sim';
 import type { InputSource } from '../game/session.ts';
 import { keyboardAim } from './keyboard-aim.ts';
 import { padAim } from './pad-aim.ts';
@@ -12,6 +12,8 @@ const MOVE_ARROWS: Keymap = { ArrowUp: Btn.Up, ArrowDown: Btn.Down, ArrowLeft: B
 const CAST_FGH: Keymap = { KeyF: Btn.Basic, KeyG: Btn.Skill1, KeyH: Btn.Skill2, Space: Btn.Move, KeyT: Btn.Ult };
 const CAST_KJL: Keymap = { KeyK: Btn.Basic, KeyJ: Btn.Skill1, KeyL: Btn.Skill2, KeyM: Btn.Move, KeyI: Btn.Ult };
 
+/** Trocar de mago, na história. */
+const SWAP_KEYS: Keymap = { Tab: StoryBtn.Swap, KeyX: StoryBtn.Swap };
 export const SOLO_KEYS: Keymap = { ...MOVE_WASD, ...MOVE_ARROWS, KeyQ: Btn.Skill1, KeyE: Btn.Skill2, KeyR: Btn.Ult, ShiftLeft: Btn.Move, ...CAST_FGH };
 export const DUO_KEYS: [Keymap, Keymap] = [{ ...MOVE_WASD, ...CAST_FGH }, { ...MOVE_ARROWS, ...CAST_KJL }];
 export const SOLO_LABELS = ['Clique', 'Q', 'E', 'Espaço', 'R'] as const;
@@ -38,7 +40,16 @@ export class Controls {
   assist: () => boolean = () => true;
   using: Using = 'keys';
   onUsing: (u: Using) => void = () => undefined;
+  /** Há dois magos em campo na história: vale a troca, e um controle a mais pode ser de outra pessoa. */
+  crew = false;
+  /** O controle da segunda pessoa, na história. */
+  guest: number | null = null;
+  /** Controles que a primeira pessoa já disse que são dela. */
+  readonly mine = new Set<number>();
   private readonly soloPad = padAim(0);
+  private readonly guestPad = padAim(0);
+  /** Ninguém disse ainda de quem é este controle. */
+  stray(i: number): boolean { return this.crew && i !== this.using && i !== this.guest && !this.mine.has(i); }
   get enabled(): boolean { return this.on; }
   /** Ao entrar na luta, botão de controle que já vinha apertado do menu espera ser solto. Tecla segurada vale. */
   set enabled(v: boolean) { if (v && !this.on) this.pads.hush(); this.on = v; this.pads.enabled = v; }
@@ -51,7 +62,7 @@ export class Controls {
       this.held.add(e.code);
       this.use('keys');
       if (!this.enabled) return;
-      if (e.code in SOLO_KEYS || e.code in DUO_KEYS[1]) e.preventDefault();
+      if (e.code in SOLO_KEYS || (this.crew && e.code in SWAP_KEYS) || e.code in DUO_KEYS[1]) e.preventDefault();
       if (e.repeat) return;
       this.tapped.add(e.code);
       if (e.code in CAST_FGH && e.code !== 'Space') this.mouseAims = false;
@@ -75,7 +86,7 @@ export class Controls {
   /** Uma vez por quadro: lê os controles e percebe quem passou a ser usado. */
   poll(now: number): void {
     this.pads.poll(now);
-    const busy = this.pads.list.filter((p) => this.pads.busy(p));
+    const busy = this.pads.list.filter((p) => this.pads.busy(p) && p.index !== this.guest && !this.stray(p.index));
     if (busy.length && !busy.some((p) => p.index === this.using)) this.use(busy[0]!.index);
     if (this.using !== 'keys' && !this.pads.pad(this.using)) this.use('keys');
   }
@@ -89,7 +100,16 @@ export class Controls {
   }
 
   /** Um jogador: teclado, mouse, toque ou controle, o que ele estiver usando. */
-  readonly solo: InputSource = (a) => this.using === 'keys' ? this.keyboard(a) : this.soloPad(this.pads.read(this.using), a, this.assist());
+  readonly solo: InputSource = (a) => {
+    if (this.using === 'keys') { const swap = this.crew && this.enabled ? this.read(SWAP_KEYS) : 0, i = this.keyboard(a); return swap ? { ...i, b: i.b | swap } : i; }
+    return this.pilot(this.using, this.soloPad, a);
+  };
+  /** A segunda pessoa na história. */
+  readonly second: InputSource = (a) => (this.guest === null ? pack(0, 0, 180) : this.pilot(this.guest, this.guestPad, a));
+  private pilot(pad: number, aim: ReturnType<typeof padAim>, a: Parameters<InputSource>[0]): Input {
+    const r = this.pads.read(pad), i = aim(r, a, this.assist());
+    return this.crew && r.swap ? { ...i, b: i.b | StoryBtn.Swap } : i;
+  }
 
   private readonly keyboard: InputSource = (a) => {
     let b = this.enabled ? this.read(SOLO_KEYS) : 0;

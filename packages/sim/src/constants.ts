@@ -31,5 +31,7 @@ export const WEAVE_PERIOD = 6;
 
 export const Btn = { Up: 1, Down: 2, Left: 4, Right: 8, Basic: 16, Skill1: 32, Skill2: 64, Move: 128, Ult: 256 } as const;
 export const BTN_MASK = 511;
+/** Só no modo história, que nunca passa pela rede: trocar de mago, e "há uma segunda pessoa jogando". */
+export const StoryBtn = { Swap: 512, Here: 1024 } as const;
 export const SLOT_BTN = [Btn.Basic, Btn.Skill1, Btn.Skill2, Btn.Move, Btn.Ult] as const;
 export const MAX_AIM_DIST = 640;

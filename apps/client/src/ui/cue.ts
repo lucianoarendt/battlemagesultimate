@@ -1,5 +1,8 @@
 import type { MageId } from '@bm/sim';
 
+/** Respiro antes da entrada de quem chega a uma sala aberta: dá tempo de o navegador dele trocar um mago que ele ainda não salvou. */
+const ARRIVAL = 0.35;
+
 /**
  * Quando o mago de um lado da seleção faz a entrada. Uma vez por tela aberta, e depois só quando algo muda de verdade:
  * a mesma notícia repetida pela rede não toca de novo.
@@ -15,10 +18,11 @@ export class Cue {
   get waiting(): boolean { return this.wait !== null; }
   /** Notícia nova do lugar. Verdadeiro se é para entrar já. `busy`: ainda está entrando, então confirmar não recomeça. */
   update(mage: MageId | null, sealed: boolean, busy: boolean): boolean {
-    const first = !this.opened, changed = mage !== this.mage, locked = sealed && !this.sealed;
+    const first = !this.opened, arrived = !this.mage, changed = mage !== this.mage, locked = sealed && !this.sealed;
     this.opened = true; this.mage = mage; this.sealed = sealed;
     if (!mage) { this.wait = null; return false; }
     if (first) { this.wait = this.delay; return false; }
+    if (arrived) { this.wait = ARRIVAL; return false; }
     return !this.waiting && (changed || (locked && !busy));
   }
   /** A pessoa escolheu: entra na hora, e o que estava esperando é esquecido. */

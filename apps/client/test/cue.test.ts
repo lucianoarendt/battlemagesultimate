@@ -29,8 +29,12 @@ describe('entrada dos magos ao abrir a seleção', () => {
   it('o rival entra quando chega, e de novo só se sair e voltar', () => {
     const c = new Cue(0.5);
     expect(c.update(null, false, false)).toBe(false); expect(run(c, 1)).toBe(0);
-    expect(c.update('voltaire', false, false)).toBe(true); expect(c.update('voltaire', false, false)).toBe(false);
-    c.update(null, false, false); expect(c.update('voltaire', false, false)).toBe(true);
+    expect(c.update('voltaire', false, false)).toBe(false); expect(run(c, 1)).toBe(1); expect(c.update('voltaire', false, false)).toBe(false); expect(run(c, 1)).toBe(0);
+    c.update(null, false, false); c.update('voltaire', false, false); expect(run(c, 1)).toBe(1);
+  });
+  it('quem chega com um mago preso e é corrigido na hora entra uma vez só', () => {
+    const c = new Cue(0.5); c.update(null, false, false); c.update('roberson', false, false); run(c, 0.1);
+    expect(c.update('necromante', false, false)).toBe(false); expect(run(c, 1)).toBe(1);
   });
   it('confirmar no meio da entrada não a recomeça; parado, celebra', () => {
     const c = new Cue(0); c.update('cronos', false, false); run(c, 0.1);

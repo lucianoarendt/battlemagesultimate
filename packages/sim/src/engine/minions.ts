@@ -6,6 +6,7 @@ import { moveBody, touchesMage } from './collision.ts';
 import { type Ctx, other, targetable } from './ctx.ts';
 import { boneBurst } from './story/gifts.ts';
 import { type Prey, prey, stepFoe, strikeFoe, strikeFoes } from './story/foes.ts';
+import { freePlate } from './story/plates.ts';
 import { hurtMage } from './damage.ts';
 import { addZone, shootProjectile } from './spawn.ts';
 import { applyStatus, hasStatus } from './status.ts';
@@ -42,7 +43,8 @@ function stepSummon(c: Ctx, sm: Summon): boolean {
   if (sm.cd > 0) sm.cd--;
   let foe = chase(c, sm);
   const visible = !!foe, owner = c.s.mages[sm.o as 0 | 1];
-  if (!foe) { if (c.s.story && owner && !owner.dead && dist2(owner.x, owner.y, sm.x, sm.y) > 60 ** 2) foe = { x: owner.x, y: owner.y }; else foe = { x: sm.x, y: sm.y }; }
+  const post = foe || !c.s.story ? null : freePlate(c, sm);
+  if (!foe) { if (post) foe = post; else if (c.s.story && owner && !owner.dead && dist2(owner.x, owner.y, sm.x, sm.y) > 60 ** 2) foe = { x: owner.x, y: owner.y }; else foe = { x: sm.x, y: sm.y }; }
   const led = visible || foe.x !== sm.x || foe.y !== sm.y;
   if (sp.ai === 'decoy') {
     // Copia o jeito de andar de um jogador: troca de rumo de tempos em tempos.

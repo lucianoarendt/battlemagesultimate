@@ -9,6 +9,8 @@ import { type Ctx, hostile, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
 import { mark } from './spawn.ts';
+import { sproutAt } from './story/duo.ts';
+import { handled } from './story/gifts.ts';
 import { claim, drift, strikeFoes } from './story/foes.ts';
 import { hurtSurroundings } from './targets.ts';
 
@@ -32,6 +34,7 @@ function stepZone(c: Ctx, z: Zone, sp: ZoneSpec): boolean {
   if (active < 0) return true;
   if (active === 0) c.ev.push({ k: 'zone', s: z.s, x: z.x, y: z.y, a: z.a });
   if (sp.claims && z.t === 1) claim(c, z.o, z.x, z.y, sp.claims);
+  if (c.s.story?.duo && active === 0 && z.o >= 0 && z.o < 2 && handled(c.s, z.o) && sp.status?.some((s) => s.k === 'root')) sproutAt(c, z.x, z.y, sp.radius);
   if (sp.wind) blow(c, z, sp.wind);
   if (!sp.scene && (active === 0 || (sp.every && active % secs(sp.every) === 0))) pulse(c, z, sp, active === 0 ? sp.damage : sp.tick ?? sp.damage);
   return active < secs(sp.duration);

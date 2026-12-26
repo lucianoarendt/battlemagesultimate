@@ -1,22 +1,25 @@
-import { FOES, MAPS, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
+import { FOES, MAPS, TILE, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
 import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
-/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe o Carcereiro. */
-const tmp = document.createElement('canvas'); tmp.width = 250; tmp.height = 226;
+/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe o Lenhador-Mor. */
+const tmp = document.createElement('canvas'); tmp.width = 256; tmp.height = 246;
 const tg = tmp.getContext('2d')!;
 /** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
-const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira']);
+const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira', 'investe', 'ergue', 'fisga', 'sopra', 'cospe', 'corta']);
+/** Golpes que duram: os quadros se repetem enquanto a máquina trabalha. */
+const LOOPS: ReadonlySet<string> = new Set(['gira', 'investe', 'sopra']);
 
 export interface FoeShot { sprite: string; frame: number }
 /** Sai só do estado, como nos magos: 0 e 1 armando, o resto batendo. */
 export function foeShot(sm: Summon, time: number): FoeShot {
   const e = sm.e!, def = FOES[sm.s]!, act = e.act >= 0 ? def.attacks[e.act] : undefined, step = time / 30 + sm.id * 0.37;
-  if (def.boss) {
-    const id = e.phase > 1 ? `${sm.s}2` : sm.s;
+  if (def.boss || def.big) {
+    const look = def.look ?? sm.s, id = def.boss && e.phase > 1 ? `${look}2` : look;
+    if (plating(sm) === 'bare') return { sprite: `${id}_aberto`, frame: Math.floor(step * 5) % 4 };
     if (e.inv > 0 && e.phase > 1) return { sprite: `${id}_urra`, frame: 1 + (Math.floor(time / 3) % 2) };
-    if (act?.anim === 'gira') return { sprite: `${id}_gira`, frame: e.wind > 0 ? 0 : 1 + (Math.floor(time / 2.4) % 4) };
+    if (act && LOOPS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : 1 + (Math.floor(time / 2.4) % ((SPRITES[`${id}_${act.anim}`]?.n ?? 3) - 1)) };
     if (act && BOSS_ACTS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : delayed(act, e.after) ? 0 : 1 + (e.after < secs(act.after) * 0.45 ? 1 : 0) };
     return { sprite: `${id}_idle`, frame: Math.floor(step * (e.go ? 6 : 3)) % 4 };
   }
@@ -52,7 +55,7 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, time: number): void {
 /** Barrinha de vida, só depois do primeiro golpe. O chefe tem a dele no alto da tela. */
 export function drawFoeBar(g: G, sm: Summon): void {
   const def = FOES[sm.s]!; if (def.boss || sm.hp >= def.hp || sm.hp <= 0) return;
-  const w = def.id === 'guardiao' ? 40 : 28, x = Math.round(sm.x - w / 2), y = Math.round(sm.y) + 7;
+  const w = def.big ? 64 : def.id === 'guardiao' ? 40 : 28, x = Math.round(sm.x - w / 2), y = Math.round(sm.y) + 7;
   g.fillStyle = '#140b12'; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = '#e8863a'; g.fillRect(x, y, Math.ceil(w * clamp(sm.hp / def.hp, 0, 1)), 3);
 }
 /** Corpo a corpo de um inimigo: o rastro branco da lâmina quando a área bate. */
@@ -66,7 +69,7 @@ export function drawSlash(g: G, id: string, x: number, y: number, a: number, k: 
 /** Altura da mão erguida do Carcereiro, de onde a corrente desce enquanto gira. */
 const HAND = 165;
 /** A corrente esticada, elo por elo, com o peso na ponta. `turn` faz ela seguir girando entre um golpe e o próximo. */
-export function drawChain(g: G, assets: Assets, x: number, y: number, a: number, k: number, length: number, turn: number, hot: boolean): void {
+export function drawChain(g: G, assets: Assets, x: number, y: number, a: number, k: number, length: number, turn: number, hot: boolean, hook = false): void {
   const m = FX['chain_link']!, base = hot ? 3 : 0, fade = turn ? 1 : 1 - Math.max(0, k - 0.55) / 0.45, at = a + turn * k;
   g.save(); g.globalAlpha = fade;
   // Perto da mão ela desce quase a prumo: os elos ficam mais juntos na medida do chão, para não abrir buraco.
@@ -74,6 +77,7 @@ export function drawChain(g: G, assets: Assets, x: number, y: number, a: number,
     const bend = turn ? -Math.sign(turn) * (d / length) ** 2 * 0.22 : Math.sin(d * 0.06 + k * 9) * 0.02 * (1 - k), q = at + bend, last = d > length - 15;
     blit(g, assets.fx, m, base + (last ? 2 : i % 2), Math.round(x + Math.cos(q) * d), Math.round(y - 18 - (turn ? HAND * (1 - d / length) ** 2 : 0) + Math.sin(q) * d), q + bend || 0.0001);
   }
+  if (hook) blit(g, assets.fx, FX['gancho']!, 0, Math.round(x + Math.cos(at) * (length - 6)), Math.round(y - 18 + Math.sin(at) * (length - 6)), at || 0.0001);
   g.restore();
 }
 
@@ -84,4 +88,18 @@ export class Doors {
   /** 0 fechada, 4 toda no chão. */
   step(s: MatchState, dt: number): void { MAPS[s.map].objects.forEach((o, i) => { if (o.k !== 'door') return; const to = s.obj[i]!.hp > 0 ? 0 : 4, now = this.open[i] ?? to; this.open[i] = now + clamp(to - now, -dt * 16, dt * 9); }); }
   frame(i: number): number { return Math.round(this.open[i] ?? 0); }
+}
+/** Pontes de raízes: cada pedaço guarda quando começou a crescer, e a ponte avança a partir do broto. */
+export class Bridges {
+  private since = new Map<number, number>();
+  private fresh = true;
+  reset(): void { this.since.clear(); this.fresh = true; }
+  step(s: MatchState, clock: number): void {
+    const { objects } = MAPS[s.map];
+    objects.forEach((o, i) => { if (o.k !== 'gap' || s.obj[i]!.hp > 0) { this.since.delete(i); return; } if (this.since.has(i)) return;
+      const root = objects.filter((b) => b.k === 'sprout').reduce((d, b) => Math.min(d, Math.hypot(b.x - o.x, b.y - o.y)), 999); this.since.set(i, this.fresh ? -9 : clock + (root / TILE) * 0.09); });
+    this.fresh = false;
+  }
+  /** Negativo enquanto o pedaço não começou. */
+  frame(i: number, clock: number): number { const t = this.since.get(i); return t === undefined || clock < t ? -1 : Math.min(3, Math.floor((clock - t) * 9)); }
 }

@@ -10,8 +10,8 @@ import { h } from '../ui/dom.ts';
 import { type Ticking, waiting } from '../ui/menus.ts';
 import { StoryHud } from '../ui/story-hud.ts';
 import { chapterEnd, chapterMap, fallen, letterPanel } from '../ui/story-screens.ts';
-import { CENAS, type CenaId, DAWN, NIGHT } from './cripta-cenas.ts';
 import { PLAN, progress, saveProgress } from './progress.ts';
+import { type Moment, TALES, type Tale } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -19,13 +19,13 @@ export interface Host {
   /** Troca a tela inteira. */ show(el: HTMLElement, moving?: Ticking): void;
   /** Põe uma janela por cima da luta parada. */ over(el: HTMLElement): void;
   arena(s: StorySession, hud: StoryHud): void;
+  /** Há dois magos em campo: vale a troca, e uma segunda pessoa pode entrar. */ crew(on: boolean): void;
+  /** O botão de trocar de mago. */ swapLabel(): string | Node;
   /** Liga ou desliga os comandos de luta. */ control(on: boolean): void;
   /** O nome do botão de cada magia no aparelho em uso. */ labels(): (string | Node)[];
   /** Como se anda, mira e ataca no aparelho em uso. */ basics(): (string | Node)[];
   leave(): void; menu(): void; pause(): void;
 }
-const LETTER = ['Achei um jeito de entrar aqui sem acordar ninguém. Só você consegue dormir com tanta corrente em volta.', 'Quando sair, procura a luz verde na floresta. Ele finge que não, mas está com saudade de conversar com alguém vivo. Ou quase.'];
-const BOSS_MUSIC = 6;
 
 /** Conduz a história: mapa, cenas, tentativas na dungeon e o que cada acontecimento mostra na tela. */
 export class StoryMode {
@@ -38,6 +38,7 @@ export class StoryMode {
   private dungeon: DungeonId = 'cripta';
   /** Fragmentos desta dungeon que já estão no bolso. */
   private banked = 0; private earned = 0; private falls = 0; private spent = 0;
+  private get tale(): Tale { return TALES[this.dungeon]; }
   private hintFor = 0; private ticket = 0;
   constructor(host: Host) { this.host = host; }
 
@@ -50,17 +51,17 @@ export class StoryMode {
 
   map(): void {
     this.stop(); this.host.leave();
-    this.host.show(chapterMap(this.host.assets, () => progress, { play: (fresh) => void this.enter(fresh), replay: () => this.map(), back: () => this.host.menu(), changed: (p) => saveProgress(p) }));
+    this.host.show(chapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, replay: () => this.map(), back: () => this.host.menu(), changed: (p) => saveProgress(p) }));
   }
   private async enter(fresh: boolean): Promise<void> {
-    const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket;
-    this.host.show(waiting('Descendo à cripta…', () => this.map()));
-    assets.mage(def.hero); assets.giant(def.hero);
-    await assets.ready([...NIGHT, 'relics', `ground_${dungeonMap(this.dungeon)}`]);
-    while (!assets.mage(def.hero)) await new Promise((r) => setTimeout(r, 40));
+    const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket, who = [def.hero, ...(def.ally ? [def.ally] : [])], { tale } = this;
+    this.host.show(waiting(tale.entering, () => this.map()));
+    for (const m of who) { assets.mage(m); assets.giant(m); }
+    await assets.ready([...tale.first, 'foes', 'relics', `ground_${dungeonMap(this.dungeon)}`]);
+    while (who.some((m) => !assets.mage(m))) await new Promise((r) => setTimeout(r, 40));
     if (ticket !== this.ticket) return;
-    void assets.ready(DAWN); // a cena do fim vem baixando durante o jogo
-    const run = fresh ? null : progress.run;
+    void assets.ready(tale.later);
+    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run;
     this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
     if (run) { this.start(run.save); return; }
     saveProgress({ run: null });
@@ -71,9 +72,9 @@ export class StoryMode {
   private start(save?: StorySave): void {
     this.queue = []; this.panel = null;
     const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: progress.boons, ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
-    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.host.labels(), () => this.host.pause());
-    this.session = s; this.hud = hud; this.host.arena(s, hud); playMusic(MAPS[s.state.map].music);
-    if (!save || !save.lit.length) this.hint(12, ...this.host.basics());
+    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale.souls, () => this.host.pause());
+    this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
+    if (this.dungeon === 'cripta' && (!save || !save.lit.length)) this.hint(12, ...this.host.basics());
   }
 
   tick(dt: number): void {
@@ -88,40 +89,47 @@ export class StoryMode {
   private hint(secs: number, ...what: (Node | string)[]): void { this.hintFor = secs; this.hud?.hint(...what); }
   private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
 
+  private known(id: Moment): string { return this.dungeon === 'cripta' ? (id === 'metade' ? 'memoria' : id) : `${this.dungeon}:${id}`; }
   /** Toca uma cena com o jogo parado e segue dali. */
-  private play(id: CenaId, then: () => void): void {
+  private play(id: Moment, then: () => void): void {
+    const shots = this.tale.scenes[id]; if (!shots) { then(); return; }
     if (this.session) this.hold(true);
-    this.cine = new Cine(this.host.assets, CENAS[id], () => { if (!this.cine) return; this.cine = null; if (!progress.seen.includes(id)) saveProgress({ seen: [...progress.seen, id] }); then(); });
+    const key = this.known(id);
+    this.cine = new Cine(this.host.assets, shots, () => { if (!this.cine) return; this.cine = null; if (!progress.seen.includes(key)) saveProgress({ seen: [...progress.seen, key] }); then(); });
     this.host.over(this.cine.el);
   }
+  /** Como `play`, mas quem já viu a cena (e caiu depois dela) segue direto. */
+  private once(id: Moment, then: () => void): void { const go = (): void => { this.hold(false); then(); }; if (progress.seen.includes(this.known(id))) go(); else this.play(id, go); }
   private open(el: HTMLElement): void { this.panel = el; this.hold(true); this.host.over(el); }
   private close(): void { this.panel?.remove(); this.panel = null; this.hold(false); }
 
   /** Acontecimentos da simulação, no quadro em que aparecem. */
   heard(e: SimEvent): void { if (e.k === 'story' && this.session) this.beat(e.e, e.v); }
   private beat(b: StoryBeat, v: number): void {
-    const s = this.session!, st = s.state.story!, hud = this.hud!, def = dungeonOf(st);
+    const s = this.session!, st = s.state.story!, hud = this.hud!, def = dungeonOf(st), { tale } = this;
     if (b === 'room') {
-      const r = def.rooms[v]!, boss = v === def.rooms.length - 1;
-      if (boss) {
-        const go = (): void => { this.hold(false); playMusic(BOSS_MUSIC); hud.announce('O Carcereiro', 'bad', 1800); };
-        if (progress.seen.includes('chefe')) go(); else this.play('chefe', go);
-        return;
-      }
-      if (r.id !== 'caixao') hud.announce(r.name, 'lugar', 1900);
-      if (r.altars) this.later(2.2, () => this.hint(9, 'Fique ao lado de um altar até ele acender. Os dois precisam estar acesos.'));
+      const r = def.rooms[v]!, last = v === def.rooms.length - 1, fight = (): void => { playMusic(tale.boss.music); hud.announce(r.forms === undefined ? tale.boss.name : r.name, r.forms === undefined ? 'bad' : 'lugar', 1800); };
+      if (last) { if (r.forms === undefined) this.once('chefe', fight); else fight(); return; }
+      if (v > 0) hud.announce(r.name, 'lugar', 1900);
+      if (r.rescue) this.once('encontro', () => undefined);
+      const tip = tale.enter[r.id]; if (tip) this.later(2.2, () => this.hint(9, tip));
     }
     if (b === 'clear' && v === 0) this.later(0.4, () => { hud.announce('A porta se abriu', 'lugar', 1600); });
-    if (b === 'clear' && def.rooms[v]!.id === 'altares') this.later(1.4, () => this.hint(9, 'Dois caminhos: pelo oeste, o ossário. Pelo sul, a galeria dos espinhos, mais dura e com uma relíquia rara.'));
+    if (b === 'clear') { const tip = tale.clear[def.rooms[v]!.id]; if (tip) this.later(def.rooms[v]!.rescue ? 13 : 1.4, () => this.hint(9, tip)); }
     if (b === 'learn' && v !== 4) this.remember(v);
     if (b === 'altar') this.hint(0.01);
     if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
     if (b === 'offer') this.hint(0.01);
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
-    if (b === 'letter') this.later(0.5, () => this.open(letterPanel('Uma carta, com cheiro de morango', LETTER, 'Sem assinatura. Só um coração.', () => this.close())));
-    if (b === 'half') { const go = (): void => { this.hold(false); this.remember(4); }; if (progress.seen.includes('memoria')) go(); else this.play('memoria', go); }
+    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter.title, tale.letter.lines, tale.letter.sign, () => this.close())));
+    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(12, 'A couraça segura tudo. Raízes do Roberson prendem as pernas dele, e aí a caldeira abre.'); });
     if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
+    if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, 'Agora são dois. ', h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
+    if (b === 'down') hud.announce(`${MAGES[s.state.mages[v as 0 | 1].kind].name} caiu`, 'bad', 1500);
+    if (b === 'bridge') { sfx('roots'); hud.announce('A mata abriu passagem', 'lugar', 1700); }
+    if (b === 'form') this.once('chefe', () => hud.announce(tale.boss.name, 'bad', 1800));
+    if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
     if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.later(3, () => this.win()); else { this.falls++; this.later(1.7, () => this.fell()); } }
   }
   private remember(slot: number): void {
@@ -137,7 +145,7 @@ export class StoryMode {
     const st = s.state.story!, room = st.at >= 0 ? dungeonOf(st).rooms[st.at]!.name : dungeonOf(st).name;
     const more = Math.max(0, st.frag - this.banked); // o que se juntou fica, para a próxima tentativa sair mais forte
     this.earned += more; if (more) saveProgress({ frag: progress.frag + more });
-    this.open(fallen(room, { frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), map: () => this.map() }));
+    this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), map: () => this.map() }));
   }
   private win(): void {
     const s = this.session; if (!s) return;
@@ -146,7 +154,7 @@ export class StoryMode {
     this.play('fim', () => {
       const next = CHAPTERS.find((c) => c.n === def.chapter + 1);
       this.host.leave(); playMusic(0);
-      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'} ainda está sendo escrita.` }, { map: () => this.map(), menu: () => this.host.menu() });
+      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { map: () => this.map(), menu: () => this.host.menu() });
       this.stop(); this.host.show(end.el, end); sfx('win');
     });
   }

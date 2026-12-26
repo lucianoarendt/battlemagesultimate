@@ -1,13 +1,14 @@
 import type { MapId } from '../maps/index.ts';
 import type { MageId } from '../mages/index.ts';
 import { cripta } from './cripta.ts';
+import { floresta } from './floresta.ts';
 import type { DungeonDef } from './types.ts';
 
 export * from './types.ts';
 export { FOES } from './foes.ts';
 export { BOONS, RELICS, STORY } from './relics.ts';
 
-export const DUNGEONS = { cripta } satisfies Record<string, DungeonDef>;
+export const DUNGEONS = { cripta, floresta } satisfies Record<string, DungeonDef>;
 export type DungeonId = keyof typeof DUNGEONS;
 export const DUNGEON_IDS = Object.keys(DUNGEONS) as DungeonId[];
 export const dungeonMap = (id: DungeonId): MapId => DUNGEONS[id].map as MapId;
@@ -15,7 +16,7 @@ export const dungeonMap = (id: DungeonId): MapId => DUNGEONS[id].map as MapId;
 export interface Chapter { n: number; name: string; tease: string; /** Mago que passa a valer no x1 ao terminar. */ frees: MageId | null; /** Ausente: ainda não foi feito. */ dungeon?: DungeonId }
 export const CHAPTERS: readonly Chapter[] = [
   { n: 1, name: 'A Cripta', tease: 'Fuja do seu próprio túmulo.', frees: 'necromante', dungeon: 'cripta' },
-  { n: 2, name: 'A Floresta', tease: 'As máquinas da Companhia derrubam a mata.', frees: 'roberson' },
+  { n: 2, name: 'A Floresta', tease: 'As máquinas da Companhia derrubam a mata.', frees: 'roberson', dungeon: 'floresta' },
   { n: 3, name: 'O Vulcão', tease: 'Alguém arde dentro da fornalha.', frees: 'ignara' },
   { n: 4, name: 'As Ruínas de Gelo', tease: 'O lago congelou de propósito.', frees: 'nivea' },
   { n: 5, name: 'A Torre dos Raios', tease: 'Prometeram a ele o oitavo raio.', frees: 'voltaire' },

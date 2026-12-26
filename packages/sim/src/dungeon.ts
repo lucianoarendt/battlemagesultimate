@@ -12,15 +12,15 @@ export interface DungeonConfig { dungeon: DungeonId; seed: number; boons?: Recor
 export function createDungeon(cfg: DungeonConfig): MatchState {
   const def = DUNGEONS[cfg.dungeon], id = dungeonMap(cfg.dungeon), map = MAPS[id], [at] = map.spawns;
   const save = cfg.save ?? { ...at, known: [...def.known], relics: [], rooms: def.rooms.map(() => 0 as const), lit: [], gone: [], frag: 0, uc: 0 };
-  const hero = freshMage(def.hero, save.x, save.y, 256, save.uc);
+  const hero = freshMage(def.hero, save.x, save.y, 256, save.uc), ally = freshMage(def.ally ?? def.hero, save.x + (save.duo ? 40 : 0), save.y, 256, save.uc);
   const s: MatchState = {
     tick: 0, rng: cfg.seed | 0, nid: 0, map: id, phase: 'fight', pt: 0, round: 1, score: [0, 0], winner: -1, ft: 0,
-    // O segundo lugar é do mago salvo na dungeon. Na Cripta o Necromante está sozinho.
-    mages: [hero, { ...freshMage(def.hero, save.x, save.y, 256), dead: true, ghost: true }],
+    // O segundo lugar é do mago salvo na dungeon. Até lá, e na Cripta inteira, o Necromante está sozinho.
+    mages: [hero, save.duo ? ally : { ...ally, dead: true, ghost: true }],
     proj: [], zones: [], walls: [], sums: [], obj: map.objects.map((o) => initialObject(o.k)),
-    story: { dungeon: cfg.dungeon, known: [...save.known], relics: [...save.relics], boons: { ...cfg.boons }, rooms: [...save.rooms], at: -1, wave: 0, wait: 0, offer: null, given: def.rooms.flatMap((r, i) => (r.relic && save.rooms[i] === 2 ? [i] : [])), frag: save.frag, rose: false, spent: 0, save: structuredClone(save), over: '' },
+    story: { dungeon: cfg.dungeon, known: [...save.known], duo: !!save.duo, lead: 0, coop: false, held: false, down: [0, 0], away: false, bank: { x: save.x, y: save.y }, lost: 0, relics: [...save.relics], boons: { ...cfg.boons }, rooms: [...save.rooms], at: -1, wave: 0, wait: 0, offer: null, given: def.rooms.flatMap((r, i) => (r.relic && save.rooms[i] === 2 ? [i] : [])), frag: save.frag, rose: false, spent: 0, save: structuredClone(save), over: '' },
   };
-  hero.hp = maxHp(s);
+  hero.hp = ally.hp = maxHp(s);
   setTheStage(s);
   return s;
 }

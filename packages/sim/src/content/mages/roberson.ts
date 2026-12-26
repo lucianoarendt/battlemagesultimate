@@ -2,8 +2,8 @@ import type { MageDef } from '../types.ts';
 
 export const roberson: MageDef = {
   id: 'roberson', name: 'Roberson', title: 'O Barqueiro Corcunda',
-  lore: 'Ninguém sabe de onde veio, nem por que não larga a barca. A floresta obedece a ele.',
-  color: '#c9c9c9', magic: '#5fc77b', speed: 164, manaRegen: 16, prefer: 220,
+  lore: 'Leva embora as almas de tudo o que é vivo e atende a última súplica de cada uma. Por isso, quando ele pede, a natureza escuta.',
+  color: '#c9c9c9', magic: '#5fc77b', speed: 164, manaRegen: 16, prefer: 220, sails: true,
   abilities: [
     {
       name: 'Flecha de Madeira', desc: 'Galho torto com ponta de pedra. Rápida e pesada.',

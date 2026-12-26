@@ -8,7 +8,7 @@ interface Step { say: string; want: 'button' | 'stick'; button?: number; stick?:
 const push = (n: number, say: string, spare = false): Step => ({ say, want: 'button', button: n, spare });
 const STEPS: Step[] = [
   push(South, 'Aperte o botão de baixo (xis)'), push(East, 'Aperte o da direita (bola)'), push(West, 'Aperte o da esquerda (quadrado)'), push(North, 'Aperte o de cima (triângulo)'),
-  push(L1, 'Aperte L1', true), push(R1, 'Aperte R1', true), push(L2, 'Aperte L2', true), push(R2, 'Aperte R2', true), push(Start, 'Aperte Start', true),
+  push(L1, 'Aperte L1', true), push(R1, 'Aperte R1', true), push(L2, 'Aperte L2', true), push(R2, 'Aperte R2', true), push(Start, 'Aperte Start', true), push(Select, 'Aperte Select', true),
   { say: 'Direcional para a direita', want: 'button', button: Right, spare: true }, { say: 'Direcional para baixo', want: 'button', button: Down, spare: true },
   { say: 'Direcional para a esquerda', want: 'button', button: Left, spare: true }, { say: 'Direcional para cima', want: 'button', button: Up, spare: true },
   { say: 'Analógico esquerdo para a direita', want: 'stick', stick: 0, axis: 0, dx: 1, spare: true }, { say: 'Analógico esquerdo para baixo', want: 'stick', stick: 0, axis: 1, dy: 1, spare: true },
@@ -46,7 +46,7 @@ export class PadWizard {
   constructor(pads: Pads, index: number, done: (ok: boolean) => void) {
     this.pads = pads; this.index = index; this.done = done;
     const pad = pads.pad(index)!; pads.captive = index; this.cap = new Capture(pad.raw); this.guess = guessLayout(pad.raw);
-    if (this.guess) this.checking = [STEPS[0]!, STEPS[1]!, STEPS[4]!, STEPS[15]!, STEPS[16]!];
+    if (this.guess) this.checking = STEPS.filter((s) => s.button === South || s.button === East || s.button === L1 || s.stick === 1);
     this.skip = h('button', { class: 'link', 'data-testid': 'skip', onclick: () => this.next(null) }, 'Não tem, pular');
     this.el = h('section', { class: 'screen center shade setup', role: 'dialog', 'aria-label': 'Configurar controle' }, h('h1', {}, 'Configurar controle'), h('p', { class: 'small', 'data-testid': 'padname' }, pad.name), this.art.el, this.title, h('div', { class: 'load' }, this.bar), this.tip, this.count,
       h('div', { class: 'row' }, h('button', { class: 'link', 'data-testid': 'redo', onclick: () => this.restart() }, 'Recomeçar'), this.skip, h('button', { class: 'link', 'data-back': '', onclick: () => this.finish(false) }, 'Agora não')));

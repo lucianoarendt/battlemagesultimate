@@ -1,4 +1,4 @@
-import { TAU, dist2, q } from '../../math.ts';
+import { TAU, angleDiff, clamp, dist2, q } from '../../math.ts';
 import { TICK_RATE, ULT, secs } from '../../constants.ts';
 import { FOES } from '../../content/story/foes.ts';
 import type { StatusSpec } from '../../content/types.ts';
@@ -6,18 +6,21 @@ import type { FoeAttack, FoeDef } from '../../content/story/types.ts';
 import { rand, randRange } from '../../rng.ts';
 import type { Foe, Mage, Summon } from '../../state.ts';
 import { gainCharge } from '../charge.ts';
-import { moveBody } from '../collision.ts';
+import { moveBody, touchesMage } from '../collision.ts';
 import { type Ctx, FOE, hostile, nextId, targetable } from '../ctx.ts';
 import { STORY } from '../../content/story/relics.ts';
-import { healMage } from '../damage.ts';
+import { healMage, hurtMage, knock } from '../damage.ts';
 import { castZone, shootProjectile } from '../spawn.ts';
 import { hasStatus, statusValue } from '../status.ts';
-import { chargeScale, harvests, powerScale } from './gifts.ts';
+import { hurtSurroundings } from '../targets.ts';
+import { chargeScale, handled, harvests, powerScale } from './gifts.ts';
 
 /** Dano na história enche a barra mais devagar: há muito mais em que bater. */
 const CHARGE = 0.3;
 const RISE = secs(0.9);
 const CHILL_FREEZE = 4;
+/** O que passa por um escudo de frente e por uma couraça fechada, e o que uma couraça aberta sofre. */
+const BLOCKED = 0.15, PLATED = 0.2, BARE = 1.5;
 
 export const foeDef = (sm: Summon): FoeDef => FOES[sm.s]!;
 export const standing = (sm: Summon): sm is Summon & { e: Foe } => !!sm.e && sm.hp > 0;
@@ -52,20 +55,34 @@ export interface Blow {
   dmg: number; /** Quem bateu: 0, 1 ou -1 (cenário). */ src: number;
   /** De onde vem o empurrão. */ x: number; y: number;
   knock?: number; status?: readonly StatusSpec[]; steal?: number;
+  /** Por dentro: escudo e couraça não contam. */ inside?: boolean;
 }
 /** Único lugar que tira vida de inimigo. */
+/** Couraça fechada, aberta (presa por raízes) ou nenhuma. */
+export function plating(sm: Summon): 'shut' | 'bare' | null { const e = sm.e, p = e && foeDef(sm).plated; return !p || e.phase < p.phase ? null : has(e, 'root') ? 'bare' : 'shut'; }
+/** Um escudo só vale de frente, e baixa enquanto o dono se recompõe de um golpe. */
+function shielded(sm: Summon, e: Foe, b: Blow): boolean {
+  if (!foeDef(sm).shield || has(e, 'stun') || (e.act >= 0 && e.wind <= 0)) return false;
+  return Math.cos(Math.atan2(b.y - sm.y, b.x - sm.x) - sm.f) > 0.42;
+}
 export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   const e = sm.e;
   if (!e || sm.hp <= 0 || e.rise > 0 || e.inv > 0 || !hostile(c.s, sm.o, b.src)) return;
   const def = foeDef(sm), src = b.src === 0 || b.src === 1 ? c.s.mages[b.src] : undefined;
-  const dmg = q(Math.min(sm.hp, b.dmg * (src ? powerScale(c.s) * (1 + statusValue(src, 'power')) : 1)));
+  const plate = b.inside ? null : plating(sm), held = !b.inside && shielded(sm, e, b);
+  // Só as raízes de quem joga abrem a couraça: a IA não resolve o chefe sozinha.
+  const root = plate === 'shut' && handled(c.s, b.src) ? b.status?.find((s) => s.k === 'root') : undefined;
+  if (root) { afflict(sm, { k: 'root', t: def.plated!.open }); Object.assign(e, { act: -1, wind: 0, after: 0, rest: secs(1.2) }); c.ev.push({ k: 'story', e: 'bare', v: sm.id }); }
+  const dmg = q(Math.min(sm.hp, b.dmg * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * (1 + statusValue(src, 'power')) : 1)));
+  if (dmg > 0 && (held || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
     c.ev.push({ k: 'foehit', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius), dmg });
     if (src) { gainCharge(src, dmg * ULT.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal * STORY.steal); }
   }
+  if (held) return;
   if (b.knock) shove(sm, b.x, b.y, b.knock);
-  b.status?.forEach((s) => afflict(sm, s));
+  b.status?.forEach((s) => { if (!def.plated || s.k !== 'root') afflict(sm, s); });
 }
 /** Fere todo inimigo que `touches` alcança, uma vez cada. */
 export function strikeFoes(c: Ctx, touches: (sm: Summon, r: number) => boolean, b: Blow): void {
@@ -79,10 +96,10 @@ export function shove(sm: Summon, fx: number, fy: number, force: number): void {
 /** Estados num inimigo. O chefe quase não para. */
 export function afflict(sm: Summon, sp: StatusSpec): void {
   const e = sm.e!, def = foeDef(sm), hard = ['stun', 'root', 'charm'].includes(sp.k);
-  const t = secs(sp.t * (def.boss && hard ? 0.2 : 1)), v = sp.v ?? 1, cur = e.st.find((s) => s.k === sp.k);
+  const t = secs(sp.t * ((def.boss || def.big) && hard && !def.plated ? (def.boss ? 0.2 : 0.4) : def.plated && sp.k !== 'root' && hard ? 0.2 : 1)), v = sp.v ?? 1, cur = e.st.find((s) => s.k === sp.k);
   if (sp.k === 'chill' && (cur?.v ?? 0) + v >= CHILL_FREEZE) { e.st = e.st.filter((s) => s.k !== 'chill'); afflict(sm, { k: 'stun', t: 0.9 }); return; }
   if (cur) { cur.t = Math.max(cur.t, t); cur.v = sp.k === 'chill' ? cur.v + v : Math.max(cur.v, v); } else e.st.push({ k: sp.k, t, v });
-  if (hard && sp.k !== 'root' && !def.boss) { e.act = -1; e.wind = 0; }
+  if (hard && sp.k !== 'root' && !def.boss && !def.big) { e.act = -1; e.wind = 0; }
 }
 
 /** O Portão dos Mortos chama de volta quem é dele: o esqueleto passa a lutar por quem abriu o portão. */
@@ -107,6 +124,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   const e = sm.e!, def = foeDef(sm);
   if (sm.hp <= 0) { fall(c, sm); return false; }
   if (e.rise > 0) { e.rise--; return true; }
+  if (def.flees && sm.hp <= def.hp * def.flees) { c.ev.push({ k: 'foeact', s: sm.s, a: 'foge', x: sm.x, y: sm.y }); return false; }
   if (e.inv > 0) e.inv--;
   for (const s of e.st) s.t--;
   if (has(e, 'burn') && c.s.tick % 10 === 0) strikeFoe(c, sm, { dmg: q((val(e, 'burn') * 10) / TICK_RATE), src: 0, x: sm.x, y: sm.y });
@@ -119,7 +137,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
     const dx = target.x - sm.x, dy = target.y - sm.y, d = Math.hypot(dx, dy) || 1;
     if (e.act >= 0) attack(c, sm, e, def.attacks[e.act]!, dx, dy);
     else {
-      sm.f = q(Math.atan2(dy, dx));
+      face(sm, def, dx, dy);
       const next = e.rest <= 0 ? choose(c, e, def, d) : -1;
       if (next >= 0) { const a = def.attacks[next]!; e.act = next; e.wind = Math.max(1, secs(a.windup)); e.after = 0; c.ev.push({ k: 'foeact', s: sm.s, a: a.anim, x: sm.x, y: sm.y }); }
       else if (!has(e, 'root')) {
@@ -132,34 +150,65 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   }
   drift(c, sm, (vx + e.kx) / TICK_RATE, (vy + e.ky) / TICK_RATE);
   e.kx = Math.abs(e.kx) < 6 ? 0 : q(e.kx * 0.8); e.ky = Math.abs(e.ky) < 6 ? 0 : q(e.ky * 0.8);
-  if (!def.boss) for (const o of c.s.sums) if (o !== sm && o.e && dist2(o.x, o.y, sm.x, sm.y) < (def.radius + foeDef(o).radius + 4) ** 2) { sm.x = q(sm.x + Math.sign(sm.x - o.x || sm.id - o.id) * 0.9); sm.y = q(sm.y + Math.sign(sm.y - o.y || 1) * 0.6); }
+  if (!def.boss && !def.big) for (const o of c.s.sums) if (o !== sm && o.e && dist2(o.x, o.y, sm.x, sm.y) < (def.radius + foeDef(o).radius + 4) ** 2) { sm.x = q(sm.x + Math.sign(sm.x - o.x || sm.id - o.id) * 0.9); sm.y = q(sm.y + Math.sign(sm.y - o.y || 1) * 0.6); }
   return true;
 }
 
 function choose(c: Ctx, e: Foe, def: FoeDef, d: number): number {
-  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && (!a.calls || foesLeft(c) < 4));
+  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && (!a.calls || foesLeft(c) < 4) && !(a.rush && has(e, 'root')));
   let r = rand(c.s) * can.reduce((n, { a }) => n + (a.weight ?? 1), 0);
   for (const { a, i } of can) { r -= a.weight ?? 1; if (r <= 0) return i; }
   return -1;
 }
 
+/** Quem carrega escudo gira devagar: dá para passar pelas costas. */
+function face(sm: Summon, def: FoeDef, dx: number, dy: number): void {
+  const to = Math.atan2(dy, dx), turn = 2.4 / TICK_RATE;
+  sm.f = q(def.shield ? sm.f + clamp(angleDiff(to, sm.f), -turn, turn) : to);
+}
+const settle = (a: FoeAttack): number => a.hold ?? Math.min(1.3, Math.max(0, ...a.effects.map((x) => (x.type === 'zone' ? x.delay + (x.stepDelay ?? 0) * ((x.count ?? 1) - 1) : 0))));
+/** A investida: reta, depois do aviso, até acabar ou bater em algo. Bater deixa tonto. */
+function rush(c: Ctx, sm: Summon, e: Foe, a: FoeAttack): void {
+  const r = a.rush!, t = secs(settle(a) + r.time + a.after) - e.after - secs(settle(a));
+  if (t < 0 || t >= secs(r.time)) return;
+  if (t === 0) e.hit = false;
+  const x = sm.x, y = sm.y, step = r.speed / TICK_RATE;
+  drift(c, sm, Math.cos(sm.f) * step, Math.sin(sm.f) * step); e.go = true;
+  if (!e.hit) for (const i of [0, 1] as const) {
+    const m = c.s.mages[i];
+    if (!targetable(m) || !touchesMage(m, sm.x, sm.y - 6, r.radius)) continue;
+    e.hit = true; hurtMage(c, i, r.damage, { x: m.x, y: m.y, src: FOE }); knock(c, i, x - Math.cos(sm.f) * 20, y - Math.sin(sm.f) * 20, r.knock);
+  }
+  if (Math.hypot(sm.x - x, sm.y - y) > step * 0.45) return;
+  hurtSurroundings(c, sm.x + Math.cos(sm.f) * 20, sm.y + Math.sin(sm.f) * 20, r.radius, 30, FOE, true);
+  e.after = secs(a.after); afflict(sm, { k: 'stun', t: foeDef(sm).boss ? 5 : foeDef(sm).big ? 3.5 : 1.1 }); // chefe e máquina aguentam: para eles vale só uma parte
+  c.ev.push({ k: 'foeact', s: sm.s, a: 'bate', x: sm.x, y: sm.y });
+}
+
+/** A faixa que uma investida em curso ainda vai varrer, para quem precisa desviar. */
+export function rushLane(sm: Summon): { x: number; y: number; a: number; length: number; radius: number } | null {
+  const e = sm.e, a = e && e.act >= 0 && e.wind <= 0 ? foeDef(sm).attacks[e.act]! : null;
+  return !e || !a?.rush || e.after < secs(a.after) ? null : { x: sm.x, y: sm.y, a: sm.f, length: a.rush.speed * a.rush.time, radius: a.rush.radius };
+}
+
 /** A mira acompanha o alvo durante a preparação e trava no golpe: daí em diante, sair da frente resolve. */
 function attack(c: Ctx, sm: Summon, e: Foe, a: FoeAttack, dx: number, dy: number): void {
   if (e.wind > 0) {
-    sm.f = q(Math.atan2(dy, dx));
+    face(sm, foeDef(sm), dx, dy);
     if (--e.wind > 0) return;
     const body: Pick<Mage, 'x' | 'y' | 'ad'> = { x: sm.x, y: sm.y, ad: Math.hypot(dx, dy) };
     // Uma varredura começa antes do alvo e passa por ele.
     for (const x of a.effects) if (x.type === 'projectile') shootProjectile(c, x, FOE, sm.x, sm.y, sm.f); else castZone(c, x, FOE, body, sm.f - ((x.turn ?? 0) * ((x.count ?? 1) - 1)) / 2);
     if (a.calls) for (let i = 0; i < a.calls.count; i++) { const at = (i / a.calls.count) * TAU + sm.f + 0.8; const b = { x: sm.x, y: sm.y }; moveBody(c.s, c.map, b, Math.cos(at) * 90, Math.sin(at) * 90, 14, FOE); spawnFoe(c, a.calls.foe, b.x, b.y); }
-    const lead = Math.max(0, ...a.effects.map((x) => (x.type === 'zone' ? x.delay + (x.stepDelay ?? 0) * ((x.count ?? 1) - 1) : 0)));
-    e.after = Math.max(1, secs((a.hold ?? Math.min(lead, 1.3)) + a.after));
+    e.after = Math.max(1, secs(settle(a) + (a.rush?.time ?? 0) + a.after));
     return;
   }
+  if (a.rush) rush(c, sm, e, a);
   if (--e.after <= 0) { e.act = -1; e.rest = secs(a.rest * randRange(c.s, 0.8, 1.25) * (e.phase > 1 ? 0.65 : 1)); }
 }
 
 function fall(c: Ctx, sm: Summon): void {
   c.ev.push({ k: 'foedeath', s: sm.s, x: sm.x, y: sm.y });
-  if (harvests(c.s)) { const m = c.s.mages[0]; healMage(c, 0, 2); if (!m.dead) m.mana = q(Math.min(200, m.mana + 20)); }
+  c.s.story!.frag += foeDef(sm).coin ?? 0;
+  if (harvests(c.s)) { const i = c.s.story!.lead, m = c.s.mages[i]; healMage(c, i, 2); if (!m.dead) m.mana = q(Math.min(200, m.mana + 20)); }
 }

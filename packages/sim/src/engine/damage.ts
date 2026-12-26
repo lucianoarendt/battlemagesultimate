@@ -25,7 +25,7 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead || m.ghost || c.s.phase !== 'fight' || amount <= 0) return 0;
   if (!hit.raw && hasStatus(m, 'invuln')) return 0;
-  let dmg = amount * armorScale(c.s);
+  let dmg = amount * armorScale(c.s, idx);
   const src = hit.src === 0 || hit.src === 1 ? c.s.mages[hit.src] : undefined;
   if (src) dmg *= 1 + statusValue(src, 'power');
   const shield = hit.raw ? undefined : getStatus(m, 'shield');

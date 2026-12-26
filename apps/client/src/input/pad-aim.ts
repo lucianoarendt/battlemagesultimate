@@ -20,7 +20,7 @@ export function octant(angle: number, prev: number | null): number {
 export const OCTANT_BITS = [8, 10, 2, 6, 4, 5, 1, 9] as const;
 
 /** O que um controle diz num tick. */
-export interface PadRead { b: number; move: { angle: number; mag: number } | null; aim: { angle: number; mag: number } | null; lock: boolean; hasAim: boolean }
+export interface PadRead { b: number; /** Botão de trocar de mago, só na história. */ swap?: boolean; move: { angle: number; mag: number } | null; aim: { angle: number; mag: number } | null; lock: boolean; hasAim: boolean }
 
 export const RANGE = 340, NEAR = 50, HOLD = 36, CONE = 0.2, PULL = 0.5;
 /**

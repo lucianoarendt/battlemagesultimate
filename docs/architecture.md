@@ -54,14 +54,16 @@ As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<m
 
 ## História
 
-Uma dungeon é uma partida com o campo opcional `story` no estado; a sala online nunca o cria, então o protocolo não muda. `createDungeon` monta o estado e o mesmo `step` o avança. O jogador é `mages[0]`, e os inimigos são invocações com o campo `e`.
+Uma dungeon é uma partida com o campo opcional `story` no estado; a sala online nunca o cria, então o protocolo não muda. `createDungeon` monta o estado e o mesmo `step` o avança. O herói é `mages[0]`, o mago salvo no capítulo é `mages[1]`, e os inimigos são invocações com o campo `e`.
 
-- **Dados** em `content/story`: etapas, ondas e portas (`cripta.ts`, com a grade montada por `layout.ts`), inimigos (`foes.ts`), relíquias e melhorias (`relics.ts`), capítulos (`index.ts`).
-- **Motor** em `engine/story`: `story.ts` conduz as etapas, `foes.ts` os inimigos e o chefe, `gifts.ts` as relíquias. Vencida a sala, três almas (`story.offer`) entram por um canto da tela, prostram-se e trazem uma relíquia cada; `v` negativo é o tempo que falta, e o cortejo é desenhado por `soul-view.ts`, e a porta só abre depois da escolha. Tudo que a tela precisa contar sai como evento `story`.
-- **Cliente** em `story/`: `story-mode.ts` ouve esses eventos e decide mapa, cena, janela e HUD. `ui/cine.ts` toca cenas; `cripta-cenas.ts` são as deste capítulo; `mage-card.ts` apresenta um mago e serve para todos.
+**Dois magos.** `story.lead` diz quem a primeira pessoa conduz. `engine/story/duo.ts` entrega os comandos: quem não é conduzido fica com a segunda pessoa, se ela mandar `StoryBtn.Here`, ou com a IA (`partner.ts`). O mesmo arquivo cuida de troca, queda e volta, barca e pontes. A IA não resolve passagens nem abre a couraça do chefe: isso só vale para quem joga (`handled`).
+
+- **Dados** em `content/story`: etapas, ondas e portas (`cripta.ts` e `floresta.ts`, com a grade montada por `layout.ts`), inimigos (`foes.ts`, `companhia.ts`), relíquias e melhorias (`relics.ts`), capítulos (`index.ts`).
+- **Motor** em `engine/story`: `story.ts` conduz as etapas, `foes.ts` os inimigos e o chefe, `gifts.ts` as relíquias, `plates.ts` as placas. Vencida a sala, três almas (`story.offer`) entram por um canto da tela, prostram-se e trazem uma relíquia cada; `v` negativo é o tempo que falta, e o cortejo é desenhado por `soul-view.ts`, e a porta só abre depois da escolha. Tudo que a tela precisa contar sai como evento `story`.
+- **Cliente** em `story/`: `story-mode.ts` ouve esses eventos e decide mapa, cena, janela e HUD. `ui/cine.ts` toca cenas; `tales.ts` reúne o que muda de uma dungeon para outra (cenas, falas, dicas, música), e `cripta-cenas.ts` e `floresta-cenas.ts` são as cenas; `mage-card.ts` apresenta um mago e serve para todos.
 - **Progresso**: `story/progress.ts`, em `localStorage`. A fogueira guarda a tentativa, e os fragmentos ficam mesmo na queda. Mexeu nos objetos do mapa de uma dungeon? Suba `PLAN`, porque a tentativa guarda índices deles. O código `BM1-` leva o progresso a outro navegador e passa por `sane()`, que não confia em nada.
 - **Magos no x1**: um mago só fica preso quando o capítulo que o liberta existe (`freeMages`). Quem escolhe é o navegador de cada um; o servidor não confere.
-- **Equilíbrio**: `STORY` em `relics.ts` aumenta só o dano que o jogador recebe e reduz o roubo de vida; o x1 não muda. A fogueira cura uma vez e depois só guarda. `npx tsx tools/dungeon.ts` joga a dungeon com pilotos de várias habilidades.
+- **Equilíbrio**: `STORY` em `relics.ts` aumenta só o dano que o jogador recebe e reduz o roubo de vida; o x1 não muda. A fogueira cura uma vez e depois só guarda. `npx tsx tools/dungeon.ts 11 .2 floresta` joga a dungeon com pilotos de várias habilidades.
 
 ## Entrada e controles
 Todo aparelho vira a mesma intenção, `{ b, a, d }`. A simulação, o servidor e o protocolo não sabem o que é um controle.
@@ -118,5 +120,6 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 | `packages/protocol/test` | Mensagem malformada não passa |
 | `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
 | `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado; controle (zona morta, bordas, dois aparelhos, queda, tradução, perfis); direção do corpo, passo e mira interpolada; partitura |
+| `packages/sim/test/duo.test.ts` | Troca, segunda pessoa, barca, pontes, escudo e couraça na Floresta |
 | `packages/sim/test/story.test.ts` | Etapas, portas, inimigos, relíquias, chefe, e um piloto que termina a dungeon |
 | `e2e` | Navegadores de verdade contra o servidor de verdade |

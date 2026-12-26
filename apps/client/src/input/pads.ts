@@ -1,6 +1,6 @@
 import { Btn } from '@bm/sim';
 import { type PadRead, OCTANT_BITS, octant, shape } from './pad-aim.ts';
-import { Down, East, type Family, L1, L2, L3, Left, type Layout, North, R1, R2, type RawPad, Right, South, Start, type StdPad, Up, West, guessFamily, looksPlayable, normalize, shortName } from './pad-layout.ts';
+import { Down, East, type Family, L1, L2, L3, Left, type Layout, North, R1, R2, R3, type RawPad, Right, Select, South, Start, type StdPad, Up, West, guessFamily, looksPlayable, normalize, shortName } from './pad-layout.ts';
 
 export const ACTIONS = ['basic', 'skill1', 'skill2', 'move', 'ult', 'lock', 'pause'] as const;
 export type Action = (typeof ACTIONS)[number];
@@ -9,6 +9,9 @@ const BITS: Partial<Record<Action, number>> = { basic: Btn.Basic, skill1: Btn.Sk
 const TWIN: Binds = { basic: [R2, R1], skill1: [L1, West], skill2: [L2, East], move: [South], ult: [North], lock: [L3], pause: [Start] };
 /** Sem analógico direito, travar a mira passa a importar e ganha um botão à mão. */
 const ONE_STICK: Binds = { basic: [West, R2], skill1: [L1], skill2: [East, L2], move: [South], ult: [North], lock: [R1], pause: [Start] };
+
+/** Troca de mago na história, quando a pessoa não deu outro uso a eles. */
+export const SWAP = [Select, R3] as const;
 
 /** O que se guarda de cada controle neste navegador. */
 export interface Profile { layout?: Layout; binds?: Binds; icons?: Family; swap?: boolean; dead?: number; center?: number[] }
@@ -41,6 +44,8 @@ export class Pads {
   onPress: (index: number) => void = () => undefined;
   /** Apertaram um botão num controle que ainda não sabemos ler. */
   onStranger: (index: number) => void = () => undefined;
+  /** Quem responde verdadeiro fica com o aperto: ele não joga nem navega. */
+  claim: (index: number) => boolean = () => false;
   onLost: (index: number) => void = () => undefined;
 
   constructor(get: () => readonly (RawPad | null)[] = () => navigator.getGamepads?.() ?? [], store: Store = BROWSER, focused: () => boolean = () => document.hasFocus()) {
@@ -99,6 +104,7 @@ export class Pads {
     const { pad } = l;
     if (this.captive === pad.index) return;
     if (!pad.ready) { this.onPress(pad.index); this.onStranger(pad.index); return; }
+    if (this.claim(pad.index)) return;
     if (this.enabled) l.tapped.add(i);
     this.onPress(pad.index);
     const ok = pad.profile.swap ? East : South, back = pad.profile.swap ? South : East;
@@ -122,16 +128,21 @@ export class Pads {
 
   /** Um tick de luta. Toque mais curto que um tick ainda vale, uma vez. */
   read(i: number): PadRead {
-    const l = this.live.get(i), none: PadRead = { b: 0, move: null, aim: null, lock: false, hasAim: true };
+    const l = this.live.get(i), none: PadRead = { b: 0, swap: false, move: null, aim: null, lock: false, hasAim: true };
     if (!l || !this.enabled || !l.pad.ready || this.captive === i || !this.focused()) return none;
     const { pad } = l, s = pad.std, dead = pad.profile.dead ?? DEAD, map = this.binds(pad), on = (k: number): boolean => (!!l.down[k] && !l.dull[k]) || l.tapped.has(k);
     let b = 0; for (const [act, bit] of Object.entries(BITS)) if (map[act as Action].some(on)) b |= bit;
-    const lock = map.lock.some(on); l.tapped.clear();
+    const lock = map.lock.some(on), swap = SWAP.some((k) => on(k) && !Object.values(map).some((l) => l.includes(k))) || this.extra(l); l.tapped.clear();
     const dx = (s.buttons[Right]! > ON ? 1 : 0) - (s.buttons[Left]! > ON ? 1 : 0), dy = (s.buttons[Down]! > ON ? 1 : 0) - (s.buttons[Up]! > ON ? 1 : 0);
     const move = dx || dy ? { angle: Math.atan2(dy, dx), mag: 1 } : shape(s.axes[0], s.axes[1], dead);
     l.oct = move && move.mag > (l.oct === null ? 0.12 : 0.05) ? octant(move.angle, l.oct) : null;
     if (l.oct !== null) b |= OCTANT_BITS[l.oct]!;
-    return { b, move: l.oct === null ? null : move, aim: shape(s.axes[2], s.axes[3], dead), lock, hasAim: this.hasAim(pad) };
+    return { b, swap, move: l.oct === null ? null : move, aim: shape(s.axes[2], s.axes[3], dead), lock, hasAim: this.hasAim(pad) };
+  }
+  /** Controle configurado antes de existir a troca: serve um botão que ninguém ensinou, se vier sozinho. */
+  private extra({ pad, down }: Live): boolean {
+    const lay = pad.profile.layout; if (!lay || lay.buttons[Select] || lay.buttons[R3] || down.some(Boolean)) return false;
+    return pad.raw.buttons.some((x, i) => x.pressed && !lay.buttons.some((b) => b && 'b' in b && b.b === i));
   }
   /** Analógico ou botão em uso agora: é por aqui que se percebe a troca de aparelho. */
   busy(pad: Pad): boolean { const l = this.live.get(pad.index)!; return pad.ready && (l.down.some((d, i) => d && !l.dull[i]) || pad.std.axes.some((v) => Math.abs(v) > 0.55)); }

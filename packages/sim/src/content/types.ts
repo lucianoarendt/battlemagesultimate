@@ -95,13 +95,15 @@ export interface MageDef {
   /** Cor principal (UI) e cor da magia (luz, partículas). */
   color: string; magic: string;
   speed: number; manaRegen: number;
+  /** Navega: na história, quem o controla cruza água funda e leva o outro mago a bordo. */
+  sails?: boolean;
   /** Distância que o bot tenta manter. */
   prefer: number;
   /** Ordem fixa: básico, habilidade 1, habilidade 2, mobilidade, suprema. */
   abilities: [AbilityDef, AbilityDef, AbilityDef, AbilityDef, AbilityDef];
 }
 
-export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter';
+export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter' | 'sprout' | 'gap' | 'plate' | 'cage';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

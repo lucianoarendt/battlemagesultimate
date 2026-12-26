@@ -128,3 +128,15 @@ test('partida rápida junta dois; sala cheia e código errado avisam', async ({ 
   await a.page.keyboard.press('Escape'); await a.page.getByTestId('leave').click();
   await expect(b.page.getByText('O rival abandonou a partida.')).toBeVisible();
 });
+
+test('amigo sem história chega de Necromante, com o Roberson preso, e entra em cena uma vez só', async ({ browser }) => {
+  const a = await open(browser, 11), code = await a.create(), b = await open(browser, 22, `/?sala=${code}`, []);
+  await expect(b.page.locator('[data-mage=roberson]')).toHaveClass(/trancado/); await expect(b.page.locator('[data-mage=necromante]')).not.toHaveClass(/trancado/);
+  for (const p of [a, b]) await expect(p.page.locator('.duelist.s1 strong')).toHaveText('Necromante');
+  await a.page.waitForTimeout(1500);
+  for (const p of [a, b]) expect(await p.page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries']))).toEqual(['1', '1']);
+  await b.page.locator('[data-mage=roberson]').click(); await a.page.waitForTimeout(500);
+  await expect(a.page.locator('.duelist.s1 strong')).toHaveText('Necromante');
+  await a.choose('roberson'); await b.page.getByTestId('action').click();
+  await Promise.all([a.fighting(), b.fighting()]);
+});

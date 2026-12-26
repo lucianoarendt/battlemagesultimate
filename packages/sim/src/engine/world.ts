@@ -55,7 +55,7 @@ export function stepWorld(c: Ctx): void {
 function stepObject(c: Ctx, i: number, k: ObjectKind): void {
   const o = c.map.objects[i]!, st = c.s.obj[i]!;
   if (st.hp <= 0) {
-    if (k === 'door' || k === 'pillar' || k === 'letter' || c.s.tick < st.t) return;
+    if (k === 'door' || k === 'pillar' || k === 'letter' || k === 'gap' || k === 'cage' || k === 'sprout' || c.s.tick < st.t) return;
     if ((k === 'barrel' || k === 'crystal') && c.s.mages.some((m) => !m.dead && dist2(m.x, m.y, o.x, o.y) < 34 ** 2)) return; // não nasce em cima de ninguém
     if (k === 'rune') { st.hp = 1; st.v = randInt(c.s, RUNES.length); }
     else st.hp = initialObject(k).hp;

@@ -1,4 +1,4 @@
-import { BOONS, CHAPTERS, MAGES, type MageId } from '@bm/sim';
+import { BOONS, CHAPTERS, type DungeonId, MAGES, type MageId } from '@bm/sim';
 import { relicIcon } from './relic-icon.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
@@ -10,13 +10,14 @@ import { sigil } from './sigil.ts';
 
 const btn = (label: string, id: string, on: () => void, cls = 'link'): HTMLButtonElement => h('button', { class: cls, 'data-testid': id, onclick: () => { sfx('ui'); on(); } }, label);
 
-export interface MapHandlers { play(fresh: boolean): void; replay(): void; back(): void; changed(p: Progress): void }
+export interface MapHandlers { play(dungeon: DungeonId, fresh: boolean): void; replay(): void; back(): void; changed(p: Progress): void }
 /** O mapa da história: os oito capítulos, as melhorias e o código que leva o progresso para outro lugar. */
 export function chapterMap(assets: Assets, get: () => Progress, on: MapHandlers): HTMLElement {
-  const p = get(), next = CHAPTERS.find((c) => c.dungeon && !p.done.includes(c.n)) ?? CHAPTERS[0]!, run = p.run;
+  const p = get(), can = (n: number): boolean => !!CHAPTERS[n - 1]?.dungeon && (n === 1 || p.done.includes(n - 1) || p.done.includes(n)), next = CHAPTERS.find((c) => p.run && c.dungeon === p.run.dungeon) ?? CHAPTERS.find((c) => can(c.n) && !p.done.includes(c.n)) ?? CHAPTERS[0]!;
+  let chosen = next;
   const cards = CHAPTERS.map((c) => {
-    const done = p.done.includes(c.n), open = !!c.dungeon, face = c.frees ? bust(assets, c.frees) : null;
-    const el = h('div', { class: `capitulo ${done ? 'feito' : ''} ${open ? 'aberto' : 'fechado'} ${c === next && open ? 'atual' : ''}` }, h('i', { class: 'num' }, String(c.n)), h('div', { class: 'window' }, face), h('b', {}, c.name), h('span', {}, open ? (done ? 'Concluído' : c.tease) : c.tease));
+    const done = p.done.includes(c.n), open = can(c.n), face = c.frees ? bust(assets, c.frees) : null;
+    const el = h('button', { class: `capitulo ${done ? 'feito' : ''} ${open ? 'aberto' : 'fechado'} ${c === next && open ? 'atual' : ''}`, disabled: !open, 'data-chapter': String(c.n), onclick: () => { sfx('ui'); chosen = c; cards.forEach((x) => x.classList.toggle('atual', x === el)); go(); } }, h('i', { class: 'num' }, String(c.n)), h('div', { class: 'window' }, face), h('b', {}, c.name), h('span', {}, open ? (done ? 'Concluído' : c.tease) : c.tease));
     el.style.setProperty('--c', c.frees ? MAGES[c.frees].color : '#6b8f4a'); return el;
   });
   const shop = h('div', { class: 'santuario' }), draw = (): void => {
@@ -30,11 +31,16 @@ export function chapterMap(assets: Assets, get: () => Progress, on: MapHandlers)
   const copy = btn('Copiar meu código', 'copy-progress', () => { const t = toCode(get()); code.value = t; code.select(); void navigator.clipboard?.writeText(t).then(() => { said.textContent = 'Copiado. Cole em outro navegador.'; }, () => { said.textContent = 'Copie o texto ao lado.'; }); });
   const use = btn('Usar este código', 'use-progress', () => { const q = fromCode(code.value); if (!q) { said.textContent = 'Esse código está incompleto.'; return; } on.changed(q); on.replay(); });
   const carry = h('div', { class: 'levar', hidden: true }, copy, code, use, said), open = btn('Levar o progresso para outro lugar', 'carry', () => { carry.hidden = !carry.hidden; });
+  const start = h('div', { class: 'ir' }), go = (): void => {
+    const run = p.run && p.run.dungeon === chosen.dungeon, id = chosen.dungeon as DungeonId;
+    start.replaceChildren(...[btn(run ? 'Continuar da fogueira' : p.done.includes(chosen.n) ? 'Jogar de novo' : 'Começar', 'story-go', () => on.play(id, !run), 'main'), run ? btn('Recomeçar o capítulo', 'story-new', () => on.play(id, true)) : null, open, carry].filter((x) => x !== null));
+  };
+  go();
   const el = h('section', { class: 'screen mapa' },
     h('button', { class: 'link back', 'data-back': '', onclick: () => on.back() }, '‹ Voltar'),
     h('header', {}, h('h1', {}, 'História'), h('p', { class: 'hint' }, 'Cada capítulo devolve um mago ao mundo, e ao duelo.')),
     h('div', { class: 'trilha' }, ...cards),
-    h('div', { class: 'pe' }, h('div', { class: 'ir' }, btn(run ? 'Continuar da fogueira' : p.done.includes(next.n) ? 'Jogar de novo' : 'Começar', 'story-go', () => on.play(!run), 'main'), run ? btn('Recomeçar o capítulo', 'story-new', () => on.play(true)) : null, open, carry), shop));
+    h('div', { class: 'pe' }, start, shop));
   el.prepend(sigil());
   return el;
 }
@@ -43,8 +49,8 @@ export function letterPanel(title: string, lines: readonly string[], sign: strin
   return h('section', { class: 'screen center shade' }, h('div', { class: 'carta' }, h('h2', {}, title), ...lines.map((l) => h('p', {}, l)), h('em', {}, sign)), btn('Guardar', 'letter-close', close, 'main'));
 }
 
-export function fallen(room: string, run: { /** Fragmentos juntados nesta tentativa. */ frag: number; /** Já acendeu a fogueira. */ lit: boolean }, on: { retry(): void; map(): void }): HTMLElement {
-  return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. A morte já tentou isso antes.`), run.frag ? h('p', { class: 'sub' }, run.frag === 1 ? 'Você guardou 1 fragmento de alma. Gaste-o no mapa.' : `Você guardou ${run.frag} fragmentos de alma. Gaste-os no mapa.`) : null, btn(run.lit ? 'Levantar na fogueira' : 'Levantar no caixão', 'retry', on.retry, 'main'), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
+export function fallen(room: string, run: { /** Onde se levanta sem fogueira, e o que o jogo diz. */ bed: string; says: string; /** Fragmentos juntados nesta tentativa. */ frag: number; /** Já acendeu a fogueira. */ lit: boolean }, on: { retry(): void; map(): void }): HTMLElement {
+  return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. ${run.says}`), run.frag ? h('p', { class: 'sub' }, run.frag === 1 ? 'Você guardou 1 fragmento de alma. Gaste-o no mapa.' : `Você guardou ${run.frag} fragmentos de alma. Gaste-os no mapa.`) : null, btn(run.lit ? 'Levantar na fogueira' : run.bed, 'retry', on.retry, 'main'), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
 }
 export interface Won { name: string; kind: MageId; first: boolean; frag: number; time: number; falls: number; relics: readonly string[]; freed: string }
 export function chapterEnd(assets: Assets, w: Won, on: { map(): void; menu(): void }): Ticking {

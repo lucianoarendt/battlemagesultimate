@@ -1,22 +1,36 @@
-import { type DungeonConfig, FOES, type MatchState, createDungeon } from '@bm/sim';
+import { type DungeonConfig, FOES, type Input, type MatchState, StoryBtn, createDungeon } from '@bm/sim';
 import { LocalSession } from './local-session.ts';
 import type { Aimer, InputSource } from './session.ts';
 
-/** Uma tentativa na dungeon. Roda como uma partida local, com um jogador só. */
+const IDLE: Input = { b: 0, a: 0, d: 0 };
+/** Uma tentativa na dungeon. Roda como uma partida local: a primeira pessoa conduz um mago, e o outro é da IA ou da segunda pessoa. */
 export class StorySession extends LocalSession {
   readonly story = true;
+  private readonly hero: InputSource;
+  /** Quem joga com o outro mago, se houver uma segunda pessoa. */
+  guest: InputSource | null = null;
   constructor(cfg: DungeonConfig, name: string, hero: InputSource) {
     const s = createDungeon(cfg);
-    super({ map: s.map, mages: [s.mages[0].kind, s.mages[1].kind], seed: cfg.seed, names: [name, ''], viewer: 0, sources: [(a) => hero({ ...a, foe: nearest(s, a) }), () => ({ b: 0, a: 0, d: 0 })] }, s);
+    super({ map: s.map, mages: [s.mages[0].kind, s.mages[1].kind], seed: cfg.seed, names: [name, 'Jogador 2'], viewer: null, sources: [hero, hero] }, s);
+    this.hero = hero;
+  }
+  get lead(): 0 | 1 { return this.state.story!.lead; }
+  /** Com duas pessoas na mesma tela, a vista é dos dois. */
+  override get viewer(): 0 | 1 | null { const st = this.state?.story; return st?.coop && !st.away ? null : st?.lead ?? 0; }
+  protected override inputs(): [Input, Input] {
+    const s = this.state, { lead } = this, mate = lead === 0 ? 1 : 0, st = s.story!, two = st.duo ? this.guest : null;
+    const ask = (who: InputSource, i: 0 | 1): Input => who(nearest(s, { me: s.mages[i], foe: s.mages[i === 0 ? 1 : 0] }));
+    const second = two ? ask(two, mate) : IDLE;
+    return [ask(this.hero, lead), two ? { ...second, b: second.b | StoryBtn.Here } : IDLE];
   }
 }
 /** A ajuda de mira olha para o inimigo de pé mais à frente e mais perto. */
-function nearest(s: MatchState, { me, foe }: Aimer): Aimer['foe'] {
+function nearest(s: MatchState, { me, foe }: Aimer): Aimer {
   const facing = (me.aim / 1024) * Math.PI * 2; let best = { ...foe, dead: false, ghost: true }, bd = Infinity;
   for (const sm of s.sums) {
     if (!sm.e || sm.hp <= 0 || sm.e.rise > 0) continue;
     const dx = sm.x - me.x, dy = sm.y - me.y, off = Math.abs(((Math.atan2(dy, dx) - facing + Math.PI * 3) % (Math.PI * 2)) - Math.PI), d = Math.hypot(dx, dy) * (1 + off * 0.35) * (FOES[sm.s]!.boss ? 1.3 : 1);
     if (d < bd && d < 620) { bd = d; best = { ...foe, x: sm.x, y: sm.y, dead: false, ghost: false }; }
   }
-  return best;
+  return { me, foe: best };
 }

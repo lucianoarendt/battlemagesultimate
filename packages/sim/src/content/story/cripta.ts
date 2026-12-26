@@ -180,6 +180,6 @@ export const cripta: DungeonDef = {
         [{ foe: 'saqueador', at: [10, 34] }, { foe: 'saqueador', at: [12, 44] }, { foe: 'bacamarte', at: [3, 34] }, { foe: 'bacamarte', at: [3, 43] }],
       ],
     },
-    { id: 'portao', name: 'O portão', rect: [2, 51, 28, 17], frag: 10, learn: { slot: 4, on: 'half' }, waves: [[{ foe: 'carcereiro', at: [16, 61] }]] },
+    { id: 'portao', name: 'O portão', rect: [2, 51, 28, 17], frag: 10, learn: { slot: 4, on: 'half' }, half: { calls: 'ossudo' }, waves: [[{ foe: 'carcereiro', at: [16, 61] }]] },
   ],
 };

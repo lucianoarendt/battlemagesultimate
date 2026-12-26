@@ -13,6 +13,15 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
   const sp = spec(ZONES, z.s), lk = look(z.s), c = lk.c, delay = secs(sp.delay), total = delay + secs(sp.duration);
   if (t <= 0 || sp.scene || sp.at === 'arena') return;
   const warn = mine ? c[1]! : '#ff4a4a';
+  if (z.s.endsWith('_lane')) { // investida: a faixa inteira por onde a máquina vai passar
+    if (t >= delay) return;
+    const k = t / delay; g.save(); g.translate(Math.round(z.x), Math.round(z.y)); g.rotate(z.a);
+    g.globalAlpha = 0.12 + k * 0.14; g.fillStyle = warn; g.fillRect(0, -sp.radius, sp.length! * k, sp.radius * 2);
+    g.globalAlpha = 0.4; g.strokeStyle = '#0a0610'; g.lineWidth = 4; g.strokeRect(0, -sp.radius, sp.length!, sp.radius * 2);
+    g.globalAlpha = 0.95; g.strokeStyle = warn; g.lineWidth = 2; g.setLineDash([9, 5]); g.lineDashOffset = -t * 3; g.strokeRect(0, -sp.radius, sp.length!, sp.radius * 2); g.setLineDash([]);
+    g.lineWidth = 3; for (let d = 30 + ((t * 5) % 44); d < sp.length!; d += 44) { g.globalAlpha = 0.6; g.beginPath(); g.moveTo(d - 8, -sp.radius * 0.5); g.lineTo(d + 4, 0); g.lineTo(d - 8, sp.radius * 0.5); g.stroke(); }
+    g.restore(); return;
+  }
   if (sp.length) {
     const ex = z.x + Math.cos(z.a) * sp.length, ey = z.y + Math.sin(z.a) * sp.length, k = Math.min(1, t / Math.max(1, delay));
     g.strokeStyle = '#0a0610'; g.globalAlpha = 0.3; g.lineWidth = 3 + (1 - k) * sp.radius; g.beginPath(); g.moveTo(z.x, z.y - 14); g.lineTo(ex, ey - 14); g.stroke();
@@ -58,6 +67,19 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
       if (on >= 0) break;
       const k = t / delay, h = Math.sin(Math.min(1, k * 2.2) * Math.PI) * 60, x = z.x + (1 - Math.min(1, k * 2.2)) * -30, y = z.y - h;
       g.save(); g.translate(Math.round(x), Math.round(y) - 5); g.rotate(k < 0.45 ? k * 26 : 0.4); g.fillStyle = '#5c120c'; g.fillRect(-8, -4, 16, 8); g.fillStyle = '#c8352a'; g.fillRect(-7, -3, 14, 3); g.fillStyle = '#f0d9a0'; g.fillRect(-2, -4, 3, 8); g.fillStyle = Math.floor(t / 2) % 2 ? '#fff4c4' : '#ff9a3d'; g.fillRect(8, -6, 4, 4); g.restore();
+      break;
+    }
+    case 'coal_bomb': {
+      if (on >= 0) break;
+      const k = Math.min(1, (t / delay) * 1.25), y = z.y - 6 - Math.sin(k * Math.PI) * 74, lit = Math.floor(t / (k < 1 ? 3 : 1.5)) % 2 === 0; // chega pelo alto, quica e acende
+      g.fillStyle = '#0b090d'; g.beginPath(); g.ellipse(Math.round(z.x), Math.round(y), 9, 8.5, 0, 0, 7); g.fill(); g.fillStyle = '#353442'; g.beginPath(); g.ellipse(Math.round(z.x) - 2, Math.round(y) - 2, 5, 4, 0, 0, 7); g.fill();
+      g.fillStyle = lit ? '#fff4c4' : '#ff8a2a'; g.fillRect(Math.round(z.x) + 4, Math.round(y) - 13, 4, 4); g.fillStyle = '#c2380f'; g.fillRect(Math.round(z.x) - 3, Math.round(y) + 1, 6, 2);
+      break;
+    }
+    case 'crane_log': case 'mor_logs': {
+      if (on > 7) break;
+      const left = Math.max(0, -on); if (left > 16) break;
+      const a = ((z.id * 37) % 9 - 4) * 0.11 + left * 0.05; blit(g, assets.fx, FX['tora']!, 0, z.x, z.y - 10 - left * 22 - (on > 0 ? Math.sin((on / 7) * Math.PI) * 9 : 0), a || 0.0001);
       break;
     }
     case 'crypt_rock': {

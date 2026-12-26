@@ -54,14 +54,21 @@ export interface Foe {
   phase: number; kx: number; ky: number; st: Status[];
   /** Tick do último golpe que levou. */ hurt: number;
   /** Está andando (animação). */ go: boolean;
+  /** Já acertou alguém nesta investida. */ hit?: boolean;
 }
 /** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
 export type RoomState = 0 | 1 | 2;
 /** O que uma fogueira guarda. É tudo o que se precisa para voltar dela. */
-export interface StorySave { x: number; y: number; known: number[]; relics: string[]; rooms: RoomState[]; lit: number[]; gone: number[]; frag: number; uc: number }
+export interface StorySave { x: number; y: number; known: number[]; relics: string[]; rooms: RoomState[]; lit: number[]; gone: number[]; frag: number; uc: number; /** O mago salvo já está junto. */ duo?: boolean }
 export interface StoryState {
   dungeon: DungeonId;
   /** Magias que o herói já lembrou. */ known: number[];
+  /** O mago salvo já luta ao lado do herói. */ duo: boolean;
+  /** Qual dos dois a primeira pessoa controla. O outro é da IA, ou da segunda pessoa quando `coop`. */ lead: 0 | 1; coop: boolean;
+  /** O botão de troca estava apertado no tick anterior. */ held: boolean;
+  /** Ticks até quem caiu se levantar; 0 = de pé. */ down: [number, number];
+  /** O mago salvo foi tirado da luta pelo chefe. */ away: boolean;
+  /** Último chão firme de quem navega, e há quantos ticks o parceiro não consegue chegar perto. */ bank: { x: number; y: number }; lost: number;
   relics: string[]; boons: Record<string, number>;
   rooms: RoomState[];
   /** Sala em luta, ou -1; próxima onda e espera até ela. */ at: number; wave: number; wait: number;
@@ -75,7 +82,7 @@ export interface StoryState {
 }
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
-export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over';
+export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 
@@ -119,6 +126,8 @@ export type SimEvent =
   | { k: 'phase'; p: Phase; w: number }
   | { k: 'foehit'; id: number; x: number; y: number; dmg: number }
   | { k: 'foedeath'; s: string; x: number; y: number }
+  /** O escudo ou a couraça segurou o golpe. */
+  | { k: 'foeblock'; id: number; x: number; y: number }
   | { k: 'foeact'; s: string; a: string; x: number; y: number }
   /** `v`: sala, magia, altar ou relíquia, conforme o momento. */
   | { k: 'story'; e: StoryBeat; v: number };

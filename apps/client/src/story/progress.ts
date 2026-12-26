@@ -18,7 +18,7 @@ export function sane(raw: unknown): Progress {
   for (const def of Object.values(BOONS)) { const n = num(b[def.id], def.costs.length); if (n) out.boons[def.id] = n; }
   if (typeof id === 'string' && (DUNGEON_IDS as string[]).includes(id) && run['plan'] === PLAN && Array.isArray(sv['rooms'])) {
     const d = DUNGEONS[id as DungeonId], rooms = sv['rooms'] as unknown[];
-    if (rooms.length === d.rooms.length && num(sv['x']) && num(sv['y'])) out.run = { plan: PLAN, dungeon: id as DungeonId, save: { x: num(sv['x']), y: num(sv['y']), known: [...new Set([...d.known, ...ints(sv['known'], 4)])].sort(), relics: Array.isArray(sv['relics']) ? [...new Set(sv['relics'].filter((x): x is string => typeof x === 'string' && Object.hasOwn(RELICS, x)))] : [], rooms: rooms.map((x) => (x === 2 ? 2 : 0)), lit: ints(sv['lit'], 999), gone: ints(sv['gone'], 999), frag: num(sv['frag'], 999), uc: num(sv['uc'], 100) } };
+    if (rooms.length === d.rooms.length && num(sv['x']) && num(sv['y'])) out.run = { plan: PLAN, dungeon: id as DungeonId, save: { x: num(sv['x']), y: num(sv['y']), known: [...new Set([...d.known, ...ints(sv['known'], 4)])].sort(), relics: Array.isArray(sv['relics']) ? [...new Set(sv['relics'].filter((x): x is string => typeof x === 'string' && Object.hasOwn(RELICS, x)))] : [], rooms: rooms.map((x) => (x === 2 ? 2 : 0)), lit: ints(sv['lit'], 999), gone: ints(sv['gone'], 999), frag: num(sv['frag'], 999), uc: num(sv['uc'], 100), ...(sv['duo'] === true && d.ally ? { duo: true } : {}) } };
   }
   return out;
 }

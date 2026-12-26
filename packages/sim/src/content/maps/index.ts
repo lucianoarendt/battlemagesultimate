@@ -3,12 +3,13 @@ import { cripta } from './cripta.ts';
 import { floresta } from './floresta.ts';
 import { gelo } from './gelo.ts';
 import { masmorraCripta } from '../story/cripta.ts';
+import { masmorraFloresta } from '../story/floresta.ts';
 import { vulcao } from './vulcao.ts';
 
 /** Ordem = ordem na tela de seleção. Para adicionar um mapa, siga a skill `adicionar-mapa`. */
 export const ARENAS = { floresta: loadMap(floresta), cripta: loadMap(cripta), vulcao: loadMap(vulcao), gelo: loadMap(gelo) };
 /** As arenas do x1 e as dungeons da história, no mesmo índice. Só as arenas aparecem na escolha e na rede. */
-export const MAPS = { ...ARENAS, masmorra_cripta: loadMap(masmorraCripta) };
+export const MAPS = { ...ARENAS, masmorra_cripta: loadMap(masmorraCripta), masmorra_floresta: loadMap(masmorraFloresta) };
 export type ArenaId = keyof typeof ARENAS;
 export type MapId = keyof typeof MAPS;
 export const MAP_IDS = Object.keys(ARENAS) as ArenaId[];

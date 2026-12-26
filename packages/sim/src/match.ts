@@ -1,4 +1,4 @@
-import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SLOT_BTN, SUDDEN_DEATH, TICK_RATE } from './constants.ts';
+import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SUDDEN_DEATH, TICK_RATE } from './constants.ts';
 import type { MageId } from './content/mages/index.ts';
 import { MAPS, type MapId } from './content/maps/index.ts';
 import './content/registry.ts';
@@ -8,11 +8,12 @@ import { stepMage } from './engine/mage.ts';
 import { stepMinions } from './engine/minions.ts';
 import { stepProjectiles } from './engine/projectiles.ts';
 import { tickStatuses } from './engine/status.ts';
+import { storyInputs } from './engine/story/duo.ts';
 import { stepStory } from './engine/story/story.ts';
 import { initialObject, stepWorld } from './engine/world.ts';
 import { stepZones } from './engine/zones.ts';
 import { radToAim } from './math.ts';
-import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent, type StoryState } from './state.ts';
+import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent } from './state.ts';
 
 export interface MatchConfig { map: MapId; mages: [MageId, MageId]; seed: number }
 
@@ -65,9 +66,10 @@ export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<
   }
   const fighting = s.phase === 'fight';
   if (fighting) s.ft++;
+  const inp = s.story && fighting ? storyInputs(c, inputs) : inputs;
   for (const i of [0, 1] as const) {
     tickStatuses(c, i);
-    stepMage(c, i, fighting ? (s.story ? masked(s.story, inputs[i]) : inputs[i]) : { ...NO_INPUT, a: s.mages[i].aim });
+    stepMage(c, i, fighting ? inp[i] : { ...NO_INPUT, a: s.mages[i].aim });
   }
   stepProjectiles(c);
   stepZones(c);
@@ -81,11 +83,6 @@ export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<
     else { startRound(s); c.ev.push({ k: 'phase', p: 'countdown', w: -1 }); }
   }
   return c.ev;
-}
-
-/** O herói da história só usa as magias que já lembrou. */
-function masked(st: StoryState, i: Readonly<Input>): Input {
-  return { ...i, b: SLOT_BTN.reduce((b, bit, slot) => (st.known.includes(slot) ? b : b & ~bit), i.b) };
 }
 
 function setPhase(c: Ctx, p: MatchState['phase'], w: number): void {

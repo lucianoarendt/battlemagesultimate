@@ -85,9 +85,55 @@ function dawnCliff(): Img {
   return l;
 }
 
+// ---- capítulo 2
+const OAK = ramp('#0c1510', '#18281c', '#2a3f28', '#4a5e38', '#8a9858'), MOSS = ramp('#0a1a14', '#12301f', '#1f4d2b', '#35733a', '#6fa84e', '#c8d878');
+function woodsFar(): Img { const l = layer(); ridge(l, 250, 80, 120, 44, ramp('#2a5048', '#3a6a58', '#5a8a68', '#8ab080')); factory(l, 612, 262, 0.7, ramp('#20302e', '#30443e', '#466052', '#6a8468'), hex('#ffb04a'), hex('#56605a'), 14); canopy(l, 262, ramp('#1a4038', '#275a48', '#3a7a54', '#5c9a5c', '#a8c878'), 24, 61, 6); return l; }
+/** Troncos antigos, com raízes, musgo e luz entre eles. */
+function woodsNear(): Img {
+  const l = layer(), n = noise(19), rnd = seeded(72);
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => { const top = 330 - n(x / 70, 2) * 26; return y < top ? null : tone(MOSS, 0.6 - (y - top) / 130 + (n(x / 8, y / 5) - 0.5) * 0.4, x, y, 0.5); });
+  for (const [x, w, lean] of [[46, 34, 6], [178, 22, -5], [290, 40, 9], [452, 26, -7], [560, 36, 4], [690, 28, -8]] as const) {
+    l.fill(x - w * 2, 0, x + w * 2, 352, (px, py) => { const flare = Math.max(0, (py - 270) / 82) ** 2 * w * 0.9, cx = x + lean * (1 - py / 340), q = w * 0.5 + flare + (n(px / 9, py / 26) - 0.5) * 5, d = Math.abs(px - cx) / q; return d > 1 ? null : tone(OAK, 0.72 - ((px - cx) / q) * 0.42 + (n(px / 3, py / 34) - 0.5) * 0.7 - (d > 0.9 ? 0.2 : 0), px, py, 0.4); });
+    for (let i = 0; i < 16; i++) { const y = 200 + rnd() * 140, dx = (rnd() - 0.5) * w * 0.9; l.ball(x + dx, y, 4 + rnd() * 6, 2.5 + rnd() * 3, MOSS); }
+    for (const s of [-1, 1]) l.lock(x + s * w * 0.4, 326, x + s * w, 340, x + s * w * 1.6, 356 + rnd() * 8, 6, OAK, 0.3);
+  }
+  canopy(l, 6, MOSS, 30, 15, 3);
+  for (let i = 0; i < 34; i++) { const x = rnd() * SCENE_W, y = 344 + rnd() * 40, s = 10 + rnd() * 14; for (let k = 0; k < 7; k++) { const a = -1.57 + (k - 3) * 0.36; l.lock(x, y, x + Math.cos(a) * s * 0.7, y + Math.sin(a) * s, x + Math.cos(a) * s * 1.3, y + Math.sin(a) * s * 0.5, 1.8, MOSS, 0.5); } }
+  return l;
+}
+/** Onde a mata acabou: tocos até o horizonte, e uma última árvore de pé, à direita, que a cena derruba. */
+function stumps(): Img {
+  const l = layer(), n = noise(28), rnd = seeded(5), e = ramp('#1a100e', '#33211a', '#543826', '#7a5638', '#a88050'), cut = ramp('#8a5f42', '#c48a5a', '#f0c080');
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => { const top = 270 - n(x / 90, 4) * 20; return y < top ? null : tone(e, 0.85 - (y - top) / 190 + (n(x / 12, y / 6) - 0.5) * 0.4, x, y, 0.6); });
+  for (let row = 0; row < 6; row++) for (let i = 0; i < 26 - row * 3; i++) { const s = 0.45 + row * 0.3, x = rnd() * SCENE_W, y = 276 + row * 20 + rnd() * 10; for (const d of [-1, 1]) l.limb(x, y - 2 * s, x + d * 11 * s, y + 3 * s, 3 * s, s, e); l.limb(x, y, x, y - 9 * s, 7 * s, 6.4 * s, e); l.ball(x, y - 9 * s, 6.6 * s, 3 * s, cut); }
+  return l;
+}
+/** Pátio da fábrica por dentro: fornos, canos e uma claraboia vermelha. */
+function yard(): Img {
+  const l = layer(), n = noise(39), b = ramp('#120b10', '#22141a', '#3a2226', '#5a3630', '#8a5540'), ir = ramp('#14131c', '#262733', '#434656', '#6c7086', '#a4a9bc'), hot = ramp('#c2380f', '#ff8a2a', '#ffd76b', '#fff6d0');
+  each(l, (x, y) => tone(b, 0.34 + 0.4 * Math.max(0, 1 - Math.hypot(x - 380, (y - 240) * 1.2) / 380) - ((y % 16 < 1 || (x + (Math.floor(y / 16) % 2) * 16) % 32 < 1) ? 0.18 : 0) + (n(x / 20, y / 20) - 0.5) * 0.2, x, y, 0.4));
+  for (const x of [96, 232, 528, 664]) { l.limb(x, 344, x, 0, 13, 13, ir); for (const y of [60, 150, 240, 330]) { l.rect(x - 17, y, 34, 8, ir[3]!); l.rect(x - 17, y, 34, 2, ir[4]!); } }
+  for (const y of [38, 108]) { l.limb(0, y, SCENE_W, y, 9, 9, ir); for (let x = 30; x < SCENE_W; x += 92) l.rect(x, y - 12, 8, 24, ir[3]!); }
+  for (const x of [164, 596]) { l.fill(x - 46, 176, x + 46, 344, (px, py) => (py < 222 && Math.hypot(px - x, py - 222) > 46 ? null : tone(ir, 0.75 - (px - x) / 120, px, py, 0.3))); l.fill(x - 30, 214, x + 30, 330, (px, py) => (py < 244 && Math.hypot(px - x, py - 244) > 30 ? null : tone(hot, 0.2 + (py - 214) / 150 + (n(px / 7, py / 12) - 0.5) * 0.7, px, py, 0.7))); for (let k = -2; k <= 2; k++) l.rect(x + k * 12 - 1, 216, 3, 114, ir[0]!); }
+  l.fill(0, 340, SCENE_W - 1, SCENE_H - 1, (x, y) => tone(ir, 0.55 - (y - 340) / 130 - (y % 20 < 1 || (x + y) % 64 < 1 ? 0.25 : 0) + (n(x / 9, y / 5) - 0.5) * 0.2, x, y, 0.5));
+  return l;
+}
+/** O rio no fim do dia, com a outra margem na névoa. A barca é da cena. */
+function river(): Img {
+  const l = layer(), n = noise(52), w = ramp('#0e2a3a', '#164454', '#226a70', '#4fa090', '#a8d8a8', '#ffe6a0');
+  ridge(l, 214, 50, 100, 71, ramp('#1f4a50', '#2f6660', '#4f8a74', '#8ab890')); canopy(l, 220, ramp('#12363a', '#1c4f4a', '#2c6a54', '#4a8a5c', '#a8c878'), 18, 23, 4);
+  l.fill(0, 262, SCENE_W - 1, SCENE_H - 1, (x, y) => { const d = (y - 262) / 138, sun = Math.max(0, 1 - Math.abs(x - 470) / (24 + d * 90)); return tone(w, 0.3 - d * 0.16 + sun * 0.6 * (n(x / 16, y / 2) > 0.45 ? 1 : 0.25) + (n(x / (20 + d * 40), y / (2 + d * 4)) - 0.5) * 0.5, x, y, 0.6); });
+  l.fill(0, 300, 210, SCENE_H - 1, (x, y) => { const lip = 340 + ((x - 60) / 150) ** 3 * 34 + (n(x / 14, 1) - 0.5) * 8; return y < lip ? null : tone(MOSS, 0.75 - (y - lip) / 70 + (n(x / 6, y / 5) - 0.5) * 0.4, x, y, 0.5); });
+  return l;
+}
+
 export const SCENES: Record<string, () => Img> = {
   noite_ceu: () => sky(ramp('#070718', '#0f1030', '#1c1d4c', '#33306a', '#5a4680'), { x: 560, y: 92, r: 40, c: ramp('#8f93b8', '#c0c4e0', '#e6e8f8', '#ffffff'), halo: hex('#8a90e0') }, hex('#23224a'), 3, true),
   noite_longe: nightFar, noite_perto: nightNear, noite_frente: nightFore,
   aurora_ceu: () => sky(ramp('#2a2250', '#5a3468', '#a04c62', '#e8804e', '#ffc46a', '#ffe6a0'), { x: 470, y: 232, r: 34, c: ramp('#ffd76b', '#fff0b0', '#ffffff'), halo: hex('#fff0b0') }, hex('#8a4a64'), 12, false),
   aurora_longe: dawnFar, aurora_mata: dawnForest, aurora_penhasco: dawnCliff,
+  mata_ceu: () => sky(ramp('#3a7a80', '#6aa890', '#b0cc90', '#f0e0a0', '#fff0c0'), { x: 420, y: 150, r: 26, c: ramp('#fff0b0', '#ffffff'), halo: hex('#fff6d0') }, hex('#a8c8a0'), 18, false),
+  tocos_ceu: () => sky(ramp('#3a2a3a', '#6a3c40', '#a8603e', '#e09a50', '#ffd080'), { x: 520, y: 214, r: 30, c: ramp('#ffc46a', '#fff0b0'), halo: hex('#ffd080') }, hex('#5a4040'), 26, false),
+  rio_ceu: () => sky(ramp('#1c3054', '#3a5a78', '#7a8a8a', '#d8a878', '#ffe0a0'), { x: 470, y: 196, r: 26, c: ramp('#ffe6a0', '#ffffff'), halo: hex('#ffe6a0') }, hex('#5a6a80'), 34, false),
+  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, rio: river,
 };

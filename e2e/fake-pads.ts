@@ -70,11 +70,11 @@ export class FakePad {
     for (let n = 0; n < 40 && await ask.count(); n++) {
       const t = (await ask.textContent().catch(() => null)) ?? ''; if (!t) break;
       const dir = Object.entries(dirs).find(([w]) => t.endsWith(w))?.[1], vec: [number, number] = dir === 'right' ? [1, 0] : dir === 'left' ? [-1, 0] : dir === 'down' ? [0, 1] : [0, -1];
-      const std = ({ xis: 'south', bola: 'east', quadrado: 'west', 'triângulo': 'north' } as Record<string, Std>)[/\((.+)\)/.exec(t)?.[1] ?? ''] ?? (/Aperte (L1|R1|L2|R2|Start)/.exec(t)?.[1]?.toLowerCase() as Std | undefined);
+      const std = ({ xis: 'south', bola: 'east', quadrado: 'west', 'triângulo': 'north' } as Record<string, Std>)[/\((.+)\)/.exec(t)?.[1] ?? ''] ?? (/Aperte (L1|R1|L2|R2|Start|Select)/.exec(t)?.[1]?.toLowerCase() as Std | undefined);
       const has = std ? RAW[this.kind][std] !== undefined : t.startsWith('Direcional') || this.kind !== 'arcade';
       if (!has) await this.page.getByTestId('skip').click();
       else { if (std) await this.set([std]); else if (t.startsWith('Direcional')) await this.set([], [0, 0], [0, 0], dir!); else if (t.includes('esquerdo')) await this.set([], vec); else await this.set([], [0, 0], vec); await this.page.waitForTimeout(80); await this.frames(); await this.set([]); }
-      await expect.poll(async () => (await ask.count()) ? await ask.textContent() : '').not.toBe(t);
+      await expect.poll(() => ask.evaluateAll((els) => els[0]?.textContent ?? '')).not.toBe(t);
     }
     await expect(ask).toHaveCount(0);
   }

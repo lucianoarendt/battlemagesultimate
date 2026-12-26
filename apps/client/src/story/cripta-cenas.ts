@@ -11,10 +11,10 @@ export const DAWN = ['cena_aurora_ceu', 'cena_aurora_longe', 'cena_aurora_mata',
 function night(s: Cine, x: number): void { s.layer('noite_ceu', x * 0.25); s.layer('noite_longe', x * 0.55); s.layer('noite_perto', x); s.layer('noite_frente', x * 1.3); }
 function dawn(s: Cine, x: number): void { s.layer('aurora_ceu', x * 0.25); s.layer('aurora_longe', x * 0.6); s.layer('aurora_mata', x); s.layer('aurora_penhasco', x * 1.15); }
 /** Aproxima a cena de um ponto da tela. */
-function zoom(s: Cine, x: number, y: number, k: number, draw: () => void): void { s.g.save(); s.g.translate(s.W / 2, s.H / 2); s.g.scale(k, k); s.g.translate(-x, -y); draw(); s.g.restore(); }
-function beam(s: Cine, x: number, w0: number, w1: number, c: string, a: number): void { const { g, H } = s; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let i = 1; i <= 4; i++) { g.globalAlpha = a / 4; g.beginPath(); g.moveTo(x - (w0 * i) / 4, 0); g.lineTo(x + (w0 * i) / 4, 0); g.lineTo(x + (w1 * i) / 4, H); g.lineTo(x - (w1 * i) / 4, H); g.fill(); } g.restore(); }
+export function zoom(s: Cine, x: number, y: number, k: number, draw: () => void): void { s.g.save(); s.g.translate(s.W / 2, s.H / 2); s.g.scale(k, k); s.g.translate(-x, -y); draw(); s.g.restore(); }
+export function beam(s: Cine, x: number, w0: number, w1: number, c: string, a: number): void { const { g, H } = s; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let i = 1; i <= 4; i++) { g.globalAlpha = a / 4; g.beginPath(); g.moveTo(x - (w0 * i) / 4, 0); g.lineTo(x + (w0 * i) / 4, 0); g.lineTo(x + (w1 * i) / 4, H); g.lineTo(x - (w1 * i) / 4, H); g.fill(); } g.restore(); }
 /** Fumaça e brasa de uma explosão, `k` de 0 a 1. */
-function blast(s: Cine, x: number, y: number, k: number, size: number): void {
+export function blast(s: Cine, x: number, y: number, k: number, size: number): void {
   if (k <= 0 || k >= 1) return;
   for (let i = 0; i < 46; i++) { const a = rnd(i) * 6.28, v = (0.3 + rnd(i + 50) * 0.7) * size * (1 - (1 - k) ** 3), up = k * size * 0.5 * rnd(i + 99); s.dot(x + Math.cos(a) * v, y + Math.sin(a) * v * 0.7 - up, (1 - k * 0.6) * size * 0.16 * (0.5 + rnd(i + 20)), k < 0.25 ? '#fff4c4' : i % 3 ? ['#ff9a3d', '#e8622c', '#6e3a24'][i % 3]! : '#3a2c30', 1 - k); }
   s.glow(x, y, size * 1.4 * (1 - k), '#ff9a3d', 1 - k);
@@ -167,9 +167,8 @@ const escape: Shot[] = [
   },
   {
     secs: 4.6, fadeIn: 0.3, fadeOut: 0.7, cues: [[0.3, () => sfx('versus')]],
-    title: { at: 0.3, until: 4.6, kicker: 'Em breve · Capítulo 2', name: 'A Floresta', sub: 'O protetor da mata não vai cair sozinho.', color: '#7dff8a' },
+    title: { at: 0.3, until: 4.6, kicker: 'Capítulo 2', name: 'A Floresta', sub: 'O protetor da mata não vai cair sozinho.', color: '#7dff8a' },
     draw(s, t) { beam(s, s.W / 2, 30 + t * 4, 110 + t * 26, '#2f8f4a', 0.55); s.souls(t + 2, 40, s.W * 0.25, s.W * 0.75, s.H, s.H, ['#eaffd8', '#7dff8a', '#22b14c']); },
   },
 ];
-export const CENAS = { abertura: [...arrival, ...awakening], chefe: jailer, memoria: memory, fim: escape } as const satisfies Record<string, readonly Shot[]>;
-export type CenaId = keyof typeof CENAS;
+export const CENAS = { abertura: [...arrival, ...awakening], chefe: jailer, metade: memory, fim: escape } as const satisfies Record<string, readonly Shot[]>;

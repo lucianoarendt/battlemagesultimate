@@ -11,6 +11,7 @@ export interface FoeAttack {
   /** Peso no sorteio entre os golpes possíveis. */ weight?: number;
   effects: (ProjectileSpec | ZoneSpec)[];
   /** Chama inimigos em volta. */ calls?: { foe: string; count: number };
+  /** Depois do aviso, avança em linha reta até bater em algo. */ rush?: { speed: number; time: number; radius: number; damage: number; knock: number };
 }
 export interface FoeDef {
   id: string; name: string; title?: string;
@@ -19,6 +20,12 @@ export interface FoeDef {
   /** Quanto resiste a empurrão: 1 não resiste, 0 não sai do lugar. */ push: number;
   /** Mortos-vivos mudam de lado diante do Portão dos Mortos. */ undead?: boolean;
   boss?: boolean;
+  /** Máquina grande: sem barra de chefe final, mas com nome e vida no alto e pouca paciência para ficar presa. */ big?: boolean;
+  /** Desenho emprestado de outro inimigo. */ look?: string;
+  /** Foge ao chegar a esta fração da vida. */ flees?: number;
+  /** Segura golpes que vêm da frente, menos logo depois de atacar. */ shield?: boolean;
+  /** Fragmentos que deixa cair. */ coin?: number;
+  /** Couraça que só se abre enquanto raízes o prendem: a partir de qual fase, e por quanto tempo. */ plated?: { phase: number; open: number };
   attacks: FoeAttack[];
 }
 /** Todo inimigo também é uma invocação, para as magias já saberem acertá-lo. */
@@ -30,15 +37,19 @@ export interface RoomDef {
   /** Interior, em células: coluna, linha, largura, altura. */ rect: readonly [number, number, number, number];
   waves: Spawn[][];
   /** Lugar da magia que volta aqui, e quando. */ learn?: { slot: number; on: 'start' | 'altar' | 'fire' | 'half' };
+  /** Aqui se liberta o mago do capítulo, que está no objeto `cage`. */ rescue?: boolean;
+  /** Só termina com todas as placas da sala pisadas ao mesmo tempo. */ plates?: boolean;
+  /** Onda (a partir de 0) em que o chefe final se forma e tira o mago salvo da luta. */ forms?: number;
+  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string };
   /** Vencida a sala, três almas surgem em volta desta célula e oferecem relíquias. */ relic?: { rare?: boolean; at: readonly [col: number, row: number] };
   /** Precisa acender todos os altares da sala. */ altars?: boolean;
   frag: number;
 }
 export interface DoorDef { /** Células: coluna, linha. */ cells: readonly (readonly [number, number])[]; /** Abre quando esta sala termina. */ after?: string; /** Fecha durante a luta destas salas. */ seals: readonly string[] }
 export interface DungeonDef {
-  chapter: number; map: string; name: string; hero: MageId; boss: string;
+  chapter: number; map: string; name: string; hero: MageId; /** Quem se salva no meio da dungeon. */ ally?: MageId; boss: string;
   /** Magias com que se começa. */ known: readonly number[];
   rooms: RoomDef[]; doors: DoorDef[];
 }
-export interface RelicDef { id: string; name: string; desc: string; rare?: boolean; /** Só aparece para quem já tem esta magia. */ slot?: number; mage?: MageId }
+export interface RelicDef { id: string; name: string; desc: string; rare?: boolean; /** Só aparece para quem já tem esta magia. */ slot?: number; mage?: MageId; /** Só faz sentido com dois magos. */ duo?: boolean }
 export interface BoonDef { id: string; name: string; desc: string; costs: readonly number[] }

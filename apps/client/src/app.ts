@@ -4,8 +4,10 @@ import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
 import { applyVolume, audioBlocked } from './audio/synth.ts';
 import { LocalSession } from './game/local-session.ts';
+import { StorySession } from './game/story-session.ts';
 import type { InputSource, RenderState, Session } from './game/session.ts';
 import { Controls, DUO_LABELS, SOLO_LABELS } from './input/controls.ts';
+import { Select } from './input/pad-layout.ts';
 import type { UiAct } from './input/pads.ts';
 import { type Seat as Place, type Token, isKeys, padOf, padToken } from './input/seats.ts';
 import { hasTouch, touchPad } from './input/touch.ts';
@@ -88,7 +90,7 @@ export class App {
     this.controls = new Controls(canvas);
     this.story = new StoryMode({
       assets, solo: this.controls.solo, show: (el, moving) => { this.screen(el); this.moving = moving ?? null; }, over: (el) => this.overlayStory(el), arena: (s, hud) => this.enterStory(s, hud),
-      control: (on) => { this.controls.enabled = on; }, labels: () => this.labelsFor(0), basics: () => this.basics(), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
+      crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: () => this.labelsFor(0), basics: () => this.basics(), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
@@ -97,6 +99,7 @@ export class App {
     this.nav.onType = (input) => { this.ui.append(keyboard(input, () => { (input.id === 'codigo' ? this.ui.querySelector<HTMLElement>('[data-testid=join]:not(:disabled)') ?? input : input).focus(); })); this.ui.querySelector<HTMLElement>('.osk [data-char]')?.focus(); };
     const { pads } = this.controls;
     pads.onUi = (i, act) => this.padAct(i, act);
+    pads.claim = (i) => this.claim(i);
     pads.onPress = (i) => { if (pads.pad(i)?.ready) this.controls.use(i); this.onGesture(); this.versus?.skip(); };
     pads.onStranger = (i) => this.stranger(i);
     pads.onLost = (i) => { this.declined.delete(i); this.padLost(i); };
@@ -173,7 +176,41 @@ export class App {
     this.setup = s; this.ui.append(s.el);
     s.el.querySelector<HTMLElement>('[data-pad]')?.focus(); // não em "Voltar": quem testa os botões aperta todos
   }
+  /** O aparelho de cada mago em campo na história: o de quem conduz, o da segunda pessoa, ou nenhum, quando é da IA. */
+  private storyPad(seat: Place): number | null {
+    const s = this.session; if (!(s instanceof StorySession)) return null;
+    return seat === s.lead ? (this.controls.using === 'keys' ? null : this.controls.using) : this.controls.guest;
+  }
+  private swapLabel(): string | Node {
+    const { pads, using } = this.controls, p = pads.pad(using === 'keys' ? null : using);
+    return p?.ready ? glyph(p, Select) : hasTouch() ? '⇄' : 'Tab';
+  }
+  /** Dois magos em campo, ou só um de novo. */
+  private crew(on: boolean): void { const c = this.controls; c.crew = on; if (!on) { c.guest = null; c.mine.clear(); } this.seatGuest(); }
+  private seatGuest(): void {
+    const s = this.session; if (!(s instanceof StorySession)) return;
+    s.guest = this.controls.guest === null ? null : this.controls.second; this.relabel();
+  }
+  /** Um controle que ainda não era de ninguém: quem está com ele? */
+  private claim(i: number): boolean {
+    const { controls: c } = this, s = this.session;
+    if (!c.enabled || !c.stray(i) || !c.pads.pad(i)?.ready || !(s instanceof StorySession)) return false;
+    const was = c.using; // responder a pergunta com o controle novo não tira o aparelho de quem já jogava
+    s.paused = true; c.enabled = false; this.deaf = performance.now() + 500; this.nav.mark(false, true);
+    const done = (run: () => void): void => { el.remove(); this.pausePanel = null; c.use(was); run(); s.paused = false; c.enabled = true; this.seatGuest(); };
+    const mate = MAGES[s.state.mages[s.lead === 0 ? 1 : 0].kind].name, two = h('button', { class: 'main', 'data-testid': 'guest-in', onclick: () => done(() => { c.guest = i; this.hud?.announce('Jogador 2 entrou', 'lugar', 1600); }) }, `Jogador 2, com ${mate}`);
+    const el = h('section', { class: 'screen center shade', role: 'alertdialog' }, h('h1', {}, 'Outro controle'), h('p', { class: 'sub' }, 'Quem está com ele?'), c.guest === null ? two : null,
+      h('button', { class: c.guest === null ? 'link' : 'main', 'data-back': '', 'data-testid': 'guest-me', onclick: () => done(() => { c.mine.add(i); c.use(i); }) }, 'Sou eu, só troquei de controle'));
+    this.pausePanel = el; this.ui.append(el); focusMain(el); return true;
+  }
+  /** No menu de pausa: tirar a segunda pessoa ou chamar uma. */
+  private guestButton(close: () => void): HTMLElement | null {
+    const c = this.controls; if (!c.crew) return null;
+    if (c.guest !== null) return h('button', { class: 'link', 'data-testid': 'guest-out', onclick: () => { c.guest = null; this.seatGuest(); close(); this.hud?.announce('Jogador 2 saiu', 'lugar', 1600); } }, 'Tirar o jogador 2');
+    return h('button', { class: 'link', 'data-testid': 'guest-call', onclick: () => { c.mine.clear(); close(); this.hud?.notice('Jogador 2: aperte um botão no seu controle.'); setTimeout(() => this.hud?.notice(null), 6000); } }, 'Chamar o jogador 2 (controle)');
+  }
   private labelsFor(seat: Place): (string | Node)[] {
+    if (this.session instanceof StorySession) { const p = this.controls.pads.pad(this.storyPad(seat)); return p?.ready ? slotGlyphs(this.controls.pads, p) : hasTouch() ? ['', '1', '2', '3', '4'] : [...SOLO_LABELS]; }
     const { controls: c } = this, duo = this.session ? this.session.viewer === null : false, at = duo ? padOf(c.seats.who[seat]) : c.using === 'keys' ? null : c.using, pad = c.pads.pad(at);
     if (pad?.ready) return slotGlyphs(c.pads, pad);
     if (duo && !c.seats.soloKeys(seat)) return [...DUO_LABELS[c.seats.who[seat] === 'right' ? 1 : 0]];
@@ -181,6 +218,10 @@ export class App {
   }
   /** Os botões desenhados na tela acompanham o último aparelho. */
   private relabel(): void {
+    if (this.hud && this.session instanceof StorySession) {
+      for (const seat of [0, 1] as const) { this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = this.storyPad(seat) !== null; }
+      (this.hud as StoryHud).swapLabel(this.swapLabel()); return;
+    }
     const v = this.session?.viewer ?? null;
     if (this.hud && this.session) for (const seat of v === null ? ([0, 1] as const) : [v]) {
       const at = v === null ? padOf(this.controls.seats.who[seat]) : null; if (at !== null && !this.controls.pads.pad(at)) continue; // caiu: os desenhos dele ficam até alguém assumir
@@ -198,14 +239,16 @@ export class App {
   /** Um controle sumiu. Local, a luta espera; online ela segue, sem comandos presos. */
   private padLost(i: number): void {
     const { seats } = this.controls, seat = seats.of(padToken(i));
+    this.controls.mine.delete(i);
+    if (this.controls.guest === i) { this.controls.guest = null; this.seatGuest(); this.hud?.announce('Jogador 2 saiu', 'lugar', 1600); return; } // a IA assume na hora
     if (this.join) { seats.leave(padToken(i)); this.join.draw(); return; }
     if (this.story.busy) return; // a cena segue; quem voltar pega o jogo parado ou no teclado
     if (!this.hud || this.ended) { if (seat !== null && this.offline === 'duo' && this.select) { seats.leave(padToken(i)); this.joinDuo(); } return; }
-    if (this.session?.viewer === null) { if (seat !== null) this.waitFor(seat); }
+    if (this.session?.viewer === null && !this.session.story) { if (seat !== null) this.waitFor(seat); }
     else if (this.controls.using === i) { if (this.session instanceof LocalSession) this.waitFor(0); else { this.hud.notice('Controle desligado. Ligue de novo ou use o teclado.'); setTimeout(() => this.hud?.notice(null), 5000); } }
   }
   private waitFor(seat: Place): void {
-    const s = this.session as LocalSession, { seats } = this.controls, duo = s.viewer === null;
+    const s = this.session as LocalSession, { seats } = this.controls, duo = s.viewer === null && !(this.session as Session).story;
     if (this.lost !== null) return;
     this.pausePanel?.remove(); this.setup?.el.remove(); this.setup = null; this.controls.pads.captive = null;
     this.lost = seat; s.paused = true; this.controls.enabled = false;
@@ -221,7 +264,7 @@ export class App {
     };
   }
   /** Sai da arena para as telas de névoa. */
-  private leaveArena(): void { this.session = null; this.scene.show(null); this.veil.set(1); playMusic(0); }
+  private leaveArena(): void { this.crew(false); this.session = null; this.scene.show(null); this.veil.set(1); playMusic(0); }
 
   menu(message: string | null = null): void {
     this.story.stop();
@@ -404,7 +447,7 @@ export class App {
     this.session = s; this.ended = false; this.scene.show(s); this.veil.set(0);
     this.screen(hud.el); this.hud = hud;
     if (hasTouch()) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
-    this.controls.enabled = true; this.relabel(); document.title = 'História · BattleMages';
+    this.seatGuest(); this.controls.enabled = true; this.relabel(); document.title = 'História · BattleMages';
   }
   /** Cena ou janela da história. Golpes que ainda vinham da luta não escolhem nada nela. */
   private overlayStory(el: HTMLElement): void { this.controls.enabled = false; this.deaf = performance.now() + 700; this.ui.append(el); if (!el.classList.contains('cine')) focusMain(el); }
@@ -425,20 +468,20 @@ export class App {
     if (this.pausePanel) { close(); return; }
     if (local) local.paused = true;
     this.controls.enabled = false;
-    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) });
+    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) }, this.guestButton(close));
     this.ui.append(this.pausePanel); focusMain(this.pausePanel);
   }
 
   /** Vibração curta: dano forte, acerto leve, suprema longa. */
   private shake(seat: number, strong: number, weak: number, ms: number): void {
     if (!settings.rumble || !this.controls.enabled) return;
-    const v = this.session?.viewer ?? null, i = v === null ? padOf(this.controls.seats.who[seat as Place]) : seat === v && this.controls.using !== 'keys' ? this.controls.using : null;
+    const v = this.session?.viewer ?? null, i = this.session?.story ? this.storyPad(seat as Place) : v === null ? padOf(this.controls.seats.who[seat as Place]) : seat === v && this.controls.using !== 'keys' ? this.controls.using : null;
     if (i !== null) this.controls.pads.rumble(i, strong, weak, ms);
   }
   private heard(e: SimEvent): void {
     this.story.heard(e);
-    if (e.k === 'foehit' && e.dmg >= 5) this.shake(0, 0, 0.2, 40);
-    if (e.k === 'hit') { const p = Math.min(1, 0.25 + e.dmg / 40); this.shake(e.m, p, p * 0.6, 90 + e.dmg * 4); this.shake(e.m === 0 ? 1 : 0, 0, 0.25, 50); }
+    if (e.k === 'foehit' && e.dmg >= 5 && this.session instanceof StorySession) this.shake(this.session.lead, 0, 0.2, 40);
+    if (e.k === 'hit') { const p = Math.min(1, 0.25 + e.dmg / 40); this.shake(e.m, p, p * 0.6, 90 + e.dmg * 4); if (!this.session?.story) this.shake(e.m === 0 ? 1 : 0, 0, 0.25, 50); }
     if (e.k === 'cast' && e.slot === 4) { this.shake(0, 0.6, 0.8, 380); this.shake(1, 0.6, 0.8, 380); }
     if (e.k === 'hit') { this.stats.damage[e.m === 0 ? 1 : 0] += e.dmg; }
     if (e.k === 'cast') this.stats.casts[e.m as 0 | 1]++;
