@@ -83,13 +83,15 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 
 ## Modo história
 
-Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. Três capítulos estão prontos.
+Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. Quatro capítulos estão prontos.
 
 **A Cripta:** sete etapas com ondas de inimigos, portas, altares, um caminho opcional, almas que reconhecem o seu rei e oferecem relíquias, uma fogueira que guarda a tentativa e o Carcereiro no portão.
 
 **A Floresta:** cavaleiros e mercantes derrubam a mata para alimentar uma fábrica a vapor, e o Roberson está preso na serraria. Depois do resgate são dois magos em campo: um botão troca de um para o outro, e a IA assume quem você soltar. Raízes viram pontes, a barca cruza o rio e esqueletos seguram as comportas. No fim, três máquinas se juntam no Lenhador-Mor. Com um segundo controle, outra pessoa joga com o outro mago.
 
 **O Vulcão:** a Companhia roubou as chamas das lareiras de uma vila de ferreiros e as trancou em armaduras. Ferro frio quase não sente golpe; perto do fogo fica em brasa e amolece; molhado em brasa, racha. O Roberson cruza a lava de barca e, na fornalha-mãe, dá o lugar à Ignara. As chamas salvas forjam as relíquias, e no fim espera a Bigorna, feita com todo o ferro da vila e com o sino no lugar da cabeça.
+
+**As Ruínas de Gelo:** as pessoas guardavam no lago a lembrança de quem perderam, e a Companhia serra o gelo para esfriar as suas máquinas. O gelo fino racha debaixo de quem para, o fogo da Ignara abre passagem e buracos, e a Nívea, depois de salva, põe chão onde há água. O próprio lago ergue as relíquias. No fim, o Quebra-Gelo leva o Necromante para o fundo, e a Nívea luta sozinha até o inverno voltar.
 
 Os fragmentos de alma compram melhorias que valem só na história.
 
@@ -100,6 +102,8 @@ Os fragmentos de alma compram melhorias que valem só na história.
 ![O Lenhador-Mor](docs/capturas/historia/lenhador-mor.jpg)
 ![A Ignara na fornalha-mãe](docs/capturas/historia/ignara.jpg)
 ![A Bigorna](docs/capturas/historia/bigorna.jpg)
+![As Ruínas de Gelo](docs/capturas/historia/gelo.jpg)
+![O Quebra-Gelo](docs/capturas/historia/quebra-gelo.jpg)
 
 Cada capítulo liberta um mago para o duelo. Um mago só fica preso quando o capítulo dele existir. O progresso mora no navegador e pode ir para outro por um código.
 

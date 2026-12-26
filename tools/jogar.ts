@@ -1,5 +1,5 @@
 /** Joga o capítulo inteiro no jogo de verdade, com o piloto dos testes, e fotografa cada acontecimento.
- *  Uso: npx tsx tools/jogar.ts <pasta> [vezes mais rápido] [cripta|floresta|vulcao]. Precisa de `npm run dev` ou de um vite na porta 5179. */
+ *  Uso: npx tsx tools/jogar.ts <pasta> [vezes mais rápido] [cripta|floresta|vulcao|ruinas]. Precisa de `npm run dev` ou de um vite na porta 5179. */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
@@ -7,7 +7,7 @@ const dir = process.argv[2] ?? 'jogada', speed = Number(process.argv[3] ?? 4), d
 mkdirSync(dir, { recursive: true });
 const b = await chromium.launch({ channel: process.env['E2E_CHANNEL'] ?? 'msedge' }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 await p.addInitScript('globalThis.__name = (f) => f');
-const done = { cripta: [], floresta: [1], vulcao: [1, 2] }[dungeon] ?? [];
+const done = { cripta: [], floresta: [1], vulcao: [1, 2], ruinas: [1, 2, 3] }[dungeon] ?? [];
 if (done.length) await p.addInitScript((d) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: d, frag: 40, boons: { vida: 3, poder: 3, mana: 3, sombra: 3 } })); }, done);
 p.on('pageerror', (e) => { console.log('ERRO', e.message); }); p.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text().slice(0, 200)); });
 await p.goto(`${url}/?debug`); await p.getByTestId('story').click(); await p.getByTestId('story-go').click();

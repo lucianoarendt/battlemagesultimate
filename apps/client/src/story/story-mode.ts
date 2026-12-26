@@ -143,6 +143,7 @@ export class StoryMode {
     if (b === 'bridge') { sfx('roots'); hud.announce(tale.bridge, 'lugar', 1700); }
     if (b === 'form') this.once('chefe', () => hud.announce(tale.boss.name, 'bad', 1800));
     if (b === 'blaze') { this.hint(0.01); hud.announce('A Ignara reacendeu!', 'memoria', 2200); }
+    if (b === 'winter') { this.hint(0.01); hud.announce('O inverno voltou', 'memoria', 2200); }
     if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
     if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.later(3, () => this.win()); else { this.falls++; this.later(1.7, () => this.fell()); } }
   }

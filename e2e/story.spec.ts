@@ -56,10 +56,10 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
 });
 
 /** Entra num capítulo com o mago dele já salvo, no lugar pedido. `solto: false` deixa a jaula por abrir. */
-async function enter(page: Page, dungeon: 'floresta' | 'vulcao', at: string, col: number, row: number, solto = true): Promise<string[]> {
+async function enter(page: Page, dungeon: 'floresta' | 'vulcao' | 'ruinas', at: string, col: number, row: number, solto = true): Promise<string[]> {
   const rooms = DUNGEONS[dungeon].rooms, map = MAPS[dungeonMap(dungeon)], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
   const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: solto ? pick('cage', 'letter', 'sprout') : pick('letter', 'sprout'), frag: 0, uc: 0, duo: true };
-  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: d === 'floresta' ? [1] : [1, 2], seen: [`${d}:chefe`, `${d}:metade`], run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
+  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3].slice(0, { floresta: 1, vulcao: 2, ruinas: 3 }[d]), seen: ['chefe', 'metade'].map((m) => ({ floresta: 'floresta:', vulcao: 'vulcao2:', ruinas: 'gelo1:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(true);
   return errors;
 }
@@ -154,6 +154,43 @@ test('vulcão: a Bigorna racha, a Ignara se apaga e volta, e a vitória liberta 
 test('vulcão: quem já terminou revê todas as cenas pelo mapa', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3] })); });
   const errors = await open(page); await page.locator('[data-chapter="3"]').click(); await page.getByTestId('story-scenes').click();
+  for (let i = 0; i < 6; i++) { await page.getByTestId('skip').click({ timeout: 30_000 }); await page.waitForTimeout(500); }
+  await expect(page.locator('.mapa')).toBeVisible(); expect(errors).toEqual([]);
+});
+
+test('ruínas: a Ignara dá o lugar à Nívea, e o lago ergue três lembranças', async ({ page }, info) => {
+  const errors = await enter(page, 'ruinas', 'cadeiras', 33, 37, false), at = DUNGEONS.ruinas.rooms.findIndex((r) => r.id === 'cadeiras');
+  await expect(page.locator('.magos .mate')).toContainText('Ignara');
+  await page.evaluate((i) => { const s = (window as unknown as Debug).bm.session!.state, st = s.story!; s.sums = []; s.zones = []; st.rooms[i] = 1; st.at = i; st.wave = 9; }, at);
+  const cine = page.getByTestId('skip'), skip = async (): Promise<void> => { if (await cine.isVisible()) await cine.click({ timeout: 1000 }).catch(() => undefined); };
+  await expect.poll(async () => { await skip(); return (await state(page))!.mages[1].kind; }, { timeout: 30_000 }).toBe('nivea');
+  await expect(page.locator('.magos .mate')).toContainText('Nívea');
+  await expect.poll(async () => { await skip(); return page.locator('.oferta.on').isVisible(); }, { timeout: 30_000 }).toBe(true);
+  await expect.poll(async () => (await state(page))!.story!.offer?.[0]?.v).toBe(0);
+  await page.evaluate(() => { const s = (window as unknown as Debug).bm.session!.state, o = s.story!.offer![0]!; Object.assign(s.mages[0], { x: o.x, y: o.y + 54 }); });
+  await expect(page.locator('.oferta')).toContainText('Fique ao lado do bloco'); await page.screenshot({ path: info.outputPath('lembrancas.png') });
+  await page.keyboard.press('Tab'); await expect(page.locator('.magos .conduz')).toContainText('Nívea'); expect(errors).toEqual([]);
+});
+
+test('ruínas: o Quebra-Gelo leva o Necromante, o inverno o devolve, e a vitória liberta a Nívea no x1', async ({ page }, info) => {
+  const errors = await enter(page, 'ruinas', 'lago', 60, 62); await expect(page.locator('.chefe')).toBeVisible({ timeout: 30_000 });
+  const cine = page.getByTestId('skip'); let sunk = false, winter = false, n = 0;
+  await expect.poll(async () => {
+    if (await cine.isVisible()) { await cine.click({ timeout: 1000 }).catch(() => undefined); return false; }
+    const s = await state(page), st = s?.story;
+    if (st?.sunk && !sunk) { sunk = true; expect(st.lead).toBe(1); await expect(page.locator('.magos .conduz')).toContainText('Nívea'); await page.waitForTimeout(500); await page.screenshot({ path: info.outputPath('sozinha.png') }); }
+    if (st?.winter && !winter) { winter = true; expect(st.away).toBe(false); await page.waitForTimeout(600); await page.screenshot({ path: info.outputPath('inverno.png') }); }
+    if (n < 6) { await page.waitForTimeout(700); await page.screenshot({ path: info.outputPath(`navio-${n++}.png`) }); }
+    await page.evaluate(() => { const q = (window as unknown as Debug).bm.session?.state, b = q?.sums.find((x) => x.s === 'quebra_gelo'); if (!q || !b?.e) return; for (const m of q.mages) if (!m.dead) { m.hp = 100; m.mana = 200; } b.hp = Math.min(b.hp, b.e.phase === 1 ? 652 : b.e.phase === 2 ? 327 : 1); const me = q.mages[q.story!.lead]; if (me) Object.assign(me, { x: b.x - 110, y: b.y + 30 }); });
+    await page.mouse.move(1100, 330); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); return page.getByTestId('to-map').isVisible();
+  }, { timeout: 110_000 }).toBe(true);
+  expect(sunk).toBe(true); expect(winter).toBe(true); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(4); await page.waitForTimeout(1200); await page.screenshot({ path: info.outputPath('mapa.png') });
+  expect(errors).toEqual([]);
+});
+
+test('ruínas: quem já terminou revê todas as cenas pelo mapa', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4] })); });
+  const errors = await open(page); await page.locator('[data-chapter="4"]').click(); await page.getByTestId('story-scenes').click();
   for (let i = 0; i < 6; i++) { await page.getByTestId('skip').click({ timeout: 30_000 }); await page.waitForTimeout(500); }
   await expect(page.locator('.mapa')).toBeVisible(); expect(errors).toEqual([]);
 });
