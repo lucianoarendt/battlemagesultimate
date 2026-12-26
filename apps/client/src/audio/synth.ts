@@ -1,5 +1,5 @@
 import { settings } from '../settings.ts';
-import { hall, whiteNoise } from './wind.ts';
+import { hall, whiteNoise } from './song.ts';
 
 let ac: AudioContext | null = null;
 let sfxBus: GainNode, musicBus: GainNode, musicWet: GainNode, noiseBuf: AudioBuffer;

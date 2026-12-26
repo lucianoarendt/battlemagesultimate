@@ -49,7 +49,7 @@ Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz tr�
 
 ## Som
 
-Nada de arquivos. `sfx.ts` são os efeitos e `wind.ts` é a música: ruído passando por ressonâncias afinadas que cantam a melodia, um coro de ondas com formantes, sinos esparsos e, na luta, tambores e baixo. Tudo é agendado alguns segundos à frente e não tem fim, então não há emenda de loop. `npx tsx tools/listen.ts <pasta>` desenha a música fora do tempo real e mede pico, volume e silêncio.
+O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem duas partes: `score.ts` é a partitura (melodia, acordes, respostas do coro e seções, em texto) e `song.ts` são os instrumentos que a tocam: flauta, coro, harpa, sinos, baixo e tambores. Menu e arenas tocam o mesmo tema com andamento, tom e percussão próprios, em `ARRANGEMENTS`. Vitória, derrota e confirmação da escolha citam o tema. As notas são agendadas alguns segundos à frente, então a volta não tem emenda, e a música para com a aba escondida. `npx tsx tools/listen.ts <pasta>` confere no áudio cada nota da melodia contra a partitura e mede pico, volume e estalos.
 
 ## Testes
 

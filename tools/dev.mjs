@@ -4,7 +4,9 @@ import { mkdirSync } from 'node:fs';
 
 const { BM_PORT = '5173', BM_API_PORT = '8787' } = process.env;
 mkdirSync('apps/client/dist', { recursive: true }); // o wrangler exige que a pasta de estáticos exista
-const run = (script, args) => spawn(process.execPath, [script, ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
+// A telemetria local do wrangler engasga com partidas em andamento e derruba conexões.
+const env = { ...process.env, X_LOCAL_OBSERVABILITY: 'false' };
+const run = (script, args) => spawn(process.execPath, [script, ...args], { env, stdio: ['ignore', 'inherit', 'inherit'] });
 const kids = [
   run('node_modules/wrangler/bin/wrangler.js', ['dev', '-c', 'apps/server/wrangler.jsonc', '--port', BM_API_PORT, '--inspector-port', '0', '--show-interactive-dev-session=false', '--log-level', 'warn']),
   run('node_modules/vite/bin/vite.js', ['apps/client', '-c', 'apps/client/vite.config.ts', ...(process.env.BM_NO_OPEN ? [] : ['--open'])]),

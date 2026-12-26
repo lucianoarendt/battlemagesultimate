@@ -49,6 +49,7 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
   const [win, lose] = ea.winner === 0 ? [a, b] : [b, a];
   await expect(win.page.getByRole('heading', { name: 'Vitória!' })).toBeVisible();
   await expect(lose.page.getByRole('heading', { name: 'Derrota' })).toBeVisible();
+  await win.page.waitForTimeout(1500); // a tela termina de entrar
   await win.page.screenshot({ path: info.outputPath('resultado.png') });
 
   expect([...a.errors, ...b.errors]).toEqual([]);

@@ -1,7 +1,11 @@
 import type { MageId } from '@bm/sim';
+import { themeShift } from './music.ts';
+import { hertz, midi } from './score.ts';
 import { audioTime, noise, tone } from './synth.ts';
 
 type Play = (pan: number) => void;
+/** Sinos tocando um pedaço do tema, no tom da música do momento: [nota, quando, duração]. */
+const quote = (v: number, ...line: readonly (readonly [string, number, number])[]): void => { for (const [n, at, d] of line) { const f = hertz(midi(n) + themeShift()); tone({ f, d, type: 'triangle', v, at, attack: 0.01 }); tone({ f: f * 2, d: d * 0.7, type: 'sine', v: v * 0.5, at }); } };
 const SFX = {
   soul: (p) => { tone({ f: 520, to: 880, d: 0.16, type: 'sine', v: 0.22, pan: p }); tone({ f: 1040, to: 620, d: 0.22, type: 'triangle', v: 0.1, pan: p }); },
   arrow: (p) => { noise({ f: 2400, to: 700, d: 0.12, kind: 'bandpass', q: 2, v: 0.35, pan: p }); tone({ f: 190, to: 95, d: 0.1, type: 'triangle', v: 0.3, pan: p }); },
@@ -35,10 +39,10 @@ const SFX = {
   death: (p) => { tone({ f: 330, to: 55, d: 0.9, type: 'sawtooth', v: 0.2, pan: p }); noise({ f: 900, to: 80, d: 0.8, v: 0.4, pan: p }); },
   count: () => tone({ f: 440, d: 0.12, v: 0.14 }),
   go: () => { tone({ f: 880, d: 0.35, v: 0.15 }); tone({ f: 1320, d: 0.35, type: 'triangle', v: 0.14 }); },
-  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ f, d: 0.22, v: 0.12, at: i * 0.11 })),
-  lose: () => [392, 349, 311, 262].forEach((f, i) => tone({ f, d: 0.3, type: 'triangle', v: 0.18, at: i * 0.17 })),
+  win: () => { quote(0.2, ['D5', 0, 0.5], ['E5', 0.26, 0.3], ['A5', 0.39, 0.9], ['D6', 0.91, 1.8]); quote(0.09, ['F4', 0.91, 1.8], ['A4', 0.91, 1.8], ['D4', 0.91, 1.8]); },
+  lose: () => quote(0.16, ['A4', 0, 0.5], ['G4', 0.32, 0.5], ['F4', 0.64, 0.5], ['D4', 0.96, 1.4]),
   ui: () => { tone({ f: 740, to: 988, d: 0.12, type: 'sine', v: 0.09 }); tone({ f: 1976, d: 0.2, type: 'sine', v: 0.02, at: 0.03 }); },
-  seal: () => { tone({ f: 73, to: 55, d: 0.9, type: 'sine', v: 0.4 }); for (const [i, f] of [294, 440, 587, 880].entries()) tone({ f, d: 1.1, type: 'sine', v: 0.09, at: i * 0.05, attack: 0.02 }); noise({ f: 500, to: 4000, d: 0.5, kind: 'bandpass', q: 2, v: 0.12 }); },
+  seal: () => { tone({ f: 73, to: 55, d: 0.9, type: 'sine', v: 0.4 }); quote(0.12, ['D5', 0, 0.5], ['E5', 0.14, 0.4], ['A5', 0.21, 1.2]); noise({ f: 500, to: 4000, d: 0.5, kind: 'bandpass', q: 2, v: 0.12 }); },
   versus: () => { tone({ f: 49, to: 37, d: 1.6, type: 'sine', v: 0.6 }); noise({ f: 300, to: 3200, d: 0.4, kind: 'bandpass', q: 1.5, v: 0.4 }); noise({ f: 2200, to: 120, d: 1.1, v: 0.5, at: 0.38 }); for (const f of [147, 220, 311]) tone({ f, d: 1.5, type: 'triangle', v: 0.1, at: 0.4, attack: 0.03 }); },
 } satisfies Record<string, Play>;
 
