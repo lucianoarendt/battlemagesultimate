@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Btn, DUNGEONS, FOES, type Input, MAPS, type MatchState, type StorySave, StoryBtn, TILE, createDungeon, plating, secs } from '../src/index.ts';
+import { Btn, DUNGEONS, type DungeonId, FOES, type Input, MAPS, type MatchState, RELICS, type StorySave, StoryBtn, TILE, createDungeon, dungeonMap, plating, secs } from '../src/index.ts';
 import { playThrough } from './autopilot.ts';
 import { idle, press, run } from './helpers.ts';
 
@@ -13,6 +13,26 @@ const swap = (t: number): [Input, Input] => [{ b: t === 0 ? StoryBtn.Swap : 0, a
 const both = (one: Partial<Input>, two: Partial<Input>): [Input, Input] => [{ b: 0, a: 0, d: 0, ...one }, { a: 0, d: 0, ...two, b: (two.b ?? 0) | StoryBtn.Here }];
 
 describe('dois magos em campo', () => {
+  it('as almas só oferecem o que serve a quem está em campo e vai continuar', () => {
+    const offered = (dungeon: DungeonId, id: string, free: boolean): Set<string> => {
+      const d = DUNGEONS[dungeon], m = MAPS[dungeonMap(dungeon)], k = d.rooms.findIndex((r) => r.id === id), [c, r] = d.rooms[k]!.relic!.at, out = new Set<string>();
+      for (let seed = 1; seed <= 25; seed++) {
+        const s = createDungeon({ dungeon, seed: seed * 7919, save: { x: (c + 0.5) * TILE, y: (r + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: d.rooms.map((_, i) => (i < k ? 2 : 0)), lit: [], gone: free ? m.objects.flatMap((o, i) => (o.k === 'cage' ? [i] : [])) : [], frag: 0, uc: 0, ...(free ? { duo: true } : {}) } });
+        Object.assign(s.story!, { at: k, wave: 99 }); s.story!.rooms[k] = 1;
+        for (let t = 0; t < 60 && !s.story!.offer; t++) run(s, 1);
+        for (const o of s.story!.offer!) out.add(RELICS[o.id]!.mage ?? '');
+      }
+      return out;
+    };
+    expect(offered('floresta', 'trilha', false)).toEqual(new Set(['', 'necromante']));
+    expect(offered('floresta', 'beira', true)).toEqual(new Set(['', 'necromante', 'roberson']));
+    expect(offered('vulcao', 'patamar', false)).toEqual(new Set(['', 'necromante']));
+    expect(offered('vulcao', 'tempera', true)).toEqual(new Set(['', 'necromante', 'ignara']));
+    expect(offered('ruinas', 'espelhos', false)).toEqual(new Set(['', 'necromante']));
+    expect(offered('ruinas', 'canal', true)).toEqual(new Set(['', 'necromante', 'nivea']));
+    // As lembranças do barqueiro são dele, mesmo servindo a qualquer dupla.
+    for (const id of ['lanterna', 'amizade_antiga']) expect(RELICS[id]!.mage).toBe('roberson');
+  });
   it('a Floresta se completa do começo ao fim', () => {
     const r = playThrough(7, { dungeon: 'floresta', lag: 6, miss: 0.1, boons: { vida: 3, poder: 3 }, maxDeaths: 20 });
     expect(r.stuck, r.s.story!.rooms.join('')).toBe(false); expect(r.s.story!.over).toBe('vitoria');

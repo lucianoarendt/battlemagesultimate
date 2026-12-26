@@ -52,7 +52,7 @@ const souls = (who: Who): PropSprite => ({ ax: 22, ay: 60, frames: Array.from({ 
 export const SOUL_PROPS: Record<string, PropSprite> = { alma_dama: souls('dama'), alma_cavaleiro: souls('cavaleiro'), alma_monge: souls('monge') };
 
 const BONE = ramp('#6a5a4a', '#a8977a', '#dfd2ae', '#fff8e2'), GOLD = ramp('#5a3a10', '#9c6a1c', '#d9a23a', '#ffe08a', '#fff6cf'), BLOOD = ramp('#3d0714', '#7d1023', '#c5203a', '#ff5a6a', '#ffc0c0'), CLOTH = ramp('#170e24', '#2e1c47', '#51327a', '#7d57ad', '#b493dc');
-const ORB = ramp('#123a7a', '#2f78d8', '#6fb7ff', '#c4e4ff', '#ffffff'), ICE = ramp('#16495e', '#2f8fae', '#7fdcf0', '#d8faff', '#ffffff'), GREEN = ramp('#0d3b33', '#1f7a66', '#45c9a0', '#a8ffe0', '#ffffff'), IRON = ramp('#1b1c26', '#373a49', '#5c6072', '#8d92a6', '#c6cbdb'), WOOD = ramp('#24140b', '#472a16', '#6e4526', '#99683a'), FIRE = ramp('#7a2417', '#e8622c', '#ffb04a', '#fff0b0');
+const ORB = ramp('#123a7a', '#2f78d8', '#6fb7ff', '#c4e4ff', '#ffffff'), GREEN = ramp('#0d3b33', '#1f7a66', '#45c9a0', '#a8ffe0', '#ffffff'), IRON = ramp('#1b1c26', '#373a49', '#5c6072', '#8d92a6', '#c6cbdb'), WOOD = ramp('#24140b', '#472a16', '#6e4526', '#99683a'), FIRE = ramp('#7a2417', '#e8622c', '#ffb04a', '#fff0b0');
 const LEAF = ramp('#123a1c', '#22762f', '#4fc05a', '#9be878', '#e0ffb8');
 const skull = (q: Img, x: number, y: number, r: number, eye: RGBA, pal: Ramp = BONE): void => {
   q.poly([[x - r * 0.55, y + r * 0.5], [x + r * 0.55, y + r * 0.5], [x + r * 0.45, y + r * 1.3], [x - r * 0.45, y + r * 1.3]], pal[1]!); q.ball(x, y, r, r * 0.94, pal, 0.14);
@@ -74,7 +74,7 @@ const RELIC_ART: Record<string, (l: Img) => void> = {
   // Capa no próprio corpo ausente, presa por um broche.
   manto_antigo: (l) => { piece(l, (q) => { q.poly([[-5, -10], [5, -10], [9, -4], [12, 11], [7, 9], [4, 12], [0, 9], [-4, 12], [-7, 9], [-12, 11], [-9, -4]], (x, y) => BLOOD[Math.max(0, Math.min(3, Math.round(1.7 + Math.sin(x * 0.9) * 0.9 - y / 22)))]!); }); piece(l, (q) => { q.poly([[-6, -9], [-9, -13], [0, -10], [9, -13], [6, -9], [0, -4]], BLOOD[1]!); }); l.poly([[-3.4, -8.5], [3.4, -8.5], [0, -1]], INK); piece(l, (q) => { q.ball(0, -5, 2.8, 2.8, GOLD, 0.2); }); l.disc(0, -5, 1.1, ORB[3]!); },
   // Ampulheta com pó de osso correndo.
-  pressa: (l) => { piece(l, (q) => { for (const s of [-1, 1]) { q.rect(-8, s * 11 - 1, 17, 3, GOLD[2]!); q.limb(s * 7.5, -10, s * 7.5, 10, 1, 1, GOLD); } }); l.poly([[-6, -9], [6, -9], [1, 0], [6, 9], [-6, 9], [-1, 0]], hex('#c4e4ff', 90)); l.poly([[-4, -5], [4, -5], [0.6, 0], [-0.6, 0]], BONE[2]!); l.poly([[-5, 9], [5, 9], [0, 3]], BONE[3]!); l.line(0, 0, 0, 5, BONE[3]!); l.line(-5, -8, -2, -2, ORB[4]!); },
+  pressa: (l) => { for (const k of [0, 1, 2]) piece(l, (q) => { q.lock(2 - k, -3 + k * 5, 8, -9 + k * 6, 14 - k * 2, -8 + k * 7, 2.6, CLOTH, 0.3); }); for (const [y, a, b] of [[-7, 4, 13], [0, 6, 14], [7, 3, 11]] as const) l.line(a, y, b, y, BONE[2]!); piece(l, (q) => { skull(q, -4, 0, 7.6, BLOOD[3]!); }); },
   // Foice curta, com almas no fio.
   colheita: (l) => { piece(l, (q) => { q.limb(-7, 13, 3, -9, 1.6, 1.4, WOOD); }); piece(l, (q) => { q.lock(2, -9, 14, -11, 12, 5, 3.4, IRON, 0.3); }); piece(l, (q) => { q.ball(2.4, -9, 2.2, 2.2, GOLD); }); for (const [x, y, r] of [[-7, -5, 2.6], [-11, 1, 1.8], [6, 6, 2.2]] as const) { l.disc(x, y, r, ORB[2]!); l.disc(x - 0.4, y - 0.4, r * 0.5, ORB[4]!); } },
   // O orbe com boca.
@@ -96,7 +96,7 @@ const RELIC_ART: Record<string, (l: Img) => void> = {
   // Dois dedos de osso, entrelaçados, com um nó de vinha.
   amizade_antiga: (l) => { for (const s of [-1, 1]) piece(l, (q) => { q.limb(s * 13, 9, s * 4, 2, 2.4, 2.4, BONE); q.lock(s * 4, 2, -s * 4, -3, -s * 5, 5, 2.4, BONE, 0.3); q.ball(s * 13, 9, 3.2, 3, BONE); }); piece(l, (q) => { q.lock(-6, 0, 0, -12, 6, 0, 2.4, LEAF, 0.4); q.poly([[0, -6], [4, -13], [8, -9]], LEAF[3]!); q.poly([[0, -6], [-4, -13], [-8, -9]], LEAF[4]!); }); l.disc(0, -5, 2, GOLD[3]!); },
   // Coração de gelo, com uma veia ainda acesa.
-  coracao_frio: (l) => { piece(l, (q) => { q.poly([[0, 13], [-11, 1], [-11, -6], [-6, -10], [0, -6], [6, -10], [11, -6], [11, 1]], (x, y) => ICE[Math.max(0, Math.min(3, Math.round(2.2 - x / 8 - y / 10)))]!); q.limb(3, -8, 5, -13, 1.8, 1.5, ICE); }); l.poly([[-8, -5], [-4, -7], [-2, -2], [-7, 1]], ICE[3]!); for (const [a, b, c, d] of [[0, -5, 2, 0], [2, 0, -1, 5], [2, 0, 6, 2], [-1, 5, 0, 10]] as const) l.line(a, b, c, d, BLOOD[3]!); l.poly([[-3, 7], [-6, 3], [-1, 3]], ICE[1]!); },
+  coracao_frio: (l) => { for (const [x, y, w] of [[-7, -9, 3], [0, -8, 4], [7, -9, 3]] as const) piece(l, (q) => { q.poly([[x - w, y + 2], [x + w, y + 2], [x + w * 0.2, y - 6]], BLOOD[3]!); }); piece(l, (q) => { q.poly([[0, 13], [-11, 1], [-11, -6], [-6, -9], [0, -5], [6, -9], [11, -6], [11, 1]], (x, y) => CLOTH[Math.max(0, Math.min(3, Math.round(2 - x / 9 - y / 9)))]!); }); for (const [a, b, c, d] of [[0, -4, -3, 1], [-3, 1, 2, 4], [2, 4, 0, 10], [-3, 1, -8, -2], [2, 4, 7, 0]] as const) l.line(a, b, c, d, BLOOD[3]!); l.ball(-0.5, 2, 2, 2, BLOOD, 0.4); },
 };
 Object.assign(RELIC_ART, FORGE_RELICS, ICE_RELICS);
 export const RELIC_IDS = Object.keys(RELIC_ART);

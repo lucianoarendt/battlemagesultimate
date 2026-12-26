@@ -2,7 +2,7 @@ import type { DashSpec, Effect, ProjectileSpec, WallSpec, ZoneSpec } from '../ty
 import { MOLTEN_WALL } from './bigorna.ts';
 import type { BoonDef, RelicDef } from './types.ts';
 
-/** Valem até o fim da dungeon. O que cada uma faz está em engine/story/gifts.ts. */
+/** Valem até o fim da dungeon. Uma relíquia que lembra um mago, no nome ou no desenho, leva `mage` e só surge com ele em campo. O que cada uma faz está em engine/story/gifts.ts. */
 export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'alma_gemea', name: 'Alma Gêmea', desc: 'O orbe sai em dobro, um para cada lado da mira.', slot: 0, mage: 'necromante' },
   { id: 'legiao', name: 'Legião', desc: 'Um esqueleto a mais atende ao chamado.', slot: 1, mage: 'necromante' },
@@ -21,17 +21,17 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'nova_funda', name: 'Nova Funda', desc: 'A Nova Glacial alcança mais, fere 50% mais e congela por mais tempo.', slot: 1, mage: 'nivea' },
   { id: 'pele_de_lago', name: 'Pele de Lago', desc: 'A Couraça de Gelo aguenta o dobro e dura mais.', slot: 2, mage: 'nivea' },
   { id: 'patins_antigos', name: 'Patins Antigos', desc: 'O Deslize vai mais longe, nada atinge a Nívea durante ele, e a trilha fere.', slot: 3, mage: 'nivea' },
-  { id: 'lanterna', name: 'Lanterna do Barqueiro', desc: 'Quem cai volta na metade do tempo e com mais vida.', duo: true },
+  { id: 'lanterna', name: 'Lanterna do Barqueiro', desc: 'Quem cai volta na metade do tempo e com mais vida.', mage: 'roberson', duo: true },
   { id: 'manto_antigo', name: 'Manto Antigo', desc: 'Você sofre 20% menos dano.' },
   { id: 'pressa', name: 'Pressa dos Mortos', desc: 'As habilidades voltam 25% mais rápido.' },
   { id: 'colheita', name: 'Colheita', desc: 'Cada inimigo vencido devolve 2 de vida e 20 de mana.' },
   { id: 'orbe_faminto', name: 'Orbe Faminto', desc: 'O orbe atravessa os inimigos e fere todos no caminho.', slot: 0, mage: 'necromante', rare: true },
   { id: 'coroa_rachada', name: 'Coroa Rachada', desc: 'Tudo o que você faz fere 35% mais.', rare: true },
-  { id: 'amizade_antiga', name: 'Amizade Antiga', desc: 'Ao trocar de mago, quem entra fere 45% mais por 4 segundos.', rare: true, duo: true },
+  { id: 'amizade_antiga', name: 'Amizade Antiga', desc: 'Ao trocar de mago, quem entra fere 45% mais por 4 segundos.', mage: 'roberson', rare: true, duo: true },
   { id: 'segunda_morte', name: 'Segunda Morte', desc: 'Na primeira vez que cair, você levanta com 45 de vida.', rare: true },
   { id: 'forja_no_peito', name: 'Forja no Peito', desc: 'Tudo o que a Ignara queima arde o dobro do tempo.', slot: 0, mage: 'ignara', rare: true },
   { id: 'inverno_eterno', name: 'Inverno Eterno', desc: 'O chão que a Nívea faz sobre a água dura o dobro, e as lascas dela ferem 40% mais.', slot: 0, mage: 'nivea', rare: true },
-  { id: 'coracao_frio', name: 'Coração Frio', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
+  { id: 'coracao_frio', name: 'Coração Insone', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
 ] satisfies RelicDef[]).map((r) => [r.id, r]));
 
 /** Melhorias permanentes, compradas com fragmentos de alma. Só valem na história. */
