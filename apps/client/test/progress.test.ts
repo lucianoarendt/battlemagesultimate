@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOONS, DUNGEONS } from '@bm/sim';
-import { blank, buyBoon, fromCode, sane, toCode } from '../src/story/progress.ts';
+import { PLAN, blank, buyBoon, fromCode, sane, toCode } from '../src/story/progress.ts';
 
 const save = { x: 900, y: 700, known: [0, 1], relics: ['alma_gemea'], rooms: DUNGEONS.cripta.rooms.map((_, i) => (i < 3 ? 2 : 0)), lit: [], frag: 9 };
 const some = { ...blank(), done: [1], frag: 12, boons: { [Object.keys(BOONS)[0]!]: 1 } };
@@ -21,8 +21,8 @@ describe('progresso da história', () => {
     for (const b of Object.values(BOONS)) expect(p.boons[b.id]).toBe(b.costs.length);
   });
   it('a tentativa guardada só volta se couber na dungeon', () => {
-    expect(sane({ run: { dungeon: 'cripta', save } }).run?.save.x).toBe(900);
-    expect(sane({ run: { dungeon: 'cripta', save: { ...save, rooms: [2] } } }).run).toBeNull();
+    expect(sane({ run: { plan: PLAN, dungeon: 'cripta', save } }).run?.save.x).toBe(900);
+    expect(sane({ run: { plan: PLAN, dungeon: 'cripta', save: { ...save, rooms: [2] } } }).run).toBeNull();
   });
   it('melhoria cobra o preço do nível e para no último', () => {
     const b = Object.values(BOONS)[0]!; let p = { ...blank(), frag: b.costs.reduce((x, y) => x + y, 0) };

@@ -21,7 +21,9 @@ const dirBits = (dx: number, dy: number): number => (dx > 0.38 ? Btn.Right : dx 
 /** Joga a dungeon sozinho: um jogador mediano, que demora `lag` ticks para reagir e erra um pouco a mira. */
 export class Autopilot {
   private field: Int32Array | null = null; private goal = ''; private bits = 0; private readonly lag: number; private readonly miss: number;
-  constructor(lag = 11, miss = 0.2) { this.lag = lag; this.miss = miss; }
+  /** Cada piloto tem o seu ritmo: sem isto, toda tentativa repetiria a mesma dança e a medida valeria por uma só. */
+  private readonly beat: number; private readonly turn: number;
+  constructor(lag = 11, miss = 0.2, seed = 0) { const r = (k: number): number => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; this.lag = lag; this.miss = miss; this.beat = Math.floor(r(1) * 997); this.turn = seed ? 48 + Math.floor(r(2) * 50) : 70; }
 
   private sees(s: MatchState, to: P): boolean {
     const m = s.mages[0], n = Math.ceil(Math.hypot(to.x - m.x, to.y - m.y) / 16);
@@ -49,11 +51,11 @@ export class Autopilot {
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;
     if (foe) {
       const dx = foe.x - m.x, dy = foe.y - m.y, dd = Math.hypot(dx, dy) || 1;
-      a = radToAim(Math.atan2(dy, dx) + Math.sin(s.tick * 0.37) * this.miss); d = dd;
+      a = radToAim(Math.atan2(dy, dx) + Math.sin((s.tick + this.beat) * 0.37) * this.miss); d = dd;
       if (s.tick % 45 < 28) b |= Btn.Basic;
       if (dd < 260) b |= Btn.Skill2;
       if (foes.length > 1 || FOES[foe.s]?.boss) b |= Btn.Skill1 | Btn.Ult;
-      const want = FOES[foe.s]?.boss ? 250 : 170, side = Math.floor(s.tick / 70) % 2 ? 1 : -1;
+      const want = FOES[foe.s]?.boss ? 250 : 170, side = Math.floor((s.tick + this.beat) / this.turn) % 2 ? 1 : -1;
       const pull = dd > want + 40 ? 1 : dd < want ? -1.2 : 0;
       vx += (dx / dd) * pull - (dy / dd) * side * 0.8; vy += (dy / dd) * pull + (dx / dd) * side * 0.8;
     }
@@ -87,7 +89,7 @@ export class Autopilot {
 export interface Run { s: MatchState; deaths: { room: string; at: number }[]; seconds: number; hpAt: Record<string, number>; lost: Record<string, number>; stuck: boolean }
 /** Joga até o fim, voltando da fogueira a cada morte. */
 export function playThrough(seed: number, opts: { lag?: number; miss?: number; boons?: Record<string, number>; maxDeaths?: number; minutes?: number } = {}): Run {
-  const pilot = new Autopilot(opts.lag, opts.miss), deaths: Run['deaths'] = [], hpAt: Record<string, number> = {}, lost: Record<string, number> = {};
+  let pilot = new Autopilot(opts.lag, opts.miss, seed); const deaths: Run['deaths'] = [], hpAt: Record<string, number> = {}, lost: Record<string, number> = {};
   let s = createDungeon({ dungeon: 'cripta', seed, boons: opts.boons ?? {} }), ticks = 0;
   const def = DUNGEONS.cripta;
   while (ticks++ < (opts.minutes ?? 25) * 1800) {
@@ -98,6 +100,7 @@ export function playThrough(seed: number, opts: { lag?: number; miss?: number; b
     if (s.story!.over === 'morte') {
       deaths.push({ room: def.rooms[Math.max(0, s.story!.at)]!.id, at: Math.round(ticks / 30) });
       if (deaths.length > (opts.maxDeaths ?? 12)) return { s, deaths, seconds: ticks / 30, hpAt, lost, stuck: false };
+      pilot = new Autopilot(opts.lag, opts.miss, seed + deaths.length * 101);
       s = createDungeon({ dungeon: 'cripta', seed: seed + deaths.length * 101, boons: opts.boons ?? {}, save: s.story!.save });
     }
   }

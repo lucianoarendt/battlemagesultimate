@@ -93,7 +93,8 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
       if (e.e === 'altar' && o) { play('altar', o.x); ps.ring(o.x, o.y, 10, 120, '#6fffd0', 0.8, 5); ps.burst(o.x, o.y, { n: 40, c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], speed: 30, up: 150, life: 1.1, glow: true, spread: 24, z: 2 }); flash(o.x, o.y, 180, '#6fffd0', 0.6); cam.shake(0.3); }
       if (e.e === 'fire' && o) { play('fire', o.x); sfx('altar'); ps.ring(o.x, o.y, 10, 130, '#6fb7ff', 0.9, 5); ps.burst(o.x, o.y, { n: 60, c: ['#ffffff', '#c4e4ff', '#6fb7ff', '#2f78d8'], speed: 50, up: 190, life: 1.3, glow: true, spread: 14, z: 6 }); flash(o.x, o.y, 260, '#5aa0ff', 0.7); }
       if (e.e === 'letter' && o) { play('love', o.x); ps.burst(o.x, o.y, { n: 24, c: ['#ffffff', '#ffd0e2', '#ff7aa8'], speed: 40, up: 90, life: 0.9, glow: true, z: 6 }); }
-      if (e.e === 'offer') { play('memory', m.x); for (const p of s.story!.offer ?? []) { ps.ring(p.x, p.y, 4, 36, '#6fb7ff', 0.9, 3); ps.burst(p.x, p.y, { n: 26, c: ['#ffffff', '#c4e4ff', '#6fb7ff'], speed: 26, up: 120, life: 1.2, glow: true, spread: 16, z: 2 }); } }
+      if (e.e === 'offer') play('memory', m.x);
+      if (e.e === 'bow') { play('altar', m.x); ps.ring(m.x, m.y, 10, 210, '#6fb7ff', 1.1, 5); flash(m.x, m.y, 240, '#6fb7ff', 0.6); cam.shake(0.18); for (const p of s.story!.offer ?? []) { ps.ring(p.x, p.y, 4, 40, '#c4e4ff', 0.7, 3); ps.burst(p.x, p.y, { n: 26, c: ['#ffffff', '#c4e4ff', '#6fb7ff'], speed: 60, up: 60, life: 1, glow: true, spread: 16, z: 2 }); } }
       if (e.e === 'relic') { play('altar', m.x); sfx('rune'); ps.ring(m.x, m.y, 8, 120, '#c4e4ff', 0.8, 5); ps.burst(m.x, m.y, { n: 70, c: ['#ffffff', '#c4e4ff', '#6fb7ff', '#ffe08a'], speed: 60, up: 170, life: 1.3, glow: true, spread: 90, z: 6 }); flash(m.x, m.y, 200, '#6fb7ff'); }
       if (e.e === 'clear') { play('gate', m.x); sfx('rune'); }
       if (e.e === 'wave') play('summon', m.x);

@@ -6,9 +6,10 @@ import { FOES } from '../../content/story/foes.ts';
 import { RELICS } from '../../content/story/relics.ts';
 import type { DungeonDef, RoomDef } from '../../content/story/types.ts';
 import { ALTAR_SOUL } from '../../content/world.ts';
-import { dist2 } from '../../math.ts';
+import { dist2, q } from '../../math.ts';
 import { randInt } from '../../rng.ts';
 import type { MatchState, Soul, StoryBeat, StorySave, StoryState } from '../../state.ts';
+import { SOLID_OBJ, hitSolid } from '../collision.ts';
 import type { Ctx } from '../ctx.ts';
 import { healMage } from '../damage.ts';
 import { shootProjectile } from '../spawn.ts';
@@ -21,9 +22,13 @@ const TOUCH = 40, INSET = 26;
 const ALTAR_FULL = secs(1.6);
 const ULT_REST = secs(12);
 export const STORY_ALTAR = ALTAR_FULL;
-/** Tempo ao lado de uma alma até aceitar o que ela oferece. Começa negativo: elas ainda estão surgindo. */
+/** Tempo ao lado de uma alma até aceitar o que ela oferece. Começa negativo: elas ainda chegam e se prostram. */
 export const SOUL_FULL = secs(1.1);
-const SOUL_RISE = secs(1.6), SOUL_GAP = 3 * TILE;
+/** Do canto da tela até a relíquia erguida. */
+export const SOUL_RISE = secs(4.4);
+/** Quanto falta para a relíquia quando as testas tocam o chão. */
+export const SOUL_BOW = secs(1.75);
+const SOUL_GAP = 3 * TILE;
 
 export const dungeonOf = (st: StoryState): DungeonDef => DUNGEONS[st.dungeon];
 const beat = (c: Ctx, e: StoryBeat, v = 0): void => { c.ev.push({ k: 'story', e, v }); };
@@ -93,8 +98,16 @@ function half(c: Ctx, r: RoomDef): void {
   m.uc = 100; m.us = false; c.s.story!.spent = 0;
 }
 
+/** Onde as três se prostram: em fila diante do herói, onde houver chão livre; senão, no lugar marcado da sala. */
+function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { x: number; y: number }[] {
+  const m = c.s.mages[0], line = (x: number, y: number): { x: number; y: number }[] => [-1, 0, 1].map((i) => ({ x: q(x + i * SOUL_GAP), y: q(y) }));
+  const free = (p: { x: number; y: number }): boolean => inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)] !== '^'
+    && c.map.objects.every((o, i) => !SOLID_OBJ[o.k] || c.s.obj[i]!.hp <= 0 || dist2(o.x, o.y, p.x, p.y) > 34 ** 2);
+  for (const dy of [-92, -112, 92, -72, 112]) for (const dx of [0, 40, -40, 80, -80, 120, -120]) { const at = line(m.x + dx, m.y + dy); if (at.every(free)) return at; }
+  return line((col + 0.5) * TILE, (row + 0.5) * TILE);
+}
 /** Três relíquias diferentes que ainda não se tem e que servem para o que já se sabe. */
-function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: [col, row] }: NonNullable<RoomDef['relic']>): boolean {
+function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: spot }: NonNullable<RoomDef['relic']>): boolean {
   st.given.push(at);
   const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (r.slot === undefined || st.known.includes(r.slot)) && (!r.mage || r.mage === c.s.mages[0].kind));
   const pool = fits.filter((r) => !!r.rare === rare), out: string[] = [];
@@ -103,13 +116,14 @@ function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: [col, row
   while (out.length < 3 && rest.length) out.push(rest.splice(randInt(c.s, rest.length), 1)[0]!.id);
   if (!out.length) return false;
   c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
-  st.offer = out.map((id, i) => ({ id, x: (col + 0.5) * TILE + (i - (out.length - 1) / 2) * SOUL_GAP, y: (row + 0.5) * TILE, v: -SOUL_RISE }));
+  st.offer = audience(c, dungeonOf(st).rooms[at]!, spot).slice(0, out.length).map((p, i) => ({ id: out[i]!, ...p, v: -SOUL_RISE }));
   beat(c, 'offer', st.given.length);
   return true;
 }
 /** O herói aceita a relíquia da alma mais próxima ficando ao lado dela, como nos altares. */
 function listen(c: Ctx, st: StoryState, souls: Soul[]): void {
   const m = c.s.mages[0], near = souls.reduce((a, b) => (dist2(b.x, b.y, m.x, m.y) < dist2(a.x, a.y, m.x, m.y) ? b : a));
+  if (near.v === -SOUL_BOW) beat(c, 'bow');
   for (const s of souls) {
     if (s.v < 0) s.v++;
     else if (s === near && dist2(s.x, s.y, m.x, m.y) < TOUCH ** 2) s.v++;

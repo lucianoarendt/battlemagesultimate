@@ -83,7 +83,7 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 
 ## Modo história
 
-Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. O primeiro capítulo está pronto: sete etapas com ondas de inimigos, portas, altares, um caminho opcional, almas que reconhecem o seu rei e oferecem relíquias, fogueiras que guardam a tentativa e o Carcereiro no portão. Os fragmentos de alma compram melhorias que valem só na história.
+Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. O primeiro capítulo está pronto: sete etapas com ondas de inimigos, portas, altares, um caminho opcional, almas que reconhecem o seu rei e oferecem relíquias, uma fogueira que guarda a tentativa e o Carcereiro no portão. Os fragmentos de alma compram melhorias que valem só na história.
 
 ![A chegada à Cripta](docs/capturas/historia/abertura.jpg)
 ![As almas oferecem três relíquias](docs/capturas/historia/almas.jpg)

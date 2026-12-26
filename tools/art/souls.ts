@@ -8,9 +8,23 @@ const piece = (dst: Img, draw: (q: Img) => void, ink: RGBA | null = INK): void =
 
 /** Quem elas foram: muda o que levam na cabeça e nos ombros. */
 type Who = 'dama' | 'cavaleiro' | 'monge';
-/** De pé e desconfiada, curvada, ajoelhada. */
-const POSES = 3, BREATH = 4;
+/** De pé, curvada, ajoelhada com as mãos erguidas, prostrada com a testa no chão. */
+const POSES = 4, BREATH = 4;
+function prostrate(l: Img, who: Who, f: number): void {
+  const ph = (f / BREATH) * TAU, b = Math.sin(ph) * 0.6;
+  piece(l, (q) => {
+    q.poly([[-15, -1], [-15, -8], [-10, -15 + b], [-3, -15 + b], [5, -10], [8, -5], [6, -1]], (x, y) => SOUL[Math.max(0, Math.min(3, Math.round(1.4 - x / 14 - (y + 8) / 7)))]!);
+    for (let i = 0; i < 4; i++) q.lock(-14 + i * 4, -3, -16 + i * 4, 1, -18 + i * 4 + Math.sin(ph + i) * 2, 3, 2.2, DIM, 0);
+  }, EDGE);
+  if (who === 'cavaleiro') piece(l, (q) => { q.ball(1, -11 + b, 4, 3.4, SOUL, 0.1); q.poly([[-3, -14 + b], [-13, -13 + b], [-18, -3], [-13, -3], [-6, -9]], DIM[1]!); }, EDGE);
+  for (const s of [-2, 1]) piece(l, (q) => { q.limb(3, -7 + s, 12, -2 + s, 2.2, 1.8, SOUL); q.limb(12, -2 + s, 18, -1 + s, 1.7, 1.4, SOUL); }, EDGE);
+  piece(l, (q) => { q.ball(9.5, -6 + b * 0.4, 4.9, 4.9, SOUL, 0.18); }, EDGE);
+  if (who === 'dama') piece(l, (q) => { q.lock(7, -10, 0, -9, -1, -3, 3, SOUL, 0.3); for (const k of [-3, 0, 3]) q.poly([[11 + k * 0.5, -9 + k], [16.5 + k * 0.2, -8 + k], [12 + k * 0.4, -6.4 + k]], SOUL[4]!); }, EDGE);
+  if (who === 'cavaleiro') piece(l, (q) => { q.poly([[5, -6], [6, -11], [11, -11.5], [15, -7], [14, -4], [10, -7]], SOUL[2]!); q.lock(9, -11, 4, -16, 0, -12, 2, SOUL, 0.4); }, EDGE);
+  if (who === 'monge') piece(l, (q) => { q.poly([[3, -4], [4, -11], [10, -12], [15, -8], [13.5, -5], [8, -6], [6, -2]], SOUL[1]!); }, EDGE);
+}
 function soul(l: Img, who: Who, pose: number, f: number): void {
+  if (pose === 3) { prostrate(l, who, f); return; }
   const ph = (f / BREATH) * TAU, bob = Math.sin(ph) * 1.2, low = [0, 3, 13][pose]!, bow = [0, 4, 3][pose]!, hem = 0, sh = -30 + low + bob, hx = bow, hy = sh - 8 + (pose === 1 ? 3 : 0);
   // O corpo é um manto que se desfaz antes de tocar o chão.
   piece(l, (q) => {
@@ -27,7 +41,8 @@ function soul(l: Img, who: Who, pose: number, f: number): void {
   if (who === 'dama') piece(l, (q) => { for (const k of [-4, 0, 4]) q.poly([[hx + k - 1.6, hy - 4], [hx + k, hy - 9 + Math.abs(k) * 0.4], [hx + k + 1.6, hy - 4]], SOUL[4]!); }, EDGE);
   if (who === 'cavaleiro') piece(l, (q) => { q.poly([[hx - 6, hy + 1], [hx - 6, hy - 5], [hx, hy - 8], [hx + 6, hy - 4], [hx + 6, hy - 1], [hx - 1, hy - 1.6]], SOUL[2]!); q.lock(hx - 1, hy - 7, hx - 7, hy - 13, hx - 11, hy - 6, 2.2, SOUL, 0.4); }, EDGE);
   if (who === 'monge') piece(l, (q) => { q.poly([[hx - 6, hy + 8], [hx - 7, hy - 3], [hx - 2, hy - 9], [hx + 4, hy - 7], [hx + 5, hy - 3], [hx - 1.5, hy - 3], [hx - 2.5, hy + 8]], SOUL[1]!); }, EDGE);
-  // As duas mãos erguidas, com a palma para cima.
+  // As duas mãos, no peito enquanto chega, depois erguidas, com a palma para cima.
+  if (pose === 0) { for (const s of [-1, 1]) piece(l, (q) => { q.limb(s * 5.5, sh + 2, s * 7.5, sh + 8, 2.4, 1.9, SOUL); q.limb(s * 7.5, sh + 8, 1 + s * 1.5, sh + 7, 1.9, 1.5, SOUL); }, EDGE); return; } // vem de mãos postas
   const py = sh - 15 + (pose === 2 ? -2 : 0);
   for (const s of [-1, 1]) piece(l, (q) => { const ex = s * 11 + bow * 0.5, tx = s * 6.5 + bow * 0.3; q.limb(s * 5.5, sh + 2, ex, sh - 4, 2.4, 1.9, SOUL); q.limb(ex, sh - 4, tx, py, 1.9, 1.4, SOUL); q.ball(tx, py, 1.9, 1.7, SOUL, 0.3); }, EDGE);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, type StorySave, TILE, SOUL_FULL, STORY, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
+import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, type StorySave, TILE, SOUL_FULL, SOUL_RISE, STORY, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
 import { idle, run, tap } from './helpers.ts';
 import { playThrough } from './autopilot.ts';
 
@@ -45,7 +45,7 @@ describe('dungeon', () => {
     expect(s.obj[door]!.hp).toBe(0);
   });
   it('três almas oferecem relíquias, e a sala só abre depois da escolha', () => {
-    const s = inFight('corredor'); s.story!.wave = 9; s.sums = []; Object.assign(s.mages[0], { x: 21 * TILE, y: 9 * TILE }); run(s, 90);
+    const s = inFight('corredor'); s.story!.wave = 9; s.sums = []; Object.assign(s.mages[0], { x: 21 * TILE, y: 9 * TILE }); run(s, 45); expect(s.story!.offer!.every((o) => o.v < 0)).toBe(true); run(s, SOUL_RISE);
     const souls = structuredClone(s.story!.offer)!;
     expect(new Set(souls.map((x) => x.id)).size).toBe(3); expect(s.story!.rooms[room('corredor')]).toBe(1);
     Object.assign(s.mages[0], { x: souls[1]!.x, y: souls[1]!.y + 12 });

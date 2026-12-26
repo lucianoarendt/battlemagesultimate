@@ -17,7 +17,7 @@ await p.evaluate(async ({ speed, lib }) => {
   const w = window as unknown as { bm: { story: { session: S | null } }; beats: string[] }, known = new WeakSet<object>(); w.beats = [];
   setInterval(() => {
     const s = w.bm.story.session; if (!s || known.has(s)) return; known.add(s);
-    const pilot = new Autopilot(), orig = s.frame.bind(s); let fake = performance.now(), hold = false;
+    const pilot = new Autopilot(6, 0.1, 1 + Math.floor(Math.random() * 1e4)), orig = s.frame.bind(s); let fake = performance.now(), hold = false;
     s.sources[0] = () => (s.state.story!.over ? { b: 0, a: 0, d: 0 } : pilot.input(s.state));
     s.frame = () => { let r: unknown; const from = s.state.story!.at; for (let i = 0; i < speed; i++) { fake += 16; r = orig(fake); hold = s.paused || s.state.story!.at !== from; if (hold) break; } return r; };
   }, 5);

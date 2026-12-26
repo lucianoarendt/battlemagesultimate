@@ -1,4 +1,4 @@
-import { FOES, MAGES, MAGE_IDS, type MatchState, RELICS, clamp, cooldownScale, dungeonOf, maxHp, secs, ultReady } from '@bm/sim';
+import { FOES, MAGES, MAGE_IDS, type MatchState, RELICS, SOUL_BOW, clamp, cooldownScale, dungeonOf, maxHp, secs, ultReady } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import { CutIns } from './cutin.ts';
@@ -60,7 +60,7 @@ export class StoryHud {
     const ult = st.known.includes(4); set.ult(ult ? Math.floor(m.uc) : 0); set.full(ult && ultReady(m) ? '1' : '0');
     if (st.at >= 0) { const r = def.rooms[st.at]!, n = s.sums.filter((x) => x.e).length; set.room(r.name); set.left(st.offer ? 'As almas esperam' : FOES[r.waves[0]?.[0]?.foe ?? '']?.boss ? '' : n ? `${n} de pé · onda ${st.wave} de ${r.waves.length}` : r.altars && st.wave >= r.waves.length ? 'Acenda os altares' : ''); } else { set.room(def.name); set.left(''); }
     const near = st.offer?.filter((o) => o.v >= 0 && Math.hypot(o.x - m.x, o.y - m.y) < 64).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
-    set.soul(near?.id ?? (st.offer ? Math.min(st.given.length, SOULS.length) - 1 : '')); this.el.classList.toggle('ofertando', !!st.offer);
+    set.soul(near?.id ?? (st.offer && st.offer[0]!.v >= -SOUL_BOW ? Math.min(st.given.length, SOULS.length) - 1 : '')); this.el.classList.toggle('ofertando', !!st.offer);
     set.frag(st.frag); set.relics(st.relics.join(','));
     const boss = s.sums.find((x) => x.e && FOES[x.s]!.boss); set.boss(boss?.s ?? ''); if (boss?.e) { set.bosshp(clamp((boss.hp / FOES[boss.s]!.hp) * 100, 0, 100)); set.half(boss.e.phase > 1 ? '1' : '0'); }
     for (const kind of this.cutins.update(s)) ultSound(kind);

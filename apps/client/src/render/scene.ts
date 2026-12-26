@@ -168,6 +168,9 @@ export class Scene {
     if (MAP_LOOKS[id].torches) { const m = MAPS[id]; for (let c = 3; c < m.cols - 2; c += 5) this.torches.push([c * TILE + 16, TILE + 4], [c * TILE + 16, (m.rows - 1) * TILE + 6]); }
   }
 
+  /** Canto da tela por onde as almas entram, fixado quando a oferta começa. */
+  private gate: { x: number; y: number } | null = null;
+
   private aimCamera({ s }: RenderState, dt: number): void {
     const v = this.session!.viewer, map = MAPS[s.map];
     let x: number, y: number;
@@ -177,6 +180,7 @@ export class Scene {
     if (foe && !foe.ghost) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
     if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 90 - s.mages[v].y, -210, 210) * 0.44; y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
+    const court = v !== null && s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
     this.cam.follow(x, y, map.w, map.h, dt, settings.shake);
   }
 
@@ -309,7 +313,9 @@ export class Scene {
       if (o.k === 'pillar') put('boss_pillar', up ? 0 : 1, 14);
       if (o.k === 'letter' && up) { put('letter', this.clock * 5, 4); light.add(o.x, o.y - 8, 46, '#ff8ab4', 0.7); }
     });
-    s.story?.offer?.forEach((o, i) => list.push({ y: o.y, draw: () => drawSoul(g, assets, light, s, o, i, this.clock) }));
+    const offer = s.story?.offer;
+    if (!offer) this.gate = null;
+    else { const { x, y, w } = this.cam, from = (this.gate ??= { x: offer[0]!.x < x + w / 2 ? x + w + 30 : x - 30, y: y - 10 }); offer.forEach((o, i) => list.push({ y: o.y, draw: () => drawSoul(g, assets, light, s, o, i, this.clock, from) })); }
     for (const w of s.walls) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
     for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + (time % 1)) });
     for (const sh of this.fx.shots) list.push({ y: sh.y + (sh.chain && Math.sin(sh.slash!) < 0 ? -3 : 2), draw: () => (sh.chain ? drawChain(g, assets, sh.x, sh.y, sh.slash!, sh.t / sh.life, sh.chain.length, sh.chain.turn, sh.chain.hot) : sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
@@ -395,7 +401,7 @@ export class Scene {
       g.fillStyle = '#e0303a'; g.fillRect(x, y, Math.ceil(34 * clamp(m.hp / maxHp(s), 0, 1)), 4);
       const sh = getStatus(m, 'shield'); if (sh) { g.fillStyle = '#d8f5fd'; g.fillRect(x, y, Math.ceil(34 * clamp(sh.v / 100, 0, 1)), 2); }
       g.fillStyle = '#3f7fe0'; g.fillRect(x, y + 5, Math.ceil(34 * clamp(m.mana / 200, 0, 1)), 2);
-      const name = this.session!.names[i]!;
+      const name = s.story ? '' : this.session!.names[i]!;
       g.fillStyle = '#140b12'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) g.fillText(name, Math.round(m.x) + dx, Math.round(m.y) - (TALL.has(m.kind) ? 79 : 66) + dy);
       g.fillStyle = v === null || i === v ? '#ffffff' : '#ffb0a8'; g.fillText(name, Math.round(m.x), Math.round(m.y) - (TALL.has(m.kind) ? 79 : 66));
     });

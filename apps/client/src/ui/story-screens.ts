@@ -43,8 +43,8 @@ export function letterPanel(title: string, lines: readonly string[], sign: strin
   return h('section', { class: 'screen center shade' }, h('div', { class: 'carta' }, h('h2', {}, title), ...lines.map((l) => h('p', {}, l)), h('em', {}, sign)), btn('Guardar', 'letter-close', close, 'main'));
 }
 
-export function fallen(room: string, on: { retry(): void; map(): void }): HTMLElement {
-  return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. A morte já tentou isso antes.`), btn('Levantar na fogueira', 'retry', on.retry, 'main'), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
+export function fallen(room: string, run: { /** Fragmentos juntados nesta tentativa. */ frag: number; /** Já acendeu a fogueira. */ lit: boolean }, on: { retry(): void; map(): void }): HTMLElement {
+  return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. A morte já tentou isso antes.`), run.frag ? h('p', { class: 'sub' }, run.frag === 1 ? 'Você guardou 1 fragmento de alma. Gaste-o no mapa.' : `Você guardou ${run.frag} fragmentos de alma. Gaste-os no mapa.`) : null, btn(run.lit ? 'Levantar na fogueira' : 'Levantar no caixão', 'retry', on.retry, 'main'), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
 }
 export interface Won { name: string; kind: MageId; first: boolean; frag: number; time: number; falls: number; relics: readonly string[]; freed: string }
 export function chapterEnd(assets: Assets, w: Won, on: { map(): void; menu(): void }): Ticking {

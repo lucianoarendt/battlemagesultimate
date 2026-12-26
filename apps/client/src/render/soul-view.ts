@@ -1,27 +1,40 @@
-import { type MatchState, RELICS, SOUL_FULL, type Soul } from '@bm/sim';
+import { type MatchState, RELICS, SOUL_FULL, SOUL_RISE, type Soul, TICK_RATE } from '@bm/sim';
 import { type Assets, PROPS, blit } from './assets.ts';
 import type { Lighting } from './lighting.ts';
 
 type G = CanvasRenderingContext2D;
-const WHO = ['alma_dama', 'alma_cavaleiro', 'alma_monge'], BREATH = 4;
-/** Altura das mãos em cada pose: de pé, curvada, ajoelhada. */
-const HANDS = [58, 55, 46];
-/** Quanto mais salas o rei vence, mais fundo elas se curvam. */
-export const soulPose = (s: MatchState): number => Math.min(2, Math.max(0, s.story!.given.length - 1));
-export const soulHands = (s: MatchState): number => HANDS[soulPose(s)]!;
+const WHO = ['alma_dama', 'alma_cavaleiro', 'alma_monge'], BREATH = 4, STAND = 0, BOW = 1, KNEEL = 2, PROSTRATE = 3;
+/** Altura das mãos de quem está de joelhos. */
+const HANDS = 46;
+/** O cortejo, em segundos desde a oferta: cada uma sai do canto um pouco depois da outra; prostram-se juntas. */
+const LAG = 0.28, TRIP = 1.7, BOWS = 2.4, DOWN = 2.65, UP = 3.85, LIFT = 4.0, END = SOUL_RISE / TICK_RATE;
 export const relicGlow = (id: string): string => (RELICS[id]!.rare ? '#ffc04a' : '#6fb7ff');
+const ease = (k: number): number => 1 - (1 - k) ** 3;
 
-/** Uma alma que saiu do chão, com a relíquia flutuando sobre as mãos. */
-export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, soul: Soul, i: number, clock: number): void {
-  const pose = soulPose(s), up = Math.min(1, Math.max(0, 1 + soul.v / 40)), k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), x = soul.x, y = soul.y;
-  light.add(x, y - 24, 70 * up + k * 40, '#6fb7ff', 0.75);
-  g.save(); g.globalAlpha = 0.86 * up; g.beginPath(); g.rect(x - 40, y - 110, 80, 118); g.clip();
-  blit(g, assets.props, PROPS[WHO[i % 3]!]!, pose * BREATH + Math.floor(clock * 4 + i) % BREATH, x, y + Math.round((1 - up) ** 1.4 * 50)); g.restore();
-  if (up < 1) return;
-  const hy = y - soulHands(s) - 12 + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6;
-  light.add(x, hy, 54 + k * 46, c, 0.95);
-  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16 + k * 0.3; g.fillStyle = c; for (const r of [22, 15]) { g.beginPath(); g.arc(x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
-  blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, x, hy);
+/** Lugar da alma aos `t` segundos: uma curva larga do canto da tela até o ponto dela, ondulando como fumaça. */
+function along(from: { x: number; y: number }, soul: Soul, i: number, t: number): { x: number; y: number } {
+  const k = ease(Math.min(1, Math.max(0, (t - i * LAG) / TRIP))), w = 1 - k, mx = soul.x, my = from.y + (soul.y - from.y) * 0.25;
+  return { x: w * w * from.x + 2 * w * k * mx + k * k * soul.x + Math.sin(t * 5 + i * 2) * 9 * w, y: w * w * from.y + 2 * w * k * my + k * k * soul.y + Math.cos(t * 4 + i) * 7 * w };
+}
+/** Uma alma do cortejo: entra pelo canto `from`, prostra-se diante do herói e ergue a relíquia. */
+export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, soul: Soul, i: number, clock: number, from: { x: number; y: number }): void {
+  const t = soul.v < 0 ? END + soul.v / TICK_RATE : END, k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), sheet = PROPS[WHO[i % 3]!]!;
+  const pose = t < BOWS ? STAND : t < DOWN ? BOW : t < UP ? PROSTRATE : KNEEL, left = s.mages[0].x < soul.x - 10;
+  const put = (at: { x: number; y: number }, alpha: number): void => {
+    if (alpha <= 0) return;
+    g.save(); g.globalAlpha = alpha; g.translate(Math.round(at.x), Math.round(at.y)); if (left) g.scale(-1, 1);
+    blit(g, assets.props, sheet, pose * BREATH + Math.floor(clock * 4 + i) % BREATH, 0, 0); g.restore();
+  };
+  const here = along(from, soul, i, t), age = t - i * LAG;
+  if (age <= 0) return;
+  if (age < TRIP + 0.4) for (let n = 5; n > 0; n--) put(along(from, soul, i, t - n * 0.07), 0.3 * (1 - n / 6) * Math.min(1, (TRIP + 0.4 - age) / 0.4)); // rastro de fumaça
+  light.add(here.x, here.y - 24, 74 + k * 40, '#6fb7ff', 0.8);
+  put(here, 0.88 * Math.min(1, age / 0.3));
+  if (t < LIFT) return;
+  const up = Math.min(1, (t - LIFT) / (END - LIFT)), hy = soul.y - HANDS * (0.4 + 0.6 * ease(up)) - 12 + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6;
+  light.add(soul.x, hy, (54 + k * 46) * up, c, 0.95);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + k * 0.3) * up; g.fillStyle = c; for (const r of [22, 15]) { g.beginPath(); g.arc(soul.x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
+  g.save(); g.globalAlpha = up; blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, soul.x, hy); g.restore();
 }
 /** Anel no chão que se fecha enquanto o herói fica ao lado dela. */
 export function drawSoulRing(g: G, soul: Soul): void {

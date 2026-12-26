@@ -11,7 +11,7 @@ import { type Ticking, waiting } from '../ui/menus.ts';
 import { StoryHud } from '../ui/story-hud.ts';
 import { chapterEnd, chapterMap, fallen, letterPanel } from '../ui/story-screens.ts';
 import { CENAS, type CenaId, DAWN, NIGHT } from './cripta-cenas.ts';
-import { progress, saveProgress } from './progress.ts';
+import { PLAN, progress, saveProgress } from './progress.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -130,12 +130,14 @@ export class StoryMode {
     this.later(0.6, () => this.hint(10, h('kbd', {}, key ?? ''), ` ${slot === 3 ? `${a.desc} Atravessa o abismo: aponte para o outro lado.` : a.desc}`));
   }
   /** O que a fogueira guarda também vai para o navegador. Fragmento guardado não se perde. */
-  private bank(save: StorySave): void { const more = Math.max(0, save.frag - this.banked); this.banked = Math.max(this.banked, save.frag); this.earned += more; saveProgress({ frag: progress.frag + more, run: { dungeon: this.dungeon, save: structuredClone(save) } }); }
+  private bank(save: StorySave): void { const more = Math.max(0, save.frag - this.banked); this.banked = Math.max(this.banked, save.frag); this.earned += more; saveProgress({ frag: progress.frag + more, run: { plan: PLAN, dungeon: this.dungeon, save: structuredClone(save) } }); }
 
   private fell(): void {
     const s = this.session; if (!s) return;
     const st = s.state.story!, room = st.at >= 0 ? dungeonOf(st).rooms[st.at]!.name : dungeonOf(st).name;
-    this.open(fallen(room, { retry: () => this.start(st.save), map: () => this.map() }));
+    const more = Math.max(0, st.frag - this.banked); // o que se juntou fica, para a próxima tentativa sair mais forte
+    this.earned += more; if (more) saveProgress({ frag: progress.frag + more });
+    this.open(fallen(room, { frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), map: () => this.map() }));
   }
   private win(): void {
     const s = this.session; if (!s) return;
