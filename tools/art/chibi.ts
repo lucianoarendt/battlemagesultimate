@@ -45,20 +45,23 @@ export interface FaceLook {
   lashes?: boolean; pupil?: 'round' | 'heart' | 'star';
   /** Boca em repouso. */ rest?: 'smile' | 'flat' | 'cat';
   /** Só um dos olhos aparece (franja). */ only?: 'right';
+  /** De perfil, rosto miúdo e sem orelha à mostra, para quem usa capuz. */ soft?: boolean;
+  /** Serena: pálpebra um pouco baixa, sorriso pequeno, e nem a alegria abre a boca. */ calm?: boolean;
 }
 
 const WHITE = hex('#ffffff'), EYE_WHITE = hex('#f6f2fa');
+const EYE_CALM = ['LLLL', 'LWDL', 'DDDD', 'MMMM', '.II.'], FAR_CALM = ['LLL', 'WDL', 'DDD', 'MMM', '.I.'];
 const EYE = ['LLLL', 'LWWL', 'LWDL', 'DDDD', 'MMMM', '.II.'], EYE_SHORT = ['LLLL', 'LWDL', 'DDDD', 'MIIM'], FAR = ['LLL', 'WWL', 'WDL', 'DDD', 'MMM', '.I.'], FAR_SHORT = ['LLL', 'WDL', 'DDD', 'MIM'];
 
 function eye(l: Img, x: number, y: number, m: Mood, f: FaceLook, far: boolean, out: number): void {
   const [L, D, M, I] = f.eye, wide = f.wide ?? 1;
   if (l.s === 1) {
     const x0 = Math.round(x) - (far ? 1 : 2), y0 = Math.round(y) - 3;
-    if (m === 'open') { l.stamp(x0, y0 + (wide < 0.9 ? 1 : 0), wide < 0.9 ? (far ? FAR_SHORT : EYE_SHORT) : far ? FAR : EYE, { L, D, M, I, W: WHITE }); if (f.lashes) l.set(out > 0 ? x0 + (far ? 3 : 4) : x0 - 1, y0 + 1, L); return; }
+    if (m === 'open') { l.stamp(x0, y0 + (wide < 0.9 || f.calm ? 1 : 0), f.calm ? (far ? FAR_CALM : EYE_CALM) : wide < 0.9 ? (far ? FAR_SHORT : EYE_SHORT) : far ? FAR : EYE, { L, D, M, I, W: WHITE }); if (f.lashes) l.set(out > 0 ? x0 + (far ? 3 : 4) : x0 - 1, y0 + (f.calm ? 2 : 1), L); return; }
     const rows = m === 'happy' ? ['.LL.', 'L..L'] : m === 'hurt' ? (out < 0 ? ['L...', '.LL.', 'L...'] : ['...L', '.LL.', '...L']) : ['L..L', '.LL.'];
     l.stamp(x0, y0 + 2, rows, { L }); return;
   }
-  const rx = far ? 2.1 : 2.7, ry = 3.7 * wide;
+  const rx = far ? 2.1 : 2.7, ry = 3.7 * wide, lid = f.calm ? -0.34 : -2;
   if (m !== 'open') {
     const a = (t: number): [number, number] => m === 'happy' ? [x + (t - 0.5) * 2 * rx, y + 0.8 - Math.sin(t * Math.PI) * 2] : m === 'hurt' ? [x - out * (Math.abs(t - 0.5) * 4 - 1) * -rx * 0.8, y + (t - 0.5) * 4] : [x + (t - 0.5) * 2 * rx, y + 0.6 + Math.sin(t * Math.PI) * 1.5];
     for (let t = 0; t <= 1; t += 0.02) l.disc(...a(t), 0.42, L);
@@ -68,6 +71,7 @@ function eye(l: Img, x: number, y: number, m: Mood, f: FaceLook, far: boolean, o
   l.fill(x - rx, y - ry, x + rx, y + ry, (px, py) => {
     const u = (px - x) / rx, v = (py - y) / ry;
     if (u * u + v * v > 1) return null;
+    if (v < lid) return v > lid - 0.22 ? L : f.skin[1]!;
     const iu = u / 0.84, iv = (v - 0.04) / 0.95;
     if (iu * iu + iv * iv > 1) return v < -0.35 ? mix(EYE_WHITE, D, 0.35) : EYE_WHITE;
     if (iu * iu + iv * iv > 0.8) return D;
@@ -85,36 +89,37 @@ function eye(l: Img, x: number, y: number, m: Mood, f: FaceLook, far: boolean, o
 
 /** Rosto: bochecha redonda, queixo suave. O cabelo entra depois, por cima. */
 export function face(dst: Img, r: Rig, p: Pose, f: FaceLook): void {
-  const cx = r.headX + (r.side ? 1.4 : r.turned ? 1.1 : 0), cy = r.headY, W = 9.8, m = mood(p), big = dst.s > 1;
+  const cx = r.headX + (r.side ? 1.4 : r.turned ? 1.1 : 0), cy = r.headY, soft = !!f.soft && r.side, W = soft ? 8.4 : 9.8, felt = mood(p), m = f.calm && felt === 'happy' ? 'closed' : felt, big = dst.s > 1;
   part(dst, (l) => {
     l.fill(cx - W - 1, cy - 9, cx + W + 1, cy + 9, (x, y) => {
       const v = (y - cy) / 9, w = v < 0 ? W * Math.sqrt(Math.max(0, 1 - v * v)) : W * Math.pow(Math.max(0, 1 - Math.pow(v, 2.7)), 0.5), d = Math.abs(x - cx);
       if (d > w + (big ? 0 : 0.35)) return null;
       return y < cy - 1.6 || x - cx > w - 1.7 || v > 0.9 ? f.skin[1]! : f.skin[2]!;
     });
-    if (r.side) { l.poly([[cx + W - 1, cy + 0.4], [cx + W + 1.3, cy + 3.2], [cx + W - 1.2, cy + 4]], f.skin[2]!); l.ball(cx - 3.4, cy + 2, 1.8, 2.4, f.skin); } // de perfil: nariz e orelha
+    if (soft) l.poly([[cx + W - 1.4, cy + 1.6], [cx + W + 0.7, cy + 3.4], [cx + W - 1.4, cy + 4.4]], f.skin[2]!);
+    else if (r.side) { l.poly([[cx + W - 1, cy + 0.4], [cx + W + 1.3, cy + 3.2], [cx + W - 1.2, cy + 4]], f.skin[2]!); l.ball(cx - 3.4, cy + 2, 1.8, 2.4, f.skin); } // de perfil: nariz e orelha
     else if (r.turned) l.ball(cx - 7.4, cy + 1.5, 1.5, 2.2, f.skin);
   }, mix(f.skin[0]!, INK, 0.5));
   part(dst, (l) => {
-    const ey = cy + 1.5, eyes: readonly [number, boolean, number][] = r.side ? [[cx + 5.6, false, 1]] : r.turned ? [[cx - 0.6, false, -1], [cx + 6.6, true, 1]] : [[cx - 4.8, false, -1], [cx + 4.8, false, 1]];
+    const ey = cy + 1.5, eyes: readonly [number, boolean, number][] = r.side ? [[cx + (soft ? 4.4 : 5.6), false, 1]] : r.turned ? [[cx - 0.6, false, -1], [cx + 6.6, true, 1]] : [[cx - 4.8, false, -1], [cx + 4.8, false, 1]];
     for (const [x, far, out] of eyes) {
       if (f.only && out < 0) continue;
       eye(l, x, ey, m, f, far, out);
-      const by = ey - 4.6 * (f.wide ?? 1) - (big ? 0.8 : 0) - (p.glow > 0.7 ? 0.6 : 0), tilt = m === 'hurt' || p.sad ? 1 : (f.wide ?? 1) < 0.9 ? -0.7 : 0.3;
+      const by = ey - 4.6 * (f.wide ?? 1) - (big ? 0.8 : 0) - (p.glow > 0.7 ? 0.6 : 0), tilt = m === 'hurt' || p.sad ? 1 : f.calm ? 0.1 : (f.wide ?? 1) < 0.9 ? -0.7 : 0.3;
       if (big) l.hair(x - 1.8, by + (out < 0 ? tilt : -tilt), x + 1.8, by + (out < 0 ? -tilt : tilt), f.brow);
     }
     const blush = f.blush;
-    if (blush) for (const x of r.side ? [cx + 2.8] : r.turned ? [cx - 4, cx + 7.8] : [cx - 7, cx + 7]) {
+    if (blush) for (const x of r.side ? [cx + (soft ? 2 : 2.8)] : r.turned ? [cx - 4, cx + 7.8] : [cx - 7, cx + 7]) {
       if (big) { l.fill(x - 2.2, cy + 4, x + 2.2, cy + 6.6, (px, py) => (((px - x) / 2.1) ** 2 + ((py - cy - 5.3) / 1.2) ** 2 <= 1 ? [blush[0], blush[1], blush[2], 130] : null)); for (const o of [-0.8, 0.3]) l.hair(x + o, cy + 5.6, x + o + 0.5, cy + 4.9, blush); }
       else { l.set(x, cy + 5, blush); l.set(x + (x < cx ? 1 : -1), cy + 5, blush); }
     }
-    const mx = cx + (r.side ? 7 : r.turned ? 3.4 : 0), my = cy + 6.2, c = f.mouth ?? hex('#7a2b33'), loud = p.glow > 0.7 || m === 'happy' || m === 'hurt';
+    const mx = cx + (r.side ? (soft ? 5.6 : 7) : r.turned ? 3.4 : 0), my = cy + 6.2, c = f.mouth ?? hex('#7a2b33'), loud = m === 'hurt' || (!f.calm && (p.glow > 0.7 || m === 'happy'));
     if (big) {
       if (loud) { l.fill(mx - 1.7, my - 0.6, mx + 1.7, my + 1.9, (x, y) => (((x - mx) / 1.6) ** 2 + ((y - my + 0.5) / 2.2) ** 2 <= 1 && y > my - 0.5 ? (y > my + 0.8 ? hex('#e8788a') : c) : null)); }
       else if (p.sad) for (let t = -1; t <= 1; t += 0.05) l.disc(mx + t * 1.3, my + 0.7 - 0.8 * (1 - t * t), 0.25, c);
       else if (f.rest === 'cat') for (const s of [-1, 1]) for (let t = 0; t <= 1; t += 0.05) l.disc(mx + s * t * 1.7, my + Math.sin(t * Math.PI) * 0.75, 0.24, c);
-      else for (let t = -1; t <= 1; t += 0.05) l.disc(mx + t * 1.5, my + (f.rest === 'flat' ? 0 : 0.8 * (1 - t * t)), 0.25, c);
-    } else if (loud) { l.rect(mx - 1, my, 2, 2, c); } else if (f.rest === 'flat') l.line(mx - 1, my, mx + 0.5, my, c); else l.stamp(Math.round(mx) - 2, Math.round(my) - 1, ['M..M', '.MM.'], { M: c });
+      else for (let t = -1; t <= 1; t += 0.05) l.disc(mx + t * (f.calm ? 1.15 : 1.5), my + (f.rest === 'flat' ? 0 : (f.calm ? 0.5 : 0.8) * (1 - t * t)), 0.25, c);
+    } else if (loud) { l.rect(mx - 1, my, 2, 2, c); } else if (f.calm) { l.set(Math.round(mx) - 1, Math.round(my), c); l.set(Math.round(mx), Math.round(my), c); for (const k of r.turned ? [1] : [-2, 1]) l.set(Math.round(mx) + k, Math.round(my) - 1, mix(c, f.skin[2]!, 0.3)); } else if (f.rest === 'flat') l.line(mx - 1, my, mx + 0.5, my, c); else l.stamp(Math.round(mx) - 2, Math.round(my) - 1, ['M..M', '.MM.'], { M: c });
   }, null);
 }
 

@@ -253,12 +253,25 @@ function mulher(l: Img, f: number): void {
 }
 /** Mão pequena da Nívea, de palma para cima. 0 vazia, 1 com a lágrima ainda água, 2 com ela congelada, 3 fechada. */
 function palm(l: Img, f: number): void {
-  const ROBE = ramp('#1f3a78', '#3562b0', '#5b93dc', '#9cc8f6'), HAND = ramp('#8d8fb8', '#d8bccc', '#fdeee9', '#ffffff'), EDGE = hex('#1c2c5a');
-  piece(l, (q) => { q.poly([[-110, 0], [-44, -12], [-36, 4], [-46, 20], [-110, 30]], (_, y) => ROBE[y < 0 ? 3 : y < 14 ? 2 : 1]!); }, EDGE); piece(l, (q) => { for (let i = 0; i < 5; i++) q.ball(-40, -10 + i * 7, 6, 5.4, SNOW, 0.1); }, EDGE);
-  piece(l, (q) => { q.limb(-34, 4, -18, 4, 8, 9, HAND); q.ball(-4, 4, 19, 10, HAND); }, EDGE);
-  if (f === 3) { for (let i = 0; i < 4; i++) piece(l, (q) => q.limb(10 - i * 6, -4, 4 - i * 6, 6, 4.4, 4, HAND, 0.05 * i), EDGE); piece(l, (q) => q.limb(-18, 6, 4, 9, 4.6, 3.6, HAND), EDGE); return; }
-  for (const [y, x, up] of [[10, 34, 2], [5, 39, -1], [0, 38, -4], [-4, 31, -6]] as const) piece(l, (q) => { q.limb(10, y, x - 9, y + up * 0.3, 4, 3.6, HAND); q.limb(x - 9, y + up * 0.3, x, y + up, 3.6, 2.4, HAND); }, EDGE); piece(l, (q) => q.limb(-14, -2, 2, -13, 4.6, 3, HAND), EDGE);
-  if (f === 1) { l.ball(0, 0, 5, 3.4, ICE, 0.2); l.disc(-1.6, -1, 1.2, hex('#ffffff')); } if (f === 2) { piece(l, (q) => q.poly([[0, -13], [6, -2], [4, 3], [-4, 3], [-6, -2]], (x) => PALE[x < -1 ? 4 : x < 3 ? 3 : 1]!), ICE_INK); l.line(-2, -7, -3, -1, hex('#ffffff')); }
+  const ROBE = ramp('#1f3a78', '#3562b0', '#5b93dc', '#9cc8f6'), HAND = ramp('#c9a3b8', '#efd3d8', '#fdeee9', '#ffffff'), EDGE = hex('#3a3f70'), FOLD = hex('#c795a6'), TIP = hex('#f6bcc4');
+  type P = readonly [number, number];
+  const finger = (q: Img, a: P, b: P, c: P, w: number): void => { q.limb(...a, ...b, w, w * 0.86, HAND); q.limb(...b, ...c, w * 0.86, w * 0.6, HAND); };
+  const curve = (pts: readonly P[], c: RGBA, w = 0.4): void => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!; for (let t = 0; t <= 1; t += 0.04) l.disc(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w, c); } };
+  const sleeve = (): void => { piece(l, (q) => q.poly([[-110, -4], [-52, -9], [-46, 4], [-52, 18], [-110, 24]], (_, y) => ROBE[y < 0 ? 3 : y < 13 ? 2 : 1]!), hex('#1c2c5a')); piece(l, (q) => { for (let i = 0; i < 5; i++) q.ball(-47 + Math.sin(i * 0.8) * 2, -8 + i * 6, 5.4, 4.6, SNOW, 0.1); }, hex('#6f86b4')); };
+  if (f === 3) { // os dedos dobrados por cima da lágrima, e o polegar por cima deles
+    piece(l, (q) => { q.limb(-46, 5, -22, 5, 6, 7.4, HAND); q.limb(-22, 5, -6, 4, 7.4, 11, HAND); q.ball(2, 3, 14, 11.5, HAND); }, EDGE);
+    for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -7.5 + i * 5.4, out = [13, 16, 15.4, 12.5][i]!; q.limb(out, y, out - 13, y + 1.2, 3.5, 3.1, HAND); }, FOLD);
+    piece(l, (q) => { q.limb(-17, 9, -6, 13, 4.4, 3.8, HAND); q.limb(-6, 13, 6, 10.5, 3.8, 2.8, HAND); }, FOLD);
+    return sleeve();
+  }
+  const tips: readonly (readonly [P, P, P, number])[] = [[[6, -4], [21, -6], [31, -13], 3.4], [[9, -0.5], [27, -2], [39, -9], 3.7], [[9, 4], [28, 3.6], [41, -3], 3.8], [[6, 8.4], [25, 9.4], [37, 4], 3.6]];
+  piece(l, (q) => { q.limb(-13, -3, -3, -11, 4.6, 3.8, HAND); q.limb(-3, -11, 9, -15, 3.8, 2.4, HAND); for (const [a, b, c, w] of tips) finger(q, a, b, c, w); q.limb(-46, 5, -24, 5, 6, 6.8, HAND); q.limb(-24, 5, -8, 4, 6.8, 11, HAND); q.ball(-1, 3, 15, 11, HAND); }, EDGE);
+  for (const [a, b, c, w] of tips.slice(1)) curve([[a[0] + 3, a[1] - w * 0.9], [b[0], b[1] - w * 0.86], [c[0] - 2.4, c[1] - w * 0.5]], FOLD, 0.36);
+  for (const [, , c] of tips) l.disc(c[0] - 0.3, c[1] + 0.2, 1.5, TIP);
+  l.fill(-12, -5, 9, 9, (x, y) => (((x + 1) / 10) ** 2 + ((y - 2) / 5.6) ** 2 <= 1 ? HAND[1]! : null)); // a concha da palma
+  curve([[-13, -2.6], [-8, 1.4], [-7, 6], [-9.6, 10]], FOLD, 0.36); curve([[8.6, -4], [6.6, 1], [7.4, 7.6]], FOLD, 0.3);
+  sleeve();
+  if (f === 1) { l.ball(0, 0, 4.6, 3.2, ICE, 0.2); l.disc(-1.5, -1, 1.1, hex('#ffffff')); } if (f === 2) { piece(l, (q) => q.poly([[0, -13], [5.4, -2], [3.6, 3], [-3.6, 3], [-5.4, -2]], (x) => PALE[x < -1 ? 4 : x < 3 ? 3 : 1]!), ICE_INK); l.line(-2, -7, -3, -1, hex('#ffffff')); }
 }
 /** O bloco mais fundo: a forma de um homem deitado, vazia, quebrada de dentro para fora. */
 function hollow(l: Img): void {
