@@ -1,8 +1,10 @@
 // Gera toda a arte do jogo em apps/client/public/art. Uso: npm run art
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { MAGE_IDS, MAP_IDS } from '@bm/sim';
+import { DUNGEON_IDS, MAGE_IDS, MAP_IDS, dungeonMap } from '@bm/sim';
 import { buildDisplayFont } from './display-font.ts';
+import { bakeDungeon } from './dungeon-ground.ts';
 import { buildFont } from './font.ts';
+import { FOE_SPRITES, POSTERS } from './foes.ts';
 import { FX } from './fx.ts';
 import { GIANTS } from './giants.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
@@ -13,6 +15,8 @@ import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
 import { AIMED_ANIMS, ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, TURNED_ANIMS, pose } from './pose.ts';
 import { PROPS, type PropSprite } from './props.ts';
 import { Img } from './raster.ts';
+import { SCENES } from './scenes.ts';
+import { FOE_SHOTS, TOMB_PROPS } from './tomb.ts';
 
 const OUT = 'apps/client/public/art';
 mkdirSync(OUT, { recursive: true });
@@ -60,13 +64,15 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
   return meta;
 }
 
-const props = pack(PROPS, 'props'), fx = pack(FX, 'fx');
+const props = pack({ ...PROPS, ...TOMB_PROPS }, 'props'), fx = pack({ ...FX, ...FOE_SHOTS }, 'fx'), foes = pack(FOE_SPRITES, 'foes'), posters = pack(POSTERS, 'posters', 1536);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
+for (const id of DUNGEON_IDS) bakeDungeon(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
+for (const [name, draw] of Object.entries(SCENES)) draw().save(`${OUT}/cena_${name}.png`);
 
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters }, null, 1)}\n`);
 console.log('arte pronta');

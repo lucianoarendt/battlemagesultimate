@@ -1,0 +1,93 @@
+import { Img, type RGBA, type Ramp, hex, mix, noise, ramp, seeded, tone } from './raster.ts';
+
+/** Camadas das cinemáticas: paisagens largas que o cliente desliza em velocidades diferentes. */
+export const SCENE_W = 760, SCENE_H = 400;
+const layer = (): Img => { const l = new Img(SCENE_W, SCENE_H); l.dith = 0.5; return l; };
+const each = (l: Img, fn: (x: number, y: number) => RGBA | null): Img => { l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, fn); return l; };
+
+function sky(r: Ramp, sun: { x: number; y: number; r: number; c: Ramp; halo: RGBA }, cloud: RGBA, seed: number, stars: boolean): Img {
+  const l = layer(), n = noise(seed), rnd = seeded(seed);
+  each(l, (x, y) => {
+    let c = tone(r, y / SCENE_H, x, y, 0.9);
+    const d = Math.hypot(x - sun.x, y - sun.y); if (d < sun.r * 4) c = mix(c, sun.halo, Math.round((1 - d / (sun.r * 4)) ** 2 * 8) / 8 * 0.7);
+    return c;
+  });
+  if (stars) for (let i = 0; i < 190; i++) { const x = rnd() * SCENE_W, y = rnd() * SCENE_H * 0.62; l.set(x, y, hex(rnd() > 0.8 ? '#ffffff' : '#8f93c8')); }
+  l.ball(sun.x, sun.y, sun.r, sun.r, sun.c, 0.1);
+  if (stars) for (const [dx, dy, q] of [[-14, -8, 8], [12, 10, 11], [8, -18, 5], [-20, 14, 5]] as const) l.disc(sun.x + dx, sun.y + dy, q, sun.c[1]!);
+  each(l, (x, y) => { const v = n(x / 95 + 7, y / 17 + 2) * 0.65 + n(x / 32, y / 8) * 0.35, edge = Math.abs(y - SCENE_H * 0.36) / (SCENE_H * 0.36); return v > 0.55 + edge * 0.2 && y < SCENE_H * 0.74 ? [cloud[0], cloud[1], cloud[2], v > 0.63 + edge * 0.2 ? 210 : 120] : null; });
+  return l;
+}
+/** Uma fábrica da Companhia: chaminés, janelas acesas e fumaça grossa. */
+function factory(l: Img, x: number, base: number, s: number, body: Ramp, lit: RGBA, smoke: RGBA, seed: number): void {
+  const n = noise(seed), rnd = seeded(seed), chim: [number, number][] = [];
+  for (const [dx, w, h] of [[-46, 34, 38], [-10, 44, 56], [36, 30, 30]] as const) { const X = x + dx * s, W = w * s, H = h * s; l.fill(X, base - H, X + W, base + 40, (px, py) => tone(body, 0.7 - (px - X) / W * 0.5, px, py, 0.3)); l.rect(X, base - H, W, 2, body[body.length - 1]!); for (let yy = base - H + 8 * s; yy < base - 4; yy += 9 * s) for (let xx = X + 5 * s; xx < X + W - 5 * s; xx += 8 * s) if (rnd() > 0.35) l.rect(xx, yy, Math.max(1, 3 * s), Math.max(1, 4 * s), lit); }
+  for (const [dx, h] of [[-38, 96], [-22, 82], [6, 118], [24, 104], [46, 74]] as const) { const X = x + dx * s, top = base - h * s; l.limb(X, base, X, top, 5 * s, 3.4 * s, body); l.rect(X - 4.4 * s, top, 9 * s, 3 * s, body[body.length - 1]!); l.disc(X, top - 1, 2 * s, lit); chim.push([X, top]); }
+  for (const [cx, cy] of chim) for (let k = 0; k < 46; k++) { const t = k / 46, px = cx + t * t * 150 * s + Math.sin(k * 0.5) * 6 * s, py = cy - 4 - t * 88 * s, r = (3 + t * 17) * s; if (n(k * 0.3, cx) > 0.18) l.disc(px, py, r, [smoke[0], smoke[1], smoke[2], Math.round(95 * (1 - t))]); }
+}
+const ridge = (l: Img, base: number, amp: number, k: number, seed: number, r: Ramp): void => { const n = noise(seed); l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => { const top = base - (n(x / k, 3) - 0.3) * amp - n(x / 13, 9) * amp * 0.08; return y < top ? null : tone(r, 0.95 - Math.min(0.9, (y - top) / 90) + (n(x / 9, y / 9) - 0.5) * 0.25, x, y, 0.5); }); };
+function deadTree(l: Img, x: number, y: number, s: number, r: Ramp, lean: number): void {
+  const grow = (x0: number, y0: number, a: number, len: number, w: number, d: number): void => { const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len; l.limb(x0, y0, x1, y1, w, w * 0.66, r); if (d <= 0) return; grow(x1, y1, a - 0.5 - d * 0.04, len * 0.72, w * 0.62, d - 1); grow(x1, y1, a + 0.42, len * 0.66, w * 0.58, d - 1); };
+  grow(x, y, -Math.PI / 2 + lean, 34 * s, 5 * s, 5);
+}
+const NIGHT_BODY = ramp('#0d0d20', '#16172f', '#242647', '#3a3d68');
+
+function nightFar(): Img { const l = layer(); factory(l, 150, 268, 0.85, NIGHT_BODY, hex('#ffb04a'), hex('#4a4668'), 5); factory(l, 330, 276, 0.6, NIGHT_BODY, hex('#ff8a3a'), hex('#4a4668'), 9); ridge(l, 292, 60, 110, 21, ramp('#0b0b1c', '#12132a', '#1d1f3e', '#2b2e56')); return l; }
+/** A colina e o mausoléu, com a porta sangrando luz azul. */
+function nightNear(): Img {
+  const l = layer(), g = ramp('#07070f', '#0e0f1e', '#191b30', '#2a2d4a', '#424672'), st = ramp('#10101c', '#23233a', '#3d3e5e', '#626488', '#9093b6'), n = noise(31);
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => { const top = 330 - Math.exp(-(((x - 450) / 170) ** 2)) * 92 - n(x / 30, 1) * 8; return y < top ? null : tone(g, 0.9 - Math.min(0.85, (y - top) / 70) + (n(x / 7, y / 7) - 0.5) * 0.3, x, y, 0.5); });
+  const X = 450, B = 246;
+  l.fill(X - 58, B - 78, X + 58, B, (x, y) => tone(st, 0.62 - (x - X) / 190 - ((y + 200) % 13 < 1 || (x + (Math.floor(y / 13) % 2) * 9) % 18 < 1 ? 0.22 : 0) + (n(x / 6, y / 6) - 0.5) * 0.15, x, y, 0.3));
+  l.poly([[X - 72, B - 78], [X, B - 122], [X + 72, B - 78]], (x, y) => tone(st, 0.75 - (x - X) / 170 - (y - B + 122) / 160, x, y, 0.3)); l.rect(X - 74, B - 80, 148, 6, st[4]!); l.rect(X - 68, B - 4, 136, 9, st[2]!); l.rect(X - 76, B + 4, 152, 7, st[1]!);
+  for (const s of [-1, 1]) for (const k of [34, 50]) { l.fill(X + s * k - 6, B - 74, X + s * k + 6, B - 4, (x, y) => tone(st, 0.85 - (x - X - s * k + 6) / 16, x, y, 0.3)); l.rect(X + s * k - 8, B - 76, 16, 4, st[4]!); }
+  l.fill(X - 19, B - 58, X + 19, B - 2, (x, y) => (y > B - 40 || Math.hypot(x - X, y - B + 40) < 19 ? tone(ramp('#04060e', '#0c1c3c', '#1f4a94', '#5aa0ff', '#d8ecff'), 1.05 - Math.abs(x - X) / 11 - (B - y) / 190, x, y, 0.6) : null));
+  for (const [cx, cy, r] of [[X, B - 98, 9]] as const) { l.ball(cx, cy, r, r * 0.95, st, 0.25); l.disc(cx - 3, cy, 2.2, st[0]!); l.disc(cx + 3.4, cy, 2.2, st[0]!); l.rect(cx - 4, cy + 6, 9, 4, st[3]!); for (const k of [-2, 1, 4]) l.line(cx + k, cy + 6, cx + k, cy + 9, st[0]!); }
+  l.limb(X, B - 122, X, B - 144, 2, 2, st, 0.2); l.limb(X - 8, B - 136, X + 8, B - 136, 2, 2, st, 0.2);
+  deadTree(l, 300, 300, 1.15, g, -0.12); deadTree(l, 596, 298, 1.35, g, 0.14); deadTree(l, 690, 330, 0.9, g, -0.2);
+  for (let i = 0; i < 26; i++) { const x = 190 + i * 9.5; if (x > 360) break; const y = 330 - Math.exp(-(((x - 450) / 170) ** 2)) * 92; l.rect(x, y - 24, 2, 24, st[1]!); l.set(x, y - 26, st[3]!); l.rect(x, y - 17, 9, 1, st[1]!); }
+  return l;
+}
+function nightFore(): Img {
+  const l = layer(), g = ramp('#030308', '#07070f', '#0c0d18', '#14162a'), n = noise(63), rnd = seeded(8);
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 372 - n(x / 60, 1) * 26 ? null : tone(g, 0.7 - (y - 350) / 80, x, y, 0.5)));
+  for (const [x, h, k] of [[40, 66, 0], [118, 48, 1], [212, 58, 2], [560, 62, 0], [646, 46, 1], [724, 70, 2]] as const) { const y = 372; if (k === 2) { l.rect(x - 5, y - h, 10, h, g[2]!); l.rect(x - 19, y - h + 14, 38, 9, g[2]!); l.rect(x - 5, y - h, 2, h, g[3]!); } else l.fill(x - 18, y - h, x + 18, y, (px, py) => (py < y - h + 18 && Math.hypot(px - x, py - y + h - 18) > 18 ? null : g[px < x - 13 ? 3 : 2]!)); }
+  for (let i = 0; i < 260; i++) { const x = rnd() * SCENE_W, y = 366 - n(x / 60, 1) * 14, h = 6 + rnd() * 15; l.line(x, y, x + (rnd() - 0.5) * 9, y - h, g[1 + Math.floor(rnd() * 2)]!); }
+  return l;
+}
+/** Copas em montes, com a borda acesa pelo amanhecer. */
+function canopy(l: Img, base: number, r: Ramp, size: number, seed: number, rows = 3, gap?: (x: number, row: number) => boolean): void {
+  const rnd = seeded(seed), n = noise(seed);
+  for (let row = 0; row < rows; row++) for (let x = -20; x < SCENE_W + 20; x += size * 0.7) {
+    if (gap?.(x, row)) continue;
+    const cx = x + rnd() * size * 0.5, cy = base + row * size * 0.55 + rnd() * size * 0.4 - Math.sin(x / 90) * size * 0.5, q = size * (0.7 + rnd() * 0.5);
+    l.fill(cx - q - 3, cy - q - 3, cx + q + 3, cy + q, (px, py) => { const d = Math.hypot(px - cx, (py - cy) * 1.1) + (n(px / 5, py / 5) - 0.5) * 6; return d > q ? null : tone(r, 0.55 - (px - cx) / (q * 3.4) - (py - cy) / (q * 1.9) + (n(px / 4, py / 4) - 0.5) * 0.35 - Math.min(0.42, row * 0.09), px, py, 0.4); });
+  }
+}
+function dawnFar(): Img { const l = layer(), b = ramp('#2a1526', '#452036', '#6b3348', '#9c5558'); ridge(l, 214, 74, 130, 17, ramp('#5a3350', '#7a4760', '#a0626c', '#d08a78')); factory(l, 560, 262, 1.05, b, hex('#ffd76b'), hex('#5a3a4a'), 13); factory(l, 380, 258, 0.75, b, hex('#ffb04a'), hex('#5a3a4a'), 23); factory(l, 690, 250, 0.7, b, hex('#ffb04a'), hex('#5a3a4a'), 33); return l; }
+function dawnForest(): Img {
+  const l = layer(), r = ramp('#0e1f1c', '#17352a', '#275238', '#467a44', '#b89a4a'), n = noise(8), m = ramp('#1a0f18', '#33202c', '#5a3c40', '#a0725a', '#e8b070');
+  canopy(l, 268, r, 26, 41, 7);
+  // clareira: tocos e uma máquina de derrubar
+  l.fill(400, 268, 690, 372, (x, y) => (((x - 545) / 128) ** 2 + ((y - 318) / 42) ** 2 + (n(x / 14, y / 9) - 0.5) * 0.5 > 1 ? null : tone(ramp('#241418', '#3e2624', '#5e3d30', '#8a5f42'), 0.85 - (y - 280) / 110, x, y, 0.7)));
+  for (let i = 0; i < 22; i++) { const x = 452 + ((i * 53) % 186), y = 296 + ((i * 29) % 46); if (((x - 545) / 110) ** 2 + ((y - 318) / 34) ** 2 > 1) continue; l.rect(x - 4, y - 5, 8, 6, m[1]!); l.ball(x, y - 5, 4, 2, ramp('#8a5f42', '#c48a5a', '#f0c080')); }
+  const X = 540, Y = 318; for (const s of [-1, 1]) { l.limb(X + s * 11, Y - 40, X + s * 19, Y - 20, 5, 4, m); l.limb(X + s * 19, Y - 20, X + s * 15, Y, 4.5, 5, m); l.rect(X + s * 15 - 8, Y - 2, 17, 5, m[2]!); }
+  l.ball(X, Y - 62, 27, 25, m); l.rect(X - 25, Y - 54, 51, 3, m[3]!); l.disc(X - 8, Y - 66, 6, hex('#ffd76b')); l.disc(X - 8, Y - 66, 3, hex('#ffffff')); l.disc(X + 9, Y - 66, 4, hex('#ff8a3a')); for (const dx of [-13, 0, 13]) { l.rect(X + dx - 3, Y - 98, 6, 16, m[2]!); l.rect(X + dx - 4, Y - 99, 8, 2, m[4]!); }
+  l.limb(X - 25, Y - 60, X - 50, Y - 48, 5, 4, m); l.disc(X - 62, Y - 44, 15, m[3]!); l.disc(X - 62, Y - 44, 11, m[2]!); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; l.line(X - 62 + Math.cos(a) * 14, Y - 44 + Math.sin(a) * 14, X - 62 + Math.cos(a + 0.2) * 19, Y - 44 + Math.sin(a + 0.2) * 19, m[4]!); } l.limb(X + 25, Y - 60, X + 44, Y - 36, 5, 5, m); l.ball(X + 46, Y - 32, 8, 7, m);
+  canopy(l, 366, r, 22, 57, 3);
+  return l;
+}
+/** O penhasco na frente da cripta, de onde se vê tudo. */
+function dawnCliff(): Img {
+  const l = layer(), r = ramp('#0c0812', '#1a1220', '#2e2030', '#523848', '#c07a5a'), n = noise(77);
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => { const lip = 318 - (n(x / 40, 2) - 0.5) * 12, side = 285 + (y - 318) * -0.35 + (n(3, y / 12) - 0.5) * 20; return y < lip || x > side ? null : tone(r, (y < lip + 3 ? 1 : 0.55 - (y - lip) / 150) + (n(x / 10, y / 8) - 0.5) * 0.3, x, y, 0.4); });
+  for (let i = 0; i < 70; i++) { const x = (i * 37) % 270; l.line(x, 318, x + ((i * 7) % 7) - 3, 310 - ((i * 11) % 8), r[i % 5 === 0 ? 4 : 2]!); }
+  return l;
+}
+
+export const SCENES: Record<string, () => Img> = {
+  noite_ceu: () => sky(ramp('#070718', '#0f1030', '#1c1d4c', '#33306a', '#5a4680'), { x: 560, y: 92, r: 40, c: ramp('#8f93b8', '#c0c4e0', '#e6e8f8', '#ffffff'), halo: hex('#8a90e0') }, hex('#23224a'), 3, true),
+  noite_longe: nightFar, noite_perto: nightNear, noite_frente: nightFore,
+  aurora_ceu: () => sky(ramp('#2a2250', '#5a3468', '#a04c62', '#e8804e', '#ffc46a', '#ffe6a0'), { x: 470, y: 232, r: 34, c: ramp('#ffd76b', '#fff0b0', '#ffffff'), halo: hex('#fff0b0') }, hex('#8a4a64'), 12, false),
+  aurora_longe: dawnFar, aurora_mata: dawnForest, aurora_penhasco: dawnCliff,
+};

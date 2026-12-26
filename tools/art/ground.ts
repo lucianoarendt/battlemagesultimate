@@ -1,8 +1,8 @@
-import { MAPS, type MapId, TILE } from '@bm/sim';
+import { type ArenaId, MAPS, TILE } from '@bm/sim';
 import { decor } from './props.ts';
 import { Img, type Ramp, hex, noise, ramp, seeded, tone } from './raster.ts';
 
-const FLOOR: Record<MapId, Ramp> = {
+const FLOOR: Record<ArenaId, Ramp> = {
   floresta: ramp('#2f7529', '#38822f', '#3f8a33', '#48963a', '#55a342'), // #3f8a33 é o verde de fundo.png
   cripta: ramp('#1d1a30', '#2b2743', '#37324f', '#433d60', '#514a70'),
   vulcao: ramp('#2a1c1e', '#372527', '#453032', '#543b3c', '#664948'),
@@ -21,7 +21,7 @@ function field(grid: string[], ch: string, extra = ''): (x: number, y: number) =
 }
 
 /** Chão assado: líquidos ficam transparentes para o cliente animar por baixo. A crosta da maré sai numa camada própria. */
-export function bakeGround(id: MapId): { ground: Img; tide: Img | null } {
+export function bakeGround(id: ArenaId): { ground: Img; tide: Img | null } {
   const map = MAPS[id], g = new Img(map.w, map.h), n = noise(77), fine = noise(5), rnd = seeded(id.length * 991 + 7), r = FLOOR[id];
   const joined = map.grid.join('');
   const has = (c: string): boolean => joined.includes(c);
