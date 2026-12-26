@@ -1,7 +1,8 @@
 import { settings } from '../settings.ts';
+import { hall, whiteNoise } from './wind.ts';
 
 let ac: AudioContext | null = null;
-let sfxBus: GainNode, musicBus: GainNode, noiseBuf: AudioBuffer;
+let sfxBus: GainNode, musicBus: GainNode, musicWet: GainNode, noiseBuf: AudioBuffer;
 
 /** O navegador só libera som depois de um gesto. */
 export function unlockAudio(): void {
@@ -11,9 +12,10 @@ export function unlockAudio(): void {
     comp.connect(ac.destination);
     sfxBus = ac.createGain(); musicBus = ac.createGain();
     sfxBus.connect(comp); musicBus.connect(comp);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Um salão só: a música mora nele e os efeitos deixam um rastro.
+    const room = hall(ac), trail = ac.createGain(); musicWet = ac.createGain(); trail.gain.value = 0.16;
+    sfxBus.connect(trail).connect(room); musicWet.connect(room); room.connect(comp);
+    noiseBuf = whiteNoise(ac);
     applyVolume();
   }
   if (ac.state === 'suspended') void ac.resume();
@@ -21,38 +23,41 @@ export function unlockAudio(): void {
 export function applyVolume(): void {
   if (!ac) return;
   sfxBus.gain.value = settings.muted ? 0 : settings.sound * 0.6;
-  musicBus.gain.value = settings.muted ? 0 : settings.music * 0.32;
+  musicBus.gain.value = musicWet.gain.value = settings.muted ? 0 : settings.music * 1.1;
 }
 export const audioTime = (): number | null => (ac?.state === 'running' ? ac.currentTime : null);
+
+/** Para a música: contexto, saída seca, saída com eco e um ruído pronto. Nulo até o som ser liberado. */
+export const musicOut = (): { ac: AudioContext; dry: AudioNode; wet: AudioNode; noise: AudioBuffer } | null => (ac?.state === 'running' ? { ac, dry: musicBus, wet: musicWet, noise: noiseBuf } : null);
 
 export interface Tone { f: number; to?: number; d: number; type?: OscillatorType; v?: number; at?: number; attack?: number; pan?: number }
 export interface Noise { f: number; to?: number; d: number; q?: number; v?: number; at?: number; kind?: BiquadFilterType; pan?: number }
 
-function envelope(t0: number, d: number, v: number, attack: number, pan: number, bus: AudioNode): GainNode {
+function envelope(t0: number, d: number, v: number, attack: number, pan: number): GainNode {
   const g = ac!.createGain(), p = ac!.createStereoPanner();
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(v, t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack + 0.01, d));
   p.pan.value = pan;
-  g.connect(p).connect(bus);
+  g.connect(p).connect(sfxBus);
   return g;
 }
-export function tone(o: Tone, music = false): void {
+export function tone(o: Tone): void {
   if (!ac || ac.state !== 'running' || settings.muted) return;
-  const t0 = music ? (o.at ?? 0) : ac.currentTime + (o.at ?? 0), osc = ac.createOscillator();
+  const t0 = ac.currentTime + (o.at ?? 0), osc = ac.createOscillator();
   osc.type = o.type ?? 'square';
   osc.frequency.setValueAtTime(o.f, t0);
   if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + o.d);
-  osc.connect(envelope(t0, o.d, o.v ?? 0.2, o.attack ?? 0.005, o.pan ?? 0, music ? musicBus : sfxBus));
+  osc.connect(envelope(t0, o.d, o.v ?? 0.2, o.attack ?? 0.005, o.pan ?? 0));
   osc.start(t0); osc.stop(t0 + o.d + 0.05);
 }
-export function noise(o: Noise, music = false): void {
+export function noise(o: Noise): void {
   if (!ac || ac.state !== 'running' || settings.muted) return;
-  const t0 = music ? (o.at ?? 0) : ac.currentTime + (o.at ?? 0), src = ac.createBufferSource(), fl = ac.createBiquadFilter();
+  const t0 = ac.currentTime + (o.at ?? 0), src = ac.createBufferSource(), fl = ac.createBiquadFilter();
   src.buffer = noiseBuf; src.loop = true;
   fl.type = o.kind ?? 'lowpass'; fl.Q.value = o.q ?? 1;
   fl.frequency.setValueAtTime(o.f, t0);
   if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t0 + o.d);
-  src.connect(fl).connect(envelope(t0, o.d, o.v ?? 0.3, 0.004, o.pan ?? 0, music ? musicBus : sfxBus));
+  src.connect(fl).connect(envelope(t0, o.d, o.v ?? 0.3, 0.004, o.pan ?? 0));
   src.start(t0, Math.random() * 0.5); src.stop(t0 + o.d + 0.05);
 }

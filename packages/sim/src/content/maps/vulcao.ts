@@ -5,7 +5,7 @@ import { VOLCANO_ROCK } from '../world.ts';
 /** Mecânica própria: a maré de lava cobre a crosta rachada de tempos em tempos, e pedras caem do céu. */
 export const vulcao: MapSource = {
   id: 'vulcao', name: 'Vulcão', desc: 'A crosta rachada vira lava quando a maré sobe. De vez em quando, chovem pedras.',
-  ambient: '#ffb890', music: 2,
+  ambient: '#ffb890', music: 3,
   mechanics: [
     { type: 'tide', low: 11, high: 5, warn: 2 },
     { type: 'meteors', every: 9, count: 5, zone: VOLCANO_ROCK },
