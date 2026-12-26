@@ -2,9 +2,16 @@
   "name": "battlemages",
   "private": true,
   "version": "1.0.0",
+  "description": "Duelo 1v1 de magos, online, no navegador.",
+  "license": "MIT",
+  "author": "lucianoarendt",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lucianoarendt/battlemagesultimate.git"
+  },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19.0"
   },
   "workspaces": [
     "packages/*",

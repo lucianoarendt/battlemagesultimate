@@ -32,4 +32,4 @@ CPU: um tick custa em média 0,006 a 0,008 ms na máquina de desenvolvimento (`n
 - O relógio só roda durante a luta. Na sala de espera e na fila, o objeto hiberna.
 - O armazenamento usa classes SQLite, as únicas do plano gratuito.
 - `room.ts` não conhece a Cloudflare: trocar de hospedagem é reescrever `room-object.ts`, `queue-object.ts` e `index.ts`.
-- Criar sala não tem limite por IP. Alguém mal-intencionado pode gastar a cota do dia. Se incomodar, use o rate limiting do Workers em `/api/rooms`.
+- Cada endereço abre no máximo 20 salas ou buscas e 60 conexões por minuto (`guard.ts`). O limitador da Cloudflare conta por região e é aproximado: segura abuso simples, não um ataque distribuído, que ainda pode gastar a cota do dia.
