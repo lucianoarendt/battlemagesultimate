@@ -141,7 +141,7 @@ input[type=range] { width: 170px; accent-color: var(--glow); } input[type=checkb
 
 /* Controle */
 .gl { display: inline-grid; place-items: center; vertical-align: middle; height: 26px; min-width: 26px; padding: 0 5px; font: 20px/1 BattleMages; color: var(--moon); background: #07060d; border: 2px solid var(--dust); border-radius: 8px; } .gl.face { border-radius: 50%; padding: 0; width: 26px; } .gl svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-.xbox.f0 { color: #8fe06a; } .xbox.f1 { color: #ff8080; } .xbox.f2 { color: #7fb4ff; } .xbox.f3 { color: #ffd95c; } .ps.f0 { color: #9cc0ff; } .ps.f1 { color: #ff9090; } .ps.f2 { color: #f0a0dc; } .ps.f3 { color: #7ee0b8; }
+.gl.xbox.f0.f0 { color: #8fe06a; } .gl.xbox.f1.f1 { color: #ff8080; } .gl.xbox.f2.f2 { color: #7fb4ff; } .gl.xbox.f3.f3 { color: #ffd95c; } .gl.ps.f0.f0 { color: #9cc0ff; } .gl.ps.f1.f1 { color: #ff9090; } .gl.ps.f2.f2 { color: #f0a0dc; } .gl.ps.f3.f3 { color: #7ee0b8; }
 .slot kbd .gl { height: 24px; min-width: 24px; } .slot kbd .gl.face { width: 24px; }
 .padbar { position: fixed; right: 18px; top: 16px; display: none; align-items: center; gap: 8px; font-size: 20px; color: var(--moon); text-shadow: 0 2px 0 #000, 0 0 4px #000; pointer-events: none; z-index: 5; } .padbar.on { display: flex; } .padbar .gl:not(:first-child) { margin-left: 12px; } .padbar span:not(.gl) { order: -1; margin-right: 18px; color: var(--dust); }
 .by-pad .arch:focus { transform: translateY(-6px); } .by-pad .duelist:focus { outline: 0; } .by-pad .duelist:focus .light { opacity: .34; } .by-pad .duelist:focus .sigil { opacity: .8; }

@@ -13,6 +13,8 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/ults.ts [pasta] [magos]`: regrava os GIFs das supremas em `docs/capturas/supremas`. Com `FOLHA=1`, uma folha de quadros por mago e arena, para conferir.
 - `npx tsx tools/listen.ts <pasta>`: confere a música com a partitura, mede e grava WAV e espectrograma.
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção, animações, celular e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
+- `npx tsx tools/shots-pads.ts <pasta>`: capturas das telas de controle, com aparelhos simulados (`e2e/fake-pads.ts`).
+- `npx tsx tools/assist.ts [partidas]`: mede entre bots se a ajuda de mira do controle dá vantagem.
 
 ## Mapa
 | Pasta | O que é |
@@ -20,7 +22,7 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 | `packages/sim` | As regras, puras e determinísticas. `content/` são os dados de magos e mapas; `engine/` é o motor |
 | `packages/protocol` | Mensagens cliente-servidor e a validação delas |
 | `apps/server` | `room.ts` tem as regras da sala, sem Cloudflare; `room-object.ts` é a casca do Durable Object |
-| `apps/client` | `game/` sessões local e online, `net/` conexão, `render/` canvas, `ui/` telas em DOM, `audio/` som sintetizado |
+| `apps/client` | `game/` sessões local e online, `net/` conexão, `input/` teclado, mouse, toque e controle, `render/` canvas, `ui/` telas em DOM, `audio/` som sintetizado |
 | `tools/art` | Todo o desenho do jogo, em código |
 | `e2e` | Testes com navegadores |
 

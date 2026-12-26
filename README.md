@@ -2,7 +2,7 @@
 
 **Duelo de magos 1v1, online, no navegador.** Escolha um mago, mande o link para um amigo e vença duas rodadas.
 
-> **In English:** a 1v1 wizard duel that runs in the browser, with online rooms, bots and two players on one keyboard. The server runs the match, the client predicts it, and all art and sound are made by code in this repo. Run it with `npm install` and `npm run dev`. The game, the docs and the commits are in Brazilian Portuguese.
+> **In English:** a 1v1 wizard duel that runs in the browser, with online rooms, bots, gamepad support and two local players on any mix of keyboard and gamepads. The server runs the match, the client predicts it, and all art and sound are made by code in this repo. Run it with `npm install` and `npm run dev`. The game, the docs and the commits are in Brazilian Portuguese.
 
 ![Menu](docs/capturas/menu.png)
 
@@ -74,7 +74,7 @@ Barra cheia brilha e toca um sino, na sua tela e na do rival. A conjuração lev
 
 Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão poder.
 
-**Modos:** sala por código ou link, partida rápida, treino contra bot em três níveis e dois no mesmo teclado. Se a internet de alguém cair no meio da luta, ela espera até 25 segundos.
+**Modos:** sala por código ou link, partida rápida, treino contra bot em três níveis e dois jogadores no mesmo computador, com teclado e controle, dois controles ou um teclado só. Se a internet de alguém cair no meio da luta, ela espera até 25 segundos.
 
 | ![Escolha de mago](docs/capturas/selecao.png) | ![Entrada da partida](docs/capturas/entrada.png) |
 |---|---|
@@ -83,16 +83,41 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 
 ## Controles
 
-| | Mouse e teclado | Só teclado | Jogador 2, no mesmo teclado |
-|---|---|---|---|
-| Andar | WASD | WASD ou setas | Setas |
-| Atacar | Clique | F | K |
-| Habilidade 1 | Q | G | J |
-| Habilidade 2 | E | H | L |
-| Mobilidade | Espaço | Espaço | M |
-| Suprema | R | T | I |
+| | Mouse e teclado | Só teclado | Jogador 2, no mesmo teclado | Controle (PlayStation / Xbox) |
+|---|---|---|---|---|
+| Andar | WASD | WASD ou setas | Setas | Analógico esquerdo ou direcional |
+| Mirar | Mouse | Para onde anda | Para onde anda | Analógico direito |
+| Atacar | Clique | F | K | R2 ou R1 / RT ou RB |
+| Habilidade 1 | Q | G | J | L1 ou quadrado / LB ou X |
+| Habilidade 2 | E | H | L | L2 ou bola / LT ou B |
+| Mobilidade | Espaço | Espaço | M | xis / A |
+| Suprema | R | T | I | triângulo / Y |
+| Travar a mira | | | | L3 |
+| Pausa | Esc | Esc | Esc | Start |
 
 `N` liga e desliga o som, `Esc` abre o menu. No celular, deitado, aparecem direcionais na tela.
+
+### Com controle
+
+Ligue o controle e aperte um botão: o navegador só o enxerga depois disso. Todos os menus funcionam com ele, do nome ao código da sala, e dá para trocar entre teclado e controle no meio da luta.
+
+| ![Cada jogador entra com o seu aparelho](docs/capturas/controle-entrar.png) | ![Dois cursores na escolha de magos](docs/capturas/controle-cursores.png) |
+|---|---|
+| ![Assistente de configuração](docs/capturas/controle-assistente.png) | ![Luta com dois controles](docs/capturas/controle-luta.png) |
+
+- **Dois jogadores aqui:** cada um aperte um botão no seu aparelho para entrar. Se um controle cair, a luta local pausa e espera ele voltar, ou outro aparelho assumir.
+- **Controle que o navegador não conhece**, como muitas cópias de PS2: um assistente pede um botão por vez e guarda a resposta. Se os analógicos não responderem, aperte o botão Analog.
+- **Sem analógico direito:** a mira segue o passo, R1 trava a direção, e a barra embaixo da tela mostra os botões, que mudam.
+- **Ajustes > Testar e configurar controle:** ver os botões ao vivo, trocá-los, escolher os desenhos, calibrar analógico gasto e copiar um diagnóstico.
+- **Nintendo:** vale a posição. O botão de baixo (B) confirma e o da direita (A) volta; dá para inverter.
+- A mira tem uma ajuda leve, só no controle, que dá para desligar. O personagem anda em oito direções, sempre na mesma velocidade.
+
+| Controle | Situação |
+|---|---|
+| Qualquer um, na mão | **Ainda não testado em controle real** |
+| DualShock 4, Xbox 360, Switch Pro, chip DragonRise `0079:0006` (comum em cópias de PS2), outro sem mapeamento com gatilho em eixo, arcade sem analógicos | Testado por simulação |
+| Xbox One e Series, DualShock 3, DualSense, Joy-Cons em par, 8BitDo e outros que o navegador marca como padrão | Deve funcionar direto |
+| Genéricos, adaptadores e o que mais chegar sem mapeamento | Deve funcionar pelo assistente |
 
 ## A história
 
@@ -129,7 +154,8 @@ Para tirar do ar: `npx wrangler delete -c apps/server/wrangler.jsonc`.
 
 - O jogo está completo e roda localmente. **Ainda não foi publicado**, então os passos acima e o consumo do plano gratuito não foram postos à prova.
 - O online foi testado com navegadores no mesmo computador e com atraso simulado. Falta testar entre duas internets.
-- O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows.
+- O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
+- Nenhum controle de verdade foi testado ainda. A ajuda de mira foi medida entre bots (`npx tsx tools/assist.ts`), com erros de mão supostos.
 - Se o servidor reiniciar no meio da luta, os dois voltam para a sala.
 - Quem tem o código entra na sala. Não há contas, placar nem ranking.
 - Cada endereço de internet abre até 20 salas por minuto. Isso segura abuso simples, não um ataque distribuído.
