@@ -42,7 +42,7 @@ test('só com o teclado: do menu à luta, trocando de mago no meio da animação
   await page.getByTestId('quick').waitFor();
   const press = (...keys: string[]): Promise<void> => keys.reduce((p, k) => p.then(() => page.keyboard.press(k)), Promise.resolve());
   await press('ArrowDown'); await expect(page.getByTestId('quick')).toBeFocused();
-  await press('ArrowDown', 'ArrowDown', 'Enter'); await expect(page.getByTestId('action')).toBeFocused();
+  await press('ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); await expect(page.getByTestId('action')).toBeFocused();
   await page.locator('[data-mage=ignara]').focus();
   // A animação de escolha não segura ninguém: três trocas seguidas valem na hora.
   await press('Enter', 'ArrowRight', 'Enter', 'ArrowRight', 'Enter');

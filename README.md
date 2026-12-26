@@ -81,6 +81,15 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 | ![Arena da Floresta](docs/capturas/arena-floresta.png) | ![Arena da Cripta](docs/capturas/arena-cripta.png) |
 | ![Arena do Vulcão](docs/capturas/arena-vulcao.png) | ![Ruínas de Gelo](docs/capturas/arena-gelo.png) |
 
+## Modo história
+
+Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. O primeiro capítulo está pronto: sete etapas com ondas de inimigos, portas, altares, um caminho opcional, relíquias à escolha, fogueiras que guardam a tentativa e o Carcereiro no portão. Os fragmentos de alma compram melhorias que valem só na história.
+
+![A chegada à Cripta](docs/capturas/historia/abertura.jpg)
+![A luta com o Carcereiro](docs/capturas/historia/carcereiro.jpg)
+
+Cada capítulo futuro vai libertar um mago para o duelo. Um mago só fica preso quando o capítulo dele existir. O progresso mora no navegador e pode ir para outro por um código.
+
 ## Controles
 
 | | Mouse e teclado | Só teclado | Jogador 2, no mesmo teclado | Controle (PlayStation / Xbox) |
