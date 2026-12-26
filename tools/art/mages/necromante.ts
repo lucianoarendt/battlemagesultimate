@@ -53,26 +53,26 @@ function boots(dst: Img, r: ReturnType<typeof grimRig>, p: Pose, ground: number)
 }
 
 export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
-  const r = grimRig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.6 : 0) + Math.sin(p.ph) * 0.4;
-  const floor = Math.min(0, r.by + 4) * 0.8 - p.fall * 0.5, hem = floor - (back ? 0.6 : side ? 3.6 : 6.6) * (1 - p.fall * 0.8);
-  const staff = (): void => { let tip = { x: 0, y: 0, ang: 0 }; part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (21 - p.up * 0.35) * r.len, Math.min(r.butt, Math.max(3, -hy)), WOOD); }); staffHead(dst, tip, p); };
+  const r = grimRig(dir, p, { tall: 4, waist: 7 }), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.6 : 0) + Math.sin(p.ph) * 0.4;
+  const floor = Math.min(0, r.by + 4) * 0.8 - p.fall * 0.5, hem = floor - (back ? 0.6 : side ? 2.4 : 3.6) * (1 - p.fall * 0.8);
+  const staff = (): void => { let tip = { x: 0, y: 0, ang: 0 }; part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (21 - p.up * 0.35 - Math.max(0, p.up - 9)) * r.len, Math.min(r.butt, Math.max(3, -hy)), WOOD); }); staffHead(dst, tip, p); };
   const free = (): void => strongArm(dst, r, -1, fx, fy, COAT, PLATE, { claw: true });
 
   if (p.anim === 'select' && p.f > 3) souls(dst, p);
   if (back) staff(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: -3, bottom: floor - 1, w1: 16 }));
   if (!back) part(dst, (l) => spikes(l, r, HAIR, side ? [[-4, -3, -9, 7, 3], [-2, 0, -7, 11, 3]] : [[-5, -2, -9, 8, 3], [5, -2, 8, 8, 3], [-3, 2, -5, 12, 2.6], [3, 2, 4, 12, 2.6]], drag), INK);
   if (side || back) free();
-  // De frente a barra para onde as botas começam; de perfil só o bico escapa; atrás, o manto arrasta no chão.
+  // De frente e de perfil a barra cobre as canelas e só os bicos das botas escapam; atrás, o manto arrasta no chão.
   if (!back && p.fall < 0.35) boots(dst, r, p, floor);
   part(dst, (l) => bell(l, { x: 0, top: r.hipY - 2, bottom: hem, w0: 4.6, w1: (side ? 11.5 : 13.5) + p.flare * 0.7 + p.fall * 5, curve: 1.7, lean: r.lx * 0.4, sway: p.sway * 1.5 - (side ? 2 + p.lean * 0.5 : 0), ramp: SKIRT, folds: 6, phase: p.ph + p.sway, ragged: 1.2 }));
   part(dst, (l) => {
-    coat(l, r, p, COAT, { hem: 10, bottom: -11, ragged: 3 });
+    coat(l, r, p, COAT, { hem: 10, bottom: -6.5, ragged: 3 });
     if (back) return;
     // Casaco aberto sobre couro preto, com fivelas de osso
     const m = side ? 0 : r.cx * 0.8;
     l.poly([[r.lx + m - (side ? 0 : 3), r.shY + 1], [r.lx + m + 3, r.shY + 1], [r.lx * 0.4 + m + 1.5, r.hipY], [p.sway + m * 1.4 + 3.6, hem - 2], [p.sway + m * 1.4 + 1.6, hem - 0.8], [p.sway + m * 1.4 - (side ? 0 : 1.2), hem - 1.6], [p.sway + m * 1.4 - (side ? 0 : 3.6), hem - 2.4], [r.lx * 0.4 + m - (side ? 0 : 1.5), r.hipY]], CAPE[1]!);
     for (const s of side ? [1] : [-1, 1]) { l.hair(s * 3.2 + r.lx + m, r.shY + 1, s * 1.8 + r.lx * 0.4 + m, r.hipY, TRIM); l.hair(s * 1.8 + r.lx * 0.4 + m, r.hipY, s * 3.8 + p.sway + m * 1.4, hem - 2.4, TRIM); }
-    for (let i = 0; i < 3; i++) l.hair(r.lx * 0.7 + m - 1.8 + i * 0.2, r.shY + 5 + i * 3.6 * r.k, r.lx * 0.7 + m + 1.8 - i * 0.2, r.shY + 5 + i * 3.6 * r.k, BONE[1]!);
+    for (let i = 0; i < 3; i++) l.hair(r.lx * 0.7 + m - 1.8 + i * 0.2, r.shY + 5 + i * 3 * r.k, r.lx * 0.7 + m + 1.8 - i * 0.2, r.shY + 5 + i * 3 * r.k, BONE[1]!);
     l.line(-4.6 + r.lx * 0.4, r.hipY, 4.6 + r.lx * 0.4, r.hipY, PLATE[0]!, 2);
   });
   if (!back) part(dst, (l) => { const x = r.lx * 0.4 + r.cx * 0.8, y = r.hipY + 0.5; l.disc(x, y - 0.4, 2.2, BONE[2]!); l.rect(x - 1, y + 1.2, 2, 1.4, BONE[1]!); l.set(x - 0.9, y - 0.2, INK); l.set(x + 0.9, y - 0.2, INK); }); // fivela de caveira

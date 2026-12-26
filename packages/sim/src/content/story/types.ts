@@ -6,6 +6,7 @@ export interface FoeAttack {
   /** Nome da animação no cliente. */ anim: string;
   /** Distância do alvo, em px, em que o golpe vale a pena. */ min: number; max: number;
   windup: number; /** Parado depois do golpe. */ after: number; /** Espera até o próximo golpe. */ rest: number;
+  /** Tempo preso ao golpe depois de soltar, quando a série é longa. Sem isto, sai da própria série. */ hold?: number;
   /** Só a partir desta fase do chefe. */ phase?: number;
   /** Peso no sorteio entre os golpes possíveis. */ weight?: number;
   effects: (ProjectileSpec | ZoneSpec)[];
@@ -29,7 +30,7 @@ export interface RoomDef {
   /** Interior, em células: coluna, linha, largura, altura. */ rect: readonly [number, number, number, number];
   waves: Spawn[][];
   /** Lugar da magia que volta aqui, e quando. */ learn?: { slot: number; on: 'start' | 'altar' | 'fire' | 'half' };
-  relic?: 'comum' | 'rara';
+  /** Vencida a sala, três almas surgem em volta desta célula e oferecem relíquias. */ relic?: { rare?: boolean; at: readonly [col: number, row: number] };
   /** Precisa acender todos os altares da sala. */ altars?: boolean;
   frag: number;
 }

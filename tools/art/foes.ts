@@ -111,7 +111,7 @@ const GLOW: Record<1 | 2, { soul: Ramp; eye: RGBA; core: RGBA }> = {
   1: { soul: ramp('#123a4a', '#1f7a86', '#4fd6c8', '#d6fff6'), eye: hex('#7dffe4'), core: hex('#ffffff') },
   2: { soul: ramp('#4a1210', '#a8281a', '#ff6a3a', '#ffe0a8'), eye: hex('#ff5a2a'), core: hex('#fff3b0') },
 };
-export type BossAct = 'idle' | 'varre' | 'pisa' | 'lanca' | 'urra' | 'golpe';
+export type BossAct = 'idle' | 'varre' | 'pisa' | 'lanca' | 'urra' | 'gira' | 'golpe';
 /** O Carcereiro: um corcunda de ferro com uma cela no peito. Cada pose dá os pontos do corpo. */
 interface BossPose { bob: number; lean: number; head: [number, number]; near: [number, number, number, number]; far: [number, number, number, number]; chain: number; foot: number; cage: number }
 function bossPose(a: BossAct, f: number): BossPose {
@@ -120,6 +120,8 @@ function bossPose(a: BossAct, f: number): BossPose {
   if (a === 'varre') return { ...base, bob: [2, 5, 6][f]!, lean: [-10, 12, 16][f]!, head: [[18, -138], [44, -124], [48, -118]][f] as [number, number], near: [[-6, -112, -44, -142], [66, -88, 96, -62], [58, -58, 74, -20]][f] as BossPose['near'], chain: [0.3, 1, 0.7][f]!, cage: 1 };
   if (a === 'pisa') return { ...base, bob: [-10, 8, 5][f]!, lean: [-4, 4, 2][f]!, head: [[26, -148], [34, -118], [32, -124]][f] as [number, number], near: [[46, -124, 36, -168], [52, -56, 46, -8], [50, -60, 48, -14]][f] as BossPose['near'], far: [[-46, -126, -26, -168], [-50, -56, -34, -6], [-52, -62, -40, -12]][f] as BossPose['far'], foot: [16, 0, 0][f]!, cage: 1 };
   if (a === 'lanca') return { ...base, lean: [-12, 14, 8][f]!, head: [[16, -136], [42, -128], [36, -130]][f] as [number, number], near: [[8, -104, -28, -120], [72, -102, 108, -104], [62, -84, 84, -66]][f] as BossPose['near'], cage: 1 };
+  // A corrente da mão direita roda por cima da cabeça: 0 puxa, 1 a 4 uma volta.
+  if (a === 'gira') { const w = ((f - 1) / 4) * TAU; return { ...base, bob: f ? -3 + Math.sin(w) * 2 : 5, lean: f ? Math.cos(w) * 7 : -9, head: f ? [28 + Math.cos(w) * 4, -140] : [18, -128], far: f ? [-44, -138, -16 + Math.cos(w) * 12, -190 + Math.sin(w) * 7] : [-66, -88, -86, -52], near: [44, -74, 58, -40], cage: 1.1 }; }
   if (a === 'urra') return { ...base, bob: [4, -8, -6][f]!, lean: [6, -8, -6][f]!, head: [[36, -120], [18, -150], [20, -148]][f] as [number, number], near: [[44, -62, 40, -24], [70, -104, 94, -140], [70, -102, 96, -132]][f] as BossPose['near'], far: [[-50, -62, -44, -26], [-68, -106, -90, -138], [-68, -104, -92, -130]][f] as BossPose['far'], cage: 1.3 };
   return base;
 }
@@ -134,7 +136,7 @@ function key(q: Img, x: number, y: number, a: number, s: number, r: Ramp): void 
 function carcereiro(l: Img, a: BossAct, f: number, phase: 1 | 2): void {
   const p = bossPose(a, f), g = GLOW[phase], b = p.bob, L = p.lean, hot = phase === 2;
   // corrente que ele arrasta
-  piece(l, (q) => links(q, a === 'idle' ? [[p.far[2], p.far[3]], [-66, -8], [-84, 2], [-102, 0]] : [[p.far[2], p.far[3]], [p.far[2] - 8, -10], [-88, 4]], RUST, 4.5));
+  if (a !== 'gira') piece(l, (q) => links(q, a === 'idle' ? [[p.far[2], p.far[3]], [-66, -8], [-84, 2], [-102, 0]] : [[p.far[2], p.far[3]], [p.far[2] - 8, -10], [-88, 4]], RUST, 4.5));
   // braço de trás
   piece(l, (q) => { q.limb(-38 + L, -112 + b, p.far[0], p.far[1], 14, 12, HIDE); }); piece(l, (q) => { q.limb(p.far[0], p.far[1], p.far[2], p.far[3], 12, 14, IRON); q.ball(p.far[2], p.far[3], 14, 12, IRON, 0.05); });
   for (const k of [0.35, 0.7]) { const x = p.far[0] + (p.far[2] - p.far[0]) * k, y = p.far[1] + (p.far[3] - p.far[1]) * k; l.rect(x - 11, y - 2, 22, 4, RUST[2]!); }
@@ -159,6 +161,7 @@ function carcereiro(l: Img, a: BossAct, f: number, phase: 1 | 2): void {
   l.rect(hx - 13, hy - 6, 29, 7, INK); for (const x of [-7, 8]) { l.poly([[hx + x - 5, hy - 5], [hx + x + 5, hy - 3], [hx + x + 3, hy], [hx + x - 4, hy - 1]], g.eye); l.rect(hx + x - 1, hy - 4, 3, 2, g.core); }
   for (let i = 0; i < 3; i++) for (const s of [-1, 1]) l.rect(hx + s * 8 - 2 + (s > 0 ? 1 : 0), hy + 5 + i * 4, 5, 2, INK);
   if (hot) for (const s of [-6, 10]) l.lock(hx + s, hy - 4, hx + s - 10, hy - 12, hx + s - 16, hy - 24, 2.4, g.soul, 0.2);
+  if (a === 'gira') piece(l, (q) => { const [x, y] = [p.far[2], p.far[3]], w = ((f - 1) / 4) * TAU, hotLinks = hot ? ramp('#5a1a10', '#a83a1a', '#ff7a2a', '#ffd76b') : RUST; if (f) links(q, [[x, y], [x + Math.cos(w) * 34, y - 6 + Math.sin(w) * 12], [x + Math.cos(w + 0.5) * 66, y - 8 + Math.sin(w + 0.5) * 20]], hotLinks, 5); else links(q, [[x, y], [x - 12, y + 24], [x + 10, y + 40], [x + 34, y + 48]], hotLinks, 5); });
   // ombreira e braço da frente
   piece(l, (q) => { q.limb(36 + L, -110 + b, p.near[0], p.near[1], 15, 12, HIDE, 0.05); });
   piece(l, (q) => { for (const [x, y] of [[38, -140], [52, -132]] as const) q.limb(x - 4 + L, y + 18 + b, x + L + 3, y + b - 4, 5, 0.8, IRON, 0.15); q.ball(38 + L, -114 + b, 20, 16, IRON, 0.08); q.rect(20 + L, -108 + b, 36, 4, RUST[2]!); });
@@ -172,7 +175,7 @@ function carcereiro(l: Img, a: BossAct, f: number, phase: 1 | 2): void {
 const SMALL = { ossudo, arqueiro, guardiao, saqueador, bacamarte };
 export const FOE_SPRITES: Record<string, PropSprite> = {};
 for (const [id, draw] of Object.entries(SMALL)) for (const a of ['walk', 'wind', 'hit'] as const) { const big = id === 'guardiao'; FOE_SPRITES[`${id}_${a}`] = set(big ? 96 : 80, big ? 88 : 68, big ? 42 : 36, big ? 78 : 60, N[a], (l, f) => draw(l, a, f)); }
-const BOSS_ACTS: [BossAct, number][] = [['idle', 4], ['varre', 3], ['pisa', 3], ['lanca', 3], ['urra', 3]];
+const BOSS_ACTS: [BossAct, number][] = [['idle', 4], ['varre', 3], ['pisa', 3], ['lanca', 3], ['urra', 3], ['gira', 5]];
 for (const phase of [1, 2] as const) for (const [a, n] of BOSS_ACTS) FOE_SPRITES[`carcereiro${phase === 2 ? '2' : ''}_${a}`] = set(250, 226, 116, 212, n, (l, f) => carcereiro(l, a, f, phase));
 /** Os mesmos desenhos em resolução dupla ou tripla, para os cartazes das cinemáticas. */
 export const POSTERS: Record<string, PropSprite> = {

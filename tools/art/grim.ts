@@ -5,14 +5,14 @@ import { type Img, type RGBA, type Ramp, hex, mix } from './raster.ts';
 import { INK, bell, part } from './parts.ts';
 
 /** Corpo sombrio, para os magos que metem medo: alto, ombros largos, cabeça pequena e projetada para a frente. */
-export function grimRig(dir: Dir, p: Pose, o: { lift?: number; hunch?: number } = {}): Rig {
-  const v = view(dir), { side, diag } = v, k = 1 - p.fall * 0.78, by = p.bob - (p.fall > 0 ? 0 : o.lift ?? 0), lx = p.lean * (side ? 1 : diag ? 0.7 : 0.3), hunch = o.hunch ?? 0, shY = -34 * k + by;
-  const std = { hx: (side ? 15 : 16) + p.reach * (side ? 1 : 0.5) + lx * 0.6 - p.fall * 3, hy: Math.min(-3, -21 * k + by - p.up * 0.8) };
+export function grimRig(dir: Dir, p: Pose, o: { lift?: number; hunch?: number; /** Sobe ombros, braços e cabeça. */ tall?: number; /** Sobe a cintura: pernas mais longas para o mesmo tronco. */ waist?: number } = {}): Rig {
+  const v = view(dir), { side, diag } = v, k = 1 - p.fall * 0.78, by = p.bob - (p.fall > 0 ? 0 : o.lift ?? 0), lx = p.lean * (side ? 1 : diag ? 0.7 : 0.3), hunch = o.hunch ?? 0, tall = (o.tall ?? 0) * k, shY = -34 * k + by - tall;
+  const std = { hx: (side ? 15 : 16) + p.reach * (side ? 1 : 0.5) + lx * 0.6 - p.fall * 3, hy: Math.min(-3, -21 * k + by - tall * (1 - Math.min(1, Math.max(0, p.up) / 8)) - p.up * 0.8) };
   return {
-    ...v, cx: side ? 2.5 : dir === 'front' ? 2.4 : dir === 'rear' ? -2.2 : 0, k, by, lx, shY, hipY: -18 * k + by,
-    headX: lx * 1.25 + (side ? 3 + hunch * 0.6 : dir === 'front' ? 1.4 + hunch * 0.3 : dir === 'rear' ? 1 : 0) + p.fall * 9, headY: (-43 + hunch) * k + by + p.nod * 0.8 - p.fall * 1.5,
+    ...v, cx: side ? 2.5 : dir === 'front' ? 2.4 : dir === 'rear' ? -2.2 : 0, k, by, lx, shY, hipY: (-18 - (o.waist ?? 0)) * k + by,
+    headX: lx * 1.25 + (side ? 3 + hunch * 0.6 : dir === 'front' ? 1.4 + hunch * 0.3 : dir === 'rear' ? 1 : 0) + p.fall * 9, headY: (-43 + hunch) * k + by - tall + p.nod * 0.8 - p.fall * 1.5,
     ...hold(p, std, (side ? 2.5 : diag ? 6.8 : 8) + lx, shY + 4, 10, 6, [21, 17.5]),
-    fx: side ? -6 + lx * 0.6 - p.free * 0.2 : (diag ? -13.5 : -15) - p.free * 0.15, fy: Math.min(-3, -17 * k + by - p.free * 1.05),
+    fx: side ? -6 + lx * 0.6 - p.free * 0.2 : (diag ? -13.5 : -15) - p.free * 0.15, fy: Math.min(-3, -17 * k + by - tall - p.free * 1.05),
   };
 }
 

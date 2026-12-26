@@ -18,7 +18,7 @@ export function createDungeon(cfg: DungeonConfig): MatchState {
     // O segundo lugar é do mago salvo na dungeon. Na Cripta o Necromante está sozinho.
     mages: [hero, { ...freshMage(def.hero, save.x, save.y, 256), dead: true, ghost: true }],
     proj: [], zones: [], walls: [], sums: [], obj: map.objects.map((o) => initialObject(o.k)),
-    story: { dungeon: cfg.dungeon, known: [...save.known], relics: [...save.relics], boons: { ...cfg.boons }, rooms: [...save.rooms], at: -1, wave: 0, wait: 0, pick: null, frag: save.frag, rose: false, spent: 0, save: structuredClone(save), over: '' },
+    story: { dungeon: cfg.dungeon, known: [...save.known], relics: [...save.relics], boons: { ...cfg.boons }, rooms: [...save.rooms], at: -1, wave: 0, wait: 0, offer: null, given: def.rooms.flatMap((r, i) => (r.relic && save.rooms[i] === 2 ? [i] : [])), frag: save.frag, rose: false, spent: 0, save: structuredClone(save), over: '' },
   };
   hero.hp = maxHp(s);
   setTheStage(s);

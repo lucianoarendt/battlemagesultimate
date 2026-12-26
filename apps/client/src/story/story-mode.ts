@@ -1,4 +1,4 @@
-import { CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, chooseRelic, dungeonMap, dungeonOf } from '@bm/sim';
+import { CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf } from '@bm/sim';
 import { playMusic } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { InputSource } from '../game/session.ts';
@@ -9,7 +9,7 @@ import { Cine } from '../ui/cine.ts';
 import { h } from '../ui/dom.ts';
 import { type Ticking, waiting } from '../ui/menus.ts';
 import { StoryHud } from '../ui/story-hud.ts';
-import { chapterEnd, chapterMap, fallen, letterPanel, relicChoice } from '../ui/story-screens.ts';
+import { chapterEnd, chapterMap, fallen, letterPanel } from '../ui/story-screens.ts';
 import { CENAS, type CenaId, DAWN, NIGHT } from './cripta-cenas.ts';
 import { progress, saveProgress } from './progress.ts';
 
@@ -56,7 +56,7 @@ export class StoryMode {
     const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket;
     this.host.show(waiting('Descendo à cripta…', () => this.map()));
     assets.mage(def.hero); assets.giant(def.hero);
-    await assets.ready([...NIGHT, `ground_${dungeonMap(this.dungeon)}`]);
+    await assets.ready([...NIGHT, 'relics', `ground_${dungeonMap(this.dungeon)}`]);
     while (!assets.mage(def.hero)) await new Promise((r) => setTimeout(r, 40));
     if (ticket !== this.ticket) return;
     void assets.ready(DAWN); // a cena do fim vem baixando durante o jogo
@@ -116,7 +116,8 @@ export class StoryMode {
     if (b === 'learn' && v !== 4) this.remember(v);
     if (b === 'altar') this.hint(0.01);
     if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
-    if (b === 'pick') this.later(0.7, () => { const ids = s.state.story?.pick; if (!ids) return; this.open(relicChoice(ids, (i) => { const id = chooseRelic(s.state, i); this.close(); if (id) sfx('rune'); })); });
+    if (b === 'offer') this.hint(0.01);
+    if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
     if (b === 'letter') this.later(0.5, () => this.open(letterPanel('Uma carta, com cheiro de morango', LETTER, 'Sem assinatura. Só um coração.', () => this.close())));
     if (b === 'half') { const go = (): void => { this.hold(false); this.remember(4); }; if (progress.seen.includes('memoria')) go(); else this.play('memoria', go); }
     if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);

@@ -6,7 +6,7 @@ export * from './match.ts';
 export * from './view.ts';
 export * from './dungeon.ts';
 export * from './content/story/index.ts';
-export { STORY_ALTAR, chooseRelic, dungeonOf } from './engine/story/story.ts';
+export { STORY_ALTAR, SOUL_FULL, dungeonOf } from './engine/story/story.ts';
 export { foeDef } from './engine/story/foes.ts';
 export { cooldownScale, maxHp } from './engine/story/gifts.ts';
 export * from './bot.ts';

@@ -55,7 +55,7 @@ function startRound(s: MatchState): void {
 /** Avança um tick. Muta `s` e devolve o que aconteceu, para som e efeitos. */
 export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<Input>]): SimEvent[] {
   const c: Ctx = { s, map: MAPS[s.map], ev: [] };
-  if (s.story?.pick || s.story?.over) return c.ev;
+  if (s.story?.over) return c.ev;
   s.tick++;
   if (s.phase === 'matchEnd') return c.ev;
   if (s.phase === 'countdown') {

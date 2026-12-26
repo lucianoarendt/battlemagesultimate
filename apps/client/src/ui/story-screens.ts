@@ -1,4 +1,5 @@
-import { BOONS, CHAPTERS, MAGES, type MageId, RELICS } from '@bm/sim';
+import { BOONS, CHAPTERS, MAGES, type MageId } from '@bm/sim';
+import { relicIcon } from './relic-icon.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import { type Progress, buyBoon, fromCode, toCode } from '../story/progress.ts';
@@ -38,14 +39,6 @@ export function chapterMap(assets: Assets, get: () => Progress, on: MapHandlers)
   return el;
 }
 
-/** Três relíquias, uma escolha. O jogo espera. */
-export function relicChoice(ids: readonly string[], pick: (i: number) => void): HTMLElement {
-  let took = false;
-  return h('section', { class: 'screen center shade relicario' }, h('h1', {}, 'Escolha uma relíquia'), h('p', { class: 'hint' }, 'Ela fica com você até o fim desta dungeon.'), h('div', { class: 'tres' }, ...ids.map((id, i) => {
-    const r = RELICS[id]!, el = h('button', { class: `reliquia ${r.rare ? 'rara' : ''} ${i === 0 ? 'main-first' : ''}`, 'data-relic': id, onclick: () => { if (took) return; took = true; sfx('seal'); el.classList.add('levou'); setTimeout(() => pick(i), 420); } }, sigil(), h('b', {}, r.name), h('span', {}, r.desc), h('em', {}, r.rare ? 'Rara' : 'Relíquia'));
-    el.style.animationDelay = `${i * 0.12}s`; return el;
-  })));
-}
 export function letterPanel(title: string, lines: readonly string[], sign: string, close: () => void): HTMLElement {
   return h('section', { class: 'screen center shade' }, h('div', { class: 'carta' }, h('h2', {}, title), ...lines.map((l) => h('p', {}, l)), h('em', {}, sign)), btn('Guardar', 'letter-close', close, 'main'));
 }
@@ -59,7 +52,7 @@ export function chapterEnd(assets: Assets, w: Won, on: { map(): void; menu(): vo
   const hero = h('div', { class: 'summon' }, p.el); hero.prepend(sigil()); hero.style.setProperty('--c', MAGES[w.kind].color);
   const row = (a: string, b: string): HTMLElement => h('tr', {}, h('th', {}, a), h('td', {}, b));
   const el = h('section', { class: 'screen result good' }, hero, h('div', { class: 'column' }, h('h1', {}, 'Livre'), h('p', { class: 'sub' }, `${w.name}: capítulo concluído.`), h('p', { class: 'sub' }, w.freed),
-    h('table', {}, h('tbody', {}, row('Tempo', `${Math.floor(w.time / 60)} min ${String(Math.floor(w.time % 60)).padStart(2, '0')} s`), row('Quedas', String(w.falls)), row('Fragmentos', `+${w.frag}`), row('Relíquias', w.relics.map((r) => RELICS[r]!.name).join(', ') || 'nenhuma'))),
+    h('table', {}, h('tbody', {}, row('Tempo', `${Math.floor(w.time / 60)} min ${String(Math.floor(w.time % 60)).padStart(2, '0')} s`), row('Quedas', String(w.falls)), row('Fragmentos', `+${w.frag}`), h('tr', {}, h('th', {}, 'Relíquias'), h('td', { class: 'reliquias' }, ...(w.relics.length ? w.relics.map((r) => relicIcon(r)) : ['nenhuma']))))),
     btn('Gastar no santuário', 'to-map', on.map, 'main'), btn('Menu', 'menu', on.menu)));
   return { el, tick: (dt) => p.tick(dt) };
 }

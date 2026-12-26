@@ -19,16 +19,16 @@ await p.evaluate(async ({ speed, lib }) => {
     const s = w.bm.story.session; if (!s || known.has(s)) return; known.add(s);
     const pilot = new Autopilot(), orig = s.frame.bind(s); let fake = performance.now(), hold = false;
     s.sources[0] = () => (s.state.story!.over ? { b: 0, a: 0, d: 0 } : pilot.input(s.state));
-    s.frame = () => { let r: unknown; const from = s.state.story!.at; for (let i = 0; i < speed; i++) { fake += 16; r = orig(fake); hold = s.paused || !!s.state.story!.pick || s.state.story!.at !== from; if (hold) break; } return r; };
+    s.frame = () => { let r: unknown; const from = s.state.story!.at; for (let i = 0; i < speed; i++) { fake += 16; r = orig(fake); hold = s.paused || s.state.story!.at !== from; if (hold) break; } return r; };
   }, 5);
 }, { speed, lib: '/@fs' + new URL('../packages/sim/test/autopilot.ts', import.meta.url).pathname });
 const seen = new Set<string>(); let over = false;
 while (!over && Date.now() - t0 < 230_000) {
   const st = await p.evaluate(() => { const w = window as unknown as { bm: { story: { session: { state: import('@bm/sim').MatchState } | null } } }, s = w.bm.story.session?.state;
-    return { at: s?.story?.at ?? -1, half: !!s?.sums.some((f) => f.e && f.hp < 380 && s.story!.at === 7), cine: !!document.querySelector('.cine'), relic: !!document.querySelector('.relicario'), letter: !!document.querySelector('.carta'), fell: !!document.querySelector('.queda'), end: !document.querySelector('.cine') && !s && !document.querySelector('.mapa'), hint: document.querySelector('.dica.on')?.textContent ?? '' }; });
+    return { at: s?.story?.at ?? -1, half: !!s?.sums.some((f) => f.e && f.hp < 380 && s.story!.at === 7), cine: !!document.querySelector('.cine'), relic: !!s?.story?.offer?.some((o) => o.v > 0), letter: !!document.querySelector('.carta'), fell: !!document.querySelector('.queda'), end: !document.querySelector('.cine') && !s && !document.querySelector('.mapa'), hint: document.querySelector('.dica.on')?.textContent ?? '' }; });
   const once = async (k: string, wait = 0): Promise<void> => { if (!seen.has(k)) { seen.add(k); if (wait) await p.waitForTimeout(wait); await shot(k); } };
   if (st.cine) { await p.waitForTimeout(300); await p.getByTestId('skip').click({ timeout: 2000 }).catch(() => undefined); }
-  else if (st.relic) { await once(`reliquia-${st.at}`, 700); await p.locator('.reliquia').first().click({ timeout: 2000 }).catch(() => undefined); await p.waitForTimeout(500); }
+  else if (st.relic) await once(`almas-${st.at}`);
   else if (st.letter) { await once('carta', 500); await p.locator('.carta button, .carta ~ button, [data-testid^=letter]').first().click({ timeout: 2000 }).catch(() => undefined); }
   else if (st.fell) { await shot(`queda-${st.at}`); await p.locator('.queda button').first().click({ timeout: 2000 }).catch(() => undefined); }
   else if (st.end && seen.size > 3) { await p.waitForTimeout(2500); await shot('fim'); over = true; }

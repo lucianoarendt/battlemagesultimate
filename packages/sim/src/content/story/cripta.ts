@@ -21,7 +21,7 @@ export const masmorraCripta: MapSource = {
     { at: [20, 2], grid: [ // 2. corredor dos ossos
       '..o......o........o...',
       '......................',
-      '....T.......T.........',
+      '....T.......T.......F.',
       '.................T....',
       '..........o...........',
       '.................T....',
@@ -147,10 +147,10 @@ export const cripta: DungeonDef = {
   rooms: [
     { id: 'caixao', name: 'O caixão', rect: [2, 2, 13, 9], frag: 1, waves: [[{ foe: 'ossudo', at: [13, 4] }]] },
     {
-      id: 'corredor', name: 'Corredor dos ossos', rect: [20, 2, 22, 9], frag: 2, relic: 'comum',
+      id: 'corredor', name: 'Corredor dos ossos', rect: [20, 2, 22, 9], frag: 2, relic: { at: [30, 5] },
       waves: [
         [{ foe: 'ossudo', at: [30, 4] }, { foe: 'ossudo', at: [30, 8] }, { foe: 'ossudo', at: [34, 6] }],
-        [{ foe: 'arqueiro', at: [39, 3] }, { foe: 'arqueiro', at: [39, 9] }, { foe: 'ossudo', at: [28, 3] }, { foe: 'ossudo', at: [28, 9] }],
+        [{ foe: 'arqueiro', at: [39, 3] }, { foe: 'arqueiro', at: [39, 9] }, { foe: 'ossudo', at: [28, 3] }],
       ],
     },
     {
@@ -161,11 +161,11 @@ export const cripta: DungeonDef = {
       ],
     },
     {
-      id: 'ossario', name: 'Ossário', rect: [20, 18, 22, 11], frag: 2, relic: 'comum',
+      id: 'ossario', name: 'Ossário', rect: [20, 18, 22, 11], frag: 2, relic: { at: [31, 22] },
       waves: [[{ foe: 'ossudo', at: [24, 22] }, { foe: 'ossudo', at: [30, 26] }, { foe: 'arqueiro', at: [22, 25] }, { foe: 'ossudo', at: [27, 20] }]],
     },
     {
-      id: 'galeria', name: 'Galeria dos espinhos', rect: [49, 20, 22, 15], frag: 5, relic: 'rara',
+      id: 'galeria', name: 'Galeria dos espinhos', rect: [49, 20, 22, 15], frag: 5, relic: { rare: true, at: [59, 25] },
       waves: [
         [{ foe: 'guardiao', at: [60, 27] }, { foe: 'arqueiro', at: [51, 31] }, { foe: 'arqueiro', at: [68, 31] }],
         [{ foe: 'guardiao', at: [54, 32] }, { foe: 'guardiao', at: [65, 32] }, { foe: 'ossudo', at: [57, 21] }, { foe: 'ossudo', at: [63, 21] }],
@@ -173,7 +173,7 @@ export const cripta: DungeonDef = {
     },
     { id: 'fogueira', name: 'Fogueira das almas', rect: [24, 34, 16, 9], frag: 0, waves: [], learn: { slot: 3, on: 'fire' } },
     {
-      id: 'acampamento', name: 'Acampamento dos saqueadores', rect: [1, 32, 18, 14], frag: 3, relic: 'comum', learn: { slot: 2, on: 'start' },
+      id: 'acampamento', name: 'Acampamento dos saqueadores', rect: [1, 32, 18, 14], frag: 3, relic: { at: [10, 38] }, learn: { slot: 2, on: 'start' },
       waves: [
         [{ foe: 'saqueador', at: [5, 36] }, { foe: 'saqueador', at: [5, 42] }, { foe: 'bacamarte', at: [8, 39] }],
         [{ foe: 'saqueador', at: [10, 34] }, { foe: 'saqueador', at: [12, 44] }, { foe: 'bacamarte', at: [3, 34] }, { foe: 'bacamarte', at: [3, 43] }],

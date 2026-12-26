@@ -36,3 +36,17 @@ test('história: continua da fogueira, vence o Carcereiro e guarda o capítulo',
   await page.reload(); await page.getByTestId('story').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(1); await expect(page.getByTestId('story-go')).toHaveText('Jogar de novo');
   expect(errors).toEqual([]);
 });
+
+test('história: as almas oferecem três relíquias e a porta só abre com a escolha', async ({ page }, info) => {
+  const errors = await open(page);
+  await page.getByTestId('story-go').click(); await page.getByTestId('skip').click({ timeout: 30_000 }); await expect.poll(async () => (await state(page))?.story?.at).toBe(0);
+  const corridor = DUNGEONS.cripta.rooms.findIndex((r) => r.id === 'corredor');
+  await page.evaluate(([at, x, y]) => { const s = (window as unknown as Debug).bm.session!.state, st = s.story!; s.sums = []; s.zones = []; st.rooms[0] = 2; st.rooms[at!] = 1; st.at = at!; st.wave = 9; Object.assign(s.mages[0], { x, y }); }, [corridor, 30.5 * TILE, 8.5 * TILE]);
+  await expect(page.locator('.oferta')).toContainText('As almas oferecem');  await page.waitForTimeout(900); await page.screenshot({ path: info.outputPath('almas.png') });
+  expect((await state(page))!.story!.rooms[corridor]).toBe(1);
+  const id = (await state(page))!.story!.offer![1]!.id;
+  await page.keyboard.down('KeyW'); await expect(page.locator('.oferta')).toContainText('Fique ao lado'); await page.waitForTimeout(150); await page.keyboard.up('KeyW');
+  await page.evaluate(() => { const s = (window as unknown as Debug).bm.session!.state, o = s.story!.offer?.[1]; if (o) Object.assign(s.mages[0], { x: o.x, y: o.y + 12 }); });
+  await expect(page.locator('.historia .top .relic')).toHaveCount(1); expect((await state(page))!.story!.relics).toEqual([id]); expect((await state(page))!.story!.rooms[corridor]).toBe(2);
+  expect(errors).toEqual([]);
+});

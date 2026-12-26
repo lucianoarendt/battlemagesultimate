@@ -8,6 +8,7 @@ import type { Foe, Mage, Summon } from '../../state.ts';
 import { gainCharge } from '../charge.ts';
 import { moveBody } from '../collision.ts';
 import { type Ctx, FOE, hostile, nextId, targetable } from '../ctx.ts';
+import { STORY } from '../../content/story/relics.ts';
 import { healMage } from '../damage.ts';
 import { castZone, shootProjectile } from '../spawn.ts';
 import { hasStatus, statusValue } from '../status.ts';
@@ -61,7 +62,7 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
     c.ev.push({ k: 'foehit', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius), dmg });
-    if (src) { gainCharge(src, dmg * ULT.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal); }
+    if (src) { gainCharge(src, dmg * ULT.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal * STORY.steal); }
   }
   if (b.knock) shove(sm, b.x, b.y, b.knock);
   b.status?.forEach((s) => afflict(sm, s));
@@ -152,13 +153,13 @@ function attack(c: Ctx, sm: Summon, e: Foe, a: FoeAttack, dx: number, dy: number
     for (const x of a.effects) if (x.type === 'projectile') shootProjectile(c, x, FOE, sm.x, sm.y, sm.f); else castZone(c, x, FOE, body, sm.f - ((x.turn ?? 0) * ((x.count ?? 1) - 1)) / 2);
     if (a.calls) for (let i = 0; i < a.calls.count; i++) { const at = (i / a.calls.count) * TAU + sm.f + 0.8; const b = { x: sm.x, y: sm.y }; moveBody(c.s, c.map, b, Math.cos(at) * 90, Math.sin(at) * 90, 14, FOE); spawnFoe(c, a.calls.foe, b.x, b.y); }
     const lead = Math.max(0, ...a.effects.map((x) => (x.type === 'zone' ? x.delay + (x.stepDelay ?? 0) * ((x.count ?? 1) - 1) : 0)));
-    e.after = Math.max(1, secs(Math.min(lead, 1.3) + a.after));
+    e.after = Math.max(1, secs((a.hold ?? Math.min(lead, 1.3)) + a.after));
     return;
   }
-  if (--e.after <= 0) { e.act = -1; e.rest = secs(a.rest * randRange(c.s, 0.8, 1.25) * (e.phase > 1 ? 0.75 : 1)); }
+  if (--e.after <= 0) { e.act = -1; e.rest = secs(a.rest * randRange(c.s, 0.8, 1.25) * (e.phase > 1 ? 0.65 : 1)); }
 }
 
 function fall(c: Ctx, sm: Summon): void {
   c.ev.push({ k: 'foedeath', s: sm.s, x: sm.x, y: sm.y });
-  if (harvests(c.s)) { const m = c.s.mages[0]; healMage(c, 0, 4); if (!m.dead) m.mana = q(Math.min(200, m.mana + 15)); }
+  if (harvests(c.s)) { const m = c.s.mages[0]; healMage(c, 0, 2); if (!m.dead) m.mana = q(Math.min(200, m.mana + 20)); }
 }

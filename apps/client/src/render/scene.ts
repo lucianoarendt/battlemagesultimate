@@ -6,7 +6,8 @@ import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
 import { Camera } from './camera.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
-import { Doors, drawFoe, drawFoeBar, drawSlash } from './foe-view.ts';
+import { Doors, drawChain, drawFoe, drawFoeBar, drawSlash } from './foe-view.ts';
+import { drawSoul, drawSoulRing } from './soul-view.ts';
 import { Lighting } from './lighting.ts';
 import { MAP_LOOKS, look } from './looks.ts';
 import { type Facing, type Gait, facing, gait } from './facing.ts';
@@ -34,7 +35,7 @@ function solidsOf(id: MapId): Solid[] {
     if (ch === '#' && buried(map.grid, c, r)) return;
     if (ch === '#') out.push(wall ? { x: c * TILE, y: (r + 1) * TILE, sprite: `border_${skin}` } : { x, y: y + 14, sprite: `border_${skin}` });
     if (ch === 'T') out.push({ x, y: y + 10, sprite: `tall_${skin}` });
-    if (ch === 'K') out.push({ x, y: y + 12, sprite: 'coffin', frame: 1 });
+    if (ch === 'K') out.push({ x, y: y + 12, sprite: 'coffin', frame: 2 });
     if (ch === 'o') out.push({ x, y: y + 12, sprite: `low_${skin}` });
   }));
   return out;
@@ -175,7 +176,7 @@ export class Scene {
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
     if (foe && !foe.ghost) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
-    if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 50 - s.mages[v].y, -220, 220) * 0.32; }
+    if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 90 - s.mages[v].y, -210, 210) * 0.44; y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     this.cam.follow(x, y, map.w, map.h, dt, settings.shake);
   }
 
@@ -255,6 +256,7 @@ export class Scene {
         if (k > 0) { g.strokeStyle = mageColor(s.mages[st.v > 0 ? 0 : 1].kind); g.lineWidth = 4; g.beginPath(); g.ellipse(o.x, o.y - 4, 28, 14, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke(); }
       }
     });
+    s.story?.offer?.forEach((o) => drawSoulRing(g, o));
     ultGround(this.stage({ s, time }));
     const v = this.session!.viewer;
     this.warnings(g, s, time);
@@ -307,9 +309,10 @@ export class Scene {
       if (o.k === 'pillar') put('boss_pillar', up ? 0 : 1, 14);
       if (o.k === 'letter' && up) { put('letter', this.clock * 5, 4); light.add(o.x, o.y - 8, 46, '#ff8ab4', 0.7); }
     });
+    s.story?.offer?.forEach((o, i) => list.push({ y: o.y, draw: () => drawSoul(g, assets, light, s, o, i, this.clock) }));
     for (const w of s.walls) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
     for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + (time % 1)) });
-    for (const sh of this.fx.shots) list.push({ y: sh.y + 2, draw: () => (sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
+    for (const sh of this.fx.shots) list.push({ y: sh.y + (sh.chain && Math.sin(sh.slash!) < 0 ? -3 : 2), draw: () => (sh.chain ? drawChain(g, assets, sh.x, sh.y, sh.slash!, sh.t / sh.life, sh.chain.length, sh.chain.turn, sh.chain.hot) : sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
     list.push(...ultBodies(this.stage(rs)));
     for (const sm of s.sums) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });

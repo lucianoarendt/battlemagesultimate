@@ -1,5 +1,5 @@
 import { FOES, MAPS, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
-import { type Assets, FOES as SPRITES } from './assets.ts';
+import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
@@ -7,7 +7,7 @@ const RISE = secs(0.9);
 const tmp = document.createElement('canvas'); tmp.width = 250; tmp.height = 226;
 const tg = tmp.getContext('2d')!;
 /** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
-const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra']);
+const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira']);
 
 export interface FoeShot { sprite: string; frame: number }
 /** Sai só do estado, como nos magos: 0 e 1 armando, o resto batendo. */
@@ -16,6 +16,7 @@ export function foeShot(sm: Summon, time: number): FoeShot {
   if (def.boss) {
     const id = e.phase > 1 ? `${sm.s}2` : sm.s;
     if (e.inv > 0 && e.phase > 1) return { sprite: `${id}_urra`, frame: 1 + (Math.floor(time / 3) % 2) };
+    if (act?.anim === 'gira') return { sprite: `${id}_gira`, frame: e.wind > 0 ? 0 : 1 + (Math.floor(time / 2.4) % 4) };
     if (act && BOSS_ACTS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : delayed(act, e.after) ? 0 : 1 + (e.after < secs(act.after) * 0.45 ? 1 : 0) };
     return { sprite: `${id}_idle`, frame: Math.floor(step * (e.go ? 6 : 3)) % 4 };
   }
@@ -59,6 +60,20 @@ export function drawSlash(g: G, id: string, x: number, y: number, a: number, k: 
   const r = spec(ZONES, id).radius + 6;
   g.save(); g.translate(Math.round(x), Math.round(y) - 14); g.rotate(a); g.globalAlpha = (1 - k) * 0.9;
   for (const [w, c] of [[7, '#8a2a1a'], [3, '#fff3d8']] as const) { g.strokeStyle = c; g.lineWidth = w * (1 - k * 0.6); g.beginPath(); g.ellipse(-r * 0.4, 0, r, r * 0.85, 0, -1.1 + k * 0.7, 1.1 * Math.min(1, 0.2 + k * 2.4)); g.stroke(); }
+  g.restore();
+}
+
+/** Altura da mão erguida do Carcereiro, de onde a corrente desce enquanto gira. */
+const HAND = 165;
+/** A corrente esticada, elo por elo, com o peso na ponta. `turn` faz ela seguir girando entre um golpe e o próximo. */
+export function drawChain(g: G, assets: Assets, x: number, y: number, a: number, k: number, length: number, turn: number, hot: boolean): void {
+  const m = FX['chain_link']!, base = hot ? 3 : 0, fade = turn ? 1 : 1 - Math.max(0, k - 0.55) / 0.45, at = a + turn * k;
+  g.save(); g.globalAlpha = fade;
+  // Perto da mão ela desce quase a prumo: os elos ficam mais juntos na medida do chão, para não abrir buraco.
+  for (let i = 1, d = 5; d < length - 5; i++, d += turn ? 9 / Math.hypot(1, (2 * HAND * (1 - d / length)) / length) : 9) {
+    const bend = turn ? -Math.sign(turn) * (d / length) ** 2 * 0.22 : Math.sin(d * 0.06 + k * 9) * 0.02 * (1 - k), q = at + bend, last = d > length - 15;
+    blit(g, assets.fx, m, base + (last ? 2 : i % 2), Math.round(x + Math.cos(q) * d), Math.round(y - 18 - (turn ? HAND * (1 - d / length) ** 2 : 0) + Math.sin(q) * d), q + bend || 0.0001);
+  }
   g.restore();
 }
 

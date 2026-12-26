@@ -8,7 +8,7 @@ import type { DungeonDef, RoomDef } from '../../content/story/types.ts';
 import { ALTAR_SOUL } from '../../content/world.ts';
 import { dist2 } from '../../math.ts';
 import { randInt } from '../../rng.ts';
-import type { MatchState, StoryBeat, StorySave, StoryState } from '../../state.ts';
+import type { MatchState, Soul, StoryBeat, StorySave, StoryState } from '../../state.ts';
 import type { Ctx } from '../ctx.ts';
 import { healMage } from '../damage.ts';
 import { shootProjectile } from '../spawn.ts';
@@ -21,6 +21,9 @@ const TOUCH = 40, INSET = 26;
 const ALTAR_FULL = secs(1.6);
 const ULT_REST = secs(12);
 export const STORY_ALTAR = ALTAR_FULL;
+/** Tempo ao lado de uma alma até aceitar o que ela oferece. Começa negativo: elas ainda estão surgindo. */
+export const SOUL_FULL = secs(1.1);
+const SOUL_RISE = secs(1.6), SOUL_GAP = 3 * TILE;
 
 export const dungeonOf = (st: StoryState): DungeonDef => DUNGEONS[st.dungeon];
 const beat = (c: Ctx, e: StoryBeat, v = 0): void => { c.ev.push({ k: 'story', e, v }); };
@@ -66,13 +69,13 @@ function fight(c: Ctx, st: StoryState, r: RoomDef): void {
     return;
   }
   if (r.altars && altarsIn(c, r).some((i) => c.s.obj[i]!.v < ALTAR_FULL)) return;
+  if (st.offer) { listen(c, st, st.offer); return; }
   const at = st.at;
+  if (r.relic && st.rooms[at] === 1 && !st.given.includes(at) && offer(c, st, at, r.relic)) return;
   st.rooms[at] = 2; st.at = -1; st.frag += r.frag;
   c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
   beat(c, 'clear', at);
   if (at === dungeonOf(st).rooms.length - 1) { st.over = 'vitoria'; beat(c, 'over', 1); return; }
-  healMage(c, 0, 18);
-  if (r.relic) offer(c, st, r.relic === 'rara');
 }
 
 /** O chefe chega à metade: solta-se, quebra os pilares de dentro e a memória que faltava volta. */
@@ -91,20 +94,30 @@ function half(c: Ctx, r: RoomDef): void {
 }
 
 /** Três relíquias diferentes que ainda não se tem e que servem para o que já se sabe. */
-function offer(c: Ctx, st: StoryState, rare: boolean): void {
+function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: [col, row] }: NonNullable<RoomDef['relic']>): boolean {
+  st.given.push(at);
   const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (r.slot === undefined || st.known.includes(r.slot)) && (!r.mage || r.mage === c.s.mages[0].kind));
   const pool = fits.filter((r) => !!r.rare === rare), out: string[] = [];
   while (out.length < 3 && pool.length) out.push(pool.splice(randInt(c.s, pool.length), 1)[0]!.id);
   const rest = fits.filter((r) => !out.includes(r.id) && !r.rare);
   while (out.length < 3 && rest.length) out.push(rest.splice(randInt(c.s, rest.length), 1)[0]!.id);
-  if (out.length) { st.pick = out; beat(c, 'pick'); }
+  if (!out.length) return false;
+  c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
+  st.offer = out.map((id, i) => ({ id, x: (col + 0.5) * TILE + (i - (out.length - 1) / 2) * SOUL_GAP, y: (row + 0.5) * TILE, v: -SOUL_RISE }));
+  beat(c, 'offer', st.given.length);
+  return true;
 }
-/** A escolha do jogador. Fora dela o tempo não anda. */
-export function chooseRelic(s: MatchState, i: number): string | null {
-  const st = s.story, id = st?.pick?.[i];
-  if (!st || !id) return null;
-  st.relics.push(id); st.pick = null;
-  return id;
+/** O herói aceita a relíquia da alma mais próxima ficando ao lado dela, como nos altares. */
+function listen(c: Ctx, st: StoryState, souls: Soul[]): void {
+  const m = c.s.mages[0], near = souls.reduce((a, b) => (dist2(b.x, b.y, m.x, m.y) < dist2(a.x, a.y, m.x, m.y) ? b : a));
+  for (const s of souls) {
+    if (s.v < 0) s.v++;
+    else if (s === near && dist2(s.x, s.y, m.x, m.y) < TOUCH ** 2) s.v++;
+    else s.v = Math.max(0, s.v - 2);
+  }
+  if (near.v < SOUL_FULL) return;
+  st.relics.push(near.id); st.offer = null;
+  beat(c, 'relic', souls.indexOf(near));
 }
 
 function setDoors(s: MatchState, def: DungeonDef): void {
@@ -133,9 +146,9 @@ function touch(c: Ctx, st: StoryState, def: DungeonDef, i: number, k: string): v
     shootProjectile(c, ALTAR_SOUL, 0, o.x, o.y, foe ? Math.atan2(foe.y - o.y, foe.x - o.x) : 0);
   }
   if (k === 'letter' && ob.hp > 0) { ob.hp = 0; st.frag += 2; beat(c, 'letter', i); }
-  if (k === 'fire' && st.at < 0 && (ob.v === 0 || m.hp < maxHp(c.s))) {
+  if (k === 'fire' && st.at < 0 && (ob.v === 0 || st.save.frag !== st.frag)) {
     const fresh = ob.v === 0; ob.v = 1;
-    healMage(c, 0, maxHp(c.s)); m.mana = 200;
+    if (fresh) { healMage(c, 0, maxHp(c.s)); m.mana = 200; } // cada fogueira cura uma vez só; depois, apenas guarda
     const r = def.rooms.find((x) => inRoom(x, o.x, o.y)); if (r) learnOn(c, r, 'fire');
     st.save = saveAt(c.s, o.x, o.y + BODY_R + 22);
     if (fresh) beat(c, 'fire', i);

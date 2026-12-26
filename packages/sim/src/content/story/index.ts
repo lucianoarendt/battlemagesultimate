@@ -5,7 +5,7 @@ import type { DungeonDef } from './types.ts';
 
 export * from './types.ts';
 export { FOES } from './foes.ts';
-export { BOONS, RELICS } from './relics.ts';
+export { BOONS, RELICS, STORY } from './relics.ts';
 
 export const DUNGEONS = { cripta } satisfies Record<string, DungeonDef>;
 export type DungeonId = keyof typeof DUNGEONS;

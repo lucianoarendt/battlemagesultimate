@@ -1,4 +1,4 @@
-import { Btn, DUNGEONS, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, TILE, chooseRelic, createDungeon, hazardLevel, radToAim, spec, step, ZONES, secs } from '../src/index.ts';
+import { Btn, DUNGEONS, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, TILE, createDungeon, hazardLevel, radToAim, spec, step, ZONES, secs } from '../src/index.ts';
 
 type P = { x: number; y: number };
 /** Células por onde dá para andar agora. Com Passo Sombrio, o abismo conta como passagem. */
@@ -32,11 +32,12 @@ export class Autopilot {
   /** Próximo lugar para ir quando não há inimigos. */
   private next(s: MatchState): P {
     const st = s.story!, def = DUNGEONS[st.dungeon], map = MAPS[s.map];
+    if (st.offer) return st.offer[(s.rng >>> 0) % st.offer.length]!;
     const seen = (o: P): number => def.rooms.findIndex((r) => o.x > r.rect[0] * TILE && o.x < (r.rect[0] + r.rect[2]) * TILE && o.y > r.rect[1] * TILE && o.y < (r.rect[1] + r.rect[3]) * TILE);
     for (const [i, o] of map.objects.entries()) {
       const room = st.rooms[seen(o)], ob = s.obj[i]!;
       if (o.k === 'altar' && room === 1 && ob.v < STORY_ALTAR) return o;
-      if (room === 2 && ((o.k === 'fire' && (ob.v === 0 || s.mages[0].hp < 70)) || (o.k === 'rune' && ob.hp > 0 && s.mages[0].hp < 60) || (o.k === 'letter' && ob.hp > 0))) return o;
+      if (room === 2 && ((o.k === 'fire' && ob.v === 0) || (o.k === 'rune' && ob.hp > 0 && s.mages[0].hp < 60) || (o.k === 'letter' && ob.hp > 0))) return o;
     }
     const k = st.rooms.findIndex((r) => r !== 2), [a, b, w, h] = def.rooms[k]!.rect;
     return { x: (a + w / 2) * TILE, y: (b + h / 2) * TILE + 20 };
@@ -90,7 +91,6 @@ export function playThrough(seed: number, opts: { lag?: number; miss?: number; b
   let s = createDungeon({ dungeon: 'cripta', seed, boons: opts.boons ?? {} }), ticks = 0;
   const def = DUNGEONS.cripta;
   while (ticks++ < (opts.minutes ?? 25) * 1800) {
-    if (s.story!.pick) chooseRelic(s, seed % s.story!.pick.length);
     const ev = step(s, [pilot.input(s), { b: 0, a: 0, d: 0 }]);
     for (const e of ev) if (e.k === 'hit') { const id = def.rooms[s.story!.at]?.id ?? 'fora'; lost[id] = Math.round((lost[id] ?? 0) + e.dmg); }
     for (const e of ev) if (e.k === 'story' && e.e === 'clear') hpAt[def.rooms[e.v]!.id] = Math.round(s.mages[0].hp);

@@ -65,14 +65,17 @@ export interface StoryState {
   relics: string[]; boons: Record<string, number>;
   rooms: RoomState[];
   /** Sala em luta, ou -1; próxima onda e espera até ela. */ at: number; wave: number; wait: number;
-  /** Relíquias oferecidas. Enquanto existe, o tempo para. */ pick: string[] | null;
+  /** As almas que oferecem uma relíquia cada, ou nulo. A sala só abre depois da escolha. */ offer: Soul[] | null;
+  /** Salas em que as almas já ofereceram, na ordem. */ given: number[];
   /** Fragmentos de alma juntados nesta tentativa. */ frag: number;
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
   /** Ticks desde que a suprema foi usada. */ spent: number;
   save: StorySave;
   over: '' | 'morte' | 'vitoria';
 }
-export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'pick' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over';
+/** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
+export interface Soul { id: string; x: number; y: number; v: number }
+export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 

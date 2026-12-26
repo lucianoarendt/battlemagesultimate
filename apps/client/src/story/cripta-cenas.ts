@@ -71,7 +71,7 @@ const awakening: Shot[] = [
       const flee = span(t, 6.7, 7.7), lx = burst ? mixn(s.W * 0.27, -130, flee ** 1.4) : mixn(-90, s.W * 0.27, ease(span(t, 0, 1.6)));
       if (!burst) { s.glow(lx + 40, y - 60, 130, '#ff9a4a', 0.8); }
       s.sprite('posters', POSTERS['saqueador'], 0, lx, y + 26 - Math.abs(Math.sin(t * (burst ? 22 : 7))) * (burst || t < 1.6 ? 7 : 0), { flip: burst && t > 6.85, k: 1, tint: burst ? '#0a1c4a' : '#1a0d08', tk: burst ? 0.55 : 0.2 });
-      if (burst) { const q = span(t, 6.6, 7.9); s.g.save(); s.g.translate(x - q * 190, y - 90 - Math.sin(q * 2.6) * 130); s.g.rotate(-q * 7); s.g.fillStyle = '#6b6389'; s.g.fillRect(-40, -62, 80, 124); s.g.fillStyle = '#938bb0'; s.g.fillRect(-40, -62, 80, 8); s.g.fillStyle = '#9d2a25'; s.g.fillRect(-5, -46, 10, 84); s.g.fillRect(-24, -26, 48, 9); s.g.restore(); }
+      if (burst) { const q = span(t, 6.6, 7.9); s.g.save(); s.g.translate(x - q * 190, y - 90 - Math.sin(q * 2.6) * 130); s.g.rotate(-q * 7); s.sprite('props', PROPS['coffin_lid'], 0, 0, 0, { k: 3 }); s.g.restore(); }
       if (burst && t < 6.65) s.shake(1);
       s.souls(t, burst ? 60 : 12, x - 60, x + 60, y - 20, burst ? 330 : 130); s.flash(burst ? 1 - span(t, 6.6, 7.1) : 0, '#8fc0ff');
     },
