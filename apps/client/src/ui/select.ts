@@ -3,6 +3,7 @@ import { MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId } from '@bm/sim';
 import { enterSound, sfx } from '../audio/sfx.ts';
 import { SOLO_LABELS } from '../input/controls.ts';
 import type { Assets } from '../render/assets.ts';
+import { Cue } from './cue.ts';
 import { clear, h } from './dom.ts';
 import { Portrait, abilityIcon, bust } from './portrait.ts';
 import { sigil } from './sigil.ts';
@@ -16,6 +17,9 @@ export interface SelectState {
 }
 export interface SelectHandlers { mage(seat: 0 | 1, id: MageId): void; map(id: MapChoice): void; action(): void; back(): void }
 
+/** Ao abrir a tela, em que segundo cada lado entra: um depois do outro, para dar para ver e ouvir os dois. */
+const OPENING = [0.05, 0.6] as const;
+
 /** Um lado do duelo: o mago em tamanho de cartaz, com o nome embaixo. */
 class Side {
   readonly el: HTMLButtonElement;
@@ -23,25 +27,28 @@ class Side {
   private readonly name = h('strong');
   private readonly who = h('span');
   private readonly note = h('em');
-  private ready = false;
+  private readonly cue: Cue;
   private readonly i: 0 | 1;
   private readonly assets: Assets;
   constructor(assets: Assets, i: 0 | 1, onPick: () => void) {
-    this.i = i; this.assets = assets; this.portrait = new Portrait(assets, i === 1);
+    this.i = i; this.assets = assets; this.cue = new Cue(OPENING[i]); this.portrait = new Portrait(assets, i === 1);
     this.el = h('button', { class: `duelist s${i}`, 'data-seat': String(i), onclick: onPick }, h('i', { class: 'light' }), this.portrait.el, h('div', { class: 'tag' }, this.name, h('div', {}, this.who, this.note)));
     this.el.prepend(sigil());
   }
   /** Animação e som do mago escolhido. Escolher outro no meio corta a anterior. */
   flash(mage: MageId): void {
-    this.portrait.set(mage); this.portrait.enter(); this.assets.mage(mage); // já adianta a folha da arena
+    this.cue.pick(mage); this.portrait.set(mage); this.portrait.enter(); this.assets.mage(mage); // já adianta a folha da arena
     this.el.style.setProperty('--c', MAGES[mage].color);
     enterSound(mage, this.i === 0 ? -1 : 1);
     this.el.classList.remove('burst'); void this.el.offsetWidth; this.el.classList.add('burst');
+    this.el.dataset['entries'] = String(Number(this.el.dataset['entries'] ?? 0) + 1); // para os testes contarem
   }
+  private seated: MageId | null = null;
+  tick(dt: number): void { if (this.cue.tick(dt) && this.seated) this.flash(this.seated); this.portrait.tick(dt); }
   update(seat: Seat | null, mine: boolean, active: boolean, choosable: boolean): void {
-    const fresh = this.portrait.mage !== null && seat !== null && seat.mage !== this.portrait.mage, sealed = !!seat?.ready && !this.ready && !choosable, entered = seat !== null && this.el.classList.contains('empty');
-    if (seat && (fresh || sealed || entered)) this.flash(seat.mage);
-    this.portrait.set(seat?.mage ?? null); this.ready = !!seat?.ready;
+    this.seated = seat?.mage ?? null;
+    if (this.cue.update(this.seated, !!seat?.ready && !choosable, this.portrait.arriving)) this.flash(this.seated!);
+    this.portrait.set(this.cue.waiting ? null : this.seated);
     if (seat) this.el.style.setProperty('--c', MAGES[seat.mage].color);
     this.name.textContent = seat ? MAGES[seat.mage].name : '';
     this.who.textContent = seat?.name ?? 'Esperando rival…';
@@ -131,5 +138,5 @@ export class SelectScreen {
     this.spells.append(h('h2', {}, def.title), ...def.abilities.map((a, i) => h('div', {}, abilityIcon(this.assets, row, i), h('p', {}, h('b', {}, a.name), a.desc), h('kbd', {}, SOLO_LABELS[i]!))), h('button', { class: 'link', 'data-testid': 'close', onclick: () => { sfx('ui'); this.toggleSpells(); this.more.focus(); } }, 'Fechar'));
   }
 
-  tick(dt: number): void { for (const s of this.sides) s.portrait.tick(dt); }
+  tick(dt: number): void { for (const s of this.sides) s.tick(dt); }
 }

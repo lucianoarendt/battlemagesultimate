@@ -47,6 +47,7 @@ export class Portrait {
   private origin: [number, number] = [CELL / 2, ATLAS.footY * big.scale];
   set(mage: MageId | null): void { if (mage !== this.mage) { this.mage = mage; this.anim = this.rest; this.t = 0; } }
   play(anim: BigAnim, rest: BigAnim = 'idle'): void { this.anim = anim; this.rest = rest; this.t = 0; }
+  get arriving(): boolean { return this.anim !== this.rest; }
   /** Chega pela lateral. Quem pediu menos movimento vê só a pose final. */
   enter(rest: BigAnim = 'idle'): void { this.rest = rest; this.t = 0; this.anim = calm() ? 'select' : 'arrive'; }
 

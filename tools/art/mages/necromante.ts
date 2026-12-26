@@ -1,4 +1,4 @@
-import { type Dir, INK, type Img, type Pose, along, aura, bell, cape, coat, grimFace, grimRig, hex, part, pauldron, ramp, shaft, spikes, strongArm } from './kit.ts';
+import { type Dir, INK, type Img, type Pose, along, aura, bell, cape, coat, grimFace, grimRig, hex, part, pauldron, ramp, shaft, spikes, stride, strongArm } from './kit.ts';
 
 const COAT = ramp('#1c0509', '#3f0c13', '#6b151c', '#96262a');
 const CAPE = ramp('#07060b', '#100e17', '#1c1926', '#2c2839');
@@ -10,6 +10,8 @@ const BONE = ramp('#5f544f', '#a39686', '#dccfb8', '#fff6e2');
 const SKIN = ramp('#6f5a63', '#b6a0a2', '#ead9d2', '#ffffff');
 const HAIR = ramp('#0c0608', '#1e1012', '#35201d', '#6d4335');
 const WOOD = ramp('#0a080d', '#1c1922', '#3a3645');
+/** Couro gasto, mais claro que o casaco para o pé se destacar dele e do chão. */
+const BOOT = ramp('#1a1418', '#43343a', '#6d5653', '#a18776');
 const BLUE = hex('#6fb7ff'), RED = hex('#ff3b30');
 
 /** O cajado do primeiro jogo: aro vermelho com pontas pretas. Agora o aro queima. */
@@ -25,31 +27,56 @@ function staffHead(dst: Img, tip: ReturnType<typeof shaft>, p: Pose): void {
   part(dst, (l) => { l.disc(cx, cy, 2.2, hot ? hex('#bfe2ff') : RED); l.disc(cx - 0.5, cy - 0.5, 0.8, hex('#fff0ea')); });
 }
 
+/** Botas de guerra: cano com fivela de osso, bico de metal e sola grossa. De costas quem toca o chão é o manto. */
+function boots(dst: Img, r: ReturnType<typeof grimRig>, p: Pose, ground: number): void {
+  const { side, diag } = r, [vx, vy] = stride(r.dir, p);
+  for (const s of [-1, 1]) part(dst, (l) => {
+    const st = s * p.foot, x = s * (side ? 3 : diag ? 4.4 : 4.9) + st * vx * 6, y = ground - (st > 0.2 ? 2.6 : 0) + st * vy * 2.6 - (side && s < 0 ? 0.9 : 0), at = (...q: [number, number][]): [number, number][] => q.map(([a, b]) => [x + a, y + b]);
+    // Cano, com o lado da luz
+    l.poly(at([-2.6, -11], [2.6, -11], [2.4, -3], [-2.4, -3]), BOOT[1]!); l.poly(at([-2.6, -11], [-0.4, -11], [-0.6, -3], [-2.4, -3]), BOOT[2]!);
+    if (side) {
+      l.poly(at([-2.7, -3.6], [2.2, -4.4], [5.2, -3], [6.8, -1.9], [6.8, -0.6], [-2.8, -0.6]), BOOT[1]!); l.poly(at([-2.2, -3.6], [2.2, -4.4], [4.6, -3.1], [-2, -2.4]), BOOT[2]!);
+      l.poly(at([3.8, -3.6], [6.9, -2], [6.9, -0.7], [3.8, -0.7]), PLATE[2]!); l.hair(x + 4, y - 3.3, x + 6.3, y - 2.1, PLATE[3]!);
+      l.poly(at([-3, -1], [7.2, -1], [7.2, 0.2], [0.8, 0.2], [0.4, -0.3], [-0.4, 0.2], [-3, 0.2]), BOOT[0]!);
+    } else if (diag) {
+      l.poly(at([-2.7, -3.8], [2.2, -4.4], [5, -1.9], [4.6, 0.2], [0.6, 0.5], [-2.7, -1]), BOOT[1]!); l.poly(at([-2.4, -3.8], [1.6, -4.4], [2.6, -3], [-1.4, -2]), BOOT[2]!);
+      l.poly(at([1.6, -3], [4.2, -2.8], [5.3, -1.4], [4.8, 0.1], [1, 0.3]), PLATE[2]!); l.hair(x + 2.2, y - 2.5, x + 4, y - 2.3, PLATE[3]!);
+      l.line(x - 2.8, y - 0.8, x + 0.6, y + 0.6, BOOT[0]!, 1); l.line(x + 0.6, y + 0.6, x + 4.8, y + 0.4, BOOT[0]!, 1);
+    } else {
+      const o = s * 0.8; // de frente, os bicos abrem um pouco
+      l.poly(at([-2.5, -4], [2.5, -4], [3.1 + o, -1.6], [2.7 + o, 0.2], [-2.7 + o, 0.2], [-3.1 + o, -1.6]), BOOT[1]!);
+      l.poly(at([-2.2 + o * 0.6, -2.9], [2.2 + o * 0.6, -2.9], [2.9 + o, -1.3], [2.5 + o, 0], [-2.5 + o, 0], [-2.9 + o, -1.3]), PLATE[2]!); l.hair(x - 1.6 + o, y - 2.3, x + 0.8 + o, y - 2.3, PLATE[3]!);
+      l.line(x - 2.6 + o, y + 0.5, x + 2.6 + o, y + 0.5, BOOT[0]!, 1);
+    }
+    l.line(x - 2.5, y - 5.4, x + 2.4, y - 5.4, BOOT[0]!, 1); l.rect(x + (side ? 0.4 : -0.9), y - 6.2, 1.9, 1.7, BONE[2]!);
+  });
+}
+
 export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
   const r = grimRig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.6 : 0) + Math.sin(p.ph) * 0.4;
-  const floor = Math.min(0, r.by + 4) * 0.8 - p.fall * 0.5;
+  const floor = Math.min(0, r.by + 4) * 0.8 - p.fall * 0.5, hem = floor - (back ? 0.6 : side ? 3.6 : 6.6) * (1 - p.fall * 0.8);
   const staff = (): void => { let tip = { x: 0, y: 0, ang: 0 }; part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (21 - p.up * 0.35) * r.len, Math.min(r.butt, Math.max(3, -hy)), WOOD); }); staffHead(dst, tip, p); };
   const free = (): void => strongArm(dst, r, -1, fx, fy, COAT, PLATE, { claw: true });
 
   if (p.anim === 'select' && p.f > 3) souls(dst, p);
-  if (back) staff(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: -3, bottom: floor - 1.4, w1: 16 }));
+  if (back) staff(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: -3, bottom: floor - 1, w1: 16 }));
   if (!back) part(dst, (l) => spikes(l, r, HAIR, side ? [[-4, -3, -9, 7, 3], [-2, 0, -7, 11, 3]] : [[-5, -2, -9, 8, 3], [5, -2, 8, 8, 3], [-3, 2, -5, 12, 2.6], [3, 2, 4, 12, 2.6]], drag), INK);
   if (side || back) free();
-  // O casaco assenta no chão. Só a ponta de uma bota aparece, no passo.
-  if (p.fall < 0.3 && !back) for (const s of [-1, 1]) if (s * p.foot > 0.45) part(dst, (l) => l.limb(side ? 8 : s * 5, floor - 1.6, side ? 13 : s * 5.6, floor - 0.9, 2.4, 1.7, WOOD));
-  part(dst, (l) => bell(l, { x: 0, top: r.hipY - 2, bottom: floor - 0.6, w0: 4.6, w1: (side ? 12.5 : 14.5) + p.flare * 0.7 + p.fall * 5, curve: 1.7, lean: r.lx * 0.4, sway: p.sway * 1.5 - (side ? 2 + p.lean * 0.5 : 0), ramp: SKIRT, folds: 6, phase: p.ph + p.sway, ragged: 1.2 }));
+  // De frente a barra para onde as botas começam; de perfil só o bico escapa; atrás, o manto arrasta no chão.
+  if (!back && p.fall < 0.35) boots(dst, r, p, floor);
+  part(dst, (l) => bell(l, { x: 0, top: r.hipY - 2, bottom: hem, w0: 4.6, w1: (side ? 11.5 : 13.5) + p.flare * 0.7 + p.fall * 5, curve: 1.7, lean: r.lx * 0.4, sway: p.sway * 1.5 - (side ? 2 + p.lean * 0.5 : 0), ramp: SKIRT, folds: 6, phase: p.ph + p.sway, ragged: 1.2 }));
   part(dst, (l) => {
-    coat(l, r, p, COAT, { hem: 10, bottom: -8, ragged: 3 });
+    coat(l, r, p, COAT, { hem: 10, bottom: -11, ragged: 3 });
     if (back) return;
     // Casaco aberto sobre couro preto, com fivelas de osso
     const m = side ? 0 : r.cx * 0.8;
-    l.poly([[r.lx + m - (side ? 0 : 3), r.shY + 1], [r.lx + m + 3, r.shY + 1], [r.lx * 0.4 + m + 1.5, r.hipY], [p.sway + m * 1.4 + 3.6, floor - 2.4], [p.sway + m * 1.4 + 1.6, floor - 1], [p.sway + m * 1.4 - (side ? 0 : 1.2), floor - 2], [p.sway + m * 1.4 - (side ? 0 : 3.6), floor - 2.8], [r.lx * 0.4 + m - (side ? 0 : 1.5), r.hipY]], CAPE[1]!);
-    for (const s of side ? [1] : [-1, 1]) { l.hair(s * 3.2 + r.lx + m, r.shY + 1, s * 1.8 + r.lx * 0.4 + m, r.hipY, TRIM); l.hair(s * 1.8 + r.lx * 0.4 + m, r.hipY, s * 3.8 + p.sway + m * 1.4, floor - 2.8, TRIM); }
+    l.poly([[r.lx + m - (side ? 0 : 3), r.shY + 1], [r.lx + m + 3, r.shY + 1], [r.lx * 0.4 + m + 1.5, r.hipY], [p.sway + m * 1.4 + 3.6, hem - 2], [p.sway + m * 1.4 + 1.6, hem - 0.8], [p.sway + m * 1.4 - (side ? 0 : 1.2), hem - 1.6], [p.sway + m * 1.4 - (side ? 0 : 3.6), hem - 2.4], [r.lx * 0.4 + m - (side ? 0 : 1.5), r.hipY]], CAPE[1]!);
+    for (const s of side ? [1] : [-1, 1]) { l.hair(s * 3.2 + r.lx + m, r.shY + 1, s * 1.8 + r.lx * 0.4 + m, r.hipY, TRIM); l.hair(s * 1.8 + r.lx * 0.4 + m, r.hipY, s * 3.8 + p.sway + m * 1.4, hem - 2.4, TRIM); }
     for (let i = 0; i < 3; i++) l.hair(r.lx * 0.7 + m - 1.8 + i * 0.2, r.shY + 5 + i * 3.6 * r.k, r.lx * 0.7 + m + 1.8 - i * 0.2, r.shY + 5 + i * 3.6 * r.k, BONE[1]!);
     l.line(-4.6 + r.lx * 0.4, r.hipY, 4.6 + r.lx * 0.4, r.hipY, PLATE[0]!, 2);
   });
   if (!back) part(dst, (l) => { const x = r.lx * 0.4 + r.cx * 0.8, y = r.hipY + 0.5; l.disc(x, y - 0.4, 2.2, BONE[2]!); l.rect(x - 1, y + 1.2, 2, 1.4, BONE[1]!); l.set(x - 0.9, y - 0.2, INK); l.set(x + 0.9, y - 0.2, INK); }); // fivela de caveira
-  if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: 2, bottom: floor - 1, w1: 16 }));
+  if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: 2, bottom: floor - 0.6, w1: 16 }));
   if (!back && !side) free();
   for (const s of side ? [1] : [-1, 1]) if (!side || back) pauldron(dst, r, s, PLATE, BONE);
   // Gola alta em lâminas

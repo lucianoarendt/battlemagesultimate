@@ -8,6 +8,9 @@ import { ARRANGEMENTS, type Arrangement, CHORDS, LENGTH, type Note, SONG, hertz,
 const LEAD = voiceOf('lead'), CHOIR = voiceOf('choir'), BELLS = voiceOf('bells');
 const BARS = SONG.flatMap((s) => s.chords.map((chord) => ({ chord, section: s.name })));
 
+/** Compassos em que a flauta toca. */
+const SONG_BARS = new Set([...LEAD].flatMap(([i, [, len]]) => [Math.floor(i / 6), Math.floor((i + len - 1) / 6)]));
+
 export function whiteNoise(ctx: BaseAudioContext, seconds = 5): AudioBuffer {
   const b = ctx.createBuffer(1, Math.round(ctx.sampleRate * seconds), ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -58,9 +61,16 @@ function harpString(ctx: BaseAudioContext): AudioBuffer {
   return b;
 }
 
+export const FAMILIES = ['flauta', 'coro', 'harpa', 'baixo', 'sinos', 'tambores'] as const;
+export type Family = (typeof FAMILIES)[number];
+/** A mixagem: o sopro (flauta e coro) manda; a corda só marca o chão por baixo. */
+const MIX: Record<Family, number> = { flauta: 1.05, coro: 1.36, harpa: 0.32, baixo: 0.72, sinos: 0.76, tambores: 0.76 };
+
 export class Song {
   /** A melodia sai por um caminho só dela, para o resto nunca a cobrir (e para dar para medir). */
   readonly lead: GainNode; readonly back: GainNode;
+  /** Cada família passa pelo seu volume: é aqui que se mexe na mixagem, e aqui que `tools/listen.ts` mede. */
+  readonly parts: Record<Family, GainNode>;
   private readonly ctx: BaseAudioContext;
   private readonly how: Arrangement;
   private readonly noise: AudioBuffer;
@@ -78,11 +88,13 @@ export class Song {
     this.ctx = ctx; this.how = how; this.noise = noise; this.at = start + 0.3;
     this.outs = [ctx.createGain(), ctx.createGain()]; this.outs[0].connect(dry); this.outs[1].connect(wet);
     for (const f of this.outs) { f.gain.setValueAtTime(0, start); f.gain.linearRampToValueAtTime(1, start + fadeIn); }
-    this.lead = this.bus(0.85, 0.42); this.back = this.bus(0.7, 0.5); this.drum = this.bus(0.85, 0.34);
-    this.felt = filter(ctx, 'lowpass', 0.5, 1700); this.felt.connect(this.back);
+    this.lead = this.bus(0.92, 0.34); this.back = this.bus(0.78, 0.38); this.drum = this.bus(0.85, 0.34);
+    const part = (f: Family, to: AudioNode): GainNode => { const g = ctx.createGain(); g.gain.value = MIX[f]; g.connect(to); return g; };
+    this.parts = { flauta: part('flauta', this.lead), coro: part('coro', this.back), harpa: part('harpa', this.back), baixo: part('baixo', this.back), sinos: part('sinos', this.back), tambores: part('tambores', this.drum) };
+    this.felt = filter(ctx, 'lowpass', 0.5, 1000); this.felt.connect(this.parts.harpa);
     // Coro de homens: todas as vozes passam pela mesma boca, um "o" fechado.
     this.mouth = ctx.createGain();
-    for (const [f, q, g] of [[400, 2.4, 1], [780, 6, 0.42], [2400, 8, 0.06]] as const) { const b = filter(ctx, 'bandpass', q, f), a = ctx.createGain(); a.gain.value = g; this.mouth.connect(b).connect(a).connect(this.back); }
+    for (const [f, q, g] of [[400, 2.4, 1], [780, 6, 0.42], [2400, 8, 0.06]] as const) { const b = filter(ctx, 'bandpass', q, f), a = ctx.createGain(); a.gain.value = g; this.mouth.connect(b).connect(a).connect(this.parts.coro); }
     // Um fio de vento, só para o silêncio nunca ser seco.
     const air = this.source(start), low = filter(ctx, 'bandpass', 0.7, 420), g = ctx.createGain(); g.gain.value = 0.012; air.connect(low).connect(g).connect(this.back);
     this.flute = [this.pipe(start), this.pipe(start)];
@@ -102,7 +114,7 @@ export class Song {
     const { ctx } = this, o = ctx.createOscillator(), level = ctx.createGain(), wob = ctx.createOscillator(), depth = ctx.createGain(), band = filter(ctx, 'bandpass', 9, 600), breath = ctx.createGain();
     o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, 0, 0, 0, 0, 0]), new Float32Array([0, 1, 0.24, 0.1, 0.03, 0.01])));
     level.gain.value = breath.gain.value = depth.gain.value = 0; wob.frequency.value = 4.3;
-    wob.connect(depth).connect(o.detune); o.connect(level).connect(this.lead); this.source(start).connect(band).connect(breath).connect(this.lead);
+    wob.connect(depth).connect(o.detune); o.connect(level).connect(this.parts.flauta); this.source(start).connect(band).connect(breath).connect(this.parts.flauta);
     o.start(start); wob.start(start); this.always.push(o, wob);
     return { pitch: [o.frequency, band.frequency], level: level.gain, breath: breath.gain, vibrato: depth.gain };
   }
@@ -115,20 +127,21 @@ export class Song {
     for (; this.at < until; this.at += this.how.eighth, this.step++) this.play(this.step % LENGTH, this.at);
   }
   private play(i: number, t: number): void {
-    const { how } = this, e = how.eighth, n = Math.floor(i / 6), bar = BARS[n]!, chord = CHORDS[bar.chord]!, k = i % 6, calm = bar.section === 'intro' || bar.section === 'respiro', full = bar.section === 'ponte' || bar.section === 'final';
+    const { how } = this, e = how.eighth, n = Math.floor(i / 6), bar = BARS[n]!, chord = CHORDS[bar.chord]!, k = i % 6, sung = SONG_BARS.has(n), calm = bar.section === 'intro' || bar.section === 'respiro', full = bar.section === 'ponte' || bar.section === 'final';
     const lead = LEAD.get(i), choir = CHOIR.get(i), bell = BELLS.get(i);
-    if (lead) { const tied = LEAD.has(i + lead[1]); this.blow(0, lead, t, 0.15, 0, tied); if (bar.section === 'final') this.blow(1, lead, t, 0.055, -1, tied && BARS[Math.floor((i + lead[1]) / 6)]?.section === 'final'); }
+    if (lead) { const tied = LEAD.has(i + lead[1]); this.blow(0, lead, t, 0.15, 0, tied); this.blow(1, lead, t, bar.section === 'final' ? 0.052 : 0.042, -1, tied); }
     if (choir) this.sing(this.hz(choir[0]), t, choir[1] * e, 0.12 * how.choir);
     if (bell) this.bell(this.hz(bell[0], -1), t, 0.075 * how.bells);
     if (k === 0) {
       // Acorde aberto: a terça sobe uma oitava, para o grave não embolar
       chord.forEach((name, v) => this.sing(this.hz(name, v === 1 ? 1 : 0), t, 6 * e, (full ? 0.08 : 0.055) * how.choir));
-      if (!how.drums) this.bass(this.low(bar.chord), t, 6 * e, 0.17);
+      if (!how.drums) this.bass(this.low(bar.chord), t, 6 * e, 0.12);
       if (bar.section !== BARS[(n + BARS.length - 1) % BARS.length]!.section) this.bell(this.hz('D3'), t, 0.07 * how.bells); // o sino grande abre cada parte
     }
-    // Harpa: quatro notas que sobem e o resto do compasso só soando.
+    // Harpa: sobe devagar pelo acorde.
     const [root, third, fifth] = chord, up = [[root, 0], [fifth, 0], [root, 1], [third, 1], [root, 1], [fifth, 0]] as const, [name, octave] = up[k]!;
-    if (k < 4) this.pluck(this.hz(name, octave), t, (k === 0 ? 0.36 : 0.25) * how.harp, k % 2 ? 0.35 : -0.35);
+    // Onde a flauta canta, a harpa só marca o compasso; nos vazios, deixa duas notas.
+    if (k === 0 || (k === 3 && !sung)) this.pluck(this.hz(name, octave), t, (k === 0 ? 0.36 : 0.25) * how.harp, k % 2 ? 0.35 : -0.35);
     if (how.drums) this.fight(k, n, bar.chord, t, calm ? 0.45 : full ? 1 : 0.8);
   }
 
@@ -155,11 +168,11 @@ export class Song {
   }
   private pluck(f: number, t: number, v: number, pan: number): void {
     const s = this.ctx.createBufferSource(), g = this.silent(), p = this.ctx.createStereoPanner(); s.buffer = harpString(this.ctx); s.playbackRate.value = f / VOICE_HZ; p.pan.value = pan;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.setTargetAtTime(0, t + 0.7, 0.4); s.connect(g).connect(p).connect(this.felt); s.start(t); s.stop(t + 2.3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.028); g.gain.setTargetAtTime(0, t + 0.7, 0.4); s.connect(g).connect(p).connect(this.felt); s.start(t); s.stop(t + 2.3);
   }
   /** Sino de igreja: a nota, a oitava de baixo que fica e a terça menor que dá o tom triste. */
   private bell(f: number, t: number, v: number): void {
-    for (const [ratio, k, d] of [[0.5, 0.5, 5], [1, 1, 4], [1.189, 0.28, 2.4], [2, 0.45, 2.2], [2.74, 0.16, 1.2]] as const) this.hum(f * ratio, t, d, v * k, 0.012, this.back);
+    for (const [ratio, k, d] of [[0.5, 0.5, 5], [1, 1, 4], [1.189, 0.28, 2.4], [2, 0.45, 2.2], [2.74, 0.16, 1.2]] as const) this.hum(f * ratio, t, d, v * k, 0.012, this.parts.sinos);
   }
   private hum(f: number, t: number, d: number, v: number, attack: number, to: AudioNode, type: OscillatorType = 'sine'): OscillatorNode {
     const o = this.ctx.createOscillator(), g = this.silent(); o.type = type; o.frequency.setValueAtTime(f, t);
@@ -167,11 +180,18 @@ export class Song {
     o.connect(g).connect(to); o.start(t); o.stop(t + d + 0.03);
     return o;
   }
-  private bass(f: number, t: number, d: number, v: number): void { this.hum(f, t, d, v, 0.03, this.back); this.hum(f * 2, t, d * 0.8, v * 0.42, 0.02, this.back, 'triangle'); }
+  /** Baixo soprado, como um tubo de órgão: cresce, sustenta e some. Nada de dedo na corda. */
+  private bass(f: number, t: number, d: number, v: number): void {
+    for (const [k, w, type] of [[1, 0.62, 'sine'], [2, 0.24, 'triangle']] as const) {
+      const o = this.ctx.createOscillator(), g = this.silent(), soft = Math.min(0.22, d * 0.25); o.type = type; o.frequency.value = f * k;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * w, t + soft); g.gain.setValueAtTime(v * w, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d + 0.12);
+      o.connect(g).connect(this.parts.baixo); o.start(t); o.stop(t + d + 0.15);
+    }
+  }
   /** Tambores em meio tempo, a cada dois compassos: um golpe fundo, a resposta mais longe e muito espaço. O peso vem daí, não da pressa. */
   private fight(k: number, bar: number, chord: string, t: number, much: number): void {
     const v = this.how.drums * much, odd = bar % 2 === 1, e = this.how.eighth;
-    const skin = (at: number, f: number, g: number, d: number): void => { this.hum(f, at, d, g, 0.006, this.drum).frequency.exponentialRampToValueAtTime(f * 0.5, at + d * 0.4); this.thud(at, f * 4, g * 0.5); };
+    const skin = (at: number, f: number, g: number, d: number): void => { this.hum(f, at, d, g, 0.006, this.parts.tambores).frequency.exponentialRampToValueAtTime(f * 0.5, at + d * 0.4); this.thud(at, f * 4, g * 0.5); };
     if (!odd && k === 0) skin(t, 104, 0.5 * v, 0.9);
     if (odd && k === 0) skin(t, 128, 0.36 * v, 0.7);
     if (odd && k === 5) skin(t, 100, 0.22 * v, 0.6);
@@ -182,7 +202,7 @@ export class Song {
   /** O couro do tambor: ruído abafado, que se ouve até em caixa pequena. */
   private thud(t: number, f: number, v: number): void {
     const s = this.ctx.createBufferSource(), b = filter(this.ctx, 'lowpass', 0.8, f), a = this.silent(); s.buffer = this.noise;
-    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + 0.004); a.gain.setTargetAtTime(0, t + 0.01, 0.06); s.connect(b).connect(a).connect(this.drum); s.start(t, Math.random() * 4); s.stop(t + 0.5);
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + 0.004); a.gain.setTargetAtTime(0, t + 0.01, 0.06); s.connect(b).connect(a).connect(this.parts.tambores); s.start(t, Math.random() * 4); s.stop(t + 0.5);
   }
 
   /** Some em `seconds` e solta os nós. */

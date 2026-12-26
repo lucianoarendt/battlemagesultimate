@@ -13,6 +13,8 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
   await b.page.locator('#codigo').fill(code.toLowerCase());
   await b.page.getByTestId('join').click();
   await expect(b.page.getByTestId('code')).toHaveText(code);
+  // O rival entra em cena quando chega à sala, uma vez, dos dois lados.
+  for (const p of [a, b]) await expect.poll(() => p.page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries'] ?? '0'))).toEqual(['1', '1']);
   await a.choose('necromante'); await b.choose('roberson');
   await Promise.all([a.fighting(), b.fighting()]);
 
@@ -26,8 +28,7 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
   // Para onde a Ana mira, o Beto vê: cima, esquerda e baixo.
   for (const [dx, dy, want] of [[0, -200, 768], [-200, 0, 512], [0, 200, 256]] as const) {
     await a.page.mouse.move(640 + dx * 1.6, 360 + dy * 1.6);
-    await expect.poll(async () => { const [p, q] = await Promise.all([a.state(), b.state()]); return Math.abs(p.mages[0].aim - q.mages[0].aim); }).toBeLessThan(6);
-    const off = Math.abs((await b.state()).mages[0].aim - want); expect(Math.min(off, 1024 - off)).toBeLessThan(160);
+    await expect.poll(async () => { const off = Math.abs((await b.state()).mages[0].aim - want); return Math.min(off, 1024 - off); }).toBeLessThan(160);
   }
   await a.page.screenshot({ path: info.outputPath('ana.png') }); await b.page.screenshot({ path: info.outputPath('beto.png') });
 

@@ -1,29 +1,30 @@
 // Ouve a música sem alto-falante: desenha cada arranjo fora do tempo real, confere as notas com a partitura, mede e grava.
 // Uso, com `npm run dev` no ar: npx tsx tools/listen.ts <pasta> [segundos] [url]. Sem segundos, uma volta inteira e o começo da seguinte.
+// TAKES=menu,gelo escolhe quais.
 // Grava <nome>.wav, <nome>.png (espectrograma) e, com SAMPLES=1, um trecho curto em .m4a.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const [, , out = 'test-results/musica', seconds = '0', url = 'http://localhost:5173'] = process.argv;
-interface Heard { name: string; peak: number; rms: number; quietest: number; loudest: number; jump: number; seam: number; right: number; total: number; over: number; small: number; lows: number; busy: number; wrong: string; clip: string; dc: number; pcm: string; image: string }
+interface Heard { name: string; peak: number; rms: number; quietest: number; loudest: number; jump: number; seam: number; right: number; total: number; over: number; small: number; lows: number; busy: number; mix: [string, number][]; wrong: string; clip: string; dc: number; pcm: string; image: string }
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env['E2E_CHANNEL'] ?? 'msedge' });
 const page = await browser.newPage();
 await page.addInitScript('globalThis.__name = (f) => f'); // o tsx embrulha funções com isto
-await page.goto(url);
-const takes = [['menu', 0], ['floresta', 1], ['cripta', 2], ['vulcao', 3], ['gelo', 4]] as const;
-for (const [name, index] of takes) {
+await page.goto(`${url}/favicon.png`); // uma página sem o jogo: salvar um arquivo não a recarrega no meio da medição
+const takes = [['menu', 0], ['floresta', 1], ['cripta', 2], ['vulcao', 3], ['gelo', 4]] as const, only = process.env['TAKES']?.split(',');
+for (const [name, index] of takes) if (!only || only.includes(name)) {
   const r: Heard = await page.evaluate(async ({ name, index, asked, sample }) => {
     const path = '/src/audio/song.ts', sheet = '/src/audio/score.ts';
-    const { Song, arrangement, hall, whiteNoise } = await import(/* @vite-ignore */ path) as typeof import('../apps/client/src/audio/song.ts');
+    const { FAMILIES, Song, arrangement, hall, whiteNoise } = await import(/* @vite-ignore */ path) as typeof import('../apps/client/src/audio/song.ts');
     const { LENGTH, hertz, midi, startOf, voiceOf } = await import(/* @vite-ignore */ sheet) as typeof import('../apps/client/src/audio/score.ts');
     const rate = 44100, how = arrangement(index), begin = 0.3, loop = LENGTH * how.eighth, secs = asked || Math.ceil(begin + loop + 12);
-    const render = async (mute?: 'lead' | 'back'): Promise<AudioBuffer> => {
+    const render = async (mute?: 'lead' | 'back', solo?: string): Promise<AudioBuffer> => {
       const ctx = new OfflineAudioContext(2, rate * secs, rate), dry = ctx.createGain(), wet = ctx.createGain(), room = hall(ctx), comp = ctx.createDynamicsCompressor();
       dry.gain.value = wet.gain.value = 1.1; // o volume da música no máximo
-      if (mute) { dry.connect(ctx.destination); room.connect(ctx.destination); } else { dry.connect(comp); room.connect(comp); comp.connect(ctx.destination); }
+      if (mute || solo) { dry.connect(ctx.destination); room.connect(ctx.destination); } else { dry.connect(comp); room.connect(comp); comp.connect(ctx.destination); }
       wet.connect(room);
-      const song = new Song(ctx, dry, wet, whiteNoise(ctx), how, 0, 0.5); if (mute) song[mute].gain.value = 0;
+      const song = new Song(ctx, dry, wet, whiteNoise(ctx), how, 0, 0.5); if (mute) song[mute].gain.value = 0; if (solo) for (const f of FAMILIES) if (f !== solo) song.parts[f].gain.value = 0;
       // Agenda aos poucos, como no jogo.
       for (let t = 0; t < secs - 0.5; t += 0.5) void ctx.suspend(t).then(() => { song.schedule(t + 2.6); void ctx.resume(); });
       return ctx.startRendering();
@@ -45,6 +46,9 @@ for (const [name, index] of takes) {
     const thin = [await pass(only, 'highpass', 350), await pass(rest, 'highpass', 350)] as const; let up = 0, under = 0;
     for (const [step, [, len]] of voiceOf('lead')) { const a = Math.round((begin + step * how.eighth) * rate), b = Math.min(L.length, a + Math.round(len * how.eighth * rate)); up += energy(thin[0], a, b); under += energy(thin[1], a, b); }
     const small = 10 * Math.log10(up / under), lows = energy(await pass(L, 'lowpass', 120)) / energy(L);
+    // Quanto cada família soa enquanto a flauta toca, em dB, já com a sala.
+    const mix: [string, number][] = [];
+    for (const f of FAMILIES) { const d = (await render(undefined, f)).getChannelData(0); let e = 0, n = 0; for (const [step, [, len]] of voiceOf('lead')) { const a = Math.round((begin + step * how.eighth) * rate), b = Math.min(d.length, a + Math.round(len * how.eighth * rate)); if (b > a) { e += energy(d, a, b); n += b - a; } } mix.push([f, 10 * Math.log10(e / n + 1e-12)]); }
     // Emenda: o maior degrau em volta da volta da música, comparado com o maior da música toda.
     let seam = 0; const turn = Math.round((begin + loop) * rate); for (let i = turn - rate / 10; i < turn + rate / 10 && i < L.length; i++) seam = Math.max(seam, Math.abs(L[i]! - L[i - 1]!));
     // Trecho para ouvir: menu do começo do tema; luta do fim do tema até a ponte.
@@ -75,13 +79,15 @@ for (const [name, index] of takes) {
     }
     g.putImageData(img, 0, 0);
     let s = ''; const bytes = new Uint8Array(pcm.buffer); for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
-    return { name, seam, right, total, over: louder / total, small, lows, busy: spent / secs, wrong: misses.slice(0, 6).join(', '), clip, peak, rms: Math.sqrt(sum / L.length), quietest, loudest, jump, dc: dc / L.length, pcm: btoa(s), image: c.toDataURL().split(',')[1]! };
+    return { name, seam, right, total, over: louder / total, small, lows, busy: spent / secs, mix, wrong: misses.slice(0, 6).join(', '), clip, peak, rms: Math.sqrt(sum / L.length), quietest, loudest, jump, dc: dc / L.length, pcm: btoa(s), image: c.toDataURL().split(',')[1]! };
   }, { name, index, asked: Number(seconds), sample: !!process.env['SAMPLES'] });
   const data = Buffer.from(r.pcm, 'base64'), head = Buffer.alloc(44);
   head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22); head.writeUInt32LE(44100, 24); head.writeUInt32LE(176400, 28); head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(data.length, 40);
   writeFileSync(`${out}/${name}.wav`, Buffer.concat([head, data])); writeFileSync(`${out}/${name}.png`, Buffer.from(r.image, 'base64'));
   if (r.clip) writeFileSync(`${out}/${name}.m4a`, Buffer.from(r.clip, 'base64'));
   const db = (v: number): string => (20 * Math.log10(v + 1e-9)).toFixed(1);
+  const lvl = Object.fromEntries(r.mix) as Record<string, number>, sum = (...v: number[]): number => 10 * Math.log10(v.reduce((n, x) => n + 10 ** (x / 10), 0));
+  console.log(`${name.padEnd(16)} ${r.mix.map(([f, v]) => `${f} ${v.toFixed(1)}`).join(' · ')} · sopro sobre a harpa ${(sum(lvl['flauta']!, lvl['coro']!) - lvl['harpa']!).toFixed(1)} dB`);
   console.log(`${name.padEnd(16)} pico ${db(r.peak)} dB · médio ${db(r.rms)} dB · 1 s mais baixo ${db(r.quietest)} · mais alto ${db(r.loudest)} · maior degrau ${r.jump.toFixed(3)} (na volta ${r.seam.toFixed(3)}) · DC ${r.dc.toFixed(5)}\n${''.padEnd(16)} notas certas ${r.right}/${r.total} · melodia ${r.over.toFixed(1)} dB acima do fundo (${r.small.toFixed(1)} em caixa pequena) · graves ${(r.lows * 100).toFixed(0)}% · processador ${(r.busy * 100).toFixed(1)}%${r.wrong && ` · ${r.wrong}`}`);
 }
 await browser.close();

@@ -60,3 +60,21 @@ test('com movimento reduzido, a escolha e a entrada continuam funcionando', asyn
   await fight(page);
   expect(errors).toEqual([]);
 });
+
+test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio substitui; reabrir toca de novo', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug');
+  const entries = (): Promise<string[]> => page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries'] ?? '0'));
+  await page.getByTestId('training').click();
+  await expect.poll(entries).toEqual(['1', '0']); await expect.poll(entries).toEqual(['1', '1']);
+  // Mexer no resto da tela não repete a entrada.
+  await page.locator('[data-map=cripta]').click(); await page.locator('[data-level=facil]').click(); await page.waitForTimeout(2500);
+  expect(await entries()).toEqual(['1', '1']);
+  await page.locator('[data-back]').click(); await page.getByTestId('duo').click();
+  // O jogador 2 troca antes de o mago padrão dele entrar: só o novo aparece.
+  await page.locator('[data-seat="1"]').click(); await page.locator('[data-mage=ignara]').click();
+  await page.waitForTimeout(1500); expect((await entries())[0]).toBe('1');
+  expect(Number((await entries())[1])).toBeLessThanOrEqual(2); await expect(page.locator('[data-mage=ignara]')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('action').click(); await fight(page);
+  expect((await state(page)).mages[1].kind).toBe('ignara'); expect(errors).toEqual([]);
+});
