@@ -55,7 +55,7 @@ export function join(c: Ctx, x: number, y: number): void {
 /** Um tick da dupla. Devolve false quando não sobrou ninguém de pé. */
 export function stepDuo(c: Ctx): boolean {
   const st = c.s.story!;
-  if (!st.duo || st.away) return standing(c, 0);
+  if (!st.duo || st.away) return standing(c, st.sunk ? 1 : 0);
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i], o = other(i);
     if (!m.dead) { st.down[i] = 0; continue; }

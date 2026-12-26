@@ -1,5 +1,5 @@
 import { MAX_HP } from '../../constants.ts';
-import { BONE_BURST, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
+import { ARMOR_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
 import type { Effect } from '../../content/types.ts';
 import type { MatchState, StoryState } from '../../state.ts';
 
@@ -23,6 +23,8 @@ export const keepsFaith = (s: MatchState): boolean => has(s.story, 'amizade_anti
 export const risesAgain = (s: MatchState): boolean => has(s.story, 'segunda_morte') && !s.story!.rose;
 /** Quanto dura o fogo que a Ignara põe num inimigo. */
 export const burnScale = (s: MatchState, src: number): number => (has(s.story, 'forja_no_peito') && s.mages[src as 0 | 1]?.kind === 'ignara' ? 2 : 1);
+/** Quanto mais dura o chão que a Nívea faz. */
+export const freezeHold = (s: MatchState): number => (has(s.story, 'inverno_eterno') ? 2 : 1);
 export const boneBurst = (s: MatchState): typeof BONE_BURST | null => (has(s.story, 'ossos_instaveis') ? BONE_BURST : null);
 
 /** Os efeitos de uma magia, já com as relíquias. */
@@ -40,6 +42,10 @@ export function gifted(s: MatchState, effects: readonly Effect[]): readonly Effe
     if (e.type === 'zone' && e.id === 'meteor' && has(st, 'estrela_cadente')) return METEOR_DEEP;
     if (e.type === 'projectile' && e.id === 'flame' && has(st, 'folego_do_dragao')) return FLAME_DEEP;
     if (e.type === 'dash' && e.id === 'ember_dash' && has(st, 'pegada_de_brasa')) return EMBER_DEEP;
+    if (e.type === 'projectile' && e.id === 'ice_shard') { const shard = has(st, 'inverno_eterno') ? SHARD_DEEP : e; return has(st, 'lasca_gemea') ? { ...shard, count: 2, spread: 0.2 } : shard; }
+    if (e.type === 'zone' && e.id === 'frost_nova' && has(st, 'nova_funda')) return NOVA_DEEP;
+    if (e.type === 'status' && e.status.k === 'shield' && s.story && effects.some((x) => x.type === 'projectile' && x.id === 'ice_splinter') && has(st, 'pele_de_lago')) return ARMOR_DEEP;
+    if (e.type === 'dash' && e.id === 'glide' && has(st, 'patins_antigos')) return GLIDE_DEEP;
     if (e.type === 'dash' && e.id === 'canoe' && has(st, 'quilha_de_osso')) return KEEL_DEEP;
     return e;
   });

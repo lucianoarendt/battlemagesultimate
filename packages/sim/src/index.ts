@@ -8,6 +8,7 @@ export * from './dungeon.ts';
 export * from './content/story/index.ts';
 export { STORY_ALTAR, SOUL_BOW, SOUL_FULL, SOUL_RISE, dungeonOf } from './engine/story/story.ts';
 export { FLAME_LIFE, GLOW, HEARTH_R, PLATES, TANK_R, iron } from './engine/story/forge.ts';
+export { COLUMN_HOLD, CRACK_FULL, FROST_HOLD, GALE, STATUE, aground, galeLevel, hullScale } from './engine/story/ice.ts';
 export { steer } from './engine/story/partner.ts';
 export { canTrade } from './engine/story/duo.ts';
 export { foeDef, plating, foeClock, rushLane } from './engine/story/foes.ts';
@@ -22,6 +23,6 @@ export { PROJECTILES, ZONES, WALLS, DASHES, SUMMONS, spec } from './content/regi
 export { hasStatus, getStatus, statusValue } from './engine/status.ts';
 export { ALTAR_CHARGE, RUNES, hazardAt, hazardLevel, mechanic } from './engine/world.ts';
 export { CRYSTAL_HP } from './engine/targets.ts';
-export { terrainAt } from './engine/collision.ts';
+export { iceAt, terrainAt } from './engine/collision.ts';
 export { rand, randInt, randRange } from './rng.ts';
 export { hurtMage } from './engine/damage.ts';

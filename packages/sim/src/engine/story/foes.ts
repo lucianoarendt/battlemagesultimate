@@ -14,6 +14,7 @@ import { castZone, shootProjectile } from '../spawn.ts';
 import { hasStatus, statusValue } from '../status.ts';
 import { hurtSurroundings } from '../targets.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
+import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
 import { burnScale, chargeScale, handled, harvests, powerScale } from './gifts.ts';
 
 /** Dano na história enche a barra mais devagar: há muito mais em que bater. */
@@ -76,15 +77,16 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (root) { afflict(sm, { k: 'root', t: def.plated!.open }); Object.assign(e, { act: -1, wind: 0, after: 0, rest: secs(1.2) }); c.ev.push({ k: 'story', e: 'bare', v: sm.id }); }
   if (e.hold) pry(c, sm, b.src, b.dmg);
   if (b.status?.some((s) => s.k === 'burn')) heat(sm);
-  const dull = !b.inside && iron(sm) === 'cold';
-  const dmg = q(Math.min(Math.max(0, sm.hp - ironFloor(c, sm)), b.dmg * (b.inside ? 1 : ironScale(sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * (1 + statusValue(src, 'power')) : 1)));
+  const cold = !!b.status?.some((s) => s.k === 'chill' || s.k === 'stun'), broken = b.src >= 0 && b.dmg > 0 ? shatter(c, sm) : 1;
+  const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1);
+  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm))), b.dmg * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * (1 + statusValue(src, 'power')) : 1)));
   if (dmg > 0 && (held || dull || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
     c.ev.push({ k: 'foehit', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius), dmg });
     if (src) { gainCharge(src, dmg * ULT.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal * STORY.steal); }
   }
-  if (held) return;
+  if (held || statue(c, sm, b.src, cold)) return;
   if (b.knock) shove(sm, b.x, b.y, b.knock);
   b.status?.forEach((s) => { if (!def.plated || s.k !== 'root') afflict(sm, s.k === 'burn' ? { ...s, t: s.t * burnScale(c.s, b.src) } : s); });
 }
@@ -135,7 +137,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   e.st = e.st.filter((s) => s.t > 0);
   if (e.rest > 0) e.rest--;
   e.go = false;
-  if (squeeze(c, sm)) return true;
+  if (squeeze(c, sm) || (e.stuck ?? 0) > 0) return true;
   const stopped = has(e, 'stun') || e.inv > 0, target = prey(c, FOE, sm.x, sm.y);
   let vx = 0, vy = 0;
   if (!stopped && target) {
@@ -143,6 +145,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
     if (e.act >= 0) attack(c, sm, e, def.attacks[e.act]!, dx, dy);
     else {
       face(sm, def, dx, dy);
+      if (def.dives && e.rest <= 0 && d > 170 && dive(c, sm, target)) return true;
       const next = e.rest <= 0 ? choose(c, e, def, d) : -1;
       if (next >= 0) { const a = def.attacks[next]!; e.act = next; e.wind = Math.max(1, secs(a.windup)); e.after = 0; c.ev.push({ k: 'foeact', s: sm.s, a: a.anim, x: sm.x, y: sm.y }); }
       else if (!has(e, 'root')) {
@@ -160,7 +163,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
 }
 
 function choose(c: Ctx, e: Foe, def: FoeDef, d: number): number {
-  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && (!a.calls || foesLeft(c) < 4) && (!a.duo || c.s.mages.every(targetable)) && a.weight !== 0 && !(a.rush && has(e, 'root')));
+  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && e.phase <= (a.last ?? 9) && (!a.calls || foesLeft(c) < 4) && (!a.duo || c.s.mages.every(targetable)) && a.weight !== 0 && !(a.rush && has(e, 'root')));
   let r = rand(c.s) * can.reduce((n, { a }) => n + (a.weight ?? 1), 0);
   for (const { a, i } of can) { r -= a.weight ?? 1; if (r <= 0) return i; }
   return -1;
@@ -179,6 +182,8 @@ function rush(c: Ctx, sm: Summon, e: Foe, a: FoeAttack): void {
   if (t === 0) e.hit = false;
   const x = sm.x, y = sm.y, step = r.speed / TICK_RATE;
   drift(c, sm, Math.cos(sm.f) * step, Math.sin(sm.f) * step); e.go = true;
+  if (ram(c, sm)) return;
+  if (r.cuts) cut(c, { x: sm.x, y: sm.y, a: 0 }, { radius: 14 });
   if (!e.hit) for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
     if (!targetable(m) || !touchesMage(m, sm.x, sm.y - 6, r.radius)) continue;

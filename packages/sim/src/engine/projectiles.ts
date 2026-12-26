@@ -7,6 +7,7 @@ import { hitSolid, touchesMage } from './collision.ts';
 import { type Ctx, hostile, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
+import { freeze, melt } from './story/ice.ts';
 import { prey, strikeFoe, strikeFoes } from './story/foes.ts';
 import { hurtObject, hurtSurroundings } from './targets.ts';
 
@@ -38,6 +39,7 @@ function stepOne(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     if (Math.sign(dx) !== Math.sign(p.vx) || Math.sign(dy) !== Math.sign(p.vy)) break; // refletiu neste passo
   }
   p.x = q(p.x); p.y = q(p.y);
+  if (sp.freezes && c.s.story && p.t % 2 === 0) freeze(c, p.x, p.y, sp.freezes, p.o);
   if (sp.aura && p.t % secs(sp.aura.every) === 0) auraPulse(c, p, sp.aura);
   return true;
 }
@@ -78,7 +80,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
-    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' ? 15 : 0;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' ? 15 : 0;
     if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
     if (o.k === 'mirror') {
       const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
@@ -87,7 +89,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       c.ev.push({ k: 'impact', s: 'mirror', x: q(p.x), y: q(p.y) });
       return true;
     }
-    if (o.k === 'door' || o.k === 'pillar' || o.k === 'hearth') { finish(c, p, sp); return false; }
+    if (o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, sp.damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }
@@ -129,6 +131,8 @@ function reflect(p: Projectile, nx: number, ny: number, depth: number): void {
 
 function finish(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
   c.ev.push({ k: 'impact', s: p.s, x: q(p.x), y: q(p.y) });
+  if (sp.freezes) freeze(c, p.x, p.y, sp.freezes + 8, p.o);
+  if (c.s.story && sp.status?.some((s) => s.k === 'burn')) melt(c, p.x, p.y, 12, p.o);
   if (!sp.explode) return;
   const { radius, damage } = sp.explode;
   hurtSurroundings(c, p.x, p.y, radius, damage, p.o, true);

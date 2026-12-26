@@ -5,10 +5,27 @@ import type { Terrain } from '../content/legend.ts';
 import type { MapDef } from '../content/load-map.ts';
 import { clamp, dist2, segDist2 } from '../math.ts';
 import type { Mage, MatchState } from '../state.ts';
+import { FOES } from '../content/story/foes.ts';
 import { hostile } from './ctx.ts';
 
 /** Objetos do mapa que ocupam espaço enquanto inteiros, com o raio. */
-export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14 };
+export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15 };
+
+const ices = new WeakMap<MapDef, Int32Array>();
+/** O objeto de gelo ou água nesta célula, ou -1. */
+export function iceAt(map: MapDef, x: number, y: number): number {
+  let at = ices.get(map);
+  if (!at) { at = new Int32Array(map.cols * map.rows).fill(-1); for (const [i, o] of map.objects.entries()) if (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') at[Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)] = i; ices.set(map, at); }
+  return at[Math.floor(y / TILE) * map.cols + Math.floor(x / TILE)] ?? -1;
+}
+/** Água aberta: nenhum pé entra. Só quem boia. */
+function edgeOf(s: MatchState, map: MapDef, b: { x: number; y: number }, r: number): void {
+  for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+    const x = (Math.floor(b.x / TILE) + k + 0.5) * TILE, y = (Math.floor(b.y / TILE) + j + 0.5) * TILE, i = iceAt(map, x, y);
+    if (i >= 0 && s.obj[i]!.hp <= 0) pushOut(b, x, y, r + 17);
+  }
+}
+const afloat = (b: object): boolean => 's' in b && !!FOES[b.s as string]?.afloat;
 
 export const terrainAt = (map: MapDef, x: number, y: number): Terrain =>
   map.terrain[Math.floor(y / TILE) * map.cols + Math.floor(x / TILE)] ?? 'floor';
@@ -63,6 +80,7 @@ export function moveBody(s: MatchState, map: MapDef, b: { x: number; y: number }
       const or = SOLID_OBJ[o.k];
       if (or && (s.obj[oi]?.hp ?? 0) > 0) pushOut(b, o.x, o.y, r + or);
     });
+    if (s.story && !afloat(b)) edgeOf(s, map, b, Math.min(r, 14));
     for (const w of s.walls) if (hostile(s, w.o, owner)) pushOut(b, w.x, w.y, r + 10);
   }
   b.x = clamp(b.x, TILE + r, map.w - TILE - r);
@@ -78,10 +96,10 @@ function pushOut(b: { x: number; y: number }, ox: number, oy: number, min: numbe
 }
 
 /** Numa dungeon, ninguém atravessa parede nem porta fechada. Abismo, sim. */
-function walled(s: MatchState, map: MapDef, fx: number, fy: number, dx: number, dy: number, distance: number): boolean {
+export function walled(s: MatchState, map: MapDef, fx: number, fy: number, dx: number, dy: number, distance: number): boolean {
   for (let d = 0; d <= distance; d += 8) {
     const x = fx + dx * d, y = fy + dy * d;
-    if (charAt(map, x, y) === '#' || map.objects.some((o, i) => (o.k === 'door' || o.k === 'gap') && s.obj[i]!.hp > 0 && dist2(o.x, o.y, x, y) < 20 ** 2)) return true;
+    if (charAt(map, x, y) === '#' || map.objects.some((o, i) => (o.k === 'door' || o.k === 'gap' || o.k === 'rime' ? s.obj[i]!.hp > 0 : o.k === 'water' && s.obj[i]!.hp <= 0) && dist2(o.x, o.y, x, y) < 20 ** 2)) return true;
   }
   return false;
 }
@@ -93,6 +111,7 @@ export function freeSpot(s: MatchState, map: MapDef, fx: number, fy: number, dx:
     if (x < TILE + BODY_R || y < TILE + BODY_R || x > map.w - TILE - BODY_R || y > map.h - TILE - BODY_R) continue;
     if (hitSolid(map, x, y, BODY_R)) continue;
     if (map.objects.some((o, i) => SOLID_OBJ[o.k] && (s.obj[i]?.hp ?? 0) > 0 && dist2(o.x, o.y, x, y) < (SOLID_OBJ[o.k]! + BODY_R) ** 2)) continue;
+    if (s.story) { const i = iceAt(map, x, y); if (i >= 0 && s.obj[i]!.hp <= 0) continue; }
     if (s.story && walled(s, map, fx, fy, dx, dy, d)) continue;
     return { x, y };
   }

@@ -26,6 +26,7 @@ export const initialObject = (k: ObjectKind): ObjState => {
     case 'tank': return { hp: 8, t: 0, v: 0 };
     case 'bush': return { hp: 12, t: 0, v: 0 };
     case 'rune': return { hp: 0, t: secs(6), v: 0 };
+    case 'water': case 'column': return { hp: 0, t: Number.MAX_SAFE_INTEGER, v: 0 };
     default: return { hp: 1, t: 0, v: 0 };
   }
 };
@@ -64,7 +65,7 @@ export function stepWorld(c: Ctx): void {
 function stepObject(c: Ctx, i: number, k: ObjectKind): void {
   const o = c.map.objects[i]!, st = c.s.obj[i]!;
   if (st.hp <= 0) {
-    if (k === 'door' || k === 'pillar' || k === 'letter' || k === 'gap' || k === 'cage' || k === 'sprout' || k === 'hearth' || c.s.tick < st.t) return;
+    if (k === 'door' || k === 'pillar' || k === 'letter' || k === 'gap' || k === 'cage' || k === 'sprout' || k === 'hearth' || k === 'sheet' || k === 'rotten' || k === 'water' || k === 'rime' || k === 'column' || c.s.tick < st.t) return;
     if ((k === 'barrel' || k === 'crystal' || k === 'tank') && c.s.mages.some((m) => !m.dead && dist2(m.x, m.y, o.x, o.y) < 34 ** 2)) return; // não nasce em cima de ninguém
     if (k === 'rune') { st.hp = 1; st.v = randInt(c.s, RUNES.length); }
     else st.hp = initialObject(k).hp;

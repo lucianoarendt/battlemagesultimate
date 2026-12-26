@@ -17,6 +17,7 @@ export const OBJECTS: Record<string, ObjectKind> = {
   'B': 'barrel', 'C': 'crystal', 'b': 'bush', 'R': 'rune', 'M': 'mushroom', 'A': 'altar', 'X': 'mirror',
   'D': 'door', 'F': 'fire', 'P': 'pillar', 'l': 'letter',
   'y': 'sprout', 'v': 'gap', 'p': 'plate', 'J': 'cage', 'H': 'hearth', 'W': 'tank',
+  'f': 'sheet', 'q': 'rotten', 'u': 'water', 'Z': 'rime', 'c': 'column',
   '1': 'portal', '2': 'portal',
 };
 /** '@' = nascimento do jogador 1, '&' = jogador 2. */

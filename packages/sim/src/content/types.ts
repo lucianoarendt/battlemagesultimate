@@ -15,6 +15,8 @@ export interface ProjectileSpec {
   explode?: { radius: number; damage: number };
   /** Volta ao dono depois da metade da vida e pode acertar de novo. */
   boomerang?: boolean;
+  /** Frio: põe chão sobre a água por onde voa, com esta largura. */
+  freezes?: number;
   /** Fere ao redor enquanto voa. */
   aura?: { radius: number; damage: number; every: number };
 }
@@ -48,6 +50,10 @@ export interface ZoneSpec {
   stokes?: boolean;
   /** Quem é atingido fica preso no braço do chefe. */
   grabs?: boolean;
+  /** Abre o gelo fino por onde passa. */
+  cuts?: boolean;
+  /** Frio: põe chão sobre a água. */
+  freezes?: boolean;
   /** Som: não fere quem tem uma parede ou um pilar no caminho. */
   echo?: boolean;
   /** Com `length`: ao acabar, vira esta muralha ao longo da faixa. */
@@ -113,7 +119,9 @@ export interface MageDef {
   abilities: [AbilityDef, AbilityDef, AbilityDef, AbilityDef, AbilityDef];
 }
 
-export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter' | 'sprout' | 'gap' | 'plate' | 'cage' | 'hearth' | 'tank';
+export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter' | 'sprout' | 'gap' | 'plate' | 'cage' | 'hearth' | 'tank'
+  /** Gelo fino, gelo podre, água funda que só o frio cobre, parede de gelo sujo e toco de gelo que vira coluna. */
+  | 'sheet' | 'rotten' | 'water' | 'rime' | 'column';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

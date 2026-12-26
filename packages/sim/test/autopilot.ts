@@ -1,11 +1,12 @@
-import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, iron, plating, rushLane, radToAim, spec, steer, step, ZONES, secs } from '../src/index.ts';
+import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, iron, plating, rushLane, radToAim, spec, steer, step, ZONES, secs } from '../src/index.ts';
 
 type P = { x: number; y: number };
 const ROBERSON = 1;
 /** Células por onde dá para andar agora. Com Passo Sombrio, o abismo conta como passagem. */
-function flow(s: MatchState, to: P): Int32Array {
+function flow(s: MatchState, to: P, dream = false): Int32Array {
   const map = MAPS[s.map], d = new Int32Array(map.cols * map.rows).fill(-1), shut = new Set<number>();
   map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  if (!dream) map.objects.forEach((o, i) => { const hp = s.obj[i]!.hp; if ((o.k === 'rime' || o.k === 'column' || o.k === 'mirror') ? hp > 0 : (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && hp <= 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   const start = Math.floor(to.y / TILE) * map.cols + Math.floor(to.x / TILE), list = [start]; d[start] = 0;
   for (let h = 0; h < list.length; h++) {
     const at = list[h]!, c = at % map.cols, r = Math.floor(at / map.cols);
@@ -39,7 +40,7 @@ export class Autopilot {
     const st = s.story!, def = dungeonOf(st), map = MAPS[s.map];
     if (st.offer) return st.offer[(s.rng >>> 0) % st.offer.length]!;
     const here = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
-    if (here?.plates) return map.objects.filter((o) => o.k === 'plate').sort((a, b) => a.x - b.x)[1]!;
+    if (here?.plates) return map.objects.filter((o) => o.k === 'plate' && o.y > here.rect[1] * TILE && o.y < (here.rect[1] + here.rect[3]) * TILE).sort((a, b) => a.x - b.x)[1]!;
     const seen = (o: P): number => def.rooms.findIndex((r) => o.x > r.rect[0] * TILE && o.x < (r.rect[0] + r.rect[2]) * TILE && o.y > r.rect[1] * TILE && o.y < (r.rect[1] + r.rect[3]) * TILE);
     for (const [i, o] of map.objects.entries()) {
       const room = st.rooms[seen(o)], ob = s.obj[i]!;
@@ -60,17 +61,43 @@ export class Autopilot {
     if (foe) {
       const p = plating(foe), ready = s.mages[ROBERSON].cd[1]! <= 0 && !s.mages[ROBERSON].dead;
       if (p === 'shut' && ready && foe.e!.inv <= 0) return lead(ROBERSON) ?? (Math.hypot(foe.x - m.x, foe.y - m.y) < 320 ? { b: Btn.Skill1, ...at(foe) } : null);
-      return m.cast ? null : lead(0);
+      return m.cast ? null : lead(FOES[foe.s]!.ship && foe.e!.phase < 3 ? 1 : 0);
     }
     if (st.offer) return null;
     if (st.at >= 0) return lead(0);
     const to = this.next(s), f = flow(s, to), cell = (p: P): number => Math.floor(p.y / TILE) * MAPS[s.map].cols + Math.floor(p.x / TILE);
     if (f[cell(m)]! >= 0) return null;
     const swap = lead(ROBERSON); if (swap) return swap;
+    if (dungeonOf(st).chapter === 4) return this.thaw(s, to) ?? null;
     const bud = MAPS[s.map].objects.filter((o, i) => o.k === 'sprout' && s.obj[i]!.hp > 0).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
     if (!bud) return null;
     if (Math.hypot(bud.x - m.x, bud.y - m.y) < (dungeonOf(st).burns ? 150 : 300) && this.sees(s, bud) && MAPS[s.map].grid[Math.floor(m.y / TILE)]?.[Math.floor(m.x / TILE)] !== 'v') return { b: Btn.Skill1, ...at(bud) };
     this.bud = bud; return null;
+  }
+  /** O que barra o caminho nas Ruínas: gelo sujo pede a Ignara, água pede a Nívea. Mira no primeiro obstáculo da rota. */
+  private thaw(s: MatchState, to: P): Input | null {
+    const m = s.mages[s.story!.lead], map = MAPS[s.map], f = flow(s, to, true); let c = Math.floor(m.x / TILE), r = Math.floor(m.y / TILE);
+    for (let n = 0; n < 60; n++) {
+      let best = f[r * map.cols + c]!; let nc = c, nr = r;
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const v = f[(r + dr) * map.cols + c + dc] ?? -1; if (v >= 0 && v < best) { best = v; nc = c + dc; nr = r + dr; } }
+      if (nc === c && nr === r) return null;
+      c = nc; r = nr;
+      const o = map.objects.findIndex((q, i) => Math.floor(q.x / TILE) === c && Math.floor(q.y / TILE) === r && (q.k === 'rime' ? s.obj[i]!.hp > 0 : q.k === 'water' && s.obj[i]!.hp <= 0)); if (o < 0) continue;
+      const q = map.objects[o]!, d = Math.hypot(q.x - m.x, q.y - m.y);
+      if (d < 200 && this.sees(s, q)) return { b: s.tick % 12 < 8 ? Btn.Basic : 0, a: radToAim(Math.atan2(q.y - m.y, q.x - m.x)), d };
+      this.bud = q; this.dream = true; return null;
+    }
+    return null;
+  }
+  private dream = false;
+  /** O navio: ergue colunas com a Nívea e fica atrás de uma; sem o Necromante, chega perto e congela a água em volta do casco. */
+  private lake(s: MatchState, foe: MatchState['sums'][number] | undefined): { shoot?: P; go?: P; nova?: boolean } | null {
+    if (!foe || !FOES[foe.s]!.ship || foe.e!.phase > 2 || aground(foe)) return null;
+    const st = s.story!, m = s.mages[st.lead], map = MAPS[s.map], dd = Math.hypot(foe.x - m.x, foe.y - m.y);
+    if (foe.e!.phase === 2) return (foe.e!.cool ?? 0) <= 0 && m.cd[1]! <= 0 ? { go: foe, nova: dd < 125 } : null;
+    const cols = map.objects.map((o, i) => ({ o, up: s.obj[i]!.hp > 0 })).filter((x) => x.o.k === 'column' && Math.hypot(x.o.x - foe.x, x.o.y - foe.y) > 120).sort((a, b) => Math.hypot(a.o.x - m.x, a.o.y - m.y) - Math.hypot(b.o.x - m.x, b.o.y - m.y)), near = cols[0]; if (!near) return null;
+    const l = Math.hypot(near.o.x - foe.x, near.o.y - foe.y), go = { x: near.o.x + ((near.o.x - foe.x) / l) * 58, y: near.o.y + ((near.o.y - foe.y) / l) * 58 };
+    return near.up || Math.hypot(near.o.x - m.x, near.o.y - m.y) > 260 ? { go } : { go, shoot: near.o };
   }
   private bud: P | null = null;
   /** Ferro: com ele em brasa e um tonel por perto, atira no tonel; frio, deixa a Ignara esquentar e atrai para a água. */
@@ -88,11 +115,11 @@ export class Autopilot {
   input(s: MatchState): Input {
     const m = s.mages[s.story!.lead], map = MAPS[s.map];
     const foes = s.sums.filter((f) => f.e && f.e.rise <= 0).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes[0];
-    this.bud = null;
+    this.bud = null; this.dream = false;
     const trick = this.puzzle(s, foe); if (trick) return trick;
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;
     if (!foe && s.story!.at >= 0 && dungeonOf(s.story!).rooms[s.story!.at]!.plates) b |= Btn.Skill1;
-    const forge = this.smith(s, foe);
+    const lake = this.lake(s, foe), forge = lake ?? this.smith(s, foe);
     if (foe) {
       const dx = foe.x - m.x, dy = foe.y - m.y, dd = Math.hypot(dx, dy) || 1;
       a = radToAim(Math.atan2(dy, dx) + Math.sin((s.tick + this.beat) * 0.37) * this.miss); d = dd;
@@ -106,11 +133,12 @@ export class Autopilot {
     }
     if (forge?.go) { const l = Math.hypot(forge.go.x - m.x, forge.go.y - m.y) || 1; if (l > 14) { const w = s.story!.ember ? 1.7 : 0.9; vx = vx * 0.4 + ((forge.go.x - m.x) / l) * w; vy = vy * 0.4 + ((forge.go.y - m.y) / l) * w; } }
     if (forge?.shoot) { a = radToAim(Math.atan2(forge.shoot.y - m.y, forge.shoot.x - m.x)); b = (b & ~(Btn.Skill1 | Btn.Skill2)) | Btn.Basic; }
+    if (lake?.nova) b |= Btn.Skill1; else if (lake) b &= ~Btn.Skill1;
     const blind = !!foe && !this.sees(s, foe);
     if (!foe || blind) {
       vx = 0; vy = 0;
       const to = foe ?? this.bud ?? this.next(s), key = `${Math.round(to.x)},${Math.round(to.y)},${s.story!.rooms.join('')}${s.story!.lead}`;
-      if (key !== this.goal || s.tick % 60 === 0) { this.field = flow(s, to); this.goal = key; }
+      if (key !== this.goal || s.tick % 60 === 0) { this.field = flow(s, to, this.dream); this.goal = key; }
       const f = this.field!, c = Math.floor(m.x / TILE), r = Math.floor(m.y / TILE);
       let best = Infinity, tc = c, tr = r;
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const v = f[(r + y) * map.cols + c + x] ?? -1; if (v < 0 || (x && y && ((f[r * map.cols + c + x] ?? -1) < 0 || (f[(r + y) * map.cols + c] ?? -1) < 0))) continue; if (v < best) { best = v; tc = c + x; tr = r + y; } }

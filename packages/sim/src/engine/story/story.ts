@@ -9,13 +9,14 @@ import { ALTAR_SOUL } from '../../content/world.ts';
 import { dist2, q } from '../../math.ts';
 import { randInt } from '../../rng.ts';
 import type { Mage, MatchState, Soul, StoryBeat, StorySave, StoryState } from '../../state.ts';
-import { SOLID_OBJ, hitSolid } from '../collision.ts';
+import { SOLID_OBJ, hitSolid, walled } from '../collision.ts';
 import type { Ctx } from '../ctx.ts';
 import { healMage } from '../damage.ts';
 import { shootProjectile } from '../spawn.ts';
 import { beside, join, span, stepDuo } from './duo.ts';
 import { foeDef, foesLeft, prey, spawnFoe } from './foes.ts';
 import { smother, stepForge } from './forge.ts';
+import { sink, stepIce } from './ice.ts';
 import { handled, maxHp } from './gifts.ts';
 import { inRoom, pressPlates } from './plates.ts';
 
@@ -54,6 +55,7 @@ export function stepStory(c: Ctx): void {
   if (c.s.mages.some((m) => m.us) && ++st.spent >= ULT_REST) { for (const m of c.s.mages) { m.us = false; m.ud = 0; } st.spent = 0; }
   if (st.at < 0) enter(c, st, def); else fight(c, st, def.rooms[st.at]!);
   stepForge(c);
+  stepIce(c);
   setDoors(c.s, def);
   c.map.objects.forEach((o, i) => { if (reach2(c, o.x, o.y) < TOUCH ** 2) touch(c, st, def, i, o.k); else if (o.k === 'altar' && c.s.obj[i]!.v < ALTAR_FULL) c.s.obj[i]!.v = Math.max(0, c.s.obj[i]!.v - 1); });
 }
@@ -122,7 +124,7 @@ function half(c: Ctx, r: RoomDef): void {
   c.map.objects.forEach((o, i) => { if (o.k === 'pillar' && c.s.obj[i]!.hp > 0 && dist2(o.x, o.y, boss.x, boss.y) < 300 ** 2) { c.s.obj[i]!.hp = 0; c.ev.push({ k: 'break', i }); } });
   const [a, b, w, h] = r.rect;
   if (r.half?.calls) for (const [x, y] of [[a + 3, b + 7], [a + w - 4, b + 7], [a + 3, b + h - 5], [a + w - 4, b + h - 5]] as const) spawnFoe(c, r.half.calls, (x + 0.5) * TILE, (y + 0.5) * TILE);
-  if (r.half?.ember) smother(c, r.half.ember); else if (c.s.story!.away) join(c, boss.x, boss.y + 70);
+  if (r.half?.sinks) sink(c); else if (r.half?.ember) smother(c, r.half.ember); else if (c.s.story!.away) join(c, boss.x, boss.y + 70);
   beat(c, 'half');
   learnOn(c, r, 'half');
   for (const x of c.s.mages) { x.uc = 100; x.us = false; } c.s.story!.spent = 0;
@@ -131,7 +133,8 @@ function half(c: Ctx, r: RoomDef): void {
 /** Onde as três se prostram: em fila diante do herói, onde houver chão livre; senão, no lugar marcado da sala. */
 function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { x: number; y: number }[] {
   const m = c.s.mages[c.s.story!.lead], line = (x: number, y: number): { x: number; y: number }[] => [-1, 0, 1].map((i) => ({ x: q(x + i * SOUL_GAP), y: q(y) }));
-  const free = (p: { x: number; y: number }): boolean => inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><~'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
+  const reach = (p: { x: number; y: number }): boolean => { const d = Math.hypot(p.x - m.x, p.y - m.y) || 1; return !walled(c.s, c.map, m.x, m.y, (p.x - m.x) / d, (p.y - m.y) / d, d); };
+  const free = (p: { x: number; y: number }): boolean => reach(p) && inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><~fqu'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
     && c.map.objects.every((o, i) => (!SOLID_OBJ[o.k] && o.k !== 'mushroom') || c.s.obj[i]!.hp <= 0 || dist2(o.x, o.y, p.x, p.y) > 34 ** 2);
   for (const dy of [-92, -112, 92, -72, 112, 150, -150, 190, -190]) for (const dx of [0, 40, -40, 80, -80, 120, -120]) { const at = line(m.x + dx, m.y + dy); if (at.every(free)) return at; }
   return line((col + 0.5) * TILE, (row + 0.5) * TILE);
@@ -201,7 +204,7 @@ function touch(c: Ctx, st: StoryState, def: DungeonDef, i: number, k: string): v
 
 export function saveAt(s: MatchState, x: number, y: number): StorySave {
   const st = s.story!, map = MAP(s);
-  const gone = map.objects.flatMap((o, i) => (s.obj[i]!.hp <= 0 && (o.k === 'letter' || o.k === 'rune' || o.k === 'sprout' || o.k === 'cage') ? [i] : []));
+  const gone = map.objects.flatMap((o, i) => (s.obj[i]!.hp <= 0 && (o.k === 'letter' || o.k === 'rune' || o.k === 'sprout' || o.k === 'cage' || o.k === 'rime') ? [i] : []));
   const lit = map.objects.flatMap((o, i) => ((o.k === 'altar' || o.k === 'fire') && s.obj[i]!.v > 0 ? [i] : []));
   return { x, y, known: [...st.known], relics: [...st.relics], rooms: st.rooms.map((r) => (r === 2 ? 2 : 0)), lit, gone, frag: st.frag, uc: s.mages[0].uc, ...(st.duo ? { duo: true } : {}) };
 }

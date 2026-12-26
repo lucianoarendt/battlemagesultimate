@@ -1,4 +1,4 @@
-import type { DashSpec, ProjectileSpec, WallSpec, ZoneSpec } from '../types.ts';
+import type { DashSpec, Effect, ProjectileSpec, WallSpec, ZoneSpec } from '../types.ts';
 import { MOLTEN_WALL } from './bigorna.ts';
 import type { BoonDef, RelicDef } from './types.ts';
 
@@ -17,6 +17,10 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'estrela_cadente', name: 'Estrela Cadente', desc: 'O Meteoro cai mais largo e fere 40% mais.', slot: 1, mage: 'ignara' },
   { id: 'folego_do_dragao', name: 'Fôlego do Dragão', desc: 'O Sopro de Dragão vai mais longe e atravessa os inimigos.', slot: 2, mage: 'ignara' },
   { id: 'pegada_de_brasa', name: 'Pegada de Brasa', desc: 'O Rastro de Brasa fica aceso o dobro do tempo e fere o dobro.', slot: 3, mage: 'ignara' },
+  { id: 'lasca_gemea', name: 'Lasca Gêmea', desc: 'A Lasca de Gelo sai em dobro, uma para cada lado da mira.', slot: 0, mage: 'nivea' },
+  { id: 'nova_funda', name: 'Nova Funda', desc: 'A Nova Glacial alcança mais, fere 50% mais e congela por mais tempo.', slot: 1, mage: 'nivea' },
+  { id: 'pele_de_lago', name: 'Pele de Lago', desc: 'A Couraça de Gelo aguenta o dobro e dura mais.', slot: 2, mage: 'nivea' },
+  { id: 'patins_antigos', name: 'Patins Antigos', desc: 'O Deslize vai mais longe, nada atinge a Nívea durante ele, e a trilha fere.', slot: 3, mage: 'nivea' },
   { id: 'lanterna', name: 'Lanterna do Barqueiro', desc: 'Quem cai volta na metade do tempo e com mais vida.', duo: true },
   { id: 'manto_antigo', name: 'Manto Antigo', desc: 'Você sofre 20% menos dano.' },
   { id: 'pressa', name: 'Pressa dos Mortos', desc: 'As habilidades voltam 25% mais rápido.' },
@@ -26,6 +30,7 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'amizade_antiga', name: 'Amizade Antiga', desc: 'Ao trocar de mago, quem entra fere 45% mais por 4 segundos.', rare: true, duo: true },
   { id: 'segunda_morte', name: 'Segunda Morte', desc: 'Na primeira vez que cair, você levanta com 45 de vida.', rare: true },
   { id: 'forja_no_peito', name: 'Forja no Peito', desc: 'Tudo o que a Ignara queima arde o dobro do tempo.', slot: 0, mage: 'ignara', rare: true },
+  { id: 'inverno_eterno', name: 'Inverno Eterno', desc: 'O chão que a Nívea faz sobre a água dura o dobro, e as lascas dela ferem 40% mais.', slot: 0, mage: 'nivea', rare: true },
   { id: 'coracao_frio', name: 'Coração Frio', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
 ] satisfies RelicDef[]).map((r) => [r.id, r]));
 
@@ -50,4 +55,8 @@ export const KEEL_DEEP: DashSpec = { type: 'dash', id: 'canoe_deep', distance: 2
 export const METEOR_DEEP: ZoneSpec = { type: 'zone', id: 'meteor_deep', at: 'aim', range: 350, radius: 82, delay: 0.8, duration: 0, damage: 35, knockback: 280, status: [{ k: 'burn', t: 2, v: 3 }] };
 export const FLAME_DEEP: ProjectileSpec = { type: 'projectile', id: 'flame_deep', speed: 330, radius: 12, damage: 8, life: 0.85, count: 7, spread: 1.05, pierce: true, status: [{ k: 'burn', t: 2, v: 3 }] };
 export const EMBER_DEEP: DashSpec = { type: 'dash', id: 'ember_dash_deep', distance: 190, time: 0.27, damage: 12, radius: 20, trailEvery: 0.07, trail: { type: 'zone', id: 'ember_deep', at: 'self', radius: 24, delay: 0, duration: 4.8, every: 0.5, damage: 6, status: [{ k: 'burn', t: 1, v: 2 }] } };
-export const STORY_SPECS = [MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];
+export const SHARD_DEEP: ProjectileSpec = { type: 'projectile', id: 'ice_shard_deep', speed: 370, radius: 10, damage: 11.2, life: 1.35, freezes: 38, status: [{ k: 'chill', t: 3.5, v: 1 }, { k: 'slow', t: 0.8, v: 0.18 }] };
+export const NOVA_DEEP: ZoneSpec = { type: 'zone', id: 'frost_nova_deep', at: 'self', radius: 146, delay: 0.1, duration: 0, damage: 20, freezes: true, status: [{ k: 'stun', t: 1.4 }, { k: 'slow', t: 2, v: 0.35 }] };
+export const ARMOR_DEEP: Effect = { type: 'status', status: { k: 'shield', t: 8, v: 60 } };
+export const GLIDE_DEEP: DashSpec = { type: 'dash', id: 'glide_deep', distance: 280, time: 0.42, damage: 0, radius: 14, invuln: true, trailEvery: 0.08, trail: { type: 'zone', id: 'frost_trail_deep', at: 'self', radius: 32, delay: 0, duration: 4, every: 0.3, damage: 4, freezes: true, status: [{ k: 'slow', t: 0.6, v: 0.45 }] } };
+export const STORY_SPECS = [SHARD_DEEP, NOVA_DEEP, GLIDE_DEEP, MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];

@@ -56,6 +56,8 @@ export interface Foe {
   /** Está andando (animação). */ go: boolean;
   /** Já acertou alguém nesta investida. */ hit?: boolean;
   /** Só o ferro: ticks que ainda passa em brasa, e quantas vezes já rachou. */ hot?: number; cracks?: number;
+  /** Molhado, e congelado inteiro: ticks que faltam. */ wet?: number; ice?: number;
+  /** Só o navio: ticks encalhado, espera até poder encalhar no frio de novo, e quantas vezes já encalhou. */ stuck?: number; cool?: number; strands?: number;
   /** Mago preso na tenaz: quem, por quanto tempo, e quanto falta bater para soltar. */ hold?: { m: 0 | 1; t: number; left: number };
 }
 /** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
@@ -79,6 +81,8 @@ export interface StoryState {
   /** Fragmentos de alma juntados nesta tentativa. */ frag: number;
   /** O mago salvo se apagou: onde está, quantas chamas recebeu, e a que o herói carrega (`from`: de que forno; `t`: ticks até se apagar). */
   ember?: { x: number; y: number; got: number; carry: { from: number; t: number } | null };
+  /** Quem foi tirado da luta é o herói, e não o mago salvo. */ sunk?: boolean;
+  /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
   /** Ticks desde que a suprema foi usada. */ spent: number;
   save: StorySave;
@@ -86,7 +90,8 @@ export interface StoryState {
 }
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
-export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free';
+export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free'
+  | 'creak' | 'plunge' | 'dunk' | 'freeze' | 'thaw' | 'column' | 'statue' | 'shatter' | 'aground' | 'grip' | 'sink' | 'winter' | 'dive' | 'gale';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 
