@@ -45,7 +45,7 @@ const phone = async (): Promise<void> => {
   await p.getByTestId('training').tap(); await p.locator('[data-mage=nivea]').tap(); await p.waitForTimeout(900); await shot(p, 'celular-selecao');
   await p.getByTestId('action').tap(); await p.waitForTimeout(4400); await shot(p, 'celular'); await p.close();
 };
-const duo = async (): Promise<void> => { const p = await open(); await p.getByTestId('duo').click(); await p.getByTestId('action').click(); await p.waitForTimeout(3500); for (const k of ['d', 'ArrowLeft', 'f', 'k']) await p.keyboard.down(k); await p.waitForTimeout(1600); await shot(p, 'dois-no-teclado'); await p.close(); };
+const duo = async (): Promise<void> => { const p = await open(); await p.getByTestId('duo').click(); await p.keyboard.press('KeyK'); await p.getByTestId('join-go').click(); await p.getByTestId('action').click(); await p.waitForTimeout(3500); for (const k of ['d', 'ArrowLeft', 'f', 'k']) await p.keyboard.down(k); await p.waitForTimeout(1600); await shot(p, 'dois-no-teclado'); await p.close(); };
 await picks();
 await Promise.all([menu(), duo(), phone()]);
 await Promise.all([battle('floresta', 'amora', 'roberson', 700), battle('cripta', 'roberson', 'cronos', 1200)]);

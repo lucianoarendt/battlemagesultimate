@@ -170,7 +170,8 @@ export class App {
       back: () => { s.el.remove(); this.setup = null; this.relabel(); this.join?.draw(); (here?.isConnected ? here : null)?.focus(); },
       wizard: (k) => { s.el.remove(); this.setup = null; this.wizard(k, () => { if (!this.controls.pads.pad(k)?.ready) this.padScreen(k); }); },
     });
-    this.setup = s; this.ui.append(s.el); focusMain(s.el);
+    this.setup = s; this.ui.append(s.el);
+    s.el.querySelector<HTMLElement>('[data-pad]')?.focus(); // não em "Voltar": quem testa os botões aperta todos
   }
   private labelsFor(seat: Place): (string | Node)[] {
     const { controls: c } = this, duo = this.session ? this.session.viewer === null : false, at = duo ? padOf(c.seats.who[seat]) : c.using === 'keys' ? null : c.using, pad = c.pads.pad(at);
@@ -181,7 +182,9 @@ export class App {
   /** Os botões desenhados na tela acompanham o último aparelho. */
   private relabel(): void {
     const v = this.session?.viewer ?? null;
-    if (this.hud && this.session) for (const seat of v === null ? ([0, 1] as const) : [v]) { this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = v === null ? padOf(this.controls.seats.who[seat]) !== null : this.controls.using !== 'keys'; }
+    if (this.hud && this.session) for (const seat of v === null ? ([0, 1] as const) : [v]) {
+      const at = v === null ? padOf(this.controls.seats.who[seat]) : null; if (at !== null && !this.controls.pads.pad(at)) continue; // caiu: os desenhos dele ficam até alguém assumir
+      this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = v === null ? padOf(this.controls.seats.who[seat]) !== null : this.controls.using !== 'keys'; }
     this.select?.setLabels(() => this.labelsFor(0));
   }
   private barKey = '';
@@ -208,9 +211,10 @@ export class App {
     this.lost = seat; s.paused = true; this.controls.enabled = false;
     const el = h('section', { class: 'screen center shade lost', role: 'alertdialog' }, h('h1', {}, 'Controle desligado'), h('p', { class: 'sub' }, duo ? `${s.names[seat]}: ligue o controle e aperte um botão, ou aperte um botão em outro aparelho para continuar com ele.` : 'Ligue o controle e aperte um botão, ou siga no teclado.'), h('button', { class: 'link', 'data-testid': 'leave', onclick: () => this.menu() }, 'Abandonar partida'));
     this.pausePanel = el; this.ui.append(el);
+    const since = performance.now();
     this.raw = (t, act) => {
       const other = seats.who[seat === 0 ? 1 : 0];
-      if (duo && t === other) { if (act === 'ok') this.nav.ok(); else if (act in { up: 1, down: 1, left: 1, right: 1 }) this.nav.move(act as Dir); return; }
+      if (duo && t === other) { if (performance.now() - since < 1200) return; /* ainda estava lutando: não abandona sem querer */ if (act === 'ok') this.nav.ok(); else if (act in { up: 1, down: 1, left: 1, right: 1 }) this.nav.move(act as Dir); return; }
       if (act !== 'ok' && act !== 'start' && !isKeys(t)) return;
       if (duo) seats.take(seat, t);
       this.lost = null; this.raw = null; el.remove(); this.pausePanel = null; s.paused = false; this.controls.enabled = true; this.relabel();
@@ -389,7 +393,7 @@ export class App {
     this.screen(hud.el); this.hud = hud;
     if (hasTouch() && s.viewer !== null) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
     if (rs.s.phase === 'countdown' && rs.s.round === 1 && rs.s.pt > COUNTDOWN * 0.8) { this.versus = new Versus(this.assets, kinds, s.names); hud.hushed = true; this.ui.append(this.versus.el); sfx('versus'); enterSound(kinds[0], -1); enterSound(kinds[1], 1); }
-    this.controls.enabled = true; this.relabel();
+    (document.activeElement as HTMLElement | null)?.blur(); this.controls.enabled = true; this.relabel();
     if (s.viewer === null) for (const seat of [0, 1] as const) { const p = padOf(this.controls.seats.who[seat]); if (p !== null && !this.controls.pads.pad(p)) this.waitFor(seat); }
     playMusic(MAPS[map].music);
     document.title = `${MAGES[kinds[0]].name} x ${MAGES[kinds[1]].name} · BattleMages`;
