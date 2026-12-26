@@ -55,6 +55,8 @@ export interface Foe {
   /** Tick do último golpe que levou. */ hurt: number;
   /** Está andando (animação). */ go: boolean;
   /** Já acertou alguém nesta investida. */ hit?: boolean;
+  /** Só o ferro: ticks que ainda passa em brasa, e quantas vezes já rachou. */ hot?: number; cracks?: number;
+  /** Mago preso na tenaz: quem, por quanto tempo, e quanto falta bater para soltar. */ hold?: { m: 0 | 1; t: number; left: number };
 }
 /** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
 export type RoomState = 0 | 1 | 2;
@@ -75,6 +77,8 @@ export interface StoryState {
   /** As almas que oferecem uma relíquia cada, ou nulo. A sala só abre depois da escolha. */ offer: Soul[] | null;
   /** Salas em que as almas já ofereceram, na ordem. */ given: number[];
   /** Fragmentos de alma juntados nesta tentativa. */ frag: number;
+  /** O mago salvo se apagou: onde está, quantas chamas recebeu, e a que o herói carrega (`from`: de que forno; `t`: ticks até se apagar). */
+  ember?: { x: number; y: number; got: number; carry: { from: number; t: number } | null };
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
   /** Ticks desde que a suprema foi usada. */ spent: number;
   save: StorySave;
@@ -82,7 +86,7 @@ export interface StoryState {
 }
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
-export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare';
+export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 

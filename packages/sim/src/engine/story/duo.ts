@@ -1,9 +1,12 @@
 import { BODY_R, SLOT_BTN, StoryBtn, TILE, secs } from '../../constants.ts';
+import { DUNGEONS } from '../../content/story/index.ts';
+import type { DungeonDef } from '../../content/story/types.ts';
 import { dist2, q } from '../../math.ts';
 import type { Input, StoryBeat, StoryState } from '../../state.ts';
 import { freeSpot, hitSolid, terrainAt } from '../collision.ts';
 import { type Ctx, mageDef, other } from '../ctx.ts';
 import { applyStatus } from '../status.ts';
+import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
 import { keepsFaith, maxHp, wakes } from './gifts.ts';
 import { LOST_AFTER, partnerInput } from './partner.ts';
@@ -105,7 +108,7 @@ function keepUp(c: Ctx, st: StoryState): void {
 export function sproutAt(c: Ctx, x: number, y: number, r: number): void {
   c.map.objects.forEach((o, i) => {
     if (o.k !== 'sprout' || !c.s.obj[i]!.hp || dist2(o.x, o.y, x, y) > (r + 22) ** 2) return;
-    c.s.obj[i]!.hp = 0; span(c, i); beat(c, 'bridge', i);
+    c.s.obj[i]!.hp = 0; span(c, i); const { burns } = DUNGEONS[c.s.story!.dungeon] as DungeonDef; if (burns) lightFuse(c, i, burns); beat(c, 'bridge', i);
   });
 }
 const REACH = 9 * TILE;

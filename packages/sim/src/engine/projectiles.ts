@@ -78,7 +78,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
-    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' ? 14 : o.k === 'door' || o.k === 'pillar' ? 15 : 0;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' ? 15 : 0;
     if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
     if (o.k === 'mirror') {
       const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
@@ -87,7 +87,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       c.ev.push({ k: 'impact', s: 'mirror', x: q(p.x), y: q(p.y) });
       return true;
     }
-    if (o.k === 'door' || o.k === 'pillar') { finish(c, p, sp); return false; }
+    if (o.k === 'door' || o.k === 'pillar' || o.k === 'hearth') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, sp.damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }

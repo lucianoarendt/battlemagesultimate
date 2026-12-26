@@ -1,3 +1,4 @@
+import { FORGE_FOES } from './bigorna.ts';
 import { COMPANY } from './companhia.ts';
 import type { FoeDef } from './types.ts';
 
@@ -48,5 +49,5 @@ export const FOES: Record<string, FoeDef> = Object.fromEntries(([
       { anim: 'urra', min: 0, max: 600, windup: 0.8, after: 0.5, rest: 1.4, weight: 1, effects: [], calls: { foe: 'ossudo', count: 2 } },
     ],
   },
-  ...COMPANY,
+  ...COMPANY, ...FORGE_FOES,
 ] satisfies FoeDef[]).map((f) => [f.id, f]));

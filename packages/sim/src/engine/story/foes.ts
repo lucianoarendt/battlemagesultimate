@@ -13,7 +13,8 @@ import { healMage, hurtMage, knock } from '../damage.ts';
 import { castZone, shootProjectile } from '../spawn.ts';
 import { hasStatus, statusValue } from '../status.ts';
 import { hurtSurroundings } from '../targets.ts';
-import { chargeScale, handled, harvests, powerScale } from './gifts.ts';
+import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
+import { burnScale, chargeScale, handled, harvests, powerScale } from './gifts.ts';
 
 /** Dano na história enche a barra mais devagar: há muito mais em que bater. */
 const CHARGE = 0.3;
@@ -73,8 +74,11 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   // Só as raízes de quem joga abrem a couraça: a IA não resolve o chefe sozinha.
   const root = plate === 'shut' && handled(c.s, b.src) ? b.status?.find((s) => s.k === 'root') : undefined;
   if (root) { afflict(sm, { k: 'root', t: def.plated!.open }); Object.assign(e, { act: -1, wind: 0, after: 0, rest: secs(1.2) }); c.ev.push({ k: 'story', e: 'bare', v: sm.id }); }
-  const dmg = q(Math.min(sm.hp, b.dmg * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * (1 + statusValue(src, 'power')) : 1)));
-  if (dmg > 0 && (held || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
+  if (e.hold) pry(c, sm, b.src, b.dmg);
+  if (b.status?.some((s) => s.k === 'burn')) heat(sm);
+  const dull = !b.inside && iron(sm) === 'cold';
+  const dmg = q(Math.min(Math.max(0, sm.hp - ironFloor(c, sm)), b.dmg * (b.inside ? 1 : ironScale(sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * (1 + statusValue(src, 'power')) : 1)));
+  if (dmg > 0 && (held || dull || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
     c.ev.push({ k: 'foehit', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius), dmg });
@@ -82,7 +86,7 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   }
   if (held) return;
   if (b.knock) shove(sm, b.x, b.y, b.knock);
-  b.status?.forEach((s) => { if (!def.plated || s.k !== 'root') afflict(sm, s); });
+  b.status?.forEach((s) => { if (!def.plated || s.k !== 'root') afflict(sm, s.k === 'burn' ? { ...s, t: s.t * burnScale(c.s, b.src) } : s); });
 }
 /** Fere todo inimigo que `touches` alcança, uma vez cada. */
 export function strikeFoes(c: Ctx, touches: (sm: Summon, r: number) => boolean, b: Blow): void {
@@ -131,6 +135,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   e.st = e.st.filter((s) => s.t > 0);
   if (e.rest > 0) e.rest--;
   e.go = false;
+  if (squeeze(c, sm)) return true;
   const stopped = has(e, 'stun') || e.inv > 0, target = prey(c, FOE, sm.x, sm.y);
   let vx = 0, vy = 0;
   if (!stopped && target) {
@@ -155,7 +160,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
 }
 
 function choose(c: Ctx, e: Foe, def: FoeDef, d: number): number {
-  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && (!a.calls || foesLeft(c) < 4) && !(a.rush && has(e, 'root')));
+  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && (!a.calls || foesLeft(c) < 4) && (!a.duo || c.s.mages.every(targetable)) && a.weight !== 0 && !(a.rush && has(e, 'root')));
   let r = rand(c.s) * can.reduce((n, { a }) => n + (a.weight ?? 1), 0);
   for (const { a, i } of can) { r -= a.weight ?? 1; if (r <= 0) return i; }
   return -1;
@@ -220,6 +225,7 @@ function attack(c: Ctx, sm: Summon, e: Foe, a: FoeAttack, dx: number, dy: number
 
 function fall(c: Ctx, sm: Summon): void {
   c.ev.push({ k: 'foedeath', s: sm.s, x: sm.x, y: sm.y });
+  const { splits } = foeDef(sm); if (splits && iron(sm) === 'cold') for (const d of [-14, 14]) { const b = { x: sm.x, y: sm.y }; moveBody(c.s, c.map, b, d, 6, 9, FOE); spawnFoe(c, splits, b.x, b.y); }
   c.s.story!.frag += foeDef(sm).coin ?? 0;
   if (harvests(c.s)) { const i = c.s.story!.lead, m = c.s.mages[i]; healMage(c, i, 2); if (!m.dead) m.mana = q(Math.min(200, m.mana + 20)); }
 }

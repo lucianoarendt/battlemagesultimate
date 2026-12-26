@@ -1,15 +1,16 @@
 import { BODY_R, HURT_R, HURT_UP, TICK_RATE, secs } from '../constants.ts';
-import { ZONES, spec } from '../content/registry.ts';
+import { WALLS, ZONES, spec } from '../content/registry.ts';
 import type { ZoneSpec } from '../content/types.ts';
 import { TAU, q, segDist2 } from '../math.ts';
 import { rand } from '../rng.ts';
 import type { Zone } from '../state.ts';
-import { moveBody } from './collision.ts';
-import { type Ctx, hostile, targetable } from './ctx.ts';
+import { hitSolid, moveBody } from './collision.ts';
+import { type Ctx, hostile, nextId, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
 import { mark } from './spawn.ts';
 import { sproutAt } from './story/duo.ts';
+import { seize, sheltered, stoke } from './story/forge.ts';
 import { handled } from './story/gifts.ts';
 import { claim, drift, strikeFoes } from './story/foes.ts';
 import { hurtSurroundings } from './targets.ts';
@@ -36,8 +37,11 @@ function stepZone(c: Ctx, z: Zone, sp: ZoneSpec): boolean {
   if (sp.claims && z.t === 1) claim(c, z.o, z.x, z.y, sp.claims);
   if (c.s.story?.duo && active === 0 && z.o >= 0 && z.o < 2 && handled(c.s, z.o) && sp.status?.some((s) => s.k === 'root')) sproutAt(c, z.x, z.y, sp.radius);
   if (sp.wind) blow(c, z, sp.wind);
+  if (sp.pull) draw(c, z, sp, sp.pull);
   if (!sp.scene && (active === 0 || (sp.every && active % secs(sp.every) === 0))) pulse(c, z, sp, active === 0 ? sp.damage : sp.tick ?? sp.damage);
-  return active < secs(sp.duration);
+  if (active < secs(sp.duration)) return true;
+  if (sp.hardens) harden(c, z, sp);
+  return false;
 }
 
 function blow(c: Ctx, z: Zone, wind: number): void {
@@ -46,6 +50,23 @@ function blow(c: Ctx, z: Zone, wind: number): void {
     if (hostile(c.s, z.o, i) && targetable(m) && !m.dash) { moveBody(c.s, c.map, m, (Math.cos(z.a) * wind) / TICK_RATE, (Math.sin(z.a) * wind) / TICK_RATE, BODY_R, i); m.x = q(m.x); m.y = q(m.y); }
   }
   if (c.s.story) for (const sm of c.s.sums) if (sm.e && hostile(c.s, z.o, sm.o)) drift(c, sm, (Math.cos(z.a) * wind * 0.6) / TICK_RATE, (Math.sin(z.a) * wind * 0.6) / TICK_RATE);
+}
+
+/** Suga para o centro quem está ao alcance. */
+function draw(c: Ctx, z: Zone, sp: ZoneSpec, force: number): void {
+  for (const i of [0, 1] as const) {
+    const m = c.s.mages[i], d = Math.hypot(z.x - m.x, z.y - m.y);
+    if (!hostile(c.s, z.o, i) || !targetable(m) || m.dash || d > sp.radius || d < 50) continue;
+    moveBody(c.s, c.map, m, ((z.x - m.x) / d) * (force / TICK_RATE), ((z.y - m.y) / d) * (force / TICK_RATE), BODY_R, i); m.x = q(m.x); m.y = q(m.y);
+  }
+}
+/** O metal derramado esfria e fica de pé. */
+function harden(c: Ctx, z: Zone, sp: ZoneSpec): void {
+  const w = spec(WALLS, sp.hardens!), first = (sp.length ?? 0) - w.spacing * (w.count - 1);
+  for (let i = 0; i < w.count; i++) {
+    const d = first + w.spacing * i, x = q(z.x + Math.cos(z.a) * d), y = q(z.y + Math.sin(z.a) * d);
+    if (!hitSolid(c.map, x, y, 4) && !c.s.mages.some((m) => targetable(m) && (m.x - x) ** 2 + (m.y - y) ** 2 < 22 ** 2)) c.s.walls.push({ id: nextId(c.s), s: w.id, o: z.o, x, y, hp: w.hp, t: secs(w.life) });
+  }
 }
 
 function inside(z: Zone, sp: ZoneSpec, m: { x: number; y: number }, body = HURT_R): boolean {
@@ -59,12 +80,14 @@ function inside(z: Zone, sp: ZoneSpec, m: { x: number; y: number }, body = HURT_
 function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
-    if (!hostile(c.s, z.o, i) || !targetable(m) || hasStatus(m, 'air') || !inside(z, sp, m)) continue;
+    if (!hostile(c.s, z.o, i) || !targetable(m) || hasStatus(m, 'air') || !inside(z, sp, m) || (sp.echo && sheltered(c, z, m))) continue;
+    if (sp.grabs) seize(c, z.o, i);
     const dealt = hurtMage(c, i, damage, { x: m.x, y: m.y, src: z.o, s: sp.id, soft: !!sp.every && damage < 10 });
     if (sp.lifesteal && z.o >= 0) healMage(c, z.o, dealt * sp.lifesteal);
     sp.status?.forEach((s) => applyStatus(c, i, s));
     if (sp.knockback) knock(c, i, z.x, z.y, sp.knockback);
   }
+  if (sp.stokes) stoke(c, (sm, r) => inside(z, sp, sm, r));
   if (sp.heal && z.o >= 0 && inside(z, sp, c.s.mages[z.o as 0 | 1])) healMage(c, z.o, sp.heal);
   strikeFoes(c, (sm, r) => inside(z, sp, sm, r), { dmg: damage, src: z.o, x: z.x, y: z.y, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
   if (damage <= 0) return;

@@ -5,7 +5,7 @@ import { ALTAR_SOUL } from '../content/world.ts';
 import { dist2, q } from '../math.ts';
 import { randInt, randRange } from '../rng.ts';
 import type { ObjState } from '../state.ts';
-import { terrainAt } from './collision.ts';
+import { moveBody, terrainAt } from './collision.ts';
 import { type Ctx, other } from './ctx.ts';
 import { healMage, hurtMage } from './damage.ts';
 import { addZone, shootProjectile } from './spawn.ts';
@@ -17,10 +17,13 @@ const RUNE_EVERY = secs(13);
 const ALTAR_FULL = secs(2.4);
 const ALTAR_REST = secs(14);
 const LAVA_DPS = 14;
+/** Velocidade das esteiras, em px por segundo. */
+export const BELT = 78;
 
 export const initialObject = (k: ObjectKind): ObjState => {
   switch (k) {
     case 'crystal': return { hp: CRYSTAL_HP, t: 0, v: 0 };
+    case 'tank': return { hp: 8, t: 0, v: 0 };
     case 'bush': return { hp: 12, t: 0, v: 0 };
     case 'rune': return { hp: 0, t: secs(6), v: 0 };
     default: return { hp: 1, t: 0, v: 0 };
@@ -41,6 +44,12 @@ export function hazardLevel(map: MapDef, type: 'tide' | 'spikes', ft: number): 0
   return at >= secs(off - m.warn) ? 1 : 0;
 }
 
+/** Quanto o chão deste ponto machuca: 0 seguro, 1 vai machucar logo, 2 machuca agora. */
+export function hazardAt(map: MapDef, ft: number, x: number, y: number): 0 | 1 | 2 {
+  const t = terrainAt(map, x, y);
+  return t === 'lava' ? 2 : t === 'tide' || t === 'spikes' ? hazardLevel(map, t, ft) : 0;
+}
+
 export function stepWorld(c: Ctx): void {
   c.map.objects.forEach((o, i) => stepObject(c, i, o.k));
   for (const i of [0, 1] as const) stepGround(c, i);
@@ -55,8 +64,8 @@ export function stepWorld(c: Ctx): void {
 function stepObject(c: Ctx, i: number, k: ObjectKind): void {
   const o = c.map.objects[i]!, st = c.s.obj[i]!;
   if (st.hp <= 0) {
-    if (k === 'door' || k === 'pillar' || k === 'letter' || k === 'gap' || k === 'cage' || k === 'sprout' || c.s.tick < st.t) return;
-    if ((k === 'barrel' || k === 'crystal') && c.s.mages.some((m) => !m.dead && dist2(m.x, m.y, o.x, o.y) < 34 ** 2)) return; // não nasce em cima de ninguém
+    if (k === 'door' || k === 'pillar' || k === 'letter' || k === 'gap' || k === 'cage' || k === 'sprout' || k === 'hearth' || c.s.tick < st.t) return;
+    if ((k === 'barrel' || k === 'crystal' || k === 'tank') && c.s.mages.some((m) => !m.dead && dist2(m.x, m.y, o.x, o.y) < 34 ** 2)) return; // não nasce em cima de ninguém
     if (k === 'rune') { st.hp = 1; st.v = randInt(c.s, RUNES.length); }
     else st.hp = initialObject(k).hp;
     c.ev.push({ k: 'spawn', i });
@@ -115,6 +124,7 @@ function stepGround(c: Ctx, i: 0 | 1): void {
   const m = c.s.mages[i];
   if (m.dead || m.ghost || hasStatus(m, 'air') || m.dash) return;
   const ground = terrainAt(c.map, m.x, m.y);
+  if (ground === 'east' || ground === 'west') { moveBody(c.s, c.map, m, (ground === 'east' ? BELT : -BELT) / TICK_RATE, 0, BODY_R, i); m.x = q(m.x); m.y = q(m.y); }
   if (ground === 'lava' || (ground === 'tide' && hazardLevel(c.map, 'tide', c.s.ft) === 2)) {
     if (c.s.tick % 8 === 0) hurtMage(c, i, q((LAVA_DPS * 8) / TICK_RATE), { x: m.x, y: m.y, src: -1, soft: true });
     applyStatus(c, i, { k: 'slow', t: 0.2, v: 0.3 });

@@ -8,6 +8,7 @@ export interface FoeAttack {
   windup: number; /** Parado depois do golpe. */ after: number; /** Espera até o próximo golpe. */ rest: number;
   /** Tempo preso ao golpe depois de soltar, quando a série é longa. Sem isto, sai da própria série. */ hold?: number;
   /** Só a partir desta fase do chefe. */ phase?: number;
+  /** Só com dois magos de pé. */ duo?: boolean;
   /** Peso no sorteio entre os golpes possíveis. */ weight?: number;
   /** Emenda no golpe com esta animação, se o alvo ficou ao alcance. */ follow?: string;
   effects: (ProjectileSpec | ZoneSpec)[];
@@ -27,6 +28,8 @@ export interface FoeDef {
   /** Segura golpes que vêm da frente, menos logo depois de atacar. */ shield?: boolean;
   /** Fragmentos que deixa cair. */ coin?: number;
   /** Couraça que só se abre enquanto raízes o prendem: a partir de qual fase, e por quanto tempo. */ plated?: { phase: number; open: number };
+  /** Feito de ferro: frio segura quase tudo, em brasa amolece, e em brasa na água racha. */ iron?: boolean;
+  /** Se cai frio, parte-se em dois destes. */ splits?: string;
   attacks: FoeAttack[];
 }
 /** Todo inimigo também é uma invocação, para as magias já saberem acertá-lo. */
@@ -41,14 +44,14 @@ export interface RoomDef {
   /** Aqui se liberta o mago do capítulo, que está no objeto `cage`. */ rescue?: boolean;
   /** Só termina com todas as placas da sala pisadas ao mesmo tempo. */ plates?: boolean;
   /** Onda (a partir de 0) em que o chefe final se forma e tira o mago salvo da luta. */ forms?: number;
-  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string };
+  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
   /** Vencida a sala, três almas surgem em volta desta célula e oferecem relíquias. */ relic?: { rare?: boolean; at: readonly [col: number, row: number] };
   /** Precisa acender todos os altares da sala. */ altars?: boolean;
   frag: number;
 }
 export interface DoorDef { /** Células: coluna, linha. */ cells: readonly (readonly [number, number])[]; /** Abre quando esta sala termina. */ after?: string; /** Fecha durante a luta destas salas. */ seals: readonly string[] }
 export interface DungeonDef {
-  chapter: number; map: string; name: string; hero: MageId; /** Quem se salva no meio da dungeon. */ ally?: MageId; boss: string;
+  chapter: number; map: string; name: string; hero: MageId; /** Quem se salva no meio da dungeon. */ ally?: MageId; /** Quem acompanha o herói até o resgate, e então dá lugar a `ally`. */ escort?: MageId; /** Segundos que uma ponte de raízes aguenta antes de queimar. Sem isto, ela fica. */ burns?: number; boss: string;
   /** Magias com que se começa. */ known: readonly number[];
   rooms: RoomDef[]; doors: DoorDef[];
 }

@@ -42,6 +42,16 @@ export interface ZoneSpec {
   turn?: number;
   /** Vento na direção da mira, em px por segundo, empurrando o rival o tempo todo. */
   wind?: number;
+  /** Puxa quem está dentro para o centro, em px por segundo, enquanto dura. */
+  pull?: number;
+  /** O sopro também esquenta o ferro do próprio lado. */
+  stokes?: boolean;
+  /** Quem é atingido fica preso no braço do chefe. */
+  grabs?: boolean;
+  /** Som: não fere quem tem uma parede ou um pilar no caminho. */
+  echo?: boolean;
+  /** Com `length`: ao acabar, vira esta muralha ao longo da faixa. */
+  hardens?: string;
   /** Só marca lugar e tempo, para o cliente desenhar por cima. Não fere ninguém. */
   scene?: boolean;
   follow?: boolean;
@@ -103,7 +113,7 @@ export interface MageDef {
   abilities: [AbilityDef, AbilityDef, AbilityDef, AbilityDef, AbilityDef];
 }
 
-export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter' | 'sprout' | 'gap' | 'plate' | 'cage';
+export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter' | 'sprout' | 'gap' | 'plate' | 'cage' | 'hearth' | 'tank';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

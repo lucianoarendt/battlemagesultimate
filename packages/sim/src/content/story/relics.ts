@@ -1,4 +1,5 @@
 import type { DashSpec, ProjectileSpec, WallSpec, ZoneSpec } from '../types.ts';
+import { MOLTEN_WALL } from './bigorna.ts';
 import type { BoonDef, RelicDef } from './types.ts';
 
 /** Valem até o fim da dungeon. O que cada uma faz está em engine/story/gifts.ts. */
@@ -12,6 +13,10 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'raiz_profunda', name: 'Raiz Profunda', desc: 'As Raízes Famintas alcançam mais, prendem por mais tempo e ferem o dobro.', slot: 1, mage: 'roberson' },
   { id: 'espinho_voraz', name: 'Espinho Voraz', desc: 'A Muralha ganha dois espinhos e fere três vezes mais quem encosta.', slot: 2, mage: 'roberson' },
   { id: 'quilha_de_osso', name: 'Quilha de Osso', desc: 'A Investida da Barca fere o triplo, e nada atinge o Roberson durante ela.', slot: 3, mage: 'roberson' },
+  { id: 'faisca_gemea', name: 'Faísca Gêmea', desc: 'A Bola de Fogo sai em dobro, uma para cada lado da mira.', slot: 0, mage: 'ignara' },
+  { id: 'estrela_cadente', name: 'Estrela Cadente', desc: 'O Meteoro cai mais largo e fere 40% mais.', slot: 1, mage: 'ignara' },
+  { id: 'folego_do_dragao', name: 'Fôlego do Dragão', desc: 'O Sopro de Dragão vai mais longe e atravessa os inimigos.', slot: 2, mage: 'ignara' },
+  { id: 'pegada_de_brasa', name: 'Pegada de Brasa', desc: 'O Rastro de Brasa fica aceso o dobro do tempo e fere o dobro.', slot: 3, mage: 'ignara' },
   { id: 'lanterna', name: 'Lanterna do Barqueiro', desc: 'Quem cai volta na metade do tempo e com mais vida.', duo: true },
   { id: 'manto_antigo', name: 'Manto Antigo', desc: 'Você sofre 20% menos dano.' },
   { id: 'pressa', name: 'Pressa dos Mortos', desc: 'As habilidades voltam 25% mais rápido.' },
@@ -20,6 +25,7 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'coroa_rachada', name: 'Coroa Rachada', desc: 'Tudo o que você faz fere 35% mais.', rare: true },
   { id: 'amizade_antiga', name: 'Amizade Antiga', desc: 'Ao trocar de mago, quem entra fere 45% mais por 4 segundos.', rare: true, duo: true },
   { id: 'segunda_morte', name: 'Segunda Morte', desc: 'Na primeira vez que cair, você levanta com 45 de vida.', rare: true },
+  { id: 'forja_no_peito', name: 'Forja no Peito', desc: 'Tudo o que a Ignara queima arde o dobro do tempo.', slot: 0, mage: 'ignara', rare: true },
   { id: 'coracao_frio', name: 'Coração Frio', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
 ] satisfies RelicDef[]).map((r) => [r.id, r]));
 
@@ -41,4 +47,7 @@ export const BONE_BURST: ZoneSpec = { type: 'zone', id: 'bone_burst', at: 'self'
 export const ROOTS_DEEP: ZoneSpec = { type: 'zone', id: 'roots_deep', at: 'aim', range: 360, radius: 66, delay: 0.45, duration: 0, damage: 18, status: [{ k: 'root', t: 2 }] };
 export const THORNS_DEEP: WallSpec = { type: 'wall', id: 'thorn_wall_deep', count: 9, spacing: 25, dist: 58, radius: 14, hp: 34, life: 5, contactDamage: 21, status: [{ k: 'slow', t: 0.8, v: 0.35 }] };
 export const KEEL_DEEP: DashSpec = { type: 'dash', id: 'canoe_deep', distance: 235, time: 0.42, damage: 42, radius: 26, knockback: 330, invuln: true };
-export const STORY_SPECS = [ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];
+export const METEOR_DEEP: ZoneSpec = { type: 'zone', id: 'meteor_deep', at: 'aim', range: 350, radius: 82, delay: 0.8, duration: 0, damage: 35, knockback: 280, status: [{ k: 'burn', t: 2, v: 3 }] };
+export const FLAME_DEEP: ProjectileSpec = { type: 'projectile', id: 'flame_deep', speed: 330, radius: 12, damage: 8, life: 0.85, count: 7, spread: 1.05, pierce: true, status: [{ k: 'burn', t: 2, v: 3 }] };
+export const EMBER_DEEP: DashSpec = { type: 'dash', id: 'ember_dash_deep', distance: 190, time: 0.27, damage: 12, radius: 20, trailEvery: 0.07, trail: { type: 'zone', id: 'ember_deep', at: 'self', radius: 24, delay: 0, duration: 4.8, every: 0.5, damage: 6, status: [{ k: 'burn', t: 1, v: 2 }] } };
+export const STORY_SPECS = [MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];

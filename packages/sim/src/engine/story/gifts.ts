@@ -1,5 +1,5 @@
 import { MAX_HP } from '../../constants.ts';
-import { BONE_BURST, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
+import { BONE_BURST, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
 import type { Effect } from '../../content/types.ts';
 import type { MatchState, StoryState } from '../../state.ts';
 
@@ -21,6 +21,8 @@ export const harvests = (s: MatchState): boolean => has(s.story, 'colheita');
 export const wakes = (s: MatchState): { wait: number; hp: number } => (has(s.story, 'lanterna') ? { wait: 6, hp: 0.7 } : { wait: 12, hp: 0.4 });
 export const keepsFaith = (s: MatchState): boolean => has(s.story, 'amizade_antiga');
 export const risesAgain = (s: MatchState): boolean => has(s.story, 'segunda_morte') && !s.story!.rose;
+/** Quanto dura o fogo que a Ignara põe num inimigo. */
+export const burnScale = (s: MatchState, src: number): number => (has(s.story, 'forja_no_peito') && s.mages[src as 0 | 1]?.kind === 'ignara' ? 2 : 1);
 export const boneBurst = (s: MatchState): typeof BONE_BURST | null => (has(s.story, 'ossos_instaveis') ? BONE_BURST : null);
 
 /** Os efeitos de uma magia, já com as relíquias. */
@@ -34,6 +36,10 @@ export function gifted(s: MatchState, effects: readonly Effect[]): readonly Effe
     if (e.type === 'projectile' && e.id === 'wooden_arrow' && has(st, 'flecha_gemea')) return { ...e, count: 2, spread: 0.2 };
     if (e.type === 'zone' && e.id === 'roots' && has(st, 'raiz_profunda')) return ROOTS_DEEP;
     if (e.type === 'wall' && e.id === 'thorn_wall' && has(st, 'espinho_voraz')) return THORNS_DEEP;
+    if (e.type === 'projectile' && e.id === 'fireball' && has(st, 'faisca_gemea')) return { ...e, count: 2, spread: 0.2 };
+    if (e.type === 'zone' && e.id === 'meteor' && has(st, 'estrela_cadente')) return METEOR_DEEP;
+    if (e.type === 'projectile' && e.id === 'flame' && has(st, 'folego_do_dragao')) return FLAME_DEEP;
+    if (e.type === 'dash' && e.id === 'ember_dash' && has(st, 'pegada_de_brasa')) return EMBER_DEEP;
     if (e.type === 'dash' && e.id === 'canoe' && has(st, 'quilha_de_osso')) return KEEL_DEEP;
     return e;
   });

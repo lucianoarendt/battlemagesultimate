@@ -15,6 +15,7 @@ import { healMage } from '../damage.ts';
 import { shootProjectile } from '../spawn.ts';
 import { beside, join, span, stepDuo } from './duo.ts';
 import { foeDef, foesLeft, prey, spawnFoe } from './foes.ts';
+import { smother, stepForge } from './forge.ts';
 import { handled, maxHp } from './gifts.ts';
 import { inRoom, pressPlates } from './plates.ts';
 
@@ -52,6 +53,7 @@ export function stepStory(c: Ctx): void {
   if (!stepDuo(c)) { if (!st.over) { st.over = 'morte'; beat(c, 'over', 0); } return; }
   if (c.s.mages.some((m) => m.us) && ++st.spent >= ULT_REST) { for (const m of c.s.mages) { m.us = false; m.ud = 0; } st.spent = 0; }
   if (st.at < 0) enter(c, st, def); else fight(c, st, def.rooms[st.at]!);
+  stepForge(c);
   setDoors(c.s, def);
   c.map.objects.forEach((o, i) => { if (reach2(c, o.x, o.y) < TOUCH ** 2) touch(c, st, def, i, o.k); else if (o.k === 'altar' && c.s.obj[i]!.v < ALTAR_FULL) c.s.obj[i]!.v = Math.max(0, c.s.obj[i]!.v - 1); });
 }
@@ -82,7 +84,7 @@ function fight(c: Ctx, st: StoryState, r: RoomDef): void {
   }
   if (r.altars && altarsIn(c, r).some((i) => c.s.obj[i]!.v < ALTAR_FULL)) return;
   if (r.plates && !st.given.includes(st.at) && !pressPlates(c)) return; // uma vez aberta, a comporta fica aberta
-  if (r.rescue && !st.duo) { rescue(c, st); return; }
+  if (r.rescue && caged(c)) { rescue(c, st); return; }
   if (st.offer) { listen(c, st, st.offer); return; }
   const at = st.at;
   if (r.relic && st.rooms[at] === 1 && !st.given.includes(at) && offer(c, st, at, r.relic)) return;
@@ -92,9 +94,13 @@ function fight(c: Ctx, st: StoryState, r: RoomDef): void {
   if (at === dungeonOf(st).rooms.length - 1) { st.over = 'vitoria'; beat(c, 'over', 1); return; }
 }
 
+/** O mago do capítulo ainda não foi solto. */
+const caged = (c: Ctx): boolean => c.map.objects.some((o, i) => o.k === 'cage' && c.s.obj[i]!.hp > 0);
 /** O mago do capítulo sai da jaula e passa a lutar junto. */
 function rescue(c: Ctx, st: StoryState): void {
   const i = c.map.objects.findIndex((o) => o.k === 'cage'), o = c.map.objects[i]!;
+  const { ally, escort } = dungeonOf(st);
+  if (escort && ally) { Object.assign(c.s.mages[1], { kind: ally, cd: [0, 0, 0, 0, 0], hist: [], st: [], an: 'none' }); st.lead = 0; c.s.walls = []; }
   c.s.obj[i]!.hp = 0; join(c, o.x, o.y); st.wait = secs(0.8);
   beat(c, 'rescue', i);
 }
@@ -116,7 +122,7 @@ function half(c: Ctx, r: RoomDef): void {
   c.map.objects.forEach((o, i) => { if (o.k === 'pillar' && c.s.obj[i]!.hp > 0 && dist2(o.x, o.y, boss.x, boss.y) < 300 ** 2) { c.s.obj[i]!.hp = 0; c.ev.push({ k: 'break', i }); } });
   const [a, b, w, h] = r.rect;
   if (r.half?.calls) for (const [x, y] of [[a + 3, b + 7], [a + w - 4, b + 7], [a + 3, b + h - 5], [a + w - 4, b + h - 5]] as const) spawnFoe(c, r.half.calls, (x + 0.5) * TILE, (y + 0.5) * TILE);
-  if (c.s.story!.away) join(c, boss.x, boss.y + 70);
+  if (r.half?.ember) smother(c, r.half.ember); else if (c.s.story!.away) join(c, boss.x, boss.y + 70);
   beat(c, 'half');
   learnOn(c, r, 'half');
   for (const x of c.s.mages) { x.uc = 100; x.us = false; } c.s.story!.spent = 0;
@@ -125,7 +131,7 @@ function half(c: Ctx, r: RoomDef): void {
 /** Onde as três se prostram: em fila diante do herói, onde houver chão livre; senão, no lugar marcado da sala. */
 function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { x: number; y: number }[] {
   const m = c.s.mages[c.s.story!.lead], line = (x: number, y: number): { x: number; y: number }[] => [-1, 0, 1].map((i) => ({ x: q(x + i * SOUL_GAP), y: q(y) }));
-  const free = (p: { x: number; y: number }): boolean => inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)] !== '^'
+  const free = (p: { x: number; y: number }): boolean => inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
     && c.map.objects.every((o, i) => (!SOLID_OBJ[o.k] && o.k !== 'mushroom') || c.s.obj[i]!.hp <= 0 || dist2(o.x, o.y, p.x, p.y) > 34 ** 2);
   for (const dy of [-92, -112, 92, -72, 112]) for (const dx of [0, 40, -40, 80, -80, 120, -120]) { const at = line(m.x + dx, m.y + dy); if (at.every(free)) return at; }
   return line((col + 0.5) * TILE, (row + 0.5) * TILE);
@@ -133,7 +139,7 @@ function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { 
 /** Três relíquias diferentes que ainda não se tem e que servem para o que já se sabe. */
 function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: spot }: NonNullable<RoomDef['relic']>): boolean {
   st.given.push(at);
-  const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (!r.duo || st.duo) && (r.mage && r.mage !== c.s.mages[0].kind ? st.duo && r.mage === c.s.mages[1].kind : r.slot === undefined || st.known.includes(r.slot)));
+  const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (!r.duo || st.duo) && (r.mage && r.mage !== c.s.mages[0].kind ? st.duo && r.mage === c.s.mages[1].kind && r.mage !== dungeonOf(st).escort : r.slot === undefined || st.known.includes(r.slot)));
   const pool = fits.filter((r) => !!r.rare === rare), out: string[] = [];
   while (out.length < 3 && pool.length) out.push(pool.splice(randInt(c.s, pool.length), 1)[0]!.id);
   const rest = fits.filter((r) => !out.includes(r.id) && !r.rare);

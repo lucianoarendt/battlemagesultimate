@@ -129,7 +129,7 @@ describe('relíquias, melhorias e desbloqueio', () => {
     expect(orb(['pressa']).mages[0].cd[0]!).toBeLessThan(orb([]).mages[0].cd[0]!);
     const s = fresh(); s.story!.relics = ['segunda_morte']; s.mages[0].hp = 1; s.mages[0].st = [{ k: 'burn', t: 60, v: 9 }]; run(s, 20);
     expect(s.mages[0].hp).toBe(45); expect(s.story!.over).toBe('');
-    expect(Object.keys(RELICS).length).toBe(18);
+    expect(Object.keys(RELICS).length).toBe(23);
   });
   it('as melhorias valem só na história', () => {
     const s = fresh({ boons: { vida: 3 } });
@@ -138,13 +138,13 @@ describe('relíquias, melhorias e desbloqueio', () => {
     for (const b of Object.values(BOONS)) expect(b.costs).toHaveLength(3);
   });
   it('a dungeon não aparece entre as arenas nem passa pela rede', () => {
-    expect(MAP_IDS).not.toContain('masmorra_cripta'); for (const id of ['masmorra_cripta', 'masmorra_floresta']) expect(isMapId(id)).toBe(false);
+    expect(MAP_IDS).not.toContain('masmorra_cripta'); for (const id of ['masmorra_cripta', 'masmorra_floresta', 'masmorra_vulcao']) expect(isMapId(id)).toBe(false);
   });
   it('um mago só fica preso quando o capítulo dele existe', () => {
-    expect(freeMages(MAGE_IDS, [1])).toEqual(MAGE_IDS.filter((m) => m !== 'roberson'));
-    expect(freeMages(MAGE_IDS, [1, 2])).toEqual(MAGE_IDS);
-    const later = CHAPTERS.map((c) => (c.frees === 'ignara' ? { ...c, dungeon: 'cripta' as const } : c));
-    expect(freeMages(MAGE_IDS, [1, 2], later)).not.toContain('ignara');
+    expect(freeMages(MAGE_IDS, [1])).toEqual(MAGE_IDS.filter((m) => m !== 'roberson' && m !== 'ignara'));
+    expect(freeMages(MAGE_IDS, [1, 2, 3])).toEqual(MAGE_IDS);
+    const later = CHAPTERS.map((c) => (c.frees === 'nivea' ? { ...c, dungeon: 'cripta' as const } : c));
+    expect(freeMages(MAGE_IDS, [1, 2, 3], later)).not.toContain('nivea');
   });
   it('o duelo não ganhou campo nenhum no estado', () => {
     const s = createMatch({ map: 'cripta', mages: ['necromante', 'roberson'], seed: 1 }); step(s, idle);
