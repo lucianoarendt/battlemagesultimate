@@ -39,7 +39,10 @@ test('cópias de PS2 e de PS4: assistente, entrada, magos e partida inteira só 
   const end = await finish(page, (s) => Promise.all([a.fight(s, 0), b.fight(s, 1)])); await a.set([]); await b.set([]);
   expect(Math.max(...end.score)).toBe(2); expect(await page.evaluate(() => (window as unknown as { buzz: number }).buzz)).toBeGreaterThan(5);
   // Revanche pelo controle.
-  await expect(page.getByTestId('rematch')).toBeVisible(); await page.waitForTimeout(1000); await b.tap('start'); await expect(page.getByTestId('rematch')).toBeFocused(); await b.tap('south');
+  await expect(page.getByTestId('rematch')).toBeVisible(); await page.waitForTimeout(1000); await b.tap('start'); await expect(page.getByTestId('rematch')).toBeFocused();
+  // Trocar mago e Menu são vizinhos: um toque para cada lado, sem passar pela revanche.
+  await b.tap('down'); await expect(page.getByTestId('change')).toBeFocused(); await b.tap('right'); await expect(page.locator('.result .row button').nth(1)).toBeFocused(); await b.tap('left'); await expect(page.getByTestId('change')).toBeFocused(); await b.tap('left'); await expect(page.getByTestId('change')).toBeFocused();
+  await page.screenshot({ path: info.outputPath('resultado.png') }); await b.tap('up'); await expect(page.getByTestId('rematch')).toBeFocused(); await b.tap('south');
   await expect.poll(async () => (await state(page)).score).toEqual([0, 0]); expect(errors).toEqual([]);
 });
 

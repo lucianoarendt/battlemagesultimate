@@ -35,7 +35,7 @@ class Side {
   private readonly assets: Assets;
   constructor(assets: Assets, i: 0 | 1, onPick: () => void) {
     this.i = i; this.assets = assets; this.cue = new Cue(OPENING[i]); this.portrait = new Portrait(assets, i === 1);
-    this.el = h('button', { class: `duelist s${i}`, 'data-seat': String(i), onclick: onPick }, h('i', { class: 'light' }), this.portrait.el, h('div', { class: 'tag' }, this.name, h('div', {}, this.who, this.note), this.help));
+    this.el = h('button', { 'data-side': '', class: `duelist s${i}`, 'data-seat': String(i), onclick: onPick }, h('i', { class: 'light' }), this.portrait.el, h('div', { class: 'tag' }, this.name, h('div', {}, this.who, this.note), this.help));
     this.el.prepend(sigil());
   }
   /** Animação e som do mago escolhido. Escolher outro no meio corta a anterior. */

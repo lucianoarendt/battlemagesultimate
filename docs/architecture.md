@@ -72,7 +72,7 @@ controls.enabled = true;      // luta: botões viram golpes. false: viram açõe
 p1({ me, foe, hidden });      // foe só serve à ajuda de mira; hidden desliga a ajuda
 ```
 
-**Tela navegável.** Uma `section.screen` com botões comuns já funciona: `Nav` anda por posição, confirma com `click()` e volta clicando em `[data-back]`. `.main` recebe o primeiro foco, e `[data-del]` atende o botão da esquerda. Campo de texto abre o teclado na tela. Só a última `.screen` de `#ui` é navegada.
+**Tela navegável.** Uma `section.screen` com botões comuns já funciona: `Nav` anda pela posição na tela (para os lados, primeiro a mesma linha; para cima e para baixo, a linha mais próxima; `[data-side]` só se alcança pelos lados), confirma com `click()` e volta clicando em `[data-back]`. `.main` recebe o primeiro foco, e `[data-del]` atende o botão da esquerda. Campo de texto abre o teclado na tela. Só a última `.screen` de `#ui` é navegada.
 
 ```ts
 this.screen(h('section', { class: 'screen center' }, h('button', { class: 'main', onclick: go }, 'Jogar'), h('button', { 'data-back': '', onclick: () => this.menu() }, 'Voltar')));

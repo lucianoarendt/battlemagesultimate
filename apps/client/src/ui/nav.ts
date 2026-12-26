@@ -7,6 +7,22 @@ const first = (el: Element): void => { (el.querySelector<HTMLElement>('.main:not
 /** Quem está no teclado ou no controle já chega com a ação principal em foco. */
 export function focusMain(el: HTMLElement): void { if (byKeyboard) first(el); }
 
+/**
+ * Quanto custa ir de um botão a outro numa direção; infinito se ele não fica para esse lado. Conta a borda, não o centro: um botão largo logo acima não é vizinho da direita.
+ * Para os lados, a mesma linha vem antes de tudo. Para cima e para baixo, a linha mais próxima, com um desconto para quem está alinhado.
+ */
+function distance(from: DOMRect, to: DOMRect, dx: number, dy: number): number {
+  const wide = Math.min(from.right, to.right) - Math.max(from.left, to.left), tall = Math.min(from.bottom, to.bottom) - Math.max(from.top, to.top);
+  const x = to.left + to.width / 2 - from.left - from.width / 2, y = to.top + to.height / 2 - from.top - from.height / 2;
+  if (dx) {
+    if (x * dx <= 0 || wide > Math.min(from.width, to.width) / 2) return Infinity;
+    const row = tall > Math.min(from.height, to.height) / 2;
+    return row ? Math.max(0, -wide) + Math.abs(y) * 0.1 : wide <= 0 && Math.abs(x) > Math.abs(y) ? 1e4 + Math.max(0, -wide) + Math.abs(y) * 2 : Infinity;
+  }
+  if (y * dy <= 0 || tall > Math.min(from.height, to.height) / 2) return Infinity;
+  return Math.max(0, -tall) + Math.max(0, -wide) * 0.25 + Math.abs(x) * 0.02;
+}
+
 /** Anda entre os botões da tela com setas ou controle, e volta com Esc ou com o botão de voltar. Só vale fora da luta. */
 export class Nav {
   private readonly ui: HTMLElement;
@@ -21,7 +37,7 @@ export class Nav {
       if (!top || !active()) return;
       if (e.code === 'Escape') { e.preventDefault(); this.back(true); return; }
       const dir = KEY_DIRS[e.code];
-      if (!dir || raw() || (here instanceof HTMLInputElement && (here.type === 'range' ? DIRS[dir][0] : DIRS[dir][0] && here.value))) return;
+      if (!dir || raw() || (here instanceof HTMLInputElement && here.type !== 'checkbox' && DIRS[dir][0] && (here.type === 'range' || here.value))) return;
       e.preventDefault(); this.move(dir);
     });
   }
@@ -34,14 +50,12 @@ export class Nav {
     if (!here || !top.contains(here) || here === top) { first(top); return; }
     const [dx, dy] = DIRS[dir];
     if (dx && here instanceof HTMLInputElement && here.type === 'range') { here.value = String(Number(here.value) + dx * 5); for (const ev of ['input', 'change']) here.dispatchEvent(new Event(ev, { bubbles: true })); return; }
-    const from = here.getBoundingClientRect(), cx = from.x + from.width / 2, cy = from.y + from.height / 2;
+    const from = here.getBoundingClientRect();
     let best: HTMLElement | null = null, cost = Infinity;
     for (const el of top.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')) {
-      if (el === here || !visible(el)) continue;
-      const r = el.getBoundingClientRect(), x = r.x + r.width / 2 - cx, y = r.y + r.height / 2 - cy, along = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx);
-      // Quem está na mesma faixa ganha de quem está só perto em diagonal, mesmo com larguras bem diferentes.
-      const gap = Math.max(0, side - (dx ? r.height + from.height : r.width + from.width) / 2), off = gap + side * 0.12;
-      if (along > 6 && along + off * 2.2 < cost) { cost = along + off * 2.2; best = el; }
+      if (el === here || !visible(el) || (dy && 'side' in el.dataset)) continue; // [data-side]: coluna alta, só se chega pelos lados
+      const c = distance(from, el.getBoundingClientRect(), dx, dy);
+      if (c < cost) { cost = c; best = el; }
     }
     best?.focus();
   }
