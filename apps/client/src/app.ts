@@ -1,7 +1,7 @@
 import type { MapChoice } from '@bm/protocol';
 import { type BotLevel, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, createBot } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
-import { sfx } from './audio/sfx.ts';
+import { enterSound, sfx } from './audio/sfx.ts';
 import { applyVolume } from './audio/synth.ts';
 import { LocalSession } from './game/local-session.ts';
 import type { InputSource, RenderState, Session } from './game/session.ts';
@@ -77,7 +77,7 @@ export class App {
   frame(now: number, dt: number): RenderState | null {
     const rs = this.scene.render(now, dt);
     this.veil.tick(dt); this.moving?.tick(dt);
-    if (this.versus && !this.versus.tick(dt)) { this.versus = null; if (this.hud) this.hud.hushed = false; }
+    if (this.versus && !this.versus.tick(dt)) { this.versus = null; this.scene.arrive(); if (this.hud) this.hud.hushed = false; }
     if (rs?.s.phase === 'matchEnd' && this.showcase) this.demo();
     if (rs && this.hud) { this.hud.update(rs.s); if (rs.s.phase === 'matchEnd' && !this.ended) this.finish(rs); }
     return rs;
@@ -214,7 +214,7 @@ export class App {
     this.veil.set(0);
     this.screen(hud.el); this.hud = hud;
     if (hasTouch() && s.viewer !== null) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
-    if (rs.s.phase === 'countdown' && rs.s.round === 1 && rs.s.pt > COUNTDOWN * 0.8) { this.versus = new Versus(this.assets, kinds, s.names); hud.hushed = true; this.ui.append(this.versus.el); sfx('versus'); }
+    if (rs.s.phase === 'countdown' && rs.s.round === 1 && rs.s.pt > COUNTDOWN * 0.8) { this.versus = new Versus(this.assets, kinds, s.names); hud.hushed = true; this.ui.append(this.versus.el); sfx('versus'); enterSound(kinds[0], -1); enterSound(kinds[1], 1); }
     this.controls.enabled = true;
     playMusic(MAPS[map].music);
     document.title = `${MAGES[kinds[0]].name} x ${MAGES[kinds[1]].name} · BattleMages`;

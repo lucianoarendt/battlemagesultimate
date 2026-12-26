@@ -8,6 +8,13 @@
 
 ![Uma luta entre dois bots](docs/capturas/luta.gif)
 
+Cada mago entra em cena do seu jeito:
+
+| | | |
+|---|---|---|
+| ![Necromante sai das sombras](docs/capturas/entradas/necromante.gif) | ![Roberson chega de barca na névoa](docs/capturas/entradas/roberson.gif) | ![Voltaire chega num raio](docs/capturas/entradas/voltaire.gif) |
+| ![Ignara freia em cima da hora](docs/capturas/entradas/ignara.gif) | ![Nívea escorrega no gelo](docs/capturas/entradas/nivea.gif) | ![Amora chega aos pulinhos](docs/capturas/entradas/amora.gif) |
+
 ## Jogar no seu computador
 
 Precisa do [Node](https://nodejs.org) 22.19 ou mais novo e do Git. Não precisa de conta em lugar nenhum.
@@ -28,7 +35,7 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 | Mago | |
 |---|---|
 | **Necromante**, o Primeiro Mago | Ergue esqueletos e rouba vida |
-| **Roberson**, o Corcunda da Canoa | Flechas, raízes que prendem e uma canoa que atropela |
+| **Roberson**, o Barqueiro Corcunda | Flechas, raízes que prendem e uma barca funerária que atropela |
 | **Ignara**, a Forja Viva | Fogo que explode, queima e fica no chão |
 | **Nívea**, a Última Geada | Esfria o rival até congelar |
 | **Voltaire**, o Para-Raios | Faíscas que ricocheteiam e raios que caçam |

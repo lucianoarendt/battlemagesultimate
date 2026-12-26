@@ -36,7 +36,7 @@ input[type=range] { width: 170px; accent-color: var(--glow); } input[type=checkb
 .turn-a { animation: turn 90s steps(1800) infinite; } .turn-b { animation: turn 60s steps(1200) infinite reverse; } @keyframes turn { to { transform: rotate(360deg); } }
 
 /* Retrato: a sola do pé fica a 42 pontos da base do quadro. */
-.portrait { position: absolute; inset: 0; pointer-events: none; } .portrait canvas { position: absolute; left: 50%; bottom: calc(-36px * var(--k, 2)); width: calc(288px * var(--k, 2)); height: calc(288px * var(--k, 2)); margin-left: calc(-144px * var(--k, 2)); }
+.portrait { position: absolute; inset: 0; pointer-events: none; } .portrait canvas { position: absolute; }
 .portrait.flip canvas { transform: scaleX(-1); }
 
 .screen { position: absolute; inset: 0; overflow: hidden auto; touch-action: pan-y; animation: rise .5s ease-out; } @keyframes rise { from { opacity: 0; } }

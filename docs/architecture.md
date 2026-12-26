@@ -45,7 +45,7 @@ Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz tr�
 
 ## Telas
 
-`app.ts` mostra uma tela por vez em DOM, por cima de um véu de névoa (`ui/veil.ts`) e da arena. `Portrait` anima os cartazes. A animação de escolha é só desenho: escolher outro mago, confirmar ou receber a escolha do rival nunca espera por ela. A entrada "VS" cobre os 2 primeiros segundos da contagem que já existia, então não atrasa ninguém, e qualquer tecla ou toque a dispensa. Quem pede menos movimento ao sistema vê uma pose parada no lugar.
+`app.ts` mostra uma tela por vez em DOM, por cima de um véu de névoa (`ui/veil.ts`) e da arena. `Portrait` anima os cartazes. As entradas pela lateral ficam em `ui/entrance.ts`: cada uma é uma função do tempo, usada na seleção e na tela de VS, e `Scene.arrive()` faz a versão curta na arena, ainda dentro da contagem. Quem pede menos movimento vê só a pose final. A entrada é só desenho: escolher outro mago, confirmar ou receber a escolha do rival nunca espera por ela. A entrada "VS" cobre os 2 primeiros segundos da contagem que já existia, então não atrasa ninguém, e qualquer tecla ou toque a dispensa. Quem pede menos movimento ao sistema vê uma pose parada no lugar.
 
 ## Som
 

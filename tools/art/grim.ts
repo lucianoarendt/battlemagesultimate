@@ -1,0 +1,95 @@
+import type { Dir, Pose } from './pose.ts';
+import type { Rig } from './chibi.ts';
+import { type Img, type RGBA, type Ramp, hex, mix } from './raster.ts';
+import { INK, bell, part } from './parts.ts';
+
+/** Corpo sombrio, para os magos que metem medo: alto, ombros largos, cabeça pequena e projetada para a frente. */
+export function grimRig(dir: Dir, p: Pose, o: { lift?: number; hunch?: number } = {}): Rig {
+  const side = dir === 'side', back = dir === 'up', k = 1 - p.fall * 0.78, by = p.bob - (p.fall > 0 ? 0 : o.lift ?? 0), lx = p.lean * (side ? 1 : 0.3), hunch = o.hunch ?? 0;
+  return {
+    side, back, k, by, lx, shY: -34 * k + by, hipY: -18 * k + by,
+    headX: lx * 1.25 + (side ? 3 + hunch * 0.6 : 0) + p.fall * 9, headY: (-43 + hunch) * k + by + p.nod * 0.8 - p.fall * 1.5,
+    hx: (side ? 15 : 16) + p.reach * (side ? 1 : 0.5) + lx * 0.6 - p.fall * 3, hy: Math.min(-3, -21 * k + by - p.up * 0.8),
+    fx: side ? -6 + lx * 0.6 - p.free * 0.2 : -15 - p.free * 0.15, fy: Math.min(-3, -17 * k + by - p.free * 1.05),
+  };
+}
+
+/** Tronco em V e saia do casaco, abertos em pontas. */
+export function coat(l: Img, r: Rig, p: Pose, ramp: Ramp, o: { w?: number; waist?: number; hem?: number; bottom?: number; ragged?: number } = {}): void {
+  const w = (o.w ?? 8) * (r.side ? 0.72 : 1), waist = (o.waist ?? 4.8) * (r.side ? 0.9 : 1);
+  bell(l, { x: 0, top: r.hipY - 1, bottom: (o.bottom ?? -4) * (1 - p.fall * 0.5) + Math.min(0, r.by) * 0.4, w0: waist, w1: (o.hem ?? 9) + p.flare * 0.8 + p.fall * 6, curve: 0.9, lean: r.lx * 0.4, sway: p.sway * 1.3, ramp, folds: 4, phase: p.ph + p.sway, ragged: o.ragged ?? 3, light: -0.08 });
+  bell(l, { x: r.lx * 0.4, top: r.shY, bottom: r.hipY + 1, w0: w, w1: waist, curve: 0.8, lean: r.lx * 0.6, ramp, folds: 1, light: 0.05 });
+}
+/** Capa pesada atrás do corpo, sempre com um pouco de vento. */
+export function cape(l: Img, r: Rig, p: Pose, ramp: Ramp, o: { w0?: number; w1?: number; ragged?: number; wind?: number; bottom?: number } = {}): void {
+  const wind = (o.wind ?? -3) + Math.sin(p.ph) * 1.2 + p.sway * 1.6 - (r.side ? 3 + Math.abs(p.lean) : 0);
+  bell(l, { x: r.side ? -2 : 0, top: r.shY - 1, bottom: (o.bottom ?? -1.5) + (p.anim === 'dash' ? -4 : 0), w0: (o.w0 ?? 8.5) * (r.side ? 0.7 : 1), w1: (o.w1 ?? 15) * (r.side ? 0.75 : 1) + p.flare * 1.3 + p.fall * 5, curve: 1.15, lean: r.lx, sway: wind, ramp, folds: 6, phase: p.ph + 1, ragged: o.ragged ?? 5 });
+}
+export function longLegs(dst: Img, r: Rig, p: Pose, leg: Ramp, boot: Ramp): void {
+  if (p.fall > 0.5) return;
+  for (const s of [-1, 1]) part(dst, (l) => {
+    const st = s * p.foot, x = r.side ? st * 7 + s * 2.4 : s * 5, up = st > 0.2 ? 3 : 0, kx = (s * 2.6 + x) / 2 + (r.side ? 1.5 : s * 0.6);
+    l.limb(s * 2.6 + r.lx * 0.3, r.hipY + 2, kx, r.hipY * 0.52 - up, 2.6, 2.1, leg); l.limb(kx, r.hipY * 0.52 - up, x, -3 - up, 2.2, 1.9, boot); l.limb(x, -1.8 - up, x + (r.side ? 3.4 : s * 0.8), -1 - up, 2.1, 1.5, boot);
+  });
+}
+/** Braço com cotovelo e punho armado. `s`: -1 mão livre, 1 cajado. */
+export function strongArm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, glove: Ramp, o: { cuff?: number; claw?: boolean } = {}): void {
+  const x0 = s * (r.side ? 2.5 : 8) + r.lx, y0 = r.shY + 3, ex = (x0 + x) / 2 + (r.side ? -2 : s * 2.4), ey = (y0 + y) / 2 + 2.5;
+  part(dst, (l) => { l.limb(x0, y0, ex, ey, 3.2, 2.7, sleeve); l.limb(ex, ey, x, y, 2.6, o.cuff ?? 2.9, sleeve, 0.05); });
+  part(dst, (l) => { l.limb(ex + (x - ex) * 0.6, ey + (y - ey) * 0.6, x, y, 2.3, 2, glove); l.ball(x + s * 0.8, y - 0.2, 2.1, 2, glove); if (o.claw) for (const d of [-1.6, 0, 1.6]) l.limb(x + s, y + d * 0.6, x + s * 3.4, y + d * 1.5 + (r.back ? -0.5 : 1), 0.7, 0.3, glove, 0.2); });
+}
+/** Ombreira em placas com espinhos para cima. */
+export function pauldron(dst: Img, r: Rig, s: number, metal: Ramp, spikes: Ramp, size = 1): void {
+  const x = s * (r.side ? 1.5 : 8.6) + r.lx, y = r.shY + 1.5;
+  part(dst, (l) => { for (const [a, b] of [[1.2, -5.5], [3.6, -3]] as const) l.limb(x + s * a * 0.6, y - 1, x + s * (a + 2.2) * size, y + b * size, 1.4 * size, 0.35, spikes); });
+  part(dst, (l) => { l.ball(x + s * 0.8, y + 2.4, 4.2 * size, 2.6 * size, metal, -0.12); l.ball(x, y, 4.7 * size, 3.1 * size, metal, 0.05); });
+}
+
+export interface GrimFace {
+  skin: Ramp; /** Fundo do olho, íris e brilho. */ eye: readonly [RGBA, RGBA, RGBA]; brow: RGBA;
+  /** Só um olho à mostra; o outro vira um brilho sob a franja. */ only?: 'right'; mouth?: 'flat' | 'smirk' | 'none'; scar?: RGBA;
+}
+/** Rosto de lâmina: maçãs altas, mandíbula marcada, olhos estreitos e acesos sob a sombra da testa. */
+export function grimFace(dst: Img, r: Rig, p: Pose, f: GrimFace): void {
+  const cx = r.headX + (r.side ? 0.8 : 0), cy = r.headY, big = dst.s > 1, W = 6.3, dead = p.anim === 'death' && p.f > 2, pain = p.anim === 'hurt' || (p.anim === 'death' && !dead), blink = dead || (p.anim === 'idle' && p.f === 4), roar = p.glow > 0.85 && p.anim !== 'select' && p.anim !== 'enter';
+  const jaw = (y: number): number => { const v = y - cy; return v < 0 ? W * Math.sqrt(Math.max(0, 1 - (v / 8) ** 2)) : v < 3.4 ? W - v * 0.18 : (W - 0.6) * (1 - (v - 3.4) / 6.6) + 0.6; };
+  part(dst, (l) => {
+    l.fill(cx - W - 2, cy - 8, cx + W + 3, cy + 8.6, (x, y) => {
+      const v = y - cy, w = jaw(y), d = x - cx - (r.side ? Math.max(0, v) * 0.22 : 0);
+      if (Math.abs(d) > w + (big ? 0 : 0.3)) return null;
+      const lit = r.side ? d > -w * 0.45 : d < w * 0.22;
+      if (v < 0.2) return f.skin[v < -1.6 ? 0 : 1]!; // sombra da franja
+      if (!r.side && Math.abs(d) > w - 1.5 && v > 2.4) return f.skin[0]!; // cavado da bochecha
+      return v > 6.6 ? f.skin[1]! : f.skin[lit ? 2 : 1]!;
+    });
+    if (r.side) l.poly([[cx + W - 0.5, cy + 0.5], [cx + W + 2, cy + 3.4], [cx + W - 0.6, cy + 3.8]], f.skin[2]!);
+    else if (big) { l.hair(cx + 0.3, cy + 1.4, cx + 0.8, cy + 3.8, f.skin[0]!); l.hair(cx + 0.8, cy + 3.8, cx - 0.4, cy + 4.1, f.skin[0]!); }
+  }, mix(f.skin[0]!, INK, 0.7));
+  const ey = cy + 1.1, eyes: readonly [number, number][] = r.side ? [[cx + 3.4, 1]] : [[cx - 2.9, -1], [cx + 2.9, 1]], [deep, iris, hot] = f.eye;
+  const halo = big ? 1.7 : 1.4; part(dst, (l) => {
+    for (const [x, o] of eyes) {
+      const hidden = f.only && o < 0;
+      if (!dead) { l.disc(x + o * 0.3, ey, halo + p.glow * 0.8, [iris[0], iris[1], iris[2], Math.round(40 + p.glow * 40)]); if (p.glow > 0.3 || p.anim === 'enter') for (let i = 0; i < 6; i++) l.set(x + o * (2 + i * 0.8), ey - 0.8 - i * 0.45, [iris[0], iris[1], iris[2], 170 - i * 26]); }
+      if (hidden) continue;
+      if (blink || pain) { l.line(x - o * 1.8, ey + 0.8, x + o * 2, ey + (pain ? 0.2 : 0.4), f.brow); if (big && pain) l.hair(x - o * 1.6, ey + 0.9, x + o * 1.6, ey + 1.6, f.brow); continue; }
+      if (big) {
+        l.poly([[x - o * 1.9, ey + 0.8], [x + o * 0.4, ey - 0.9], [x + o * 2.4, ey - 1.3], [x + o * 1.7, ey + 0.7], [x, ey + 1.4]], deep);
+        l.disc(x + o * 0.25, ey + 0.05, 1.05, iris); l.disc(x + o * 0.25, ey + 0.1, 0.5, hot);
+        for (let t = 0; t <= 1; t += 0.04) l.disc(x + o * (-2.2 + t * 5), ey + 0.5 - t * 2.1, 0.32 + t * 0.2, f.brow); // pálpebra em lâmina
+        for (let t = 0; t <= 1; t += 0.04) l.disc(x + o * (-1.7 + t * 5), ey - 0.9 - t * 2.4 + (pain ? 1 : 0), 0.62 - t * 0.25, f.brow);
+      } else { const X = Math.round(x), Y = Math.round(ey); l.set(X - o, Y, f.brow); l.set(X, Y - 1, f.brow); l.set(X + o, Y - 1, f.brow); l.set(X + 2 * o, Y - 2, f.brow); l.set(X, Y, hot); l.set(X + o, Y, iris); }
+    }
+    if (f.scar && big) l.hair(cx + 4.4, ey - 3, cx + 2.6, ey + 4.4, f.scar);
+    if (f.mouth === 'none') return;
+    const mx = cx + (r.side ? 3.4 : 0), my = cy + 5.7, dark = mix(f.skin[0]!, INK, 0.65);
+    if (roar || pain) { l.fill(mx - 2, my - 0.9, mx + 2, my + 1.2, (x, y) => (Math.abs(x - mx) < 2 - Math.max(0, y - my) * 0.8 ? (y < my - 0.2 ? hex('#efe6dc') : dark) : null)); }
+    else { l.hair(mx - 1.9, my, mx + 1.1, my, dark); if (f.mouth === 'smirk') l.hair(mx + 1.1, my, mx + 2.4, my - 1, dark); else if (big) l.hair(mx - 1, my + 1.3, mx + 0.6, my + 1.3, f.skin[1]!); }
+  }, null);
+}
+/** Mechas duras: [x na raiz, y na raiz, x na ponta, y na ponta, grossura], medidas a partir da cabeça. */
+export function spikes(l: Img, r: Rig, hair: Ramp, spec: readonly (readonly [number, number, number, number, number])[], drag = 0): void {
+  for (const [a, b, c, d, w] of spec) {
+    l.lock(r.headX + a, r.headY + b, r.headX + (a + c) / 2 + (c - a) * 0.3, r.headY + b + (d - b) * 0.35, r.headX + c + drag * Math.max(0.2, (d + 8) / 16), r.headY + d, w, hair, 0.22);
+    l.limb(r.headX + a + (c - a) * 0.6 + drag * 0.3, r.headY + b + (d - b) * 0.6, r.headX + c * 1.06 + drag * Math.max(0.2, (d + 8) / 16), r.headY + d + (d > b ? 1.4 : -1.4), w * 0.45, 0.2, hair, -0.1);
+  }
+}

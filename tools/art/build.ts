@@ -32,7 +32,7 @@ for (const id of MAGE_IDS) {
   let b = 0;
   for (const a of BIG_ANIMS) for (let f = 0; f < ANIMS[a]; f++, b++) {
     const fr = layer(BIG);
-    MAGE_ART[id](fr, 'down', pose(a, f));
+    MAGE_ART[id](fr, a === 'enter' && f < 5 ? 'side' : 'down', pose(a, f));
     big.blit(fr, (b % BIG_COLS) * FRAME * BIG, Math.floor(b / BIG_COLS) * FRAME * BIG);
   }
   big.save(`${OUT}/big_${id}.png`);

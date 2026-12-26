@@ -30,6 +30,10 @@ export const audioTime = (): number | null => (ac?.state === 'running' ? ac.curr
 /** Para a música: contexto, saída seca, saída com eco e um ruído pronto. Nulo até o som ser liberado. */
 export const musicOut = (): { ac: AudioContext; dry: AudioNode; wet: AudioNode; noise: AudioBuffer } | null => (ac?.state === 'running' ? { ac, dry: musicBus, wet: musicWet, noise: noiseBuf } : null);
 
+/** Atraso, em segundos, somado a tudo que tocar dentro de `play`. */
+let delay = 0;
+export function later(seconds: number, play: () => void): void { delay += seconds; try { play(); } finally { delay -= seconds; } }
+
 export interface Tone { f: number; to?: number; d: number; type?: OscillatorType; v?: number; at?: number; attack?: number; pan?: number }
 export interface Noise { f: number; to?: number; d: number; q?: number; v?: number; at?: number; kind?: BiquadFilterType; pan?: number }
 
@@ -44,7 +48,7 @@ function envelope(t0: number, d: number, v: number, attack: number, pan: number)
 }
 export function tone(o: Tone): void {
   if (!ac || ac.state !== 'running' || settings.muted) return;
-  const t0 = ac.currentTime + (o.at ?? 0), osc = ac.createOscillator();
+  const t0 = ac.currentTime + delay + (o.at ?? 0), osc = ac.createOscillator();
   osc.type = o.type ?? 'square';
   osc.frequency.setValueAtTime(o.f, t0);
   if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + o.d);
@@ -53,7 +57,7 @@ export function tone(o: Tone): void {
 }
 export function noise(o: Noise): void {
   if (!ac || ac.state !== 'running' || settings.muted) return;
-  const t0 = ac.currentTime + (o.at ?? 0), src = ac.createBufferSource(), fl = ac.createBiquadFilter();
+  const t0 = ac.currentTime + delay + (o.at ?? 0), src = ac.createBufferSource(), fl = ac.createBiquadFilter();
   src.buffer = noiseBuf; src.loop = true;
   fl.type = o.kind ?? 'lowpass'; fl.Q.value = o.q ?? 1;
   fl.frequency.setValueAtTime(o.f, t0);

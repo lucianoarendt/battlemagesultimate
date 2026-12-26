@@ -2,7 +2,7 @@ import {
   ALTAR_CHARGE, MAPS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
-import { settings } from '../settings.ts';
+import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit } from './assets.ts';
 import { Camera } from './camera.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
@@ -14,6 +14,9 @@ import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
 type G = CanvasRenderingContext2D;
 interface Solid { y: number; x: number; sprite: string }
+/** Duração da chegada na arena, em segundos. */
+const ARRIVE = 0.5;
+const TALL: ReadonlySet<string> = new Set(['necromante', 'roberson', 'voltaire']);
 interface Drawable { y: number; draw: () => void }
 
 function solidsOf(id: MapId): Solid[] {
@@ -44,6 +47,10 @@ export class Scene {
   private moving: [number, number] = [0, 0];
   private torches: [number, number][] = [];
   private clock = 0;
+  /** Segundos desde que os dois começaram a chegar pelas laterais; nulo quando já estão no lugar. */
+  private coming: number | null = null;
+  /** Quanto a barca do Roberson deita na curva. */
+  private readonly heel: [number, number] = [0, 0];
   onEvent: (e: SimEvent) => void = () => undefined;
 
   constructor(canvas: HTMLCanvasElement, assets: Assets) {
@@ -53,8 +60,11 @@ export class Scene {
     addEventListener('resize', fit); fit();
   }
 
+  /** Versão curta da entrada, no fim da contagem. É só desenho: a posição na partida não muda. */
+  arrive(): void { this.coming = calm() ? null : 0; }
+
   show(session: Session | null, wholeMap: MapId | null = null): void {
-    this.session = session; this.map = null; this.ps.clear(); this.cam.reset();
+    this.session = session; this.map = null; this.coming = null; this.ps.clear(); this.cam.reset();
     this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null;
     this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
     this.resize();
@@ -83,6 +93,7 @@ export class Scene {
     const { s } = rs;
     if (this.map !== s.map) this.setMap(s.map);
     this.clock += dt;
+    if (this.coming !== null && ((this.coming += dt) >= ARRIVE || s.phase !== 'countdown')) { this.coming = null; s.mages.forEach((m) => this.ps.burst(m.x, m.y, { n: 16, c: ['#ffffff', mageColor(m.kind)], speed: 90, life: 0.5, z: 2, glow: true })); this.cam.shake(0.12); }
     this.aimCamera(rs, dt);
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
     this.track(rs, dt);
@@ -131,12 +142,13 @@ export class Scene {
   /** Quem está andando de verdade (vale para o rival interpolado também) e o que isso levanta do chão. */
   private track({ s, time }: RenderState, dt: number): void {
     s.mages.forEach((m, i) => {
-      const [px, py] = this.lastPos[i]!, v = Math.hypot(m.x - px, m.y - py) / Math.max(dt, 0.004);
-      this.lastPos[i] = [m.x, m.y];
+      const [px, py] = this.lastPos[i]!, turn = m.kind === 'roberson' && !m.dead ? clamp((m.y - py) / Math.max(dt, 0.004) / 900, -0.14, 0.14) : 0, v = Math.hypot(m.x - px, m.y - py) / Math.max(dt, 0.004);
+      this.lastPos[i] = [m.x, m.y]; this.heel[i] = this.heel[i]! * 0.86 + turn * 0.14;
       this.moving[i] = this.moving[i]! * 0.7 + (v > 900 ? 0 : v) * 0.3;
       if (m.ghost || m.dead) return;
       const c = mageColor(m.kind);
       if (this.moving[i]! > 60 && Math.random() < dt * 9) this.ps.burst(m.x, m.y, { n: 1, c: MAP_LOOKS[s.map].dust, speed: 14, life: 0.4, z: 1 });
+      if (m.kind === 'roberson' && this.moving[i]! > 40) this.ps.burst(m.x, m.y + 2, { n: m.dash ? 5 : 1, c: ['#eafff6', '#8df5c8', '#4fd6a0'], speed: m.dash ? 80 : 16, up: m.dash ? 60 : 8, life: 0.55, z: 1, glow: true, spread: 16 }); // rastro da barca
       if (m.dash) this.ps.burst(m.x, m.y, { n: 3, c: ['#ffffff', c], speed: 30, life: 0.4, z: 10, glow: true, spread: 8 });
       if (m.cast?.slot === 4) this.ps.burst(m.x, m.y, { n: 2, c: ['#ffffff', c], speed: 10, up: 90, life: 0.6, z: 1, glow: true, spread: 20 });
       if (hasStatus(m, 'burn') && Math.random() < dt * 24) this.ps.burst(m.x, m.y, { n: 1, c: look('fireball').c, speed: 12, up: 60, life: 0.5, z: 14, glow: true, spread: 8 });
@@ -276,10 +288,15 @@ export class Scene {
     const air = getStatus(m, 'air'), lift = air ? Math.sin((1 - air.t / secs(0.55)) * Math.PI) * 34 : 0;
     const shot = chooseShot(s, i, m, time, this.moving[i]! > 24);
     const hidden = hasStatus(m, 'invis') || (v !== null && i === v && inBush(s, i));
+    if (this.coming !== null) {
+      const k = 1 - (1 - this.coming / ARRIVE) ** 3, side = i === 0 ? -1 : 1, x = m.x + side * 230 * (1 - k), run = { anim: 'dash', frame: Math.floor(this.clock * 14) % 4, dir: 'side', flip: side > 0 } as const;
+      for (let q = 3; q > 0; q--) drawMage(g, this.assets, m.kind, run, x + side * q * 22 * (1 - k), m.y, 0.4 - q * 0.09, { color: mageColor(m.kind), k: 0.8 });
+      this.shadow(g, x, m.y, 15); drawMage(g, this.assets, m.kind, run, x, m.y, Math.min(1, k * 2)); return;
+    }
     this.shadow(g, m.x, m.y, 15 - lift * 0.15);
     light.add(m.x, m.y - 24, m.cast ? 110 : 64, mageColor(m.kind), m.cast ? 0.9 : 0.35);
     if (m.dash || shot.anim === 'dash') for (let k = 3; k > 0; k--) drawMage(g, this.assets, m.kind, shot, m.x - (m.dash?.dx ?? 0) * k * 13, m.y - (m.dash?.dy ?? 0) * k * 13, 0.32 - k * 0.07, { color: mageColor(m.kind), k: 0.7 });
-    drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, time));
+    drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
     const shield = getStatus(m, 'shield');
     if (shield) { g.strokeStyle = '#d8f5fd'; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.22 + 0.08 * Math.sin(this.clock * 6); g.beginPath(); g.ellipse(m.x, m.y - 24, 25, 33, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.85; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
     if (hasStatus(m, 'root')) blit(g, this.assets.fx, FX['roots']!, 4, m.x, m.y + 4, 0, 0.6);
@@ -289,6 +306,7 @@ export class Scene {
 
   /** Vida e mana embaixo dos pés e o nome em cima, como no jogo original. */
   private drawBars(g: G, { s }: RenderState): void {
+    if (this.coming !== null) return; // os dois ainda estão deslizando para o lugar
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '10px BattleMages';
     s.mages.forEach((m, i) => {
       if (m.ghost || m.dead || s.phase === 'matchEnd') return;
@@ -300,8 +318,8 @@ export class Scene {
       const sh = getStatus(m, 'shield'); if (sh) { g.fillStyle = '#d8f5fd'; g.fillRect(x, y, Math.ceil(34 * clamp(sh.v / 100, 0, 1)), 2); }
       g.fillStyle = '#3f7fe0'; g.fillRect(x, y + 5, Math.ceil(34 * clamp(m.mana / 200, 0, 1)), 2);
       const name = this.session!.names[i]!;
-      g.fillStyle = '#140b12'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) g.fillText(name, Math.round(m.x) + dx, Math.round(m.y) - 66 + dy);
-      g.fillStyle = v === null || i === v ? '#ffffff' : '#ffb0a8'; g.fillText(name, Math.round(m.x), Math.round(m.y) - 66);
+      g.fillStyle = '#140b12'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) g.fillText(name, Math.round(m.x) + dx, Math.round(m.y) - (TALL.has(m.kind) ? 79 : 66) + dy);
+      g.fillStyle = v === null || i === v ? '#ffffff' : '#ffb0a8'; g.fillText(name, Math.round(m.x), Math.round(m.y) - (TALL.has(m.kind) ? 79 : 66));
     });
   }
 }

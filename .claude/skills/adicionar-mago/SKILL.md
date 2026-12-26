@@ -15,11 +15,15 @@ O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de
 3. **Desenho.** Crie `tools/art/mages/<id>.ts` com `(dst, dir, pose)` a partir de `amora.ts` e registre em `tools/art/mages/index.ts`. O corpo anime (rosto, olhos, cabelo, roupa, braços) vem de `tools/art/chibi.ts`; o mago põe cores, penteado, acessórios e cajado.
    - As mesmas funções geram a arena (1 pixel por unidade) e o retrato grande (3 por unidade). Traço fino é `l.hair`.
    - `pose.anim === 'select'` é a animação de escolha: desenhe atrás do mago um efeito só dele.
+   - `pose.anim === 'enter'` é a chegada, de lado: 0 a 3 correndo, 4 freando, 5 o pouso, de frente.
+   - Mago fofo usa o corpo de `parts.ts`; mago ameaçador, o corpo alto de `grim.ts` (e uma linha em `BUST_TOP`, de `ui/portrait.ts`, e em `TALL`, de `render/scene.ts`).
    - Confira com `npx tsx tools/art/preview.ts <id> <arquivo.png> 3` e com resolução 3 (`... 1 select down 3`). O cajado não pode cobrir o rosto.
 4. **Ícones.** Cinco desenhos em `tools/art/icons.ts`.
-5. **Efeitos.** O som da animação de escolha entra em `PICK`, em `apps/client/src/audio/sfx.ts`. Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
-6. **Gere e olhe.** `npm run art`, `npm run dev`, e use as cinco habilidades no treino.
-7. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 40% e 60%. É só um indício: bot não joga como gente.
-8. Status novo pede texto em `event-fx.ts` e tom em `mage-view.ts`.
-9. Atualize a lista de magos do `README.md` e regere as capturas com `tools/shots.ts`.
-10. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.
+5. **Entrada.** Em `apps/client/src/ui/entrance.ts`, dê a ele uma linha em `LANDING` (quando pousa) e uma cena em `SCENES`: como ele vem da borda da tela. É função do tempo, sem estado, e só desenha para um lado; o outro é espelhado. O total deve caber em 2 s. Veja com `npx tsx tools/entrances.ts`.
+   O som do caminho entra em `COME` e o do pouso em `PICK`, em `apps/client/src/audio/sfx.ts`.
+6. **Efeitos.** Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
+7. **Gere e olhe.** `npm run art`, `npm run dev`, e use as cinco habilidades no treino.
+8. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 40% e 60%. É só um indício: bot não joga como gente.
+9. Status novo pede texto em `event-fx.ts` e tom em `mage-view.ts`.
+10. Atualize a lista de magos do `README.md` e regere as capturas com `tools/shots.ts`.
+11. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.

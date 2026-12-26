@@ -32,7 +32,7 @@ export function chooseShot(s: MatchState, idx: 0 | 1, m: Mage, time: number, mov
 }
 
 export interface Tint { color: string; k: number }
-export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: MageId, shot: Shot, x: number, y: number, alpha = 1, tint: Tint | null = null, scale = 1): void {
+export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: MageId, shot: Shot, x: number, y: number, alpha = 1, tint: Tint | null = null, scale = 1, rot = 0): void {
   const F = ATLAS.frame, a = ATLAS.anims[shot.anim], i = ATLAS.dirs.indexOf(shot.dir) * ATLAS.perDir + a.at + shot.frame;
   const sx = (i % ATLAS.cols) * F, sy = Math.floor(i / ATLAS.cols) * F;
   let src: CanvasImageSource = assets.mages[kind], ox = sx, oy = sy;
@@ -43,7 +43,7 @@ export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: Mage
   }
   g.save();
   g.globalAlpha *= alpha;
-  g.translate(Math.round(x), Math.round(y)); g.scale(shot.flip ? -scale : scale, scale);
+  g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); g.scale(shot.flip ? -scale : scale, scale);
   g.drawImage(src, ox, oy, F, F, -ATLAS.footX, -ATLAS.footY, F, F);
   g.restore();
 }

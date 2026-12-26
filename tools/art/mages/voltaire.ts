@@ -1,80 +1,81 @@
-import { type Dir, type Img, type Pose, along, arm, aura, cap, dress, face, fringe, hex, legs, part, ramp, rig, shaft } from './kit.ts';
+import { type Dir, INK, type Img, type Pose, along, aura, cape, coat, grimFace, grimRig, hex, longLegs, part, pauldron, ramp, shaft, spikes, strongArm } from './kit.ts';
 
-const COAT = ramp('#141c46', '#24336e', '#38509e', '#6483d0');
-const GOLD = ramp('#7a5716', '#c0912a', '#f2c744', '#fff2a4');
-const HAT = ramp('#0f1434', '#1c2654', '#2e3d7c', '#5068b4');
-const SKIN = ramp('#93604a', '#dba27e', '#f8cfae', '#ffeadb');
-const HAIR = ramp('#8088a8', '#bcc5dc', '#eef2fb', '#ffffff');
-const COPPER = ramp('#4a2616', '#8c4d30', '#cc7f50', '#f6bc88');
-const PANTS = ramp('#1a1828', '#2c2940', '#443f5e');
-const SPARK = hex('#ffe95e'), HOT = hex('#fffde0');
+const COAT = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4');
+const CAPE = ramp('#070a1c', '#0f1536', '#1b2454', '#2f3e80');
+const GOLD = ramp('#6a4a10', '#b5841f', '#f0c040', '#fff2a4');
+const HAT = ramp('#080c20', '#131a40', '#212d62', '#3c4f94');
+const SKIN = ramp('#5e3f3a', '#a87560', '#dba684', '#f8d4b4');
+const HAIR = ramp('#6c7698', '#aab6d6', '#e4ebfa', '#ffffff');
+const COPPER = ramp('#33190f', '#6f3a22', '#b0683c', '#eab07c');
+const LEATHER = ramp('#0e0d18', '#1f1c2e', '#36314c', '#5a5478');
+const STEEL = ramp('#10121f', '#262b40', '#474f6c', '#8a95b8');
+const SPARK = hex('#ffe95e'), HOT = hex('#fffde0'), ARC = hex('#8fd0ff');
 
 /** Arco elétrico quebrado; muda a cada quadro. */
-function arc(l: Img, x0: number, y0: number, x1: number, y1: number, f: number, amp = 3, w = 1): void {
-  let px = x0, py = y0;
-  for (let i = 1; i <= 5; i++) {
-    const j = i === 5 ? 0 : (((f * 7 + i * 13) % 5) - 2) * amp * 0.5;
-    const nx = x0 + ((x1 - x0) * i) / 5 + j, ny = y0 + ((y1 - y0) * i) / 5 - j * 0.6;
-    l.line(px, py, nx, ny, SPARK, w + (l.s > 1 ? 1 : 0)); l.hair(px, py, nx, ny, HOT); px = nx; py = ny;
+function arc(l: Img, x0: number, y0: number, x1: number, y1: number, f: number, amp = 3, w = 1, c = SPARK): void {
+  let px = x0, py = y0; const small = l.s > 1 && Math.hypot(x1 - x0, y1 - y0) < 16;
+  for (let i = 1; i <= 6; i++) {
+    const j = i === 6 ? 0 : (((f * 7 + i * 13) % 5) - 2) * amp * 0.5, nx = x0 + ((x1 - x0) * i) / 6 + j, ny = y0 + ((y1 - y0) * i) / 6 - j * 0.6;
+    if (small) l.hair(px, py, nx, ny, i % 2 ? c : HOT); else { l.line(px, py, nx, ny, c, w + (l.s > 1 ? 1 : 0)); l.hair(px, py, nx, ny, HOT); } px = nx; py = ny;
   }
 }
 
 export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
-  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.5 : 0);
+  const r = grimRig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, gust = 2.4 + Math.sin(p.ph) * 1.4, drag = p.sway - (side ? p.lean * 0.7 : 0) - (back ? -gust : gust);
   const rod = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 15, Math.max(3, -hy), COPPER); });
+    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 17 - p.up * 0.3, Math.max(3, -hy), COPPER, 2); });
     const [cx, cy] = along(tip, 0, 9);
-    aura(dst, cx, cy, 12, SPARK, 0.2 + p.glow * 0.8);
-    part(dst, (l) => { for (let i = 0; i < 4; i++) { const [a, b] = along(tip, -3.6 + i * 0.4, i * 2.1 - 1), [c, d] = along(tip, 3.6 - i * 0.4, i * 2.1); l.limb(a, b, c, d, 0.8, 0.8, COPPER, i % 2 ? 0.2 : 0); } });
-    part(dst, (l) => l.ball(cx, cy, 3.2, 3.2, GOLD, 0.1 + p.glow * 0.3));
-    if (p.glow > 0.3 || p.f % 3 === 0) part(dst, (l) => { arc(l, cx, cy, cx + 8 * Math.cos(p.f * 2.1), cy - 8 * Math.abs(Math.sin(p.f * 1.7)), p.f); if (p.glow > 0.5) arc(l, cx, cy, cx - 9, cy + 5 * Math.cos(p.f), p.f + 3); }, null);
+    aura(dst, cx, cy, 14, SPARK, 0.35 + p.glow * 0.7);
+    // Bobina e garras de cobre segurando um raio preso
+    part(dst, (l) => { for (let i = 0; i < 4; i++) { const [a, b] = along(tip, -3.2, i * 1.9 - 3), [c, d] = along(tip, 3.2, i * 1.9 - 2.2); l.limb(a, b, c, d, 0.9, 0.9, COPPER, i % 2 ? 0.25 : 0); } for (const s of [-1, 1]) { const [a, b] = along(tip, s * 2, 4), [c, d] = along(tip, s * 7, 9), [e, f] = along(tip, s * 3.4, 16); l.limb(a, b, c, d, 1.3, 1.1, COPPER); l.limb(c, d, e, f, 1.1, 0.3, COPPER, 0.15); } });
+    part(dst, (l) => { l.disc(cx, cy + 0.4, 3.2, SPARK); l.disc(cx, cy + 0.4, 1.9, HOT); }, hex('#a06a0c'));
+    part(dst, (l) => { arc(l, cx, cy, cx + 9 * Math.cos(p.f * 2.1), cy - 9 * Math.abs(Math.sin(p.f * 1.7 + 0.5)), p.f); if (p.glow > 0.4) { arc(l, cx, cy, cx - 10, cy + 6 * Math.cos(p.f), p.f + 3); arc(l, cx, cy, cx + 7, cy + 10, p.f + 5); } }, null);
   };
-  const free = (): void => arm(dst, r, -1, fx, fy, COAT, PANTS, 3, GOLD[2]);
+  const free = (): void => { strongArm(dst, r, -1, fx, fy, COAT, STEEL, { claw: true }); part(dst, (l) => { arc(l, fx - 2, fy, fx - 7 - p.free * 0.4, fy + 7 - p.free * 1.4, p.f + 1, 4); arc(l, fx - 3, fy, fx - 10, fy - 3 - p.free * 0.6, p.f + 4, 4); }, null); };
 
   if (p.anim === 'select' && p.f > 3) storm(dst, p, headX, headY);
-  if (back) rod();
-  // Nuca arrepiada
-  if (!back) part(dst, (l) => { for (const [a, b, y] of [[-6, -14, 2], [-5, -13, 8], [5, 13, 8], [6, 14, 2]] as const) if (!side || a < 0) l.lock(headX + a, headY - 2, headX + b * 0.8, headY + y * 0.7, headX + b + drag * 0.3, headY + y + (p.glow > 0.4 ? -3 : 0), 3.4, HAIR, 0); }, HAT[1]!);
+  if (back) rod(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: -7, w1: 16 }));
+  // Cabelo longo levado pelo vento
+  if (!back) part(dst, (l) => spikes(l, r, HAIR, side ? [[-4, -2, -13, 3, 3], [-4, 1, -14, 8, 2.8], [-3, 3, -11, 12, 2.6]] : [[-5, -1, -13, 4, 3], [-4, 1, -13, 10, 3], [5, -1, 7, 8, 2.8], [4, 2, 4, 12, 2.6]], drag * 0.6), HAT[1]!);
   if (side || back) free();
-  part(dst, (l) => { for (const s of side ? [0] : [-1, 1]) { const x = side ? -3 : s * 4, tx = side ? -9 - p.lean * 0.9 - p.flare + p.sway : s * (8 + p.flare) + p.sway; l.limb(x + r.lx * 0.4, r.hipY, tx, (-4 + p.fall * 3) + Math.sin(p.ph + s) - (p.anim === 'dash' ? 5 : 0), 3.6, 2.3, COAT, -0.1); } });
-  legs(dst, r, p, PANTS, COPPER);
+  longLegs(dst, r, p, LEATHER, STEEL);
   part(dst, (l) => {
-    dress(l, r, p, { ramp: COAT, w0: 4.8, w1: 6.2, bottom: -6.5, curve: 1, folds: 2 });
-    if (back) l.hair(r.lx, r.shY + 3, 0, -7, COAT[0]!); else for (let i = 0; i < 3; i++) for (const s of side ? [3] : [-1.8, 1.8]) l.set(s + r.lx * 0.6, r.shY + 5 + i * 3.2 * r.k, GOLD[2]!);
-    l.line(-4.4 + r.lx * 0.5, r.hipY + 1, 4.4 + r.lx * 0.5, r.hipY + 1, COPPER[1]!, 2);
+    coat(l, r, p, COAT, { hem: 9.5, ragged: 2, w: 8.4 });
+    if (back) return;
+    l.poly([[r.lx * 0.4 - (side ? -0.5 : 1.4), r.hipY], [r.lx * 0.4 + 1.6, r.hipY], [p.sway + 4, -4.4], [p.sway - (side ? -0.5 : 4), -4.4]], LEATHER[1]!);
+    for (const s of side ? [1] : [-1, 1]) { l.hair(s * 5.6 + r.lx, r.shY + 1, r.lx * 0.5 + s * 1.2, r.hipY, GOLD[2]!); l.hair(s * 1.6 + r.lx * 0.4, r.hipY, s * 4.4 + p.sway, -4.4, GOLD[1]!); }
+    l.line(-4.8 + r.lx * 0.4, r.hipY, 4.8 + r.lx * 0.4, r.hipY, COPPER[1]!, 2); l.disc(r.lx * 0.4 + (side ? 2 : 0), r.hipY, 1.9, GOLD[2]!);
+    if (!side) l.poly([[r.lx, r.shY + 9], [r.lx + 2.4, r.shY + 9], [r.lx + 0.6, r.shY + 12], [r.lx + 2.4, r.shY + 12], [r.lx - 1.4, r.shY + 17], [r.lx - 0.2, r.shY + 13.4], [r.lx - 1.8, r.shY + 13.4]], SPARK);
   });
-  if (!side) for (const s of [-1, 1]) part(dst, (l) => l.limb(s * 4 + r.lx, r.shY + 1.5, s * 7 + r.lx, r.shY + 2.5, 2, 1.4, GOLD));
+  if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: 6, w1: 16 }));
   if (!side && !back) free();
-  if (p.free > 6) part(dst, (l) => arc(l, fx - 1, fy - 2, fx - 8, fy - 10, p.f, 4), null);
+  for (const s of side ? [] : [-1, 1]) pauldron(dst, r, s, STEEL, GOLD, 1.1);
+  part(dst, (l) => { for (const s of [-1, 1]) l.poly([[r.lx + s, r.shY + 3], [r.lx + s * 8, r.shY - 5], [r.lx + s * 6.5, r.shY + 3]], s < 0 ? CAPE[3]! : CAPE[1]!); });
 
   if (!back) {
-    face(dst, r, p, { skin: SKIN, eye: [hex('#1f2348'), hex('#a06a0c'), hex('#f0b52a'), hex('#fff59a')], brow: HAIR[1]!, blush: hex('#f0a184'), wide: 0.88, rest: 'cat' });
-    const mx = headX + (side ? 5 : 0), my = headY + 5.8;
-    part(dst, (l) => { for (const s of [-1, 1]) l.lock(mx + s * 0.4, my - 0.6, mx + s * 2.6, my - 0.8, mx + s * 4.6 + drag * 0.2, my + 1.8, 1.4, HAIR, 0); }, HAT[1]!); // bigode
-    part(dst, (l) => { for (const s of side ? [-0.4, 1] : [-1, 0, 1]) l.lock(mx + s * 1.5, headY + 8.5, mx + s * 2.4, headY + 11, mx + s * 3.4 + drag * 0.7, headY + 14 - Math.abs(s) * 1.5, 1.7, HAIR, 0); }, HAT[1]!);
-  }
-  part(dst, (l) => {
-    cap(l, r, HAIR, { line: back ? 0 : -5 });
-    if (back) for (const a of [-9, -4.5, 0, 4.5, 9]) l.lock(headX + a * 0.7, headY + 1, headX + a, headY + 5, headX + a * 1.4 + drag * 0.4, headY + 9 - Math.abs(a) * 0.4, 3.4, HAIR, 0);
-    else fringe(l, r, HAIR, side ? [[-6, -11, 4, 3], [0, -2, -1, 3], [5, 8.5, -2, 2.8]] : [[-6, -11.5, 3, 3], [6, 11.5, 3, 3], [-2, -4, -1.5, 3], [3, 5, -2.2, 3]], drag * 0.3);
-  }, HAT[1]!);
-  // Chapéu torto, óculos na aba e ponta de para-raios
-  const tx = headX - (side ? 6 + p.lean * 0.4 : -4) + p.sway * 0.8, ty = headY - 23 + p.fall * 5;
-  part(dst, (l) => { l.limb(headX, headY - 9, headX + (tx - headX) * 0.3, headY - 15, 7.4, 4.4, HAT); l.limb(headX + (tx - headX) * 0.3, headY - 15, tx, ty, 4.1, 1, HAT); });
-  part(dst, (l) => { l.fill(-14 + headX, headY - 11, 14 + headX, headY - 3, (x, y) => { const u = (x - headX) / 13.6, v = (y - headY + 6.8 + u * u * 1.6) / 2.4; return u * u + v * v > 1 ? null : HAT[v < -0.35 ? 3 : v < 0.35 ? 2 : 1]!; }); l.limb(headX - 6.4, headY - 9.6, headX + 6.4, headY - 9.6, 0.9, 0.9, GOLD); });
-  if (!back) for (const s of side ? [4.5] : [-3.4, 3.4]) part(dst, (l) => { l.disc(headX + s, headY - 10, 2.7, COPPER[2]!); l.disc(headX + s, headY - 10, 1.8, p.glow > 0.4 ? HOT : hex('#6fe0d4')); l.set(headX + s - 0.7, headY - 10.8, HOT); });
-  part(dst, (l) => { l.line(tx, ty, tx + (side ? -1 : 1), ty - 4, COPPER[2]!); l.disc(tx + (side ? -1 : 1), ty - 5, 1.5, GOLD[3]!); });
-  if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => arc(l, tx, ty - 5, tx - 8, ty - 11, p.f + 1), null);
+    grimFace(dst, r, p, { skin: SKIN, eye: [hex('#3a2606'), hex('#ffc21a'), hex('#fffbe0')], brow: hex('#c4cde6'), mouth: 'none' });
+    const mx = headX + (side ? 3 : 0), my = headY + 6;
+    // Barba em pontas, toda para um lado, como fumaça de tempestade
+    part(dst, (l) => { for (const [a, b, c, d, w] of side ? [[-3, 1, -9, 12, 2.6], [0, 2, -6, 16, 3], [2, 2, -1, 17, 2.6], [3, 1, 3, 11, 2]] as const : [[-4.4, -1, -8, 8, 2.4], [-2.6, 1, -7, 14, 2.8], [0, 2, -4.4, 19, 3.2], [2.6, 1, 0, 15, 2.8], [4.4, -1, 4.4, 9, 2.4]] as const) { const tx = mx + c + drag * 0.5, ty = my + d - p.fall * 6; l.lock(mx + a, my + b, mx + (a + c) / 2 + 0.6, my + d * 0.5, tx, ty, w, HAIR, 0.3); l.limb(mx + a + (tx - mx - a) * 0.75, my + b + (ty - my - b) * 0.75, tx - 0.8, ty + 1.8, w * 0.4, 0.2, HAIR, 0.1); } }, HAT[1]!);
+    part(dst, (l) => { for (const s of side ? [1] : [-1, 1]) l.lock(mx + s * 0.4, my + 0.2, mx + s * 3.4, my - 0.4, mx + s * 6.6 + drag * 0.3, my + (s < 0 ? 0.6 : 2.4), 1.4, HAIR, 0); if (p.glow > 0.85 && p.anim !== 'enter') l.fill(mx - 1.6, my + 1, mx + 1.6, my + 2.6, () => INK); }, HAT[1]!);
+  } else part(dst, (l) => { l.ball(headX, headY, 7, 7.6, HAIR); spikes(l, r, HAIR, [[-5, 1, -5, 12, 3], [-1, 3, 1, 15, 3], [3, 3, 7, 14, 3], [5, 1, 11, 9, 2.8]], 2); }, HAT[1]!);
+  // Chapéu largo e rasgado; a ponta quebra com o vento
+  const w = side ? 13 : 15, bx = headX + (side ? 0.5 : 0), by = headY - 5.6, tx = bx + (back ? 9 : -9) + drag * 0.8, ty = headY - 23 + p.fall * 6;
+  part(dst, (l) => { l.limb(bx, by - 2, bx + (back ? 1 : -1), by - 9, 6.8, 4.4, HAT); l.limb(bx + (back ? 1 : -1), by - 9, bx + (tx - bx) * 0.45, ty + 1.4, 4.2, 2.6, HAT); l.limb(bx + (tx - bx) * 0.45, ty + 1.4, tx, ty + 3, 2.5, 0.4, HAT); l.hair(bx - 2, by - 8, bx + 1, by - 11, HAT[0]!); });
+  part(dst, (l) => l.fill(bx - w - 1, by - 7, bx + w + 1, by + 4, (x, y) => { const u = (x - bx) / w, dip = by + u * u * 2.2 - Math.abs(u) ** 4 * 3.6 + Math.sin(u * 8 + 1) * 0.35, t = 2.2 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.4; return Math.abs(u) > 1 || Math.abs(y - dip) > t ? null : HAT[y < dip - t * 0.35 ? 3 : y < dip + t * 0.35 ? 2 : 0]!; }));
+  part(dst, (l) => { l.limb(bx - 6, by - 3.4, bx + 6, by - 3.4, 1.1, 1.1, COPPER); if (!back) for (const s of side ? [4] : [-2.8, 2.8]) { l.disc(bx + s, by - 3.8, 2.3, GOLD[1]!); l.disc(bx + s, by - 3.8, 1.4, p.glow > 0.4 ? HOT : ARC); } });
+  if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => { arc(l, tx, ty + 2, tx - 8, ty - 7, p.f + 1); arc(l, bx + 8, by, bx + 17, by - 8, p.f + 2); }, null);
   if (!back) rod();
-  arm(dst, r, 1, hx - 1.3, hy, COAT, PANTS, 3, GOLD[2]);
+  strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL);
+  if (side) pauldron(dst, r, 1, STEEL, GOLD, 1.1);
 }
 
-/** Seleção: o raio cai no para-raios do chapéu e a eletricidade corre em volta. */
+/** Seleção: o raio cai no cajado e a eletricidade corre em volta. */
 function storm(dst: Img, p: Pose, x: number, y: number): void {
-  aura(dst, 0, -30, 36, SPARK, p.f === 5 || p.f === 7 ? 1 : 0.35);
+  aura(dst, 0, -36, 40, SPARK, p.f === 5 ? 0.8 : 0.35);
   part(dst, (l) => {
-    if (p.f < 9) { arc(l, x + 10, -82, x + 4, y - 27, p.f, 9, 2); if (p.f % 2) arc(l, x - 26, -82, -20, -30, p.f + 2, 9); }
-    for (let i = 0; i < 6; i++) { const a = i * 1.05 + p.f * 0.7; arc(l, Math.cos(a) * 30, -24 + Math.sin(a) * 22, Math.cos(a + 0.8) * 33, -24 + Math.sin(a + 0.8) * 24, p.f + i, 5); }
+    if (p.f < 9) { arc(l, x + 12, -82, x + 14, y - 14, p.f, 9, 2); if (p.f % 2) arc(l, x - 30, -82, -26, -30, p.f + 2, 9, 1, ARC); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + p.f * 0.7; arc(l, Math.cos(a) * 34, -32 + Math.sin(a) * 28, Math.cos(a + 0.8) * 38, -32 + Math.sin(a + 0.8) * 30, p.f + i, 5, 1, i % 2 ? ARC : SPARK); }
   }, null);
 }

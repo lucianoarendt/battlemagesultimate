@@ -1,129 +1,100 @@
-import { type Dir, INK, type Img, type Pose, type Rig, aura, bell, hex, mix, part, ramp, rig, shaft, tone } from './kit.ts';
+import { BONE, GLOW, barge, wreck } from './barge.ts';
+import { type Dir, INK, type Img, type Pose, type Rig, aura, bell, cape, grimRig, hex, part, ramp, shaft } from './kit.ts';
 
-const BONE = ramp('#8a7f78', '#c3b9ab', '#ece5d6', '#fffdf4');
-const ROBE = ramp('#08080f', '#14141d', '#22222f', '#363648');
-const ROOT = ramp('#33271f', '#5a4436', '#83654c', '#b08e6a');
-const CANOE = ramp('#7d6c62', '#b0a094', '#d8cdc2', '#f2ece4');
-const VINE = ramp('#17401f', '#2c7336', '#4fae4f', '#a4e07a');
-const PETAL = ramp('#b8487a', '#f08ab4', '#ffd6e6'), GLOW = hex('#9dff8a');
+const ROBE = ramp('#050509', '#0f0f16', '#1c1c27', '#323242');
+const ROOT = ramp('#1f1612', '#43321f', '#6b5138', '#a08058');
+const VINE = ramp('#0c2a14', '#1d5228', '#37843a', '#86cf5e');
+const BLOOM = ramp('#2a0a26', '#5c1748', '#93306c');
 
-/** Cipó que se enrola, com folhas dos dois lados. `grow` 0..1 diz quanto já cresceu. */
-function vine(l: Img, x: number, y: number, ang: number, curl: number, len: number, grow: number, wave: number): [number, number] {
-  const n = Math.round(len * grow * l.s), st = 1 / l.s;
-  const leaves: [number, number, number][] = [];
+/** Cipó grosso com espinhos. `grow` 0..1 diz quanto já cresceu. */
+function vine(l: Img, x: number, y: number, ang: number, curl: number, len: number, grow: number, wave: number, w = 1.35): void {
+  const n = Math.round(len * grow * l.s), st = 1 / l.s, thorns: [number, number, number, number][] = [];
   for (let i = 0; i <= n; i++) {
-    const t = i / l.s;
-    l.disc(x, y, 0.95 - (0.5 * i) / Math.max(1, n), VINE[i % (3 * l.s) < l.s ? 2 : 1]!);
-    if (i > l.s && i % (4 * l.s) === 0) leaves.push([x, y, ang + (leaves.length % 2 ? 1.1 : -1.1)]);
-    ang += (curl + Math.sin(t * 0.7 + wave) * 0.05) * st; x += Math.cos(ang) * st; y += Math.sin(ang) * st;
+    const t = i / l.s, k = w * (1 - (0.75 * i) / Math.max(1, n));
+    l.disc(x, y, k, VINE[1]!); l.disc(x - k * 0.3, y - k * 0.3, k * 0.5, VINE[2]!);
+    if (i > l.s && i % (3 * l.s) === 0) thorns.push([x, y, ang + (thorns.length % 2 ? 1.5 : -1.5), k]);
+    ang += (curl + Math.sin(t * 0.7 + wave) * 0.06) * st; x += Math.cos(ang) * st; y += Math.sin(ang) * st;
   }
-  for (const [a, b, d] of leaves) l.lock(a, b, a + Math.cos(d) * 2.4 + 0.5, b + Math.sin(d) * 2.4, a + Math.cos(d) * 4, b + Math.sin(d) * 4, 1.5, VINE, 0);
-  return [x, y];
-}
-function flower(l: Img, x: number, y: number, r: number): void {
-  for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; l.disc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.72, PETAL[i % 5 < 2 ? 2 : 1]!); }
-  l.disc(x, y, r * 0.55, hex('#ffe07a'));
+  for (const [a, b, d, k] of thorns) l.limb(a, b, a + Math.cos(d) * (k + 1.8), b + Math.sin(d) * (k + 1.8), 0.7, 0.15, VINE, 0.45);
 }
 
-/** A canoa clara de pontas curvas do sprite original. */
-function canoe(l: Img, w: number, rock: number, lift: number): void {
-  l.fill(-w, -18, w, 4, (x, y) => {
-    const u = x / w, end = Math.max(0, Math.abs(u) - 0.68) / 0.32, r = rock * u;
-    const top = -4 - end * end * (9 + (u > 0 ? lift : 0)) + r, bot = 1 - Math.pow(Math.abs(u), 2.6) * 6 - end * end * 4 + r;
-    if (y < top || y > bot) return null;
-    return y - top < 1 ? CANOE[3]! : Math.abs(y - (top + bot) / 2) < 0.35 ? CANOE[0]! : tone(CANOE, 0.72 - (y - top) / 11 - u * 0.12, x, y, 0);
-  });
-}
-
+/** Caveira de predador: testa baixa, órbitas fundas em ângulo, dentes à mostra e uma coroa de galhos. */
 function skull(dst: Img, r: Rig, p: Pose, grow: number): void {
-  const { side, back } = r, x = r.headX + (side ? 5 : 0), y = r.headY + (side ? 3 : 0), ph = p.ph, big = dst.s > 1, jaw = p.glow > 0.6 || p.anim === 'victory' ? 1.6 : p.anim === 'hurt' ? 1 : 0;
-  // Cipós que saem por trás do crânio
-  part(dst, (l) => { vine(l, x - 6, y - 5, -2.2, 0.16, 15, grow, ph); vine(l, x + (side ? -2 : 6), y - 6, -0.9, -0.17, 13, grow, ph + 1); if (back) vine(l, x, y + 4, 1.9, -0.1, 14, grow, ph + 2); }, VINE[0]!);
-  if (!back) part(dst, (l) => { // mandíbula
-    const jx = x + (side ? 2.5 : 0);
-    l.fill(jx - 7, y + 4, jx + 7, y + 11 + jaw, (a, b) => { const v = (b - y - 4) / (6.4 + jaw), w = 6 * Math.sqrt(Math.max(0, 1 - v ** 3)); return Math.abs(a - jx) > w || v > 1 ? null : a - jx > w - 1.6 || v > 0.8 ? BONE[1]! : BONE[2]!; });
-    l.fill(jx - 4.4, y + 6.4, jx + 4.4, y + 7.4 + jaw, (a, b) => (jaw && b > y + 7 && b < y + 6.6 + jaw ? INK : Math.abs(((a - jx + 20) % 2) - 1) < (big ? 0.2 : 0.5) ? BONE[0]! : BONE[3]!));
+  const { side, back } = r, x = r.headX + (side ? 2 : 0), y = r.headY + (side ? 1 : 0), big = dst.s > 1, dead = p.anim === 'death' && p.f > 2, jaw = p.glow > 0.6 || p.anim === 'victory' ? 3 : p.anim === 'hurt' ? 2 : p.anim === 'idle' && p.f > 3 ? 0.6 : 0;
+  part(dst, (l) => { for (const s of [-1, 1]) { const b = side ? -3 : 0; l.limb(x + b + s * 4, y - 6, x + b + s * 8, y - 12, 1.7, 1.2, ROOT); l.limb(x + b + s * 8, y - 12, x + b + s * 7, y - 19, 1.2, 0.3, ROOT, 0.1); l.limb(x + b + s * 8, y - 12, x + b + s * 13, y - 15, 1, 0.25, ROOT); l.limb(x + b + s * 5.5, y - 9, x + b + s * 2.5, y - 14.5, 1, 0.25, ROOT, 0.1); } });
+  part(dst, (l) => { vine(l, x - 6, y - 3, -2.6, 0.2, 13, grow, p.ph); vine(l, x + (side ? -3 : 6), y - 3, -0.5, -0.2, 12, grow, p.ph + 1); if (back) vine(l, x, y + 3, 1.9, -0.12, 15, grow, p.ph + 2); }, VINE[0]!);
+  if (!back) part(dst, (l) => { // mandíbula pesada
+    const jx = x + (side ? 2.4 : 0);
+    l.fill(jx - 7, y + 4, jx + 7, y + 13 + jaw, (a, b) => { const v = (b - y - 4) / (7.2 + jaw), w = v < 0.55 ? 6.2 : 6.2 - (v - 0.55) * 7; return v > 1 || Math.abs(a - jx) > w ? null : a - jx > w - 2 || v > 0.82 ? BONE[0]! : BONE[1]!; });
+    l.fill(jx - 4.6, y + 5, jx + 4.6, y + 9 + jaw, (a, b) => { const t = b - y - 5, gap = Math.abs((((a - jx) / 1.6 + 20) % 1) - 0.5) > (big ? 0.36 : 0.3), low = t > 1.8 + jaw; return gap || (!low && t > 1.8) ? INK : BONE[low ? 2 : 3]!; });
   });
   part(dst, (l) => {
-    // Crânio redondo, com maçãs do rosto
-    l.fill(x - 11, y - 11, x + 11, y + 7, (a, b) => {
-      const u = (a - x) / 10.4, v = (b - y + 1) / (b < y - 1 ? 9.6 : 7.4), w = v > 0.45 ? 1 + (v - 0.45) * 0.2 : 1;
-      if ((u / w) ** 2 + v * v > 1) return null;
-      return ((u + 0.32) / 0.4) ** 2 + ((v + 0.58) / 0.26) ** 2 < 1 ? BONE[3]! : (u + 0.26) ** 2 + (v + 0.16) ** 2 > 1.05 ? BONE[1]! : BONE[2]!;
+    l.fill(x - 10, y - 9, x + 10, y + 6, (a, b) => {
+      const u = (a - x) / 8.6, v = (b - y + 1) / (b < y - 1 ? 8 : 6.8), w = v < 0.1 ? 1 : v < 0.55 ? 1.06 : 0.86; // maçãs saltadas
+      if ((u / w) ** 2 + (v > 0.55 ? (v - 0.1) ** 2 : v * v) > 1) return null;
+      return u > 0.48 || v > 0.72 ? BONE[0]! : u > 0.12 ? BONE[1]! : (u + 0.4) ** 2 + (v + 0.55) ** 2 < 0.1 ? BONE[3]! : BONE[2]!;
     });
-    if (back) { l.hair(x - 2, y - 8, x + 1, y - 3, BONE[0]!); l.hair(x + 1, y - 3, x - 1, y, BONE[0]!); return; }
-    const dark = hex('#15101c'), eyes: readonly [number, number][] = side ? [[x + 1, 3.2], [x + 7.4, 2]] : [[x - 4.4, 3.3], [x + 4.4, 3.3]];
-    for (const [e, w] of eyes) {
-      l.fill(e - w, y - 3, e + w, y + 4.4, (a, b) => { const u = (a - e) / w, v = (b - y - 0.6) / 3.5; return u * u + v * v > 1 ? null : v < -0.55 ? hex('#2c2434') : dark; });
-      if (p.anim === 'death' && p.f > 2) continue;
-      const blink = p.anim === 'idle' && p.f === 4;
-      if (blink) l.hair(e - 1.2, y + 1, e + 1.2, y + 1, GLOW);
-      else { l.disc(e, y + 0.8, big ? 1.5 : 1.2, mix(GLOW, dark, 0.45)); l.disc(e, y + 0.8, big ? 0.95 : 0.6, hex('#e8ffd8')); }
+    if (back) { l.hair(x - 2, y - 7, x + 1, y - 2, INK); l.hair(x + 1, y - 2, x - 1, y + 2, INK); return; }
+    const eyes: readonly [number, number, number][] = side ? [[x + 1.8, 1, 1], [x + 7, 1, 0.55]] : [[x - 3.8, -1, 1], [x + 3.8, 1, 1]];
+    for (const [e, o, k] of eyes) {
+      l.poly([[e - o * 2.9 * k, y + 0.4], [e + o * 3.2 * k, y - 2.8], [e + o * 3.4 * k, y + 1.4], [e + o * 0.6 * k, y + 3.8], [e - o * 2.3 * k, y + 2.8]], INK);
+      l.line(e - o * 3 * k, y - 0.6, e + o * 3.5 * k, y - 3.8, BONE[side || o < 0 ? 3 : 1]!); // arco da testa franzido
+      if (dead) continue;
+      const lit = p.anim === 'enter' && p.f === 5 ? 0.45 : 1; l.disc(e, y + 0.9, (big ? 1.7 : 1.3) * lit, [125, 255, 138, 110]); l.disc(e, y + 0.9, (big ? 1 : 0.6) * lit, GLOW); l.disc(e, y + 0.9, 0.45 * lit, hex('#f2ffe8'));
+      if (p.glow > 0.25) for (let i = 0; i < 6; i++) l.set(e + o * (1.6 + i * 0.9), y + 0.2 - i * 0.6, [125, 255, 138, 180 - i * 28]);
     }
-    const nx = x + (side ? 5 : 0); l.poly([[nx, y + 2.6], [nx + 1.3, y + 5], [nx - 1.3, y + 5]], dark);
-    l.hair(x - 5, y - 9, x - 3, y - 6.5, BONE[0]!); l.hair(x - 3, y - 6.5, x - 4.4, y - 4.6, BONE[0]!); // rachadura
+    const nx = x + (side ? 5.2 : 0); l.poly([[nx, y + 1.8], [nx + 1.4, y + 4.8], [nx, y + 4], [nx - 1.4, y + 4.8]], INK);
+    l.hair(x - 5, y - 7.4, x - 2.6, y - 5, INK); l.hair(x - 2.6, y - 5, x - 3.8, y - 3, INK); l.hair(x - 2.6, y - 5, x - 0.4, y - 5.6, BONE[0]!);
   });
-  if (!back) part(dst, (l) => {
-    // Os que nascem por dentro: órbita, nariz e mandíbula
-    vine(l, x + (side ? 0.4 : -5.6), y + 3.6, side ? 2.2 : 2.5, 0.13, 9, grow, ph);
-    if (!side) vine(l, x + 5, y - 1, -0.7, 0.24, 9, grow, ph + 2);
-    vine(l, x + (side ? 4 : 1.5), y + 8 + jaw, 1.3, -0.12, 8, grow, ph + 1);
+  if (!back) part(dst, (l) => { // o que nasce por dentro
+    vine(l, x + (side ? 0.6 : -4.6), y + 3, side ? 2.3 : 2.7, 0.12, 10, grow, p.ph, 1.1); if (!side) vine(l, x + 4.6, y - 1.6, -0.3, -0.24, 9, grow, p.ph + 2, 1.05); vine(l, x + (side ? 4 : 2), y + 9 + jaw, 1.2, -0.12, 9, grow, p.ph + 1, 1.1);
   }, VINE[0]!);
-  part(dst, (l) => { if (grow > 0.35) flower(l, x - 6.5, y - 8.5, 1.5 + grow * 0.7); if (grow > 0.9) { flower(l, x + 8.5, y - 5.5, 1.5); } }, PETAL[0]!);
+  // Um botão quase preto, com um olho aceso no meio
+  if (grow > 0.5) part(dst, (l) => { const a = x - 6.6, b = y - 7; for (let i = 0; i < 5; i++) { const q = i * 1.257 - 1.2; l.lock(a, b, a + Math.cos(q) * 1.6, b + Math.sin(q) * 1.6, a + Math.cos(q) * 3.2, b + Math.sin(q) * 3.2, 1.1, BLOOM, 0); } l.disc(a, b, 0.8, GLOW); }, BLOOM[0]!);
 }
 
 export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
-  const r = rig(dir, p, { lift: 3 }), { side, back, k, lx } = r, rowing = p.anim === 'walk', dash = p.anim === 'dash';
-  const rock = (rowing ? Math.sin(p.ph) * 1.6 : p.sway * 0.4) + (dash ? -3 : 0), cw = side ? 22 : 19;
-  const grow = p.anim === 'select' ? Math.min(1.35, 0.1 + p.f * 0.13) : 0.62 + Math.sin(p.ph) * 0.07 + p.glow * 0.55;
-  if (p.fall > 0.75) { // canoa emborcada; a caveira rolou para fora, e a flor continua ali
-    part(dst, (l) => { shaft(l, 18, -3, 1.45, 14, 16, ROOT, 2); });
-    part(dst, (l) => l.fill(-cw, -13, cw, 0, (x, y) => { const u = x / cw, h = 12 * Math.sqrt(Math.max(0, 1 - u * u * 0.98)) + (Math.abs(u) > 0.8 ? 2 : 0) + (p.f === 5 ? 2 : 0); return y < -h ? null : Math.abs(((y + 60) % 4) - 2) < 0.4 ? CANOE[0]! : tone(CANOE, 0.7 + y / 40 - u * 0.3, x, y, 0); }));
-    skull(dst, { ...r, side: false, back: false, headX: -20, headY: -9 }, p, 0.5);
-    return;
+  const r = grimRig(dir, p, { lift: 5, hunch: 5 }), { side, back, k, lx } = r, rowing = p.anim === 'walk' || (p.anim === 'enter' && p.f < 4);
+  const grow = p.anim === 'select' ? Math.min(1.35, 0.1 + p.f * 0.14) : p.anim === 'enter' ? 0.5 : 0.75 + Math.sin(p.ph) * 0.07 + p.glow * 0.5;
+  if (p.fall > 0.75) { // a barca virou; a caveira rolou para fora, com os cipós ainda agarrados
+    part(dst, (l) => { shaft(l, 18, -3, 1.45, 14, 16, ROOT, 2); }); part(dst, (l) => wreck(l, p.f)); part(dst, (l) => { vine(l, -14, -4, -1.2, 0.18, 22, 1, 0); vine(l, 12, -5, -2, -0.15, 16, 1, 1); }, VINE[0]!);
+    skull(dst, { ...r, side: false, back: false, headX: -24, headY: -10 }, p, 0.6); return;
   }
-  const hx = r.hx + (side ? 3 : 1) + (rowing && side ? Math.sin(p.ph) * 4 : 0), hy = r.hy + (rowing ? Math.cos(p.ph) * 2 : 0), tilt = p.staff * 0.8 + (rowing && side ? -Math.sin(p.ph) * 0.22 : 0);
+  const hx = r.hx + (side ? 2 : 2) + (rowing && side ? Math.sin(p.ph) * 4 : 0), hy = r.hy + (rowing ? Math.cos(p.ph) * 2 : 0), tilt = p.staff * 0.8 + (rowing && side ? -Math.sin(p.ph) * 0.22 : 0);
   const staff = (): void => {
-    aura(dst, hx, hy - 14, 12, GLOW, p.glow);
+    aura(dst, hx + Math.sin(tilt) * 17, hy - 17, 12, GLOW, p.glow);
     part(dst, (l) => {
-      const tip = shaft(l, hx, hy, tilt, 13, Math.max(6, -hy - 3), ROOT, 3);
-      l.limb(tip.x, tip.y, tip.x - 5, tip.y - 5, 1.6, 0.8, ROOT); l.limb(tip.x, tip.y, tip.x + 4, tip.y - 6, 1.6, 0.7, ROOT); l.limb(tip.x - 3, tip.y - 3, tip.x - 2, tip.y - 8, 1, 0.5, ROOT);
-      const bx = hx - Math.sin(tilt) * (-hy - 3), y0 = hy + Math.cos(tilt) * (-hy - 3);
-      for (const d of [-5, 0, 5]) l.limb(bx, y0 - 2, bx + d, y0 + 3, 1.6, 0.7, ROOT);
+      const tip = shaft(l, hx, hy, tilt, 16 - p.up * 0.3, Math.max(6, -hy - 6), ROOT, 3);
+      l.limb(tip.x, tip.y, tip.x - 6, tip.y - 6, 1.8, 0.4, ROOT); l.limb(tip.x, tip.y, tip.x + 5, tip.y - 8, 1.8, 0.3, ROOT); l.limb(tip.x - 3, tip.y - 3, tip.x - 2, tip.y - 10, 1.1, 0.25, ROOT); l.limb(tip.x + 2, tip.y - 3, tip.x + 8, tip.y - 3.4, 1, 0.25, ROOT);
     });
-    part(dst, (l) => { vine(l, hx + 1, hy + 4, -1.9, 0.12, 15, Math.min(1, grow), p.ph); }, VINE[0]!);
+    part(dst, (l) => { vine(l, hx + 1, hy + 5, -1.9, 0.12, 18, Math.min(1, grow), p.ph); }, VINE[0]!);
   };
-  const hand = (x: number, y: number): void => part(dst, (l) => { l.ball(x, y, 2.3, 2, BONE); for (const d of [-1, 0.4, 1.6]) l.limb(x + d, y, x + d + 0.4, y + 2.4, 0.8, 0.6, BONE); });
-  const free = (): void => {
-    const s = back ? 1 : -1, ex = side ? 9 + lx : 13 * s, ey = r.fy;
-    part(dst, (l) => l.limb((side ? 2 : 5 * s) + lx, r.shY + 3, ex, ey, 2.8, 3.9, ROBE, 0.12)); hand(ex + (side ? 2 : s), ey + 1);
-  };
+  const hand = (x: number, y: number, s: number): void => part(dst, (l) => { l.ball(x, y, 2.4, 2, BONE); for (const d of [-1.5, 0, 1.5]) { l.limb(x + s * 0.8, y + d * 0.6, x + s * 3.2, y + d + 0.6, 0.75, 0.6, BONE); l.limb(x + s * 3.2, y + d + 0.6, x + s * 4.4, y + d + 2.8, 0.6, 0.2, BONE); } });
+  /** Manga em farrapos que pende do pulso. */
+  const sleeve = (s: number, x: number, y: number): void => part(dst, (l) => { const sx = (side ? 2 : 8 * s) + lx, sy = r.shY + 4, mx = (sx + x) / 2 + (side ? -1 : s * 2), my = (sy + y) / 2 + 2; l.limb(sx, sy, mx, my, 3.8, 3.6, ROBE, 0.14); l.limb(mx, my, x, y, 3.5, 3.3, ROBE, 0.14); for (const d of [-2, 0.4, 2.6]) l.limb(x + d - s, y + 1, x + d - s * 2.4 + p.sway * 0.4, y + 7 + d * 0.5, 1.4, 0.3, ROBE, 0.05); });
+  const free = (): void => { const s = side ? 1 : back ? 1 : -1, ex = side ? 9 + lx - p.free * 0.2 : (15 + p.free * 0.2) * s, ey = r.fy; sleeve(s, ex, ey); hand(ex + s * 2, ey + 1, s); };
 
-  part(dst, (l) => canoe(l, cw + (dash ? 3 : 0), rock, dash ? 5 : 1));
-  if (dash || rowing) part(dst, (l) => { for (let i = 0; i < 5; i++) l.set(-cw - 2 - i * 2, -1 - ((i * 3 + p.f * 2) % 5), CANOE[3]!); }, null);
-  if (back) { staff(); free(); }
+  barge(dst, dir, p, false);
+  if (back) { staff(); free(); } else part(dst, (l) => cape(l, { ...r, shY: r.shY - 1 }, p, ROBE, { ragged: side ? 6 : 3, wind: side ? -7 : -2, w0: 9, w1: side ? 13 : 12, bottom: side ? -13 : -8 }));
   part(dst, (l) => {
-    if (side) l.fill(-18, r.shY - 5, 14, -2, (x, y) => { // a corcunda passa por trás da cabeça
-      const top = r.shY - 5, t = (y - top) / (-2 - top), hump = Math.sin(Math.min(1, 0.25 + t * 1.15) * Math.PI * 0.62), a = -2 - hump * 10 + lx * (1 - t) - p.flare * t + p.sway * t * 0.6, b = 8 - t + lx * (1 - t) + p.flare * 0.5 * t + p.sway * t * 0.6, u = (x - a) / (b - a);
-      return u < 0 || u > 1 ? null : tone(ROBE, 0.85 - u * 0.7 - t * 0.25, x, y, 0);
-    });
-    else { bell(l, { x: 0, top: r.shY, bottom: -3, w0: 6, w1: 11 + p.flare, curve: 1.1, lean: lx, sway: p.sway * 0.6, ramp: ROBE, folds: 4, phase: p.sway, ragged: 1 }); l.ball(-6 + lx, r.shY + 2, 4.5, 4, ROBE); l.ball(6 + lx, r.shY + 2, 4.5, 4, ROBE); }
+    bell(l, { x: side ? -1 : 0, top: r.shY, bottom: -5, w0: side ? 6.5 : 8.5, w1: (side ? 8 : 11) + p.flare, curve: 1, lean: lx, sway: p.sway * 0.8, ramp: ROBE, folds: 5, phase: p.sway, ragged: 4 });
+    if (side) { l.limb(-5 + lx * 0.8, r.shY + 3, 2 + lx, r.shY + 1, 8, 5.5, ROBE, -0.05); } else { l.ball(-7 + lx, r.shY + 1.5, 6.5, 5, ROBE); l.ball(7 + lx, r.shY + 1.5, 6.5, 5, ROBE, -0.1); } // corcunda de quem está para dar o bote
+    for (const s of side ? [-1.6, -0.6] : [-1, 1]) l.limb(s * 6 + lx, r.shY - 1, s * 9 + lx, r.shY - 7, 1.4, 0.3, BONE); // vértebras furando o manto
   });
   if (!back) { // peito aberto: costelas e o que cresce dentro
-    const cx = (side ? 4 : 0) + lx, cy = r.shY + 8 * k, h = 6.5 * k;
+    const cx = (side ? 4 : 0) + lx * 0.8, cy = r.shY + 13 * k, h = 7 * k;
     part(dst, (l) => {
-      l.fill(cx - 5, cy - h, cx + 5, cy + h, (x, y) => (((x - cx) / 4.6) ** 2 + ((y - cy) / h) ** 2 > 1 ? null : hex('#0c0a12')));
-      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) l.lock(cx, cy - h * 0.55 + i * 3.2 * k, cx + s * 4, cy - h * 0.7 + i * 3.2 * k, cx + s * 3.6, cy + 0.6 + i * 2.6 * k - h * 0.3, 1, BONE, 0);
-      l.line(cx, cy - h * 0.8, cx, cy + h * 0.6, BONE[1]!);
+      l.fill(cx - 6, cy - h, cx + 6, cy + h, (x, y) => (((x - cx) / 5.6) ** 2 + ((y - cy) / h) ** 2 > 1 ? null : INK)); l.disc(cx, cy, 3, [70, 190, 90, 90]); l.disc(cx, cy, 1.4, [125, 255, 138, 150]);
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) l.lock(cx, cy - h * 0.7 + i * 2.8 * k, cx + s * 5, cy - h * 0.85 + i * 2.8 * k, cx + s * 4, cy + i * 2.6 * k - h * 0.35, 0.95, BONE, 0);
+      l.line(cx, cy - h * 0.9, cx, cy + h * 0.6, BONE[1]!);
     }, null);
-    part(dst, (l) => { vine(l, cx - 1, cy + h * 0.8, -1.2, 0.2, 10, Math.min(1, grow), p.ph + 1); vine(l, cx + 1.5, cy + h * 0.7, -2, -0.22, 8, Math.min(1, grow), p.ph + 3); }, null);
+    part(dst, (l) => { vine(l, cx - 1, cy + h * 0.9, -1.2, 0.2, 13, Math.min(1, grow), p.ph + 1, 1.1); vine(l, cx + 2, cy + h * 0.8, -2, -0.2, 11, Math.min(1, grow), p.ph + 3, 1.1); }, VINE[0]!);
     if (!side) free();
-  }
-  if (p.anim === 'select' && p.f > 4) part(dst, (l) => { for (const [x, a, c] of [[-16, -1.9, 0.05], [-9, -1.4, -0.09], [10, -1.8, 0.09], [18, -1.3, -0.05]] as const) vine(l, x, 0, a, c, 34, Math.min(1, (p.f - 4) / 6), p.ph); }, VINE[0]!);
+  } else part(dst, (l) => cape(l, r, p, ROBE, { ragged: 3, wind: 2, w0: 9, w1: 13, bottom: -8 }));
+  if (p.anim === 'select' && p.f > 4) part(dst, (l) => { for (const [x, a, c] of [[-22, -1.9, 0.05], [-13, -1.4, -0.09], [14, -1.8, 0.09], [23, -1.3, -0.05]] as const) vine(l, x, 0, a, c, 46, Math.min(1, (p.f - 4) / 5), p.ph, 1.9); }, VINE[0]!);
   skull(dst, r, p, grow);
-  part(dst, (l) => l.fill(-13, -2.4, 13, 0.6, (x, y) => (Math.abs(((x + 40) % 6) - 3) < 0.4 ? CANOE[0]! : y < -1.4 ? CANOE[3]! : CANOE[1]!)), null);
   if (side) free();
   if (!back) staff();
-  part(dst, (l) => l.limb((side ? 3 : 5) + lx, r.shY + 3, hx - 1.5, hy, 2.8, 3.9, ROBE, 0.12));
-  hand(hx, hy);
+  sleeve(1, hx - 1.5, hy); hand(hx, hy, 1);
+  barge(dst, dir, p, true);
 }

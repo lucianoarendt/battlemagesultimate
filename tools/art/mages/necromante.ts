@@ -1,71 +1,72 @@
-import { type Dir, INK, type Img, type Pose, along, arm, aura, cap, dress, face, fringe, hex, legs, part, ramp, rig, shaft } from './kit.ts';
+import { type Dir, INK, type Img, type Pose, along, aura, cape, coat, grimFace, grimRig, hex, longLegs, part, pauldron, ramp, shaft, spikes, strongArm } from './kit.ts';
 
-const COAT = ramp('#2a0a0e', '#4a1218', '#6e1c22', '#8f2a2c');
-const TRIM = hex('#c23a34'), TRIM_HI = hex('#f0705c');
-const SKIRT = ramp('#15141b', '#25242e', '#383744', '#504f60');
-const SLEEVE = ramp('#1a1920', '#2b2a34', '#3d3c49', '#55546a');
-const SKIN = ramp('#8f7a78', '#d9c2ba', '#f7e9df', '#ffffff');
-const HAIR = ramp('#1f100f', '#3a201c', '#58332a', '#9a6650');
+const COAT = ramp('#1c0509', '#3f0c13', '#6b151c', '#96262a');
+const CAPE = ramp('#07060b', '#100e17', '#1c1926', '#2c2839');
+const TRIM = hex('#c2302f'), TRIM_HI = hex('#ff8a6c');
+const PLATE = ramp('#0b0a10', '#1d1a25', '#37323f', '#6a6272');
+const BONE = ramp('#5f544f', '#a39686', '#dccfb8', '#fff6e2');
+const SKIN = ramp('#6f5a63', '#b6a0a2', '#ead9d2', '#ffffff');
+const HAIR = ramp('#0c0608', '#1e1012', '#35201d', '#6d4335');
 const WOOD = ramp('#0a080d', '#1c1922', '#3a3645');
-const BLUE = hex('#6fb7ff');
+const BLUE = hex('#6fb7ff'), RED = hex('#ff3b30');
 
-/** Aro vermelho com pontas pretas, gema no meio e detalhe verde: o cajado do primeiro jogo. */
-function staffHead(dst: Img, tip: ReturnType<typeof shaft>, glow: number): void {
-  const [cx, cy] = along(tip, 0, 7), hot = glow > 0.5;
-  aura(dst, cx, cy, 13, hot ? BLUE : hex('#ff5a4a'), glow);
+/** O cajado do primeiro jogo: aro vermelho com pontas pretas. Agora o aro queima. */
+function staffHead(dst: Img, tip: ReturnType<typeof shaft>, p: Pose): void {
+  const [cx, cy] = along(tip, 0, 7), hot = p.glow > 0.5, fire = hot ? BLUE : RED;
+  aura(dst, cx, cy, 14, fire, 0.45 + p.glow * 0.6);
+  part(dst, (l) => { for (let i = 0; i < 7; i++) { const a = -1.57 + (i - 3) * 0.55, n = 3 + ((i * 5 + p.f * 3) % 4) + p.glow * 4; l.lock(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, cx + Math.cos(a) * 8, cy + Math.sin(a) * 8 - 1, cx + Math.cos(a) * 7, cy + Math.sin(a) * 7 - n, 1.7, hot ? ramp('#2f6ad0', '#6fb7ff', '#d8efff') : ramp('#7a0f14', '#d62a22', '#ff8a4a'), 0); } }, null);
   part(dst, (l) => {
-    const [gx, gy] = along(tip, 0, 0);
-    l.disc(gx, gy, 1.7, hex('#167633')); l.set(gx - 0.6, gy - 0.6, hex('#3fbf62'));
-    for (const [x, y] of [[0, 14.5], [-7.5, 7], [7.5, 7]] as const) { const [px, py] = along(tip, x, y), [qx, qy] = along(tip, x * 0.7, 7 + (y - 7) * 0.7); l.limb(qx, qy, px, py, 1.5, 0.5, WOOD); }
-    l.ring(cx, cy, 6, 2, TRIM); l.disc(cx - 3.4, cy - 3.4, 0.9, TRIM_HI);
+    l.disc(...along(tip, 0, 0), 1.8, hex('#167633')); l.set(tip.x - 0.6, tip.y - 0.6, hex('#3fbf62'));
+    for (const [x, y] of [[0, 16], [-9.5, 9], [9.5, 9], [-6, 1.5], [6, 1.5]] as const) { const [px, py] = along(tip, x, y), [qx, qy] = along(tip, x * 0.6, 7 + (y - 7) * 0.6); l.limb(qx, qy, px, py, 1.6, 0.35, WOOD); }
+    l.ring(cx, cy, 6.2, 2.1, TRIM); l.ring(cx, cy, 4.9, 0.8, hot ? BLUE : TRIM_HI);
   });
-  part(dst, (l) => { l.disc(cx, cy, 2.1, hot ? hex('#bfe2ff') : hex('#d02c36')); l.set(cx - 0.7, cy - 0.7, hex('#fff0ea')); });
+  part(dst, (l) => { l.disc(cx, cy, 2.2, hot ? hex('#bfe2ff') : RED); l.disc(cx - 0.5, cy - 0.5, 0.8, hex('#fff0ea')); });
 }
 
 export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
-  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r;
-  const staff = (): void => {
-    let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 20, Math.max(3, -hy), WOOD); });
-    staffHead(dst, tip, p.glow);
-  };
-  const free = (): void => arm(dst, r, -1, fx, fy, COAT, SKIN, 3.4, TRIM);
-  const drag = p.sway * 0.8 - (side ? p.lean * 0.5 : 0);
+  const r = grimRig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.6 : 0) + Math.sin(p.ph) * 0.4;
+  const staff = (): void => { let tip = { x: 0, y: 0, ang: 0 }; part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 21 - p.up * 0.35, Math.max(3, -hy), WOOD); }); staffHead(dst, tip, p); };
+  const free = (): void => strongArm(dst, r, -1, fx, fy, COAT, PLATE, { claw: true });
 
   if (p.anim === 'select' && p.f > 3) souls(dst, p);
-  if (back) staff();
-  // Nuca: mechas soltas atrás do rosto
-  if (!back) part(dst, (l) => { for (const [a, b, y] of [[-7, -10, 9], [-3, -5, 11], [3, 5, 11], [7, 10, 8]] as const) if (!side || a < 4) l.lock(headX + a, headY - 2, headX + b, headY + 4, headX + b * 0.9 + drag, headY + y, 3.6, HAIR, 0); }, HAIR[0]!);
-  if (back || side) free();
-  legs(dst, r, p, SKIRT, WOOD);
-  part(dst, (l) => dress(l, r, p, { ramp: SKIRT, w0: 4, w1: 11, ragged: 2, folds: 5 }));
+  if (back) staff(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 7, wind: -4 }));
+  if (!back) part(dst, (l) => spikes(l, r, HAIR, side ? [[-4, -3, -9, 7, 3], [-2, 0, -7, 11, 3]] : [[-5, -2, -9, 8, 3], [5, -2, 8, 8, 3], [-3, 2, -5, 12, 2.6], [3, 2, 4, 12, 2.6]], drag), INK);
+  if (side || back) free();
+  longLegs(dst, r, p, PLATE, WOOD);
   part(dst, (l) => {
-    dress(l, r, p, { ramp: COAT, w0: 5, w1: 8, bottom: -5, curve: 1, folds: 2, ragged: 3 });
-    if (!back) for (const s of side ? [3] : [-2.6, 2.6]) l.hair(s + r.lx, r.shY + 2, s * 1.4 + p.sway * 0.5, -6, TRIM);
-    if (!back) l.line(-4 + r.lx * 0.6, r.hipY, 4 + r.lx * 0.6, r.hipY, COAT[0]!);
+    coat(l, r, p, COAT, { hem: 9, ragged: 4 });
+    if (back) return;
+    // Casaco aberto sobre couro preto, com fivelas de osso
+    l.poly([[r.lx - (side ? 0 : 3), r.shY + 1], [r.lx + 3, r.shY + 1], [r.lx * 0.4 + 1.5, r.hipY], [p.sway + 3.4, -5], [p.sway - (side ? 0 : 3.4), -5], [r.lx * 0.4 - (side ? 0 : 1.5), r.hipY]], CAPE[1]!);
+    for (const s of side ? [1] : [-1, 1]) { l.hair(s * 3.2 + r.lx, r.shY + 1, s * 1.8 + r.lx * 0.4, r.hipY, TRIM); l.hair(s * 1.8 + r.lx * 0.4, r.hipY, s * 3.8 + p.sway, -5, TRIM); }
+    for (let i = 0; i < 3; i++) l.hair(r.lx * 0.7 - 1.8 + i * 0.2, r.shY + 5 + i * 3.6 * r.k, r.lx * 0.7 + 1.8 - i * 0.2, r.shY + 5 + i * 3.6 * r.k, BONE[1]!);
+    l.line(-4.6 + r.lx * 0.4, r.hipY, 4.6 + r.lx * 0.4, r.hipY, PLATE[0]!, 2);
   });
+  if (!back) part(dst, (l) => { const x = r.lx * 0.4 + (side ? 2 : 0), y = r.hipY + 0.5; l.disc(x, y - 0.4, 2.2, BONE[2]!); l.rect(x - 1, y + 1.2, 2, 1.4, BONE[1]!); l.set(x - 0.9, y - 0.2, INK); l.set(x + 0.9, y - 0.2, INK); }); // fivela de caveira
+  if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 7, wind: 3 }));
   if (!back && !side) free();
-  // Gola alta, aberta em pontas
-  part(dst, (l) => { for (const s of [-1, 1]) l.poly([[r.lx + s, r.shY + 3], [r.lx + s * 9, r.shY - 4], [r.lx + s * 6, r.shY + 4]], COAT[s < 0 ? 3 : 1]!); });
-
-  if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#3a1016'), hex('#7a1420'), hex('#d8343c'), hex('#ff9a7a')], brow: HAIR[1]!, blush: hex('#e8a698'), wide: 0.8, rest: 'flat', only: 'right' });
+  for (const s of side ? [1] : [-1, 1]) if (!side || back) pauldron(dst, r, s, PLATE, BONE);
+  // Gola alta em lâminas
+  part(dst, (l) => { for (const s of [-1, 1]) l.poly([[r.lx + s * 1.5, r.shY + 4], [r.lx + s * (side ? 7 : 10), r.shY - 9], [r.lx + s * 6.5, r.shY + 2]], s < 0 ? COAT[2]! : COAT[1]!); });
+  if (!back) grimFace(dst, r, p, { skin: SKIN, eye: [hex('#2a0308'), hex('#ff2a2a'), hex('#ffe0c8')], brow: HAIR[0]!, only: 'right', mouth: p.anim === 'victory' || (p.anim === 'select' && p.f > 8) ? 'smirk' : 'flat' });
   part(dst, (l) => {
-    cap(l, r, HAIR, { line: back ? 0 : -4 });
-    if (back) { for (const [a, y] of [[-8, 9], [-4, 11], [0, 12], [4, 11], [8, 9]] as const) l.lock(headX + a, headY + 1, headX + a * 1.2, headY + 6, headX + a * 1.1 + drag, headY + y, 3.6, HAIR, 0); return; }
-    // Franja jogada sobre um olho
-    fringe(l, r, HAIR, side ? [[-6, -8, 7, 3.2], [-2, -2.5, 6.5, 3.6], [2, 3.4, 1.5, 3.2], [5, 8.5, -1.5, 2.8]] : [[6, 10, 5, 3], [3, 7, -1.5, 3], [-7, -10, 6, 3], [1, -2, 3, 3.4], [-3, -6.5, 6.5, 4]], drag);
-    for (const [a, b] of [[-3, -7], [2, 5], [6, 11]] as const) l.lock(headX + a, headY - 9, headX + b * 0.8, headY - 13, headX + b, headY - 12 + Math.abs(b) * 0.25, 2, HAIR, 0); // fios rebeldes
-  }, HAIR[0]!);
+    if (back) { l.ball(headX, headY - 1.5, 7.6, 8, HAIR); spikes(l, r, HAIR, [[-5, 0, -8, 9, 3], [-2, 2, -3, 12, 3], [2, 2, 3, 12, 3], [5, 0, 8, 9, 3]], drag); return; }
+    l.fill(headX - 8, headY - 10, headX + 8, headY + 1, (x, y) => { const u = (x - headX) / 7.4, v = (y - headY + 1) / 8.6; return u * u + v * v > 1 || y > headY - 3.4 + Math.abs(u) ** 2 * 3 ? null : HAIR[v < -0.5 && u < 0.1 && u > -0.6 ? 2 : 1]!; });
+    spikes(l, r, HAIR, side ? [[-4, -6, -9, 4, 2.8], [-1, -7, -3, 5.5, 2.8], [2, -8, 3.5, 0.5, 2.4], [4, -7, 8, -2, 2]] : [[-5, -5, -8.5, 6, 2.6], [5, -5, 8.4, 5, 2.4], [3, -8, 6.4, -1, 2.2], [1, -8, 1.4, 1.5, 2.2], [-2, -8, -3, 5.6, 3.2], [-4, -7, -5.6, 4.6, 2.8]], drag);
+    spikes(l, r, HAIR, [[-4, -6, -12, -7, 1.7], [-3, -7, -8.5, -12, 1.9], [0, -8, -2, -15, 1.9], [3, -8, 5.5, -13.5, 1.8], [5, -6, 11, -8, 1.6]], drag * 0.3);
+  }, INK);
+  if (!back && !side && p.anim !== 'death') part(dst, (l) => { l.disc(headX - 3.2, headY + 1.2, 1, [255, 42, 42, 120]); l.set(headX - 3.2, headY + 1.2, RED); }, null); // o olho escondido também está aceso
   if (!back) staff();
-  arm(dst, r, 1, hx - 1.3, hy, SLEEVE, SKIN, 3.2);
-  if (p.free > 5) aura(dst, fx - 1, fy - 3, 8, BLUE, p.glow);
+  strongArm(dst, r, 1, hx - 1.3, hy, COAT, PLATE);
+  if (side) pauldron(dst, r, 1, PLATE, BONE);
+  if (p.free > 5) aura(dst, fx - 1, fy - 3, 9, BLUE, p.glow);
 }
 
 /** Seleção: almas azuis sobem em espiral em volta dele. */
 function souls(dst: Img, p: Pose): void {
-  for (let i = 0; i < 7; i++) {
-    const t = ((p.f - 3) / 9 + i / 7) % 1, a = i * 0.9 + t * 5, x = Math.cos(a) * (26 - t * 6), y = -4 - t * 58, k = Math.sin(t * Math.PI);
-    aura(dst, x, y, 6, BLUE, k);
-    part(dst, (l) => { l.lock(x, y, x - 3, y + 4, x - Math.sin(a) * 5, y + 9, 2.6 * k, ramp('#2f6ad0', '#6fb7ff', '#d8efff'), 0); l.set(x - 0.8, y, INK); l.set(x + 0.8, y, INK); }, null);
+  for (let i = 0; i < 8; i++) {
+    const t = ((p.f - 3) / 9 + i / 8) % 1, a = i * 0.9 + t * 5, x = Math.cos(a) * (31 - t * 6), y = -2 - t * 68, k = Math.sin(t * Math.PI);
+    aura(dst, x, y, 7, BLUE, k);
+    part(dst, (l) => { l.lock(x, y, x - 3, y + 5, x - Math.sin(a) * 6, y + 12, 2.8 * k, ramp('#2f6ad0', '#6fb7ff', '#d8efff'), 0); l.poly([[x - 1.8, y - 0.8], [x - 0.3, y + 0.2], [x - 1.4, y + 0.6]], INK); l.poly([[x + 1.8, y - 0.8], [x + 0.3, y + 0.2], [x + 1.4, y + 0.6]], INK); }, null);
   }
 }

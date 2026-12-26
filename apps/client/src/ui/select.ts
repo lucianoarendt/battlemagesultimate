@@ -1,6 +1,6 @@
 import type { MapChoice } from '@bm/protocol';
 import { MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId } from '@bm/sim';
-import { pickSound, sfx } from '../audio/sfx.ts';
+import { enterSound, sfx } from '../audio/sfx.ts';
 import { SOLO_LABELS } from '../input/controls.ts';
 import type { Assets } from '../render/assets.ts';
 import { clear, h } from './dom.ts';
@@ -32,9 +32,9 @@ class Side {
   }
   /** Animação e som do mago escolhido. Escolher outro no meio corta a anterior. */
   flash(mage: MageId): void {
-    this.portrait.set(mage); this.portrait.play('select');
+    this.portrait.set(mage); this.portrait.enter();
     this.el.style.setProperty('--c', MAGES[mage].color);
-    pickSound(mage, this.i === 0 ? -0.35 : 0.35);
+    enterSound(mage, this.i === 0 ? -1 : 1);
     this.el.classList.remove('burst'); void this.el.offsetWidth; this.el.classList.add('burst');
   }
   update(seat: Seat | null, mine: boolean, active: boolean, choosable: boolean): void {

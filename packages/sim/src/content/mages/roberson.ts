@@ -1,8 +1,8 @@
 import type { MageDef } from '../types.ts';
 
 export const roberson: MageDef = {
-  id: 'roberson', name: 'Roberson', title: 'O Corcunda da Canoa',
-  lore: 'Ninguém sabe de onde veio, nem por que não larga a canoa. A floresta obedece a ele.',
+  id: 'roberson', name: 'Roberson', title: 'O Barqueiro Corcunda',
+  lore: 'Ninguém sabe de onde veio, nem por que não larga a barca. A floresta obedece a ele.',
   color: '#c9c9c9', magic: '#5fc77b', speed: 164, manaRegen: 16, prefer: 220,
   abilities: [
     {
@@ -21,7 +21,7 @@ export const roberson: MageDef = {
       effects: [{ type: 'wall', id: 'thorn_wall', count: 7, spacing: 25, dist: 58, radius: 14, hp: 26, life: 5, contactDamage: 7, status: [{ k: 'slow', t: 0.8, v: 0.35 }] }],
     },
     {
-      name: 'Investida da Canoa', desc: 'Sobe na canoa e atropela tudo pela frente.',
+      name: 'Investida da Barca', desc: 'Ergue a proa e atropela tudo pela frente.',
       mana: 30, cooldown: 6.5, windup: 0.05, ai: { use: 'engage', range: 220 },
       effects: [{ type: 'dash', id: 'canoe', distance: 235, time: 0.42, damage: 14, radius: 22, knockback: 330 }],
     },

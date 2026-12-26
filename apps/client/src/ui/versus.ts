@@ -9,9 +9,9 @@ export class Versus {
   readonly el: HTMLElement;
   private readonly portraits: Portrait[];
   /** Relógio de verdade: num aparelho lento a entrada não pode invadir a luta. */
-  private until = performance.now() + 1900;
+  private until = performance.now() + 2350;
   constructor(assets: Assets, mages: [MageId, MageId], names: [string, string]) {
-    this.portraits = mages.map((m, i) => { const p = new Portrait(assets, i === 1); p.set(m); p.play('select'); return p; });
+    this.portraits = mages.map((m, i) => { const p = new Portrait(assets, i === 1); p.set(m); p.enter(); return p; });
     const half = (i: 0 | 1): HTMLElement => { const el = h('div', { class: `half h${i}` }, this.portraits[i]!.el, h('div', { class: 'tag' }, h('strong', {}, MAGES[mages[i]].name), h('span', {}, names[i]))); el.style.setProperty('--c', MAGES[mages[i]].color); return el; };
     this.el = h('div', { class: 'vs', 'aria-hidden': 'true' }, half(0), half(1), h('div', { class: 'clash' }, h('b', {}, 'VS')));
     this.el.querySelector('.clash')!.prepend(sigil());

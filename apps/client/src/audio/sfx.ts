@@ -1,7 +1,9 @@
 import type { MageId } from '@bm/sim';
 import { themeShift } from './music.ts';
 import { hertz, midi } from './score.ts';
-import { audioTime, noise, tone } from './synth.ts';
+import { calm } from '../settings.ts';
+import { LANDING } from '../ui/entrance.ts';
+import { audioTime, later, noise, tone } from './synth.ts';
 
 type Play = (pan: number) => void;
 /** Sinos tocando um pedaço do tema, no tom da música do momento: [nota, quando, duração]. */
@@ -56,7 +58,18 @@ const PICK: Record<MageId, Play> = {
   cronos: (p) => { for (let i = 0; i < 4; i++) tone({ f: i % 2 ? 940 : 1250, d: 0.05, type: 'triangle', v: 0.2, at: i * 0.11, pan: p }); for (const [f, v] of [[220, 0.3], [440, 0.15], [663, 0.1], [932, 0.06]] as const) tone({ f, d: 1.5, type: 'sine', v, at: 0.44, pan: p }); },
   amora: (p) => { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone({ f, d: 0.35, type: 'sine', v: 0.13, at: i * 0.08, pan: p })); for (const f of [392, 494, 587, 740]) tone({ f, d: 1, type: 'triangle', v: 0.07, at: 0.42, attack: 0.04, pan: p }); tone({ f: 700, to: 1700, d: 0.1, type: 'sine', v: 0.18, at: 0.44, pan: p }); },
 };
-export const pickSound = (mage: MageId, pan: number): void => PICK[mage](pan);
+/** O caminho até o centro: passos, deslize, remada. O pouso é o som de `PICK`. */
+const COME: Record<MageId, Play> = {
+  necromante: (p) => { noise({ f: 180, to: 520, d: 0.9, kind: 'bandpass', q: 5, v: 0.5, pan: p }); for (let i = 0; i < 5; i++) noise({ f: 900 + i * 210, to: 500, d: 0.13, kind: 'bandpass', q: 9, v: 0.3, at: 0.08 + i * 0.09, pan: p }); tone({ f: 49, to: 73, d: 1, type: 'sine', v: 0.35, attack: 0.5, pan: p }); for (const f of [622, 659]) tone({ f, d: 0.5, type: 'sine', v: 0.06, at: 0.76, attack: 0.02, pan: p }); for (let i = 0; i < 6; i++) noise({ f: 1900 - i * 120, to: 1000, d: 0.07, kind: 'bandpass', q: 3, v: 0.24, at: 1 + i * 0.07, pan: p * (1 - i / 6) }); },
+  roberson: (p) => { for (let i = 0; i < 2; i++) { noise({ f: 260, to: 700, d: 0.42, v: 0.4, at: i * 0.5, pan: p }); tone({ f: 128, to: 92, d: 0.22, type: 'sawtooth', v: 0.05, at: 0.22 + i * 0.5, pan: p }); } tone({ f: 587, d: 1.3, type: 'sine', v: 0.1, pan: p }); tone({ f: 1619, d: 0.7, type: 'sine', v: 0.03, pan: p }); },
+  ignara: (p) => { for (let i = 0; i < 5; i++) noise({ f: 800, to: 300, d: 0.06, v: 0.4, at: i * 0.08, pan: p }); noise({ f: 2600, to: 900, d: 0.24, kind: 'bandpass', q: 4, v: 0.5, at: 0.4, pan: p }); },
+  nivea: (p) => { noise({ f: 3600, to: 1800, d: 0.5, kind: 'bandpass', q: 5, v: 0.3, pan: p }); for (const [f, to, at] of [[700, 980, 0.52], [900, 640, 0.66], [640, 900, 0.8]] as const) tone({ f, to, d: 0.12, type: 'sine', v: 0.13, at, pan: p }); },
+  voltaire: (p) => { noise({ f: 7000, to: 400, d: 0.26, kind: 'bandpass', q: 0.8, v: 0.6, pan: p }); tone({ f: 2200, to: 160, d: 0.24, type: 'sawtooth', v: 0.1, at: 0.05, pan: p }); noise({ f: 5200, d: 0.09, kind: 'highpass', v: 0.4, at: 0.3, pan: p }); },
+  cronos: (p) => { tone({ f: 180, to: 420, d: 0.35, type: 'triangle', v: 0.16, attack: 0.1, pan: p }); for (let i = 0; i < 7; i++) tone({ f: i % 2 ? 980 : 1240, d: 0.04, type: 'triangle', v: 0.14, at: 0.12 + i * 0.1, pan: p }); },
+  amora: (p) => { for (let i = 0; i < 3; i++) { tone({ f: 440 + i * 110, to: 740 + i * 150, d: 0.13, type: 'sine', v: 0.2, at: 0.02 + i * 0.28, pan: p }); } tone({ f: 520, to: 1700, d: 0.09, type: 'sine', v: 0.22, at: 1.12, pan: p }); },
+};
+/** Som da entrada inteira. `side` é -1 para quem vem da esquerda e 1 da direita; o pouso soa mais perto do centro. */
+export function enterSound(mage: MageId, side: -1 | 1): void { if (!calm()) COME[mage](side * 0.7); later(calm() ? 0 : Math.max(0, LANDING[mage].land - 0.36), () => PICK[mage](side * 0.25)); }
 export type SfxName = keyof typeof SFX;
 
 const last = new Map<SfxName, number>();
