@@ -1,5 +1,5 @@
 import { MAX_HP } from '../../constants.ts';
-import { ARMOR_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
+import { ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
 import type { Effect } from '../../content/types.ts';
 import type { MatchState, StoryState } from '../../state.ts';
 
@@ -7,6 +7,7 @@ import type { MatchState, StoryState } from '../../state.ts';
 const has = (st: StoryState | undefined, id: string): boolean => !!st?.relics.includes(id);
 const level = (st: StoryState | undefined, id: string): number => st?.boons[id] ?? 0;
 
+export const owns = (s: MatchState, id: string): boolean => has(s.story, id);
 export const maxHp = (s: MatchState): number => MAX_HP + 10 * level(s.story, 'vida');
 export const manaScale = (s: MatchState): number => 1 + 0.12 * level(s.story, 'mana');
 export const cooldownScale = (s: MatchState): number => (has(s.story, 'pressa') ? 0.75 : 1) * (1 - 0.07 * level(s.story, 'sombra'));
@@ -46,6 +47,8 @@ export function gifted(s: MatchState, effects: readonly Effect[]): readonly Effe
     if (e.type === 'zone' && e.id === 'frost_nova' && has(st, 'nova_funda')) return NOVA_DEEP;
     if (e.type === 'status' && e.status.k === 'shield' && s.story && effects.some((x) => x.type === 'projectile' && x.id === 'ice_splinter') && has(st, 'pele_de_lago')) return ARMOR_DEEP;
     if (e.type === 'dash' && e.id === 'glide' && has(st, 'patins_antigos')) return GLIDE_DEEP;
+    if (e.type === 'projectile' && e.id === 'spark' && has(st, 'pergunta_partida')) return SPARK_DEEP;
+    if (e.type === 'zone' && e.id === 'bolt' && has(st, 'linha_de_pipa')) return BOLT_DEEP;
     if (e.type === 'dash' && e.id === 'canoe' && has(st, 'quilha_de_osso')) return KEEL_DEEP;
     return e;
   });

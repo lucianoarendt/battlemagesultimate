@@ -137,6 +137,9 @@ export class StoryMode {
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
     if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter.title, tale.letter.lines, tale.letter.sign, () => this.close())));
     if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); });
+    if (b === 'eighth') this.once('oitavo', () => { this.hint(0.01); hud.announce('O oitavo raio', 'memoria', 2200); });
+    if (b === 'lift') hud.announce('O elevador subiu', 'lugar', 1700);
+    if (b === 'overload') hud.announce('Sobrecarga!', 'memoria', 1500);
     if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
     if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, `${tale.rescue} `, h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });

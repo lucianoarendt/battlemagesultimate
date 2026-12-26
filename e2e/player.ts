@@ -17,7 +17,7 @@ export class Player {
 
   private constructor(page: Page, seed: number) { this.page = page; this.bot = createBot(seed, 'dificil'); }
 
-  static async open(browser: Browser, seed: number, path = '/', done: readonly number[] = [1, 2, 3, 4]): Promise<Player> {
+  static async open(browser: Browser, seed: number, path = '/', done: readonly number[] = [1, 2, 3, 4, 5]): Promise<Player> {
     const page = await (await browser.newContext()).newPage(), p = new Player(page, seed);
     page.on('pageerror', (e) => p.errors.push(e.message));
     await page.routeWebSocket(/\/api\/room\//, (ws) => {

@@ -1,8 +1,9 @@
 import { Btn, TICK_RATE, secs } from '../../constants.ts';
 import { ZONES, PROJECTILES, spec } from '../../content/registry.ts';
 import { AIM_STEPS, TAU, clamp, dist2, q } from '../../math.ts';
-import type { Input } from '../../state.ts';
+import type { Input, MatchState } from '../../state.ts';
 import { charAt } from '../collision.ts';
+import { currentAt } from './current.ts';
 import { hazardAt } from '../world.ts';
 import { type Ctx, FOE, mageDef } from '../ctx.ts';
 import { foeDef, prey, rushLane } from './foes.ts';
@@ -20,8 +21,9 @@ function clear(c: Ctx, ax: number, ay: number, bx: number, by: number): boolean 
 }
 
 /** Desvia o rumo de lava, maré e prensas. Parado em chão ruim, sai dele. */
-export function steer(map: Ctx['map'], ft: number, x: number, y: number, vx: number, vy: number): [number, number] {
-  const bad = (a: number, d: number): number => hazardAt(map, ft, x + Math.cos(a) * d, y + Math.sin(a) * d), here = hazardAt(map, ft, x, y), l = Math.hypot(vx, vy);
+export function steer(map: Ctx['map'], ft: number, x: number, y: number, vx: number, vy: number, s?: MatchState): [number, number] {
+  const at = (px: number, py: number): number => Math.max(hazardAt(map, ft, px, py), s ? currentAt(s, px, py) : 0);
+  const bad = (a: number, d: number): number => at(x + Math.cos(a) * d, y + Math.sin(a) * d), here = at(x, y), l = Math.hypot(vx, vy);
   if (l < 0.3 && !here) return [vx, vy];
   const to = l < 0.3 ? 0 : Math.atan2(vy, vx);
   let best = to, low = Infinity;
@@ -49,7 +51,7 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
   } else if (ld > NEAR) { vx = lx / ld; vy = ly / ld; a = Math.round(((Math.atan2(ly, lx) + TAU) / TAU) * AIM_STEPS) % AIM_STEPS; }
   for (const z of c.s.zones) {
     if (z.o !== FOE && z.o !== -1) continue;
-    const sp = spec(ZONES, z.s); if (z.t < REACT || z.t > secs(sp.delay) + 4 || sp.scene) continue;
+    const sp = spec(ZONES, z.s); if (z.t < REACT || z.t > secs(sp.delay + (sp.length ? sp.duration : 0)) + 4 || sp.scene) continue;
     let px = z.x, py = z.y;
     if (sp.length) { const t = clamp((m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a), 0, sp.length); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
     const l = Math.hypot(m.x - px, m.y - py) || 1;
@@ -65,7 +67,7 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
     const dx = m.x - s.x, dy = m.y - s.y; if (dx * s.vx + dy * s.vy <= 0) continue;
     const side = Math.sign(dx * s.vy - dy * s.vx) || 1, v = spec(PROJECTILES, s.s).speed; vx += (s.vy / v) * side * 1.6; vy -= (s.vx / v) * side * 1.6;
   }
-  [vx, vy] = steer(c.map, c.s.ft, m.x, m.y, vx, vy);
+  [vx, vy] = steer(c.map, c.s.ft, m.x, m.y, vx, vy, c.s);
   const l = Math.hypot(vx, vy);
   if (l > 0.3) { vx /= l; vy /= l; b |= (vx > 0.38 ? Btn.Right : vx < -0.38 ? Btn.Left : 0) | (vy > 0.38 ? Btn.Down : vy < -0.38 ? Btn.Up : 0); }
   return { b, a, d: q(d) };

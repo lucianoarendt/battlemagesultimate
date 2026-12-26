@@ -1,4 +1,5 @@
-import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, iron, plating, rushLane, radToAim, spec, steer, step, ZONES, secs } from '../src/index.ts';
+import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, iron, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
+import { segDist2 } from '../src/math.ts';
 
 type P = { x: number; y: number };
 const ROBERSON = 1;
@@ -6,6 +7,7 @@ const ROBERSON = 1;
 function flow(s: MatchState, to: P, dream = false): Int32Array {
   const map = MAPS[s.map], d = new Int32Array(map.cols * map.rows).fill(-1), shut = new Set<number>();
   map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  map.objects.forEach((o) => { if (o.k === 'source' || o.k === 'relay' || o.k === 'urn') shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   if (!dream) map.objects.forEach((o, i) => { const hp = s.obj[i]!.hp; if ((o.k === 'rime' || o.k === 'column' || o.k === 'mirror') ? hp > 0 : (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && hp <= 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   const start = Math.floor(to.y / TILE) * map.cols + Math.floor(to.x / TILE), list = [start]; d[start] = 0;
   for (let h = 0; h < list.length; h++) {
@@ -31,7 +33,15 @@ export class Autopilot {
   private sees(s: MatchState, to: P): boolean {
     const m = s.mages[s.story!.lead], n = Math.ceil(Math.hypot(to.x - m.x, to.y - m.y) / 16);
     for (let i = 1; i < n; i++) if (MAPS[s.map].grid[Math.floor((m.y + ((to.y - m.y) * i) / n) / TILE)]?.[Math.floor((m.x + ((to.x - m.x) * i) / n) / TILE)] === '#') return false;
+    for (const o of MAPS[s.map].objects) if (o.k === 'source' && segDist2(o.x, o.y, m.x, m.y, to.x, to.y) < 24 ** 2) return false;
     return true;
+  }
+
+  /** Nada sólido no caminho: nem parede, nem pedra e, para quem anda, nem abismo. */
+  private clear(s: MatchState, to: P, walk: boolean): boolean {
+    const m = s.mages[s.story!.lead], n = Math.ceil(Math.hypot(to.x - m.x, to.y - m.y) / 12);
+    for (let i = 1; i < n; i++) { const o = SOLIDS[MAPS[s.map].grid[Math.floor((m.y + ((to.y - m.y) * i) / n) / TILE)]?.[Math.floor((m.x + ((to.x - m.x) * i) / n) / TILE)] ?? '#']; if (o && (walk || !(o.low || o.deep))) return false; }
+    return this.sees(s, to);
   }
 
   /** Próximo lugar para ir quando não há inimigos. */
@@ -61,14 +71,16 @@ export class Autopilot {
     if (foe) {
       const p = plating(foe), ready = s.mages[ROBERSON].cd[1]! <= 0 && !s.mages[ROBERSON].dead;
       if (p === 'shut' && ready && foe.e!.inv <= 0) return lead(ROBERSON) ?? (Math.hypot(foe.x - m.x, foe.y - m.y) < 320 ? { b: Btn.Skill1, ...at(foe) } : null);
+      if (FOES[foe.s]!.dynamo) return this.dynamo(s, foe, (w) => (m.cast ? null : lead(w)));
       return m.cast ? null : lead(FOES[foe.s]!.ship && foe.e!.phase < 3 ? 1 : 0);
     }
-    if (st.offer) return null;
-    if (st.at >= 0) return lead(0);
+    if (st.offer && dungeonOf(st).chapter < 5) return null;
+    if (st.at >= 0 && !st.offer && dungeonOf(st).rooms[st.at]!.relays) return this.wire(s, lead);
+    if (st.at >= 0 && !st.offer) return lead(0);
     const to = this.next(s), f = flow(s, to), cell = (p: P): number => Math.floor(p.y / TILE) * MAPS[s.map].cols + Math.floor(p.x / TILE);
     if (f[cell(m)]! >= 0) return null;
     const swap = lead(ROBERSON); if (swap) return swap;
-    if (dungeonOf(st).chapter === 4) return this.thaw(s, to) ?? null;
+    if (dungeonOf(st).chapter >= 4) return this.thaw(s, to) ?? null;
     const bud = MAPS[s.map].objects.filter((o, i) => o.k === 'sprout' && s.obj[i]!.hp > 0).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
     if (!bud) return null;
     if (Math.hypot(bud.x - m.x, bud.y - m.y) < (dungeonOf(st).burns ? 150 : 300) && this.sees(s, bud) && MAPS[s.map].grid[Math.floor(m.y / TILE)]?.[Math.floor(m.x / TILE)] !== 'v') return { b: Btn.Skill1, ...at(bud) };
@@ -89,6 +101,31 @@ export class Autopilot {
     }
     return null;
   }
+  /** Relés: com as placas pesadas (ou sem placas), o Voltaire atira no relé apagado mais perto. */
+  private wire(s: MatchState, lead: (want: 0 | 1) => Input | null): Input | null {
+    const st = s.story!, map = MAPS[s.map], room = dungeonOf(st).rooms[st.at]!, [a, b, w, h] = room.rect;
+    const here = (k: string): number[] => map.objects.flatMap((o, i) => (o.k === k && o.x > a * TILE && o.x < (a + w) * TILE && o.y > b * TILE && o.y < (b + h) * TILE ? [i] : []));
+    if (room.plates && here('plate').some((i) => !s.obj[i]!.v)) { this.goto = { x: (a + w / 2) * TILE, y: (b + h / 2) * TILE + 40 }; return lead(0); }
+    const m = s.mages[st.lead], i = here('relay').filter((k) => s.obj[k]!.v <= 0).sort((p, q) => Math.hypot(map.objects[p]!.x - m.x, map.objects[p]!.y - m.y) - Math.hypot(map.objects[q]!.x - m.x, map.objects[q]!.y - m.y))[0];
+    return i === undefined ? null : lead(1) ?? this.shoot(s, map.objects[i]!, 330);
+  }
+  private goto: P | null = null;
+  /** Mira num alvo parado; longe demais ou sem vista, anda até ele antes. */
+  private shoot(s: MatchState, to: P, reach: number): Input | null {
+    const m = s.mages[s.story!.lead], d = Math.hypot(to.x - m.x, to.y - m.y);
+    if (d > reach || !this.clear(s, to, false)) { this.goto = { x: to.x, y: to.y + 125 }; return null; }
+    const [vx, vy] = steer(MAPS[s.map], s.ft, m.x, m.y, 0, 0, s);
+    return { b: (s.tick % 12 < 8 ? Btn.Basic : 0) | dirBits(vx, vy), a: radToAim(Math.atan2(to.y - m.y, to.x - m.x)), d };
+  }
+  /** O Dínamo: acende o relé com um, a urna com o outro, e bate enquanto ele está sobrecarregado. */
+  private dynamo(s: MatchState, foe: MatchState['sums'][number], lead: (want: 0 | 1) => Input | null): Input | null {
+    const map = MAPS[s.map], m = s.mages[s.story!.lead], e = foe.e!; this.lure = null;
+    if (e.phase !== 1 || overloaded(foe) || (e.cool ?? 0) > 0 || e.inv > 0) return null;
+    const dark = map.objects.map((o, i) => ({ o, i })).filter(({ o, i }) => (o.k === 'relay' || o.k === 'urn') && Math.floor(o.y / TILE) < 26 && s.obj[i]!.v <= 0).sort((a, b) => Math.hypot(a.o.x - m.x, a.o.y - m.y) - Math.hypot(b.o.x - m.x, b.o.y - m.y))[0]; if (!dark) return null;
+    const swap = lead(dark.o.k === 'relay' ? 1 : 0); if (swap) return swap;
+    this.lure = dark.o; return null;
+  }
+  private lure: P | null = null;
   private dream = false;
   /** O navio: ergue colunas com a Nívea e fica atrás de uma; sem o Necromante, chega perto e congela a água em volta do casco. */
   private lake(s: MatchState, foe: MatchState['sums'][number] | undefined): { shoot?: P; go?: P; nova?: boolean } | null {
@@ -115,7 +152,7 @@ export class Autopilot {
   input(s: MatchState): Input {
     const m = s.mages[s.story!.lead], map = MAPS[s.map];
     const foes = s.sums.filter((f) => f.e && f.e.rise <= 0).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes[0];
-    this.bud = null; this.dream = false;
+    this.bud = null; this.dream = false; this.goto = null; this.lure = null;
     const trick = this.puzzle(s, foe); if (trick) return trick;
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;
     if (!foe && s.story!.at >= 0 && dungeonOf(s.story!).rooms[s.story!.at]!.plates) b |= Btn.Skill1;
@@ -133,11 +170,14 @@ export class Autopilot {
     }
     if (forge?.go) { const l = Math.hypot(forge.go.x - m.x, forge.go.y - m.y) || 1; if (l > 14) { const w = s.story!.ember ? 1.7 : 0.9; vx = vx * 0.4 + ((forge.go.x - m.x) / l) * w; vy = vy * 0.4 + ((forge.go.y - m.y) / l) * w; } }
     if (forge?.shoot) { a = radToAim(Math.atan2(forge.shoot.y - m.y, forge.shoot.x - m.x)); b = (b & ~(Btn.Skill1 | Btn.Skill2)) | Btn.Basic; }
+    if (foe && FOES[foe.s]!.dynamo && foe.e!.phase === 1 && !overloaded(foe)) b &= ~(Btn.Basic | Btn.Skill1 | Btn.Skill2 | Btn.Ult);
+    const lure = this.lure as P | null;
+    if (lure) { const mid = { x: MAPS[s.map].w * 0.4375, y: 13 * TILE }, l = Math.hypot(lure.x - m.x, lure.y - m.y) || 1; const near = l < 400 ? mid : lure, k = Math.hypot(near.x - m.x, near.y - m.y) || 1; if (k > 90) { vx = vx * 0.3 + ((near.x - m.x) / k) * 0.9; vy = vy * 0.3 + ((near.y - m.y) / k) * 0.9; } if (l < 440) { a = radToAim(Math.atan2(lure.y - m.y, lure.x - m.x)); b = (b & ~(Btn.Skill1 | Btn.Skill2 | Btn.Ult)) | Btn.Basic; } }
     if (lake?.nova) b |= Btn.Skill1; else if (lake) b &= ~Btn.Skill1;
-    const blind = !!foe && !this.sees(s, foe);
+    const blind = !!foe && (!this.sees(s, foe) || (dungeonOf(s.story!).chapter === 5 && d > 200 && !FOES[foe.s]!.flies && !FOES[foe.s]!.boss && !this.clear(s, foe, true)));
     if (!foe || blind) {
       vx = 0; vy = 0;
-      const to = foe ?? this.bud ?? this.next(s), key = `${Math.round(to.x)},${Math.round(to.y)},${s.story!.rooms.join('')}${s.story!.lead}`;
+      const to = foe ?? this.goto ?? this.bud ?? this.next(s), key = `${Math.round(to.x)},${Math.round(to.y)},${s.story!.rooms.join('')}${s.story!.lead}`;
       if (key !== this.goal || s.tick % 60 === 0) { this.field = flow(s, to, this.dream); this.goal = key; }
       const f = this.field!, c = Math.floor(m.x / TILE), r = Math.floor(m.y / TILE);
       let best = Infinity, tc = c, tr = r;
@@ -150,7 +190,7 @@ export class Autopilot {
     // Foge do que já está avisado há `lag` ticks.
     for (const z of s.zones) {
       const sp = spec(ZONES, z.s); if (z.o < 2 && z.o >= 0) continue;
-      if (z.t < this.lag || z.t > secs(sp.delay) + 4 || sp.scene) continue;
+      if (z.t < this.lag || z.t > secs(sp.delay + (sp.length ? sp.duration : 0)) + 4 || sp.scene) continue;
       let px = z.x, py = z.y;
       if (sp.length) { const t = Math.max(0, Math.min(sp.length, (m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a))); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
       const l = Math.hypot(m.x - px, m.y - py) || 1;
@@ -162,7 +202,7 @@ export class Autopilot {
       if (l < z.radius + 34) { vx += ((m.x - px) / l) * 4; vy += ((m.y - py) / l) * 4; }
     }
     for (const p of s.proj) if (p.o === 2 && p.t > this.lag / 2) { const l = Math.hypot(m.x - p.x, m.y - p.y); if (l < 130 && (m.x - p.x) * p.vx + (m.y - p.y) * p.vy > 0) { const side = Math.sign((m.x - p.x) * p.vy - (m.y - p.y) * p.vx) || 1, v = Math.hypot(p.vx, p.vy); vx += (p.vy / v) * side * 1.6; vy -= (p.vx / v) * side * 1.6; } }
-    if (foe || map.grid[Math.floor(m.y / TILE)]?.[Math.floor(m.x / TILE)] !== '^') [vx, vy] = steer(map, s.ft, m.x, m.y, vx, vy);
+    if (foe || map.grid[Math.floor(m.y / TILE)]?.[Math.floor(m.x / TILE)] !== '^') [vx, vy] = steer(map, s.ft, m.x, m.y, vx, vy, s);
     if (s.tick % 4 === 0 || !foe || blind) { const l = Math.hypot(vx, vy); this.bits = l > 0.3 ? dirBits(vx / l, vy / l) : 0; }
     return { b: b | this.bits, a, d };
   }

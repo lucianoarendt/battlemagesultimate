@@ -1,6 +1,7 @@
 import { ZONES, type Zone, secs, spec } from '@bm/sim';
 import { type Assets, FX, blit } from './assets.ts';
 import type { Lighting } from './lighting.ts';
+import { arcOf } from './dinamo.ts';
 import { look } from './looks.ts';
 import { BARE } from './ult-view.ts';
 
@@ -22,14 +23,18 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
     g.lineWidth = 3; for (let d = 30 + ((t * 5) % 44); d < sp.length!; d += 44) { g.globalAlpha = 0.6; g.beginPath(); g.moveTo(d - 8, -sp.radius * 0.5); g.lineTo(d + 4, 0); g.lineTo(d - 8, sp.radius * 0.5); g.stroke(); }
     g.restore(); return;
   }
+  if (z.s === 'fence' && t >= delay) { // duas estacas e a corrente entre elas
+    const ex = z.x + Math.cos(z.a) * sp.length!, ey = z.y + Math.sin(z.a) * sp.length!, last = Math.min(1, (total - t) / 6); g.globalAlpha = last; for (let i = 0; i < 3; i++) arcOf(g, [z.x, z.y - 14 - i * 11], [ex, ey - 14 - i * 11], Math.floor(t / 2) + i * 5, 5, 1); g.globalAlpha = 1;
+    for (const q of [0.1, 0.5, 0.9]) light.add(z.x + (ex - z.x) * q, z.y + (ey - z.y) * q - 16, 70, lk.light, 0.7 * last); return;
+  }
   if (sp.length && t >= delay && sp.every) { // metal corrido: um rio curto que vai criando crosta
     const k = (t - delay) / Math.max(1, total - delay), n = Math.ceil(sp.length / 11); g.save(); g.translate(Math.round(z.x), Math.round(z.y)); g.rotate(z.a);
     for (const [w, i] of [[1, 3], [0.82, 2], [0.5, 1]] as const) { g.fillStyle = c[Math.min(c.length - 1, i + (k > 0.8 ? 1 : 0))]!; g.globalAlpha = 0.95; for (let q = 0; q < n; q++) { const r = sp.radius * w * (0.82 + 0.16 * Math.sin(q * 1.9 + t * 0.12)); g.beginPath(); g.ellipse(q * 11 + 14, Math.sin(q * 1.3) * 3, 12, r, 0, 0, 7); g.fill(); } }
     g.fillStyle = '#211a22'; for (let q = 0; q < n * 2; q++) if ((q * 37) % 100 < k * 120) { g.globalAlpha = 0.85; g.fillRect(q * 5.5 + 6, Math.sin(q * 5.1) * sp.radius * 0.7 - 3, 8, 5); } g.restore(); g.globalAlpha = 1;
     for (let d = 30; d < sp.length; d += 60) light.add(z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, 74, lk.light, 0.6 * (1 - k * 0.5)); return;
   }
-  if (z.s === 'anvil_draw' || z.s === 'ship_draw') { // o fole ou a hélice puxam: anéis e riscos que correm para dentro
-    const on = t >= delay, k = on ? 1 : t / delay; g.save(); g.strokeStyle = on ? (z.s === 'ship_draw' ? '#d8f0ff' : '#ffe6c0') : warn; g.lineWidth = 2;
+  if (z.s === 'anvil_draw' || z.s === 'ship_draw' || z.s === 'dyn_draw') { // o fole ou a hélice puxam: anéis e riscos que correm para dentro
+    const on = t >= delay, k = on ? 1 : t / delay; g.save(); g.strokeStyle = on ? (z.s !== 'anvil_draw' ? '#d8f0ff' : '#ffe6c0') : warn; g.lineWidth = 2;
     for (let i = 0; i < 4; i++) { const q = 1 - ((t * (on ? 0.045 : 0.02) + i / 4) % 1); g.globalAlpha = (on ? 0.5 : 0.35) * k * (1 - q * 0.6); oval(g, z.x, z.y, sp.radius * q); g.stroke(); }
     for (let i = 0; i < 26; i++) { const a = i * 2.4, q = 1 - ((t * (on ? 0.05 : 0.02) + ((i * 37) % 50) / 50) % 1), r = sp.radius * q, l = on ? 26 : 12; g.globalAlpha = 0.55 * k * (1 - q * 0.4); g.beginPath(); g.moveTo(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r * 0.88); g.lineTo(z.x + Math.cos(a) * (r + l), z.y + Math.sin(a) * (r + l) * 0.88); g.stroke(); }
     g.restore(); return;
@@ -70,6 +75,9 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
   const sp = spec(ZONES, z.s), delay = secs(sp.delay), on = t - delay;
   const total = secs(sp.duration);
   switch (z.s) {
+    case 'fence': { const k = Math.min(1, t / (delay * 0.4)), out = Math.min(1, (delay + total - t) / 6); g.globalAlpha = Math.max(0, out); for (const d of [0, sp.length!]) blit(g, assets.fx, FX['estaca']!, on >= 0 ? 1 : 0, z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d - (1 - k) * 70, 0, 0.9); g.globalAlpha = 1; break; }
+    case 'dyn_rod': { const left = -on; if (on >= 0 || left > 9) break; blit(g, assets.fx, FX['estaca']!, 0, z.x, z.y - left * 26, 0, 1); break; }
+    case 'drone_mark': case 'sky_bolt': { if (on >= 0) break; g.globalAlpha = 0.1 + 0.12 * (t / delay); g.fillStyle = z.s === 'sky_bolt' ? '#c8f4ff' : '#ffe08a'; g.beginPath(); g.moveTo(z.x - 5, z.y - 210); g.lineTo(z.x + 5, z.y - 210); g.lineTo(z.x + sp.radius, z.y); g.lineTo(z.x - sp.radius, z.y); g.fill(); g.globalAlpha = 1; break; } // o facho de luz que marca
     case 'meteor': case 'meteor_deep': case 'volcano_rock': {
       const fall = Math.min(12, delay * 0.7), left = -on;
       if (on < 0 && left < fall) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, z.s === 'volcano_rock' ? 1 : 1.4);

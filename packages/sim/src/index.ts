@@ -9,6 +9,7 @@ export * from './content/story/index.ts';
 export { STORY_ALTAR, SOUL_BOW, SOUL_FULL, SOUL_RISE, dungeonOf } from './engine/story/story.ts';
 export { FLAME_LIFE, GLOW, HEARTH_R, PLATES, TANK_R, iron } from './engine/story/forge.ts';
 export { COLUMN_HOLD, CRACK_FULL, FROST_HOLD, GALE, STATUE, aground, galeLevel, hullScale } from './engine/story/ice.ts';
+export { LINK, LIT, PULSE, copperAt, currentAt, hotLines, liveCells, overloaded, pairs } from './engine/story/current.ts';
 export { steer } from './engine/story/partner.ts';
 export { canTrade } from './engine/story/duo.ts';
 export { foeDef, plating, foeClock, rushLane } from './engine/story/foes.ts';

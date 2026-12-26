@@ -19,9 +19,9 @@ export class Camera {
   shake(v: number): void { this.trauma = Math.min(1, this.trauma + v); }
   reset(): void { this.ready = false; this.trauma = 0; }
 
-  follow(tx: number, ty: number, mapW: number, mapH: number, dt: number, allowShake: boolean): void {
+  follow(tx: number, ty: number, mapW: number, mapH: number, dt: number, allowShake: boolean, /** Quanto a vista pode passar do alto do mapa. */ sky = 0): void {
     const bound = (t: number, view: number, size: number): number => (view >= size ? (size - view) / 2 : clamp(t - view / 2, 0, size - view));
-    const gx = bound(tx, this.w, mapW), gy = bound(ty - 14, this.h, mapH);
+    const gx = bound(tx, this.w, mapW), gy = sky && ty - 14 < this.h / 2 ? Math.max(-sky, ty - 14 - this.h / 2) : bound(ty - 14, this.h, mapH);
     const k = this.ready ? 1 - Math.exp(-dt * 9) : 1;
     this.ready = true;
     this.x += (gx - this.x) * k; this.y += (gy - this.y) * k;

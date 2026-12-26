@@ -11,6 +11,7 @@ export interface Look {
 }
 const SOUL = ['#ffffff', '#c4e4ff', '#6fb7ff', '#3f7fe0'], FIRE = ['#fff4c4', '#ffd76b', '#ff9a3d', '#e8622c', '#7a2417'], ICE = ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
 const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], GRAVE = ['#d0ffe4', '#7cc8a4', '#3f8a74', '#12302e'], BONE = ['#fff8e2', '#dfd2ae', '#a8977a', '#6a5a4a'], RUST = ['#ffe0b0', '#d8935a', '#a85a2c', '#3a1c14'], STEAM = ['#ffffff', '#c6cbdb', '#8d92a6', '#5c6072'], DUST = ['#c6bfdc', '#938bb0', '#6b6389', '#453e60'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
+const CURRENT = ['#ffffff', '#c8f4ff', '#6fd0ff', '#3a6ad8'];
 const BRASS = ['#fff6d0', '#f2d68c', '#c29a4a', '#57401f'], EARTH = ['#c8a478', '#98784c', '#5f452c', '#2a1c16'], SOOT = ['#8a828e', '#57515c', '#3a3640', '#1c1a22'], SAWDUST = ['#fff0c8', '#f0c080', '#c48a5a', '#6e4424'];
 export const DEFAULT_LOOK: Look = { c: ['#ffffff', '#cccccc', '#777777'], light: '#ffffff' };
 export const LOOKS: Record<string, Look> = {
@@ -39,6 +40,10 @@ export const LOOKS: Record<string, Look> = {
   icesaw_lane: { c: ICE, light: '#a8e8ff', cast: 'slash' }, icesaw_spin: { c: ICE, light: '#a8e8ff', cast: 'slash' }, diver_hook: { c: STEAM, light: '#a8e8ff', cast: 'chain' }, diver_steam: { c: STEAM, light: '#ffffff', cast: 'nova' }, hound_lane: { c: STEAM, light: '#ffb070', cast: 'swing' }, stove_fan: { c: FIRE, light: '#ff8a3a', cast: 'fire' }, stove_soot: { c: SOOT, light: '#4a424c', cast: 'nova' },
   ship_lane: { c: ICE, light: '#a8e8ff', cast: 'quake' }, ship_swing: { c: STEAM, light: '#ffb070', cast: 'swing' }, ship_anchor: { c: ICE, light: '#a8e8ff', cast: 'quake' }, ship_harpoon: { c: STEAM, light: '#ffb070', cast: 'chain' }, ship_steam: { c: STEAM, light: '#ffffff', cast: 'nova' }, ship_soot: { c: SOOT, light: '#4a424c', cast: 'thud' }, ship_draw: { c: ICE, light: '#a8e8ff', cast: 'splash' }, ship_screw: { c: ICE, light: '#a8e8ff', cast: 'splash' }, ship_coal: { c: FIRE, light: '#ff8a3a', cast: 'fire', hit: 'hit', sprite: 'carvao_aceso' },
   frost_nova_deep: { c: ICE, light: '#9fe8ff', cast: 'nova' }, frost_trail_deep: { c: ICE, light: '#7fdcff' }, ice_shard_deep: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice', sprite: 'ice_shard' },
+  rivet: { c: STEAM, light: '#ffcf80', cast: 'arrow', hit: 'block', sprite: 'rebite' }, fence: { c: CURRENT, light: '#6fd0ff', cast: 'zap' }, drone_mark: { c: CURRENT, light: '#6fd0ff', cast: 'thunder' }, jar_burst: { c: CURRENT, light: '#6fd0ff', cast: 'zap' }, jar_blast: { c: CURRENT, light: '#6fd0ff', cast: 'boom' }, jar_spark: { c: CURRENT, light: '#6fd0ff', cast: 'zap', hit: 'zap', sprite: 'centelha', spin: true },
+  dyn_draw: { c: CURRENT, light: '#6fd0ff', cast: 'fuse' }, dyn_push: { c: CURRENT, light: '#6fd0ff', cast: 'quake' }, dyn_arc: { c: CURRENT, light: '#6fd0ff', cast: 'zap' }, dyn_rod: { c: BRASS, light: '#ffe08a', cast: 'thud' }, dyn_bolt: { c: VOLT, light: '#fff3a0', cast: 'thunder' },
+  dyn_shard: { c: VOLT, light: '#ffe95e', cast: 'crystal', hit: 'crystal', sprite: 'caco' }, dyn_orb: { c: VOLT, light: '#ffe95e', cast: 'zap', hit: 'zap', sprite: 'esfera', spin: true }, dyn_burst: { c: CURRENT, light: '#6fd0ff', cast: 'zap', hit: 'zap', sprite: 'centelha', spin: true },
+  spark_deep: { c: VOLT, light: '#ffe95e', cast: 'zap', hit: 'zap', sprite: 'spark' }, bolt_deep: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, orb_blast: { c: VOLT, light: '#fff3a0', cast: 'boom' }, copper_trail: { c: VOLT, light: '#ffe95e' }, eighth: { c: VOLT, light: '#fff3a0', cast: 'judgment' }, sky_bolt: { c: CURRENT, light: '#c8f4ff', cast: 'thunder' },
   altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
 };
 export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;
@@ -52,5 +57,6 @@ export const MAP_LOOKS: Record<MapId, MapLook> = {
   masmorra_floresta: { skin: 'floresta', ambient: '#a9b0b4', border: 'round', weather: 'polen', torches: false, back: '#1d4a22', leaf: ['#b4e68c', '#51aa4c', '#22622c'], dust: ['#98784c', '#5f452c'] },
   masmorra_vulcao: { skin: 'vulcao', ambient: '#a8848a', border: 'wall', weather: 'brasa', torches: false, back: '#0d090c', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#8a767a', '#4f4246'] },
   masmorra_gelo: { skin: 'gelo', ambient: '#9fb2d0', border: 'wall', weather: 'neve', torches: false, back: '#14233a', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
+  masmorra_torre: { skin: 'cripta', ambient: '#8a84b4', border: 'wall', weather: 'poeira', torches: false, back: '#07060f', leaf: ['#c8f4ff', '#6fd0ff', '#3a6ad8'], dust: ['#8a83a8', '#625c80'] },
   masmorra_cripta: { skin: 'cripta', ambient: '#716a9c', border: 'wall', weather: 'poeira', torches: false, back: '#07060d', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
 };

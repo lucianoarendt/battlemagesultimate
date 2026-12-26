@@ -1,5 +1,5 @@
 import { BODY_R, HURT_R, HURT_UP, TICK_RATE, secs } from '../constants.ts';
-import { WALLS, ZONES, spec } from '../content/registry.ts';
+import { SUMMONS, WALLS, ZONES, spec } from '../content/registry.ts';
 import type { ZoneSpec } from '../content/types.ts';
 import { TAU, q, segDist2 } from '../math.ts';
 import { rand } from '../rng.ts';
@@ -13,6 +13,7 @@ import { sproutAt } from './story/duo.ts';
 import { seize, sheltered, stoke } from './story/forge.ts';
 import { handled } from './story/gifts.ts';
 import { cut, freeze, melt } from './story/ice.ts';
+import { leapOn, plantRod } from './story/current.ts';
 import { claim, drift, strikeFoes } from './story/foes.ts';
 import { hurtSurroundings } from './targets.ts';
 
@@ -89,11 +90,14 @@ function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
     if (sp.knockback) knock(c, i, z.x, z.y, sp.knockback);
   }
   if (sp.cuts) cut(c, z, sp);
+  if (sp.plants) plantRod(c, z.x, z.y);
+  const lit = sp.leaps && c.s.story ? c.s.sums.filter((sm) => sm.e && sm.hp > 0 && sm.e.rise <= 0 && inside(z, sp, sm, spec(SUMMONS, sm.s).radius)) : [];
   if (sp.freezes) freeze(c, z.x, z.y, sp.radius, z.o, true);
   if (c.s.story && !sp.length && sp.status?.some((s) => s.k === 'burn')) melt(c, z.x, z.y, sp.radius * 0.6, z.o);
   if (sp.stokes) stoke(c, (sm, r) => inside(z, sp, sm, r));
   if (sp.heal && z.o >= 0 && inside(z, sp, c.s.mages[z.o as 0 | 1])) healMage(c, z.o, sp.heal);
   strikeFoes(c, (sm, r) => inside(z, sp, sm, r), { dmg: damage, src: z.o, x: z.x, y: z.y, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
+  if (lit.length) leapOn(c, lit, sp.leaps!, z.o, damage);
   if (damage <= 0) return;
   if (!sp.length) { hurtSurroundings(c, z.x, z.y, sp.radius, damage, z.o, damage >= 10); return; }
   const n = Math.ceil(sp.length / 24);

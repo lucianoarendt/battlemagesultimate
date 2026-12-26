@@ -1,6 +1,7 @@
 import { FORGE_FOES } from './bigorna.ts';
 import { COMPANY } from './companhia.ts';
 import { ICE_FOES } from './quebra-gelo.ts';
+import { TOWER_FOES } from './dinamo.ts';
 import type { FoeDef } from './types.ts';
 
 /** Os mortos da Cripta e os saqueadores da Companhia Caldeira. */
@@ -50,5 +51,5 @@ export const FOES: Record<string, FoeDef> = Object.fromEntries(([
       { anim: 'urra', min: 0, max: 600, windup: 0.8, after: 0.5, rest: 1.4, weight: 1, effects: [], calls: { foe: 'ossudo', count: 2 } },
     ],
   },
-  ...COMPANY, ...FORGE_FOES, ...ICE_FOES,
+  ...COMPANY, ...FORGE_FOES, ...ICE_FOES, ...TOWER_FOES,
 ] satisfies FoeDef[]).map((f) => [f.id, f]));

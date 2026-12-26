@@ -9,6 +9,8 @@ import { FOE_SPRITES, POSTERS } from './foes.ts';
 import { FORGE_POSTERS, FORGE_PROPS, FORGE_SHOTS, FORGE_SPRITES, bakeForge } from './forge.ts';
 import { ICE_POSTERS, ICE_PROPS, ICE_SHOTS, ICE_SPRITES, bakeLake } from './frost.ts';
 import { FX } from './fx.ts';
+import { TOWER_POSTERS, TOWER_PROPS, TOWER_SHOTS, TOWER_SPRITES } from './tower.ts';
+import { bakeTower } from './tower-ground.ts';
 import { GIANTS } from './giants.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
 import { ICON, buildFavicon, buildIcons } from './icons.ts';
@@ -72,11 +74,11 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
   return meta;
 }
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS }, 'props'), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES }, 'foes', 2048), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS }, 'posters', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS }, 'props'), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES }, 'foes', 2048), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS }, 'posters', 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
-for (const id of DUNGEON_IDS) if (id === 'ruinas') { const map = dungeonMap(id), { ground, ice } = bakeLake(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
+for (const id of DUNGEON_IDS) if (id === 'ruinas' || id === 'torre') { const map = dungeonMap(id), { ground, ice } = (id === 'torre' ? bakeTower : bakeLake)(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
 for (const [name, draw] of Object.entries(SCENES)) draw().save(`${OUT}/cena_${name}.png`);
 
 relicSheet().save(`${OUT}/relics.png`);

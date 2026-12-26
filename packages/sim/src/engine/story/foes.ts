@@ -13,6 +13,7 @@ import { healMage, hurtMage, knock } from '../damage.ts';
 import { castZone, shootProjectile } from '../spawn.ts';
 import { hasStatus, statusValue } from '../status.ts';
 import { hurtSurroundings } from '../targets.ts';
+import { brush, conduct, giveBack, ride } from './current.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
 import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
 import { burnScale, chargeScale, handled, harvests, powerScale } from './gifts.ts';
@@ -40,6 +41,7 @@ export function spawnFoe(c: Ctx, id: string, x: number, y: number): void {
 /** O alvo mais perto de um ponto, para quem é do lado `owner`: inimigo da história ou mago. */
 export type Prey = { x: number; y: number; m?: 0 | 1; f?: Summon };
 export function prey(c: Ctx, owner: number, x: number, y: number, reach = Infinity): Prey | null {
+  const spot = owner === FOE && c.s.story?.dark ? c.s.story.spot : undefined; if (spot) return { x: spot.x, y: spot.y };
   let best: Prey | null = null, bd = reach ** 2;
   for (const sm of c.s.sums) {
     if (sm.hp <= 0 || !hostile(c.s, sm.o, owner) || (sm.e && sm.e.rise > 0)) continue;
@@ -86,6 +88,7 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
     c.ev.push({ k: 'foehit', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius), dmg });
     if (src) { gainCharge(src, dmg * ULT.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal * STORY.steal); }
   }
+  if (!b.inside) conduct(c, sm, b.src, dmg);
   if (held || statue(c, sm, b.src, cold)) return;
   if (b.knock) shove(sm, b.x, b.y, b.knock);
   b.status?.forEach((s) => { if (!def.plated || s.k !== 'root') afflict(sm, s.k === 'burn' ? { ...s, t: s.t * burnScale(c.s, b.src) } : s); });
@@ -156,6 +159,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
       }
     }
   }
+  if (def.dynamo) { ride(c, sm, stopped ? null : target); return true; }
   drift(c, sm, (vx + e.kx) / TICK_RATE, (vy + e.ky) / TICK_RATE);
   e.kx = Math.abs(e.kx) < 6 ? 0 : q(e.kx * 0.8); e.ky = Math.abs(e.ky) < 6 ? 0 : q(e.ky * 0.8);
   if (!def.boss && !def.big) for (const o of c.s.sums) if (o !== sm && o.e && dist2(o.x, o.y, sm.x, sm.y) < (def.radius + foeDef(o).radius + 4) ** 2) { sm.x = q(sm.x + Math.sign(sm.x - o.x || sm.id - o.id) * 0.9); sm.y = q(sm.y + Math.sign(sm.y - o.y || 1) * 0.6); }
@@ -215,12 +219,13 @@ function attack(c: Ctx, sm: Summon, e: Foe, a: FoeAttack, dx: number, dy: number
     if (--e.wind > 0) return;
     const body: Pick<Mage, 'x' | 'y' | 'ad'> = { x: sm.x, y: sm.y, ad: Math.hypot(dx, dy) };
     // Uma varredura começa antes do alvo e passa por ele.
-    for (const x of a.effects) if (x.type === 'projectile') shootProjectile(c, x, FOE, sm.x, sm.y, sm.f); else castZone(c, x, FOE, body, sm.f - ((x.turn ?? 0) * ((x.count ?? 1) - 1)) / 2);
+    for (const x of a.effects) if (x.type === 'projectile') shootProjectile(c, a.returns ? { ...x, count: giveBack(e, x.count ?? 1) } : x, FOE, sm.x, sm.y, sm.f); else castZone(c, x, FOE, body, sm.f - ((x.turn ?? 0) * ((x.count ?? 1) - 1)) / 2);
     if (a.calls) for (let i = 0; i < a.calls.count; i++) { const at = (i / a.calls.count) * TAU + sm.f + 0.8; const b = { x: sm.x, y: sm.y }; moveBody(c.s, c.map, b, Math.cos(at) * 90, Math.sin(at) * 90, 14, FOE); spawnFoe(c, a.calls.foe, b.x, b.y); }
     e.after = Math.max(1, secs(settle(a) + (a.rush?.time ?? 0) + a.after));
     return;
   }
   if (a.rush) rush(c, sm, e, a);
+  if (a.brushes) brush(c, sm, a, secs(settle(a) + a.after) - e.after);
   if (--e.after <= 0) {
     const d = Math.hypot(dx, dy), next = a.follow ? foeDef(sm).attacks.findIndex((x) => x.anim === a.follow && d <= x.max) : -1;
     if (next >= 0) { const n = foeDef(sm).attacks[next]!; e.act = next; e.wind = Math.max(1, secs(n.windup)); c.ev.push({ k: 'foeact', s: sm.s, a: n.anim, x: sm.x, y: sm.y }); return; }

@@ -4,10 +4,11 @@ import type { ProjectileSpec } from '../content/types.ts';
 import { TAU, angleDiff, clamp, dist2, q } from '../math.ts';
 import type { Projectile } from '../state.ts';
 import { hitSolid, touchesMage } from './collision.ts';
-import { type Ctx, hostile, targetable } from './ctx.ts';
+import { type Ctx, hostile, nextId, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
 import { freeze, melt } from './story/ice.ts';
+import { seek, swallow, touchSwitch } from './story/current.ts';
 import { prey, strikeFoe, strikeFoes } from './story/foes.ts';
 import { hurtObject, hurtSurroundings } from './targets.ts';
 
@@ -73,14 +74,14 @@ function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
 function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7), true);
   if (solid) {
-    if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); return true; }
+    if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); if (sp.splits && p.b === (sp.bounce ?? 0) - 1) fork(c, p); seek(c, p, sp); return true; }
     if (sp.boomerang && !p.back) { p.back = true; p.h = []; return true; }
     if (!sp.boomerang) { finish(c, p, sp); return false; }
   }
   for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
-    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' ? 15 : 0;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'source' ? 15 : o.k === 'relay' || o.k === 'urn' ? 30 : 0;
     if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
     if (o.k === 'mirror') {
       const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
@@ -89,7 +90,8 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       c.ev.push({ k: 'impact', s: 'mirror', x: q(p.x), y: q(p.y) });
       return true;
     }
-    if (o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column') { finish(c, p, sp); return false; }
+    if (o.k === 'relay' || o.k === 'urn') { touchSwitch(c, i, p.o); finish(c, p, sp); return false; }
+    if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, sp.damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }
@@ -104,6 +106,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   for (const sm of c.s.sums) {
     if (!hostile(c.s, sm.o, p.o) || (sm.e && sm.e.rise > 0) || p.h.includes(sm.id)) continue;
     if (dist2(sm.x, sm.y - 8, p.x, p.y) > (sp.radius + spec(SUMMONS, sm.s).radius) ** 2) continue;
+    if (sm.e && swallow(c, sm, sp.damage, p.o)) { finish(c, p, sp); return false; }
     if (sm.e) strikeFoe(c, sm, { dmg: sp.damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
     else sm.hp = q(sm.hp - sp.damage);
     if (!sp.pierce) { finish(c, p, sp); return false; }
@@ -121,6 +124,12 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     c.ev.push({ k: 'impact', s: p.s, x: q(p.x), y: q(p.y) });
   }
   return true;
+}
+
+/** A Faísca partida: outra igual sai do mesmo ponto, um pouco aberta. */
+function fork(c: Ctx, p: Projectile): void {
+  const a = Math.atan2(p.vy, p.vx) + 0.42, v = Math.hypot(p.vx, p.vy);
+  c.s.proj.push({ ...p, id: nextId(c.s), vx: q(Math.cos(a) * v), vy: q(Math.sin(a) * v), b: 0, h: [] });
 }
 
 function reflect(p: Projectile, nx: number, ny: number, depth: number): void {

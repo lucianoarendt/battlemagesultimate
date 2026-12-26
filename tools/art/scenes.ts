@@ -225,6 +225,61 @@ function tower(): Img {
   return l;
 }
 
+/** Torre: a rua ao pé dela. Casas estreitas, e um vidro aceso em cada parede. */
+function towerStreet(dark = false): Img {
+  const l = layer(), n = noise(81), rnd = seeded(81), wall = ramp('#100e20', '#1e1a34', '#322c50', '#4c4470', '#6e6494'), roof = ramp('#0c0a18', '#1a1630', '#2c2648', '#443c66'), cob = ramp('#14122a', '#242044', '#3a3462', '#565086', '#7e78ae'), lit = hex(dark ? '#ffb04a' : '#ffe95e'), dim = hex(dark ? '#2a2444' : '#6a5a9a'), some = dark ? 0.93 : 0.42;
+  l.fill(0, 292, SCENE_W - 1, 326, (x, y) => tone(cob, 0.24 + (y - 292) / 200 + (n(x / 14, y / 3) - 0.5) * 0.3, x, y, 0.4));
+  for (const [row, base, k] of [[0, 300, 0.72], [1, 326, 1]] as const) for (let x = -20; x < SCENE_W + 20;) {
+    const w = Math.round((54 + rnd() * 40) * k), h = Math.round((92 + rnd() * 66) * k), X = Math.round(x), top = base - h, gable = 20 * k; if (row === 1 && X + w > 300 && X < 460) { x += w; continue; } // a rua abre para a torre
+    l.fill(X, top, X + w, base, (px, py) => tone(wall, 0.62 - row * 0.12 - (px - X) / w * 0.3 + ((py - top) % 11 < 1 ? -0.14 : 0) + (n(px / 6, py / 6) - 0.5) * 0.2, px, py, 0.4));
+    l.poly([[X - 4, top + 2], [X + w / 2, top - gable * 1.5], [X + w + 4, top + 2]], (px, py) => tone(roof, 0.75 - (px - X) / w * 0.5 + (py % 5 < 1 ? -0.2 : 0), px, py, 0.4)); l.rect(X + w * 0.7, top - gable * 1.6, 7 * k, 18 * k, roof[2]!);
+    for (let y = top + 14 * k; y < base - 24 * k; y += 25 * k) for (let q = X + 9 * k; q < X + w - 12 * k; q += 19 * k) { const on = rnd(); l.rect(q - 1, y - 1, 11 * k + 2, 14 * k + 2, roof[0]!); l.rect(q, y, 11 * k, 14 * k, on > some ? lit : dim); if (on > some) l.rect(q, y, 11 * k, 3 * k, hex('#fff6b0')); l.rect(q + 5 * k, y, 1, 14 * k, roof[1]!); }
+    if (row === 1) { const gx = X + w * 0.5; l.rect(gx - 13, base - 40, 26, 40, roof[0]!); l.rect(gx - 11, base - 38, 22, 38, wall[1]!); l.rect(gx + 6, base - 20, 2, 3, BRASS_DOT); }
+    x += w + 2;
+  }
+  l.fill(0, 326, SCENE_W - 1, SCENE_H - 1, (x, y) => { const d = (y - 326) / 74, rowH = 5 + d * 7, r = Math.floor((y - 326) / rowH), sx = (x + (r % 2) * 9 + n(r * 3.1, 4) * 12) % (16 + d * 10); const slab = n(Math.floor((x + (r % 2) * 9) / (16 + d * 10)) * 3.3, r * 5.1); return tone(cob, sx < 1.4 || (y - 326) % rowH < 1.2 ? 0.06 : 0.36 + d * 0.2 + (slab - 0.5) * 0.5 - Math.abs(x - 380) / 1500, x, y, 0.4); });
+  for (const x of [150, 292, 468, 620]) { l.limb(x, 344, x, 258, 2.4, 1.8, COPPERY); l.rect(x - 7, 244, 14, 16, roof[0]!); l.rect(x - 5, 246, 10, 12, dark ? dim : lit); l.rect(x - 9, 241, 18, 3, COPPERY[2]!); l.ball(x, 344, 6, 3, COPPERY); }
+  for (const x of [150, 292, 468]) { const to = x === 292 ? 468 : x + 142; for (let q = 0; q <= 1; q += 0.004) l.set(x + (to - x) * q, 247 + Math.sin(q * 3.14) * 15, roof[0]!); } // os fios
+  return l;
+}
+const BRASS_DOT = hex('#f2d68c'), COPPERY = ramp('#33150e', '#6b2e1a', '#a8522a', '#d98548', '#ffc488');
+/** A sala do para-raios: um arco aberto para a tempestade, bobinas nas paredes e o piso de pedra. */
+function rodRoom(): Img {
+  const l = layer(), n = noise(82), st = ramp('#0c0b1c', '#1a1834', '#2c2a50', '#444276', '#6462a0', '#9a98cc'), fl = ramp('#100e22', '#201d3c', '#36325c', '#524e82', '#7a76ac');
+  each(l, (x, y) => { const dx = (x - 380) / 176, inside = Math.abs(dx) < 1 && y > 210 - Math.sqrt(1 - dx * dx) * 178; if (inside && y < 322) return null; const rim = Math.hypot((x - 380) / 176, Math.min(0, y - 210) / 178), off = Math.floor(y / 22) % 2 ? 21 : 0, joint = y % 22 < 1 || (x + off) % 42 < 1; return tone(st, 0.42 + (rim < 1.12 && Math.abs(x - 380) < 200 ? 0.28 : 0) - Math.abs(x - 380) / 1100 + (n(x / 40, y / 40) - 0.5) * 0.24 - (joint ? 0.16 : 0), x, y, 0.5); });
+  for (const x of [66, 144, 616, 694]) { l.fill(x - 13, 60, x + 13, 322, (px, py) => tone(st, 0.7 - Math.abs(px - x + 4) / 22 + (py % 40 < 2 ? -0.3 : 0), px, py, 0.3)); for (let y = 96; y < 300; y += 7) l.limb(x - 17, y, x + 17, y + 2, 2.4, 2.4, COPPERY); l.ball(x, 78, 20, 11, COPPERY, 0.2); l.rect(x - 22, 312, 44, 12, st[4]!); }
+  for (const s of [-1, 1]) { l.limb(380 + s * 236, 0, 380 + s * 236, 60, 2.6, 2.6, COPPERY); l.limb(380 + s * 236, 60, 380 + s * 330, 70, 2.6, 2.6, COPPERY); }
+  l.fill(0, 322, SCENE_W - 1, SCENE_H - 1, (x, y) => { const d = (y - 322) / 78, px = (x - 380) / (0.55 + d * 0.8); return tone(fl, (y - 322 < 2 ? 0.95 : 0.42 + d * 0.2) - Math.abs(x - 380) / 900 - (Math.abs(((px % 60) + 60) % 60) < 1.6 || [14, 34, 60].some((q) => Math.abs(y - 322 - q) < 1) ? 0.26 : 0) + (n(x / 30, y / 9) - 0.5) * 0.24, x, y, 0.5); });
+  return l;
+}
+/** O topo: o parapeito baixo, os mastros e o trilho de cobre correndo no chão. */
+function towerTop(): Img {
+  const l = layer(), n = noise(83), st = ramp('#0e0d20', '#1e1c3c', '#322f5a', '#4e4a80', '#726ea8', '#a8a4d6');
+  l.fill(0, 262, SCENE_W - 1, 300, (x, y) => (y < 270 && x % 46 > 27 ? null : tone(st, (y < 272 ? 0.86 : 0.5) - (y % 12 < 1 || (x + (Math.floor(y / 12) % 2) * 17) % 34 < 1 ? 0.2 : 0) + (n(x / 20, y / 12) - 0.5) * 0.2, x, y, 0.4)));
+  l.fill(0, 300, SCENE_W - 1, SCENE_H - 1, (x, y) => { const d = (y - 300) / 100, px = (x - 380) / (0.5 + d * 0.9); return tone(st, (y < 302 ? 0.1 : 0.38 + d * 0.24) - Math.abs(x - 380) / 1100 - (Math.abs(((px % 70) + 70) % 70) < 1.5 || [16, 40, 72].some((q) => Math.abs(y - 300 - q) < 1) ? 0.22 : 0) + (n(x / 26, y / 8) - 0.5) * 0.24, x, y, 0.5); });
+  for (const [ry, c, w] of [[42, 1, 3], [40, 3, 2], [39, 4, 1]] as const) for (let a = 0; a < 6.284; a += 0.0016) for (let q = 0; q < w; q++) l.set(380 + Math.cos(a) * 330, 344 + Math.sin(a) * ry + q, COPPERY[c]!);
+  for (const x of [40, 176, 584, 720]) { l.limb(x, 300, x, 118, 5, 2.6, st); for (let y = 160; y < 290; y += 26) l.rect(x - 7, y, 14, 4, COPPERY[2]!); l.ball(x, 114, 8, 8, COPPERY, 0.2); l.limb(x, 108, x, 84, 1.8, 1, COPPERY); l.rect(x - 12, 292, 24, 10, st[4]!); }
+  return l;
+}
+/** A cidade vista de cima, só telhados. As luzes são da cena, para poderem se apagar. */
+function roofs(): Img {
+  const l = layer(), rnd = seeded(84), r = ramp('#08070f', '#12101f', '#201c36', '#322c50', '#4a4270'); ridge(l, 214, 50, 90, 22, r.slice(0, 3));
+  for (let row = 0; row < 9; row++) { const base = 236 + row * row * 2.3 + row * 4, k = 0.32 + row * 0.13; for (let x = -30 + rnd() * 20; x < SCENE_W + 20;) { const w = (22 + rnd() * 26) * k, h = (20 + rnd() * 26) * k, X = x; l.fill(X, base - h, X + w, SCENE_H - 1, (px, py) => tone(r, 0.34 + row * 0.035 - (px - X) / w * 0.2 - (py - base + h) / 260, px, py, 0.3)); l.poly([[X - 2, base - h + 1], [X + w / 2, base - h - w * 0.42], [X + w + 2, base - h + 1]], (px, py) => tone(r, 0.62 + row * 0.03 - (px - X) / w * 0.4, px, py, 0.3)); x += w + rnd() * 5 * k; } }
+  return l;
+}
+/** Uma cozinha à noite: a mesa posta para três e um relógio que só marca o turno. */
+function supper(): Img {
+  const l = layer(), n = noise(85), wall = ramp('#1a1018', '#2e1c26', '#4a2e36', '#6a4444', '#8e6452'), wood = ramp('#1a0f12', '#33201c', '#54362a', '#7a5238', '#a87a50'), lin = ramp('#6a6478', '#9a94a0', '#ccc6c4', '#f0ead8');
+  each(l, (x, y) => tone(wall, 0.24 + 0.5 * Math.max(0, 1 - Math.hypot((x - 380) * 0.8, y - 130) / 300) + (n(x / 30, y / 30) - 0.5) * 0.14 - (x % 38 < 1 ? 0.06 : 0) + (y > 250 && y < 254 ? 0.2 : 0) - (y > 254 ? 0.08 : 0), x, y, 0.5));
+  l.rect(86, 60, 132, 124, wood[1]!); l.rect(92, 66, 120, 112, hex('#141030')); for (let i = 0; i < 26; i++) l.rect(94 + ((i * 37) % 112), 118 + ((i * 23) % 56), 2, 3, hex('#ffe95e', 170)); l.rect(150, 66, 4, 112, wood[2]!); l.rect(92, 120, 120, 4, wood[2]!); l.rect(80, 184, 144, 7, wood[3]!);
+  l.disc(566, 104, 44, wood[0]!); l.disc(566, 104, 41, COPPERY[2]!); l.disc(566, 104, 36, lin[3]!); l.disc(566, 104, 33, lin[2]!); // os ponteiros são da cena
+  l.rect(380 - 1, 0, 2, 62, wood[0]!); l.poly([[356, 78], [368, 60], [392, 60], [404, 78]], COPPERY[2]!); l.rect(368, 78, 24, 5, hex('#ffe6a0'));
+  l.fill(0, 330, SCENE_W - 1, SCENE_H - 1, (x, y) => tone(wood, 0.24 + (y - 330) / 300 - (Math.abs(((x - 380) / (0.6 + (y - 330) / 90)) % 44) < 1.4 ? 0.2 : 0) + (n(x / 40, y / 3) - 0.5) * 0.2, x, y, 0.4));
+  l.poly([[190, 272], [570, 272], [604, 304], [156, 304]], (x, y) => tone(lin, 0.62 + (y - 272) / 140 - Math.abs(x - 380) / 520, x, y, 0.4)); l.poly([[156, 304], [604, 304], [604, 322], [156, 322]], (x, y) => tone(lin, 0.28 - Math.abs(x - 380) / 900 + (x % 23 < 2 ? -0.1 : 0), x, y, 0.4)); for (const x of [180, 572]) l.rect(x, 322, 12, 56, wood[2]!);
+  for (const x of [250, 380, 512]) { l.ball(x, 286, 27, 8, lin, 0.3); l.ball(x, 285, 18, 5, ramp('#7a5a3a', '#a87a48', '#c89a5a'), 0.2); l.rect(x + 34, 279, 2, 13, lin[1]!); l.rect(x - 37, 279, 2, 13, lin[1]!); }
+  return l;
+}
+
 export const SCENES: Record<string, () => Img> = {
   noite_ceu: () => sky(ramp('#070718', '#0f1030', '#1c1d4c', '#33306a', '#5a4680'), { x: 560, y: 92, r: 40, c: ramp('#8f93b8', '#c0c4e0', '#e6e8f8', '#ffffff'), halo: hex('#8a90e0') }, hex('#23224a'), 3, true),
   noite_longe: nightFar, noite_perto: nightNear, noite_frente: nightFore,
@@ -233,7 +288,7 @@ export const SCENES: Record<string, () => Img> = {
   mata_ceu: () => sky(ramp('#3a7a80', '#6aa890', '#b0cc90', '#f0e0a0', '#fff0c0'), { x: 420, y: 150, r: 26, c: ramp('#fff0b0', '#ffffff'), halo: hex('#fff6d0') }, hex('#a8c8a0'), 18, false),
   tocos_ceu: () => sky(ramp('#3a2a3a', '#6a3c40', '#a8603e', '#e09a50', '#ffd080'), { x: 520, y: 214, r: 30, c: ramp('#ffc46a', '#fff0b0'), halo: hex('#ffd080') }, hex('#5a4040'), 26, false),
   rio_ceu: () => sky(ramp('#1c3054', '#3a5a78', '#7a8a8a', '#d8a878', '#ffe0a0'), { x: 470, y: 196, r: 26, c: ramp('#ffe6a0', '#ffffff'), halo: hex('#ffe6a0') }, hex('#5a6a80'), 34, false),
-  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, chamines: stacks, gelo: ruins, gelo_obra: icework, gelo_sala: icehall, gelo_fundo: lakebed, torre: tower, vila: village, vila_lava: lava, forja: forge,
+  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, chamines: stacks, gelo: ruins, gelo_obra: icework, gelo_sala: icehall, gelo_fundo: lakebed, torre: tower, torre_rua: () => towerStreet(), torre_rua_noite: () => towerStreet(true), torre_sala: rodRoom, torre_topo: towerTop, torre_alto: roofs, torre_lar: supper, vila: village, vila_lava: lava, forja: forge,
   fuligem_ceu: () => sky(ramp('#3a3440', '#5a4a50', '#8a6a5c', '#c08a60', '#e8b880'), { x: 640, y: 170, r: 22, c: ramp('#e8b880', '#ffe0b0'), halo: hex('#ffd0a0') }, hex('#4a4048'), 51, false),
   gelo_ceu: () => sky(ramp('#1c3460', '#3a6494', '#78a8c8', '#b8dcec', '#e8f8ff'), { x: 380, y: 120, r: 24, c: ramp('#e8f8ff', '#ffffff'), halo: hex('#ffffff') }, hex('#a8c8dc'), 57, false),
   torre_ceu: () => sky(ramp('#0a0818', '#171430', '#2a2450', '#443a70', '#6a5a90'), { x: 150, y: 90, r: 8, c: ramp('#6a5a90', '#8a7ab0'), halo: hex('#4a4078') }, hex('#0f0c20'), 63, false),

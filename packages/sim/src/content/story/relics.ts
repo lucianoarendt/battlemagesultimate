@@ -21,6 +21,10 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'nova_funda', name: 'Nova Funda', desc: 'A Nova Glacial alcança mais, fere 50% mais e congela por mais tempo.', slot: 1, mage: 'nivea' },
   { id: 'pele_de_lago', name: 'Pele de Lago', desc: 'A Couraça de Gelo aguenta o dobro e dura mais.', slot: 2, mage: 'nivea' },
   { id: 'patins_antigos', name: 'Patins Antigos', desc: 'O Deslize vai mais longe, nada atinge a Nívea durante ele, e a trilha fere.', slot: 3, mage: 'nivea' },
+  { id: 'pergunta_partida', name: 'Pergunta Partida', desc: 'A Faísca se divide em duas no primeiro ricochete.', slot: 0, mage: 'voltaire' },
+  { id: 'linha_de_pipa', name: 'Linha de Pipa', desc: 'O Relâmpago salta de quem ele atinge para mais um inimigo.', slot: 1, mage: 'voltaire' },
+  { id: 'vidro_cheio', name: 'Vidro Cheio', desc: 'Acertar a Orbe Estática com a Faísca faz a esfera explodir.', slot: 2, mage: 'voltaire' },
+  { id: 'rastro_de_cobre', name: 'Rastro de Cobre', desc: 'O Telerraio deixa uma linha viva no chão por onde passou.', slot: 3, mage: 'voltaire' },
   { id: 'lanterna', name: 'Lanterna do Barqueiro', desc: 'Quem cai volta na metade do tempo e com mais vida.', mage: 'roberson', duo: true },
   { id: 'manto_antigo', name: 'Manto Antigo', desc: 'Você sofre 20% menos dano.' },
   { id: 'pressa', name: 'Pressa dos Mortos', desc: 'As habilidades voltam 25% mais rápido.' },
@@ -31,6 +35,7 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'segunda_morte', name: 'Segunda Morte', desc: 'Na primeira vez que cair, você levanta com 45 de vida.', rare: true },
   { id: 'forja_no_peito', name: 'Forja no Peito', desc: 'Tudo o que a Ignara queima arde o dobro do tempo.', slot: 0, mage: 'ignara', rare: true },
   { id: 'inverno_eterno', name: 'Inverno Eterno', desc: 'O chão que a Nívea faz sobre a água dura o dobro, e as lascas dela ferem 40% mais.', slot: 0, mage: 'nivea', rare: true },
+  { id: 'oitavo', name: 'O Oitavo', desc: 'A cada oito acertos do Voltaire, um raio cai do céu no último alvo.', slot: 0, mage: 'voltaire', rare: true },
   { id: 'coracao_frio', name: 'Coração Insone', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
 ] satisfies RelicDef[]).map((r) => [r.id, r]));
 
@@ -59,4 +64,13 @@ export const SHARD_DEEP: ProjectileSpec = { type: 'projectile', id: 'ice_shard_d
 export const NOVA_DEEP: ZoneSpec = { type: 'zone', id: 'frost_nova_deep', at: 'self', radius: 146, delay: 0.1, duration: 0, damage: 20, freezes: true, status: [{ k: 'stun', t: 1.4 }, { k: 'slow', t: 2, v: 0.35 }] };
 export const ARMOR_DEEP: Effect = { type: 'status', status: { k: 'shield', t: 8, v: 60 } };
 export const GLIDE_DEEP: DashSpec = { type: 'dash', id: 'glide_deep', distance: 280, time: 0.42, damage: 0, radius: 14, invuln: true, trailEvery: 0.08, trail: { type: 'zone', id: 'frost_trail_deep', at: 'self', radius: 32, delay: 0, duration: 4, every: 0.3, damage: 4, freezes: true, status: [{ k: 'slow', t: 0.6, v: 0.45 }] } };
-export const STORY_SPECS = [SHARD_DEEP, NOVA_DEEP, GLIDE_DEEP, MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];
+export const SPARK_DEEP: ProjectileSpec = { type: 'projectile', id: 'spark_deep', speed: 470, radius: 6, damage: 7, life: 1.3, bounce: 2, splits: true };
+export const BOLT_DEEP: ZoneSpec = { type: 'zone', id: 'bolt_deep', at: 'self', radius: 13, length: 460, delay: 0.38, duration: 0, damage: 21, leaps: 1, status: [{ k: 'stun', t: 0.35 }] };
+export const ORB_BLAST: ZoneSpec = { type: 'zone', id: 'orb_blast', at: 'self', radius: 104, delay: 0.05, duration: 0, damage: 30, knockback: 220 };
+export const COPPER_TRAIL: ZoneSpec = { type: 'zone', id: 'copper_trail', at: 'self', radius: 22, delay: 0, duration: 3.2, every: 0.4, damage: 5 };
+export const EIGHTH: ZoneSpec = { type: 'zone', id: 'eighth', at: 'self', radius: 46, delay: 0.35, duration: 0, damage: 32, status: [{ k: 'stun', t: 0.5 }] };
+/** O céu da Torre, que não escolhe lado. */
+export const SKY_BOLT: ZoneSpec = { type: 'zone', id: 'sky_bolt', at: 'self', radius: 40, delay: 1, duration: 0, damage: 13, status: [{ k: 'stun', t: 0.25 }] };
+/** Um condensador que engoliu demais. */
+export const JAR_BLAST: ZoneSpec = { type: 'zone', id: 'jar_blast', at: 'self', radius: 92, delay: 0.45, duration: 0, damage: 24, knockback: 260 };
+export const STORY_SPECS = [SPARK_DEEP, BOLT_DEEP, ORB_BLAST, COPPER_TRAIL, EIGHTH, SKY_BOLT, JAR_BLAST, SHARD_DEEP, NOVA_DEEP, GLIDE_DEEP, MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];

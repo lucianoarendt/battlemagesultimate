@@ -7,6 +7,8 @@ import { type Sheet, drawMor } from './mor.ts';
 import { fightPose } from './mor-fight.ts';
 import { drawShip } from './quebra-gelo.ts';
 import { shipPose } from './quebra-gelo-fight.ts';
+import { drawDynamo } from './dinamo.ts';
+import { dynamoPose } from './dinamo-fight.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
@@ -39,12 +41,13 @@ function delayed(act: (typeof FOES)[string]['attacks'][number], after: number): 
   return !!z && z.type === 'zone' && secs(act.after) - after < Math.min(secs(z.delay) * 0.5, secs(act.after) * 0.5);
 }
 
-/** O Lenhador-Mor, a Bigorna e o Quebra-Gelo são marionetes, não folhas de quadros. */
+/** O Lenhador-Mor, a Bigorna, o Quebra-Gelo e o Dínamo são marionetes, não folhas de quadros. */
 function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   const img = assets.extra('foes'), e = sm.e!; if (!img) return;
-  const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: SPRITES, k: 1 };
+  const flip = sm.s !== 'dinamo' && Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: SPRITES, k: 1 };
   let body: (c: G) => void, solid: (c: G) => void;
   if (sm.s === 'quebra_gelo') { const pose = shipPose(sm, time, s); body = (c) => drawShip(c, sheet, pose); solid = (c) => drawShip(c, sheet, { ...pose, anchor: null, harpoon: null, smoke: 0 }); }
+  else if (sm.s === 'dinamo') { const pose = dynamoPose(sm, time); body = (c) => drawDynamo(c, sheet, pose); solid = (c) => drawDynamo(c, sheet, { ...pose, coil: [0, 0], core: 0, ruin: 0, spear: 0, brush: Math.min(0.8, pose.brush) }); }
   else if (sm.s === 'bigorna') { const held = e.hold ? s.mages[e.hold.m] : null, pose: AnvilPose = anvilPose(sm, time, held); body = (c) => drawAnvil(c, sheet, pose); solid = (c) => drawAnvil(c, sheet, { ...pose, pour: null }); }
   else { const pose = fightPose(sm, time, s); body = (c) => drawMor(c, sheet, pose); solid = (c) => drawMor(c, sheet, { ...pose, jet: null, hook: null }); }
   /** O corpo inteiro numa cor só, por cima. */
@@ -67,7 +70,7 @@ export function swims(s: MatchState, sm: Summon): boolean {
   if (map.terrain[Math.floor(sm.y / TILE) * map.cols + Math.floor(sm.x / TILE)] === 'water') return true;
   return map.objects.some((o, i) => (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && s.obj[i]!.hp <= 0 && Math.abs(o.x - sm.x) <= TILE / 2 && Math.abs(o.y - sm.y) <= TILE / 2);
 }
-const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo']);
+const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo']);
 
 export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   if (SHIPS.has(sm.s)) { drawBoss(g, assets, sm, s, time); return; }
@@ -87,7 +90,7 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: n
     src = tmp; sx = sy = 0;
   }
   g.save(); g.translate(Math.round(sm.x), Math.round(sm.y));
-  const deep = up >= 1 && swims(s, sm);
+  const deep = up >= 1 && !FOES[sm.s]!.flies && swims(s, sm); if (FOES[sm.s]!.flies) g.translate(0, Math.round(-16 + Math.sin(time * 0.16 + sm.id * 2) * 3)); // paira
   if (deep) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h - 2); g.clip(); g.translate(0, Math.round(17 + Math.sin(time * 0.12 + sm.id) * 1.6)); }
   // Quem nasce sobe do chão: a parte enterrada fica cortada na linha dos pés.
   if (up < 1) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7) * 1), Math.round(m.ay * (1 - up) ** 1.4)); }
@@ -102,6 +105,7 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: n
   const X = Math.round(sm.x), Y = Math.round(sm.y);
   if (deep) { g.strokeStyle = '#d8f0ff'; g.lineWidth = 2; for (const q of [0, 0.5]) { const k = (time / 40 + q) % 1; g.globalAlpha = 0.8 * (1 - k); g.beginPath(); g.ellipse(X, Y - 2, 13 + k * 13, 5 + k * 5, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
   else if (e.wet && !e.ice) for (let i = 0; i < 4; i++) { const k = (time / 22 + i * 0.29 + sm.id * 0.13) % 1; g.globalAlpha = 0.9 * (1 - k); g.fillStyle = i % 2 ? '#a8e0ff' : '#5aa8dc'; g.fillRect(X - 12 + ((i * 17 + sm.id * 5) % 25), Y - 34 + Math.round(k * 34), 2, 4); g.globalAlpha = 1; } // pingando: é a hora do frio
+  if (FOES[sm.s]!.drinks && e.fill) { const k = clamp(e.fill / FOES[sm.s]!.drinks!, 0, 1); for (let i = 0; i < 1 + k * 5; i++) { const a = Math.floor(time / 2 + i) * 2.7 + i; g.fillStyle = i % 2 ? '#ffffff' : '#6fd0ff'; g.fillRect(Math.round(X + Math.cos(a) * (10 + k * 12)), Math.round(Y - 34 + Math.sin(a) * (12 + k * 14)), 3, 3); } } // cheio, transborda
   if (e.ice) { const r = FOES[sm.s]!.radius + 6, top = m.ay - 18; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.42; g.beginPath(); for (const [px, py] of [[-r, 3], [-r - 2, -top * 0.5], [-r * 0.4, -top], [r * 0.5, -top * 0.94], [r + 3, -top * 0.45], [r, 4]] as const) g.lineTo(X + px, Y + py); g.closePath(); g.fill(); g.globalAlpha = 0.9; g.strokeStyle = e.ice < 24 && Math.floor(time / 3) % 2 ? '#ff9a8a' : '#ffffff'; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
 }
 
@@ -150,7 +154,7 @@ export class Bridges {
   step(s: MatchState, clock: number): void {
     const { objects } = MAPS[s.map];
     objects.forEach((o, i) => { if (o.k !== 'gap' || s.obj[i]!.hp > 0) { this.since.delete(i); return; } if (this.since.has(i)) return;
-      const root = objects.filter((b) => b.k === 'sprout').reduce((d, b) => Math.min(d, Math.hypot(b.x - o.x, b.y - o.y)), 999); this.since.set(i, this.fresh ? -9 : clock + (root / TILE) * 0.09); });
+      const root = objects.filter((b) => b.k === 'sprout' || b.k === 'relay').reduce((d, b) => Math.min(d, Math.hypot(b.x - o.x, b.y - o.y)), 999); this.since.set(i, this.fresh ? -9 : clock + (root / TILE) * 0.09); });
     this.fresh = false;
   }
   /** Negativo enquanto o pedaço não começou. */

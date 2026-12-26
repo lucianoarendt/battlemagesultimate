@@ -15,6 +15,8 @@ export interface ProjectileSpec {
   explode?: { radius: number; damage: number };
   /** Volta ao dono depois da metade da vida e pode acertar de novo. */
   boomerang?: boolean;
+  /** No primeiro ricochete, vira duas. */
+  splits?: boolean;
   /** Frio: põe chão sobre a água por onde voa, com esta largura. */
   freezes?: number;
   /** Fere ao redor enquanto voa. */
@@ -54,6 +56,12 @@ export interface ZoneSpec {
   cuts?: boolean;
   /** Frio: põe chão sobre a água. */
   freezes?: boolean;
+  /** Com `length`: atravessada, com o meio no ponto escolhido. */
+  across?: boolean;
+  /** Finca um para-raios; a tempestade liga um ao outro na ordem em que caíram. */
+  plants?: boolean;
+  /** Salta de quem foi atingido para mais tantos inimigos. */
+  leaps?: number;
   /** Som: não fere quem tem uma parede ou um pilar no caminho. */
   echo?: boolean;
   /** Com `length`: ao acabar, vira esta muralha ao longo da faixa. */
@@ -121,7 +129,9 @@ export interface MageDef {
 
 export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mushroom' | 'altar' | 'mirror' | 'door' | 'fire' | 'pillar' | 'letter' | 'sprout' | 'gap' | 'plate' | 'cage' | 'hearth' | 'tank'
   /** Gelo fino, gelo podre, água funda que só o frio cobre, parede de gelo sujo e toco de gelo que vira coluna. */
-  | 'sheet' | 'rotten' | 'water' | 'rime' | 'column';
+  | 'sheet' | 'rotten' | 'water' | 'rime' | 'column'
+  /** Trilho de cobre, poça, a bobina de onde vem a corrente, o relé do Voltaire e a urna do Necromante. */
+  | 'wire' | 'puddle' | 'source' | 'relay' | 'urn';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

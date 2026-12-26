@@ -10,6 +10,7 @@ import { type Ctx, FOE, targetable } from '../ctx.ts';
 import { hurtMage } from '../damage.ts';
 import { applyStatus, hasStatus } from '../status.ts';
 import { beside } from './duo.ts';
+import { copperAt, dynamoFloor, dynamoScale, insulate } from './current.ts';
 import { drift, foeDef, standing, strikeFoe } from './foes.ts';
 import { freezeHold, handled, maxHp } from './gifts.ts';
 
@@ -36,8 +37,8 @@ export const GALE = { every: secs(7), warn: secs(4), blow: secs(5.4), force: 118
 const roomNow = (s: MatchState): RoomDef | undefined => { const st = s.story!; return st.at < 0 ? undefined : DUNGEONS[st.dungeon].rooms[st.at]; };
 const ship = (c: Ctx): Summon | undefined => c.s.sums.find((sm) => standing(sm) && foeDef(sm).ship);
 export const aground = (sm: Summon): boolean => (sm.e?.stuck ?? 0) > 0;
-export function hullScale(sm: Summon): number { return !foeDef(sm).ship ? 1 : aground(sm) || sm.e!.phase > 2 ? BARE : HULL; }
-export const hullFloor = (sm: Summon): number => (foeDef(sm).ship && sm.e!.phase === 2 ? foeDef(sm).hp * WINTER_AT : 0);
+export function hullScale(sm: Summon): number { return foeDef(sm).dynamo ? dynamoScale(sm) : !foeDef(sm).ship ? 1 : aground(sm) || sm.e!.phase > 2 ? BARE : HULL; }
+export const hullFloor = (sm: Summon): number => (foeDef(sm).ship && sm.e!.phase === 2 ? foeDef(sm).hp * WINTER_AT : dynamoFloor(sm));
 
 /** O chão firme mais perto, sem atravessar parede: é para lá que se sai da água. */
 function shore(c: Ctx, x: number, y: number): { x: number; y: number } {
@@ -100,6 +101,7 @@ export function freeze(c: Ctx, x: number, y: number, r: number, src: number, gri
     ob.v = 0; ob.t = own ? until : 0;
   }
   if (handled(c.s, src)) {
+    insulate(c, x, y, r, FROST_HOLD);
     c.map.objects.forEach((o, i) => {
       const ob = c.s.obj[i]!; if (o.k !== 'column' || dist2(o.x, o.y, x, y) > (r + 16) ** 2) return;
       if (ob.hp <= 0) { if (c.s.mages.some((m) => targetable(m) && dist2(m.x, m.y, o.x, o.y) < 26 ** 2)) return; ob.hp = 1; beat(c, 'column', i); }
@@ -231,7 +233,7 @@ export function stepIce(c: Ctx): void {
   for (const sm of [...c.s.sums]) {
     if (!standing(sm)) continue;
     const e = sm.e, def = foeDef(sm);
-    if (def.dives || terrainAt(c.map, sm.x, sm.y) === 'water') e.wet = WET; else if (e.wet) e.wet--;
+    if (def.dives || terrainAt(c.map, sm.x, sm.y) === 'water' || (!def.flies && c.map.objects[copperAt(c.map, sm.x, sm.y)]?.k === 'puddle')) e.wet = WET; else if (e.wet) e.wet--;
     if (e.ice) e.ice--;
     if (def.melts && e.rise <= 0 && c.s.tick % 2 === 0) for (const i of cells(c, sm.x, sm.y, def.melts)) { const ob = c.s.obj[i]!; if (ob.hp > 0 && c.map.objects[i]!.k !== 'water' && !onCell(c.map.objects[i]!, sm, 6) && (ob.v += 2) >= CRACK_FULL) open(c, i); }
     if (!def.ship) continue;

@@ -3,10 +3,11 @@ import type { Shot } from '../ui/cine.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
 import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
+import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
-/** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. */
-export const MOMENTS = ['abertura', 'encontro', 'resgate', 'chefe', 'metade', 'fim'] as const;
+/** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. */
+export const MOMENTS = ['abertura', 'encontro', 'resgate', 'chefe', 'metade', 'oitavo', 'fim'] as const;
 export type Moment = (typeof MOMENTS)[number];
 /** Tudo o que muda na tela de uma dungeon para outra: cenas, falas, dicas e música. As regras ficam na simulação. */
 export interface Tale {
@@ -131,5 +132,39 @@ export const TALES: Record<DungeonId, Tale> = {
       estaleiro: 'No lago, o gelo da Nívea ergue de novo as pilastras quebradas. Deixe o navio investir contra uma, e ele encalha.',
     },
     bed: 'Levantar na margem', fallen: 'O frio reconheceu você. Ainda não é a hora.',
+  },
+  torre: {
+    cut: '',
+    entering: 'Subindo a torre…', first: RAINFALL, later: STORM, scenes: TORRE, boss: { name: 'O Dínamo', music: 6 },
+    givers: { offer: 'Três lâmpadas descem do teto. Chegue perto para ver; você leva só uma.', near: 'Fique embaixo da lâmpada para desenroscar', wait: 'As perguntas esperam' },
+    rescue: 'O Voltaire liga o que está desligado.', half: 'No escuro, ele só vê o que brilha. Lance uma magia e saia do lugar.', bridge: 'A ponte desceu', away: 'na torre',
+    souls: ['Cada lâmpada queima uma pergunta que alguém não terminou de fazer.', '“Eu ia dizer uma coisa. O vidro disse antes.”'],
+    pleas: [
+      [ // o escuro
+        '“Para onde vai o escuro quando acende a luz?”', '“O medo também dorme?”', '“Quando eu fecho os olhos, o quarto continua lá?”', '“Se eu não contar a ninguém, aconteceu?”',
+        '“A sombra cansa de me seguir?”', '“Quem apaga a luz para o último?”', '“O vovô sabe que a gente ainda põe o prato dele?”',
+      ],
+      [ // o mar
+        '“O mar descansa quando ninguém está olhando?”', '“A chuva sabe em quem vai cair?”', '“O rio sente falta da nascente?”', '“Onde o vento estava antes de chegar aqui?”',
+        '“A árvore sabe que é a mesma da foto?”', '“A lua segue todo mundo ou só a mim?”', '“Se eu cavar até o outro lado, saio de cabeça para baixo?”',
+      ],
+      [ // o mestre
+        '“Quem ensinou o primeiro professor?”', '“Quem é que inventou que eu sou pequeno?”', '“Por que gente grande pergunta e não espera a resposta?”', '“Se todo mundo sabe, por que ninguém fala?”',
+        '“Qual era o meu nome antes de eu ter um?”', '“Dá para ter saudade do que não aconteceu?”', '“O que eu ia perguntar mesmo?”',
+      ],
+    ],
+    letter: { title: 'Uma carta, com cheiro de mirtilo', lines: ['Perguntei ao vidro quem você é. Ele respondeu na hora e errou tudo.', 'O moço do chapéu vai dizer que só subiu pelo raio. Repara no que ele leva enrolado no pulso.', 'Tem uma coisa que eu nunca perguntei a você, porque a resposta ia mudar o jeito de a gente andar lado a lado. Quando a chuva passar, talvez.'], sign: 'Sem assinatura. Cinco corações, um deles com um ponto de interrogação dentro.' },
+    enter: {
+      escola: 'O cobre fica âmbar antes de dar choque. O gelo da Nívea corta a corrente.',
+      cisterna: 'Água conduz. Água congelada, não: a Nívea abre caminho.',
+      fora: 'Quando o círculo aparecer no chão, saia de baixo do céu.',
+      poco: 'A Faísca do Voltaire ricocheteia e procura os relés apagados. Com todos acesos, o elevador sobe.',
+      bobinas: 'Placas embaixo dos pés, e um relé para a Faísca. Os três ao mesmo tempo.',
+    },
+    clear: {
+      pararaios: 'Dois caminhos: ao norte, o poço do elevador. A oeste, o lado de fora, mais duro e com uma relíquia rara.',
+      bobinas: 'No topo, acenda o relé com o Voltaire e a urna com o Necromante, juntos: o Dínamo engole a sobrecarga e trava.',
+    },
+    bed: 'Levantar na praça', fallen: 'O vidro disse que você não voltaria.',
   },
 };

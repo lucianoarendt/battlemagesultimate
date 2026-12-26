@@ -7,6 +7,7 @@ import { freeSpot, hitSolid } from './collision.ts';
 import { type Ctx, nextId, other, targetable } from './ctx.ts';
 import { healMage } from './damage.ts';
 import { applyStatus } from './status.ts';
+import { glint, trail } from './story/current.ts';
 import { prey } from './story/foes.ts';
 import { gifted } from './story/gifts.ts';
 
@@ -46,6 +47,7 @@ export function castZone(c: Ctx, sp: ZoneSpec, owner: number, m: Pick<Mage, 'x' 
     x += Math.cos(angle) * d; y += Math.sin(angle) * d;
   } else if (foe) { x = foe.x; y = foe.y; }
   else if (sp.at === 'arena') { x = c.map.w / 2; y = c.map.h / 2; }
+  if (sp.across) { angle += Math.PI / 2; x -= (Math.cos(angle) * (sp.length ?? 0)) / 2; y -= (Math.sin(angle) * (sp.length ?? 0)) / 2; }
   for (let i = 0; i < (sp.count ?? 1); i++) {
     let zx = x, zy = y;
     if (sp.step) {
@@ -87,6 +89,7 @@ function runEffect(c: Ctx, e: Effect, owner: number): void {
     case 'blink': {
       const p = c.s.story ? leap(c, m, angle, e.distance) : freeSpot(c.s, c.map, m.x, m.y, cos, sin, e.distance);
       c.ev.push({ k: 'blink', m: owner, x: m.x, y: m.y, x2: q(p.x), y2: q(p.y) });
+      if (c.s.story) trail(c, owner, m.x, m.y, p.x, p.y);
       m.x = q(p.x); m.y = q(p.y);
       break;
     }
@@ -133,7 +136,7 @@ export const needsHistory = (abilities: readonly AbilityDef[]): boolean =>
 export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityDef): void {
   const m = c.s.mages[owner as 0 | 1];
   m.rv = c.s.tick + secs(0.7);
-  c.ev.push({ k: 'cast', m: owner, slot });
+  c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner);
   if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
   for (const e of gifted(c.s, ab.effects)) runEffect(c, e, owner);
 }

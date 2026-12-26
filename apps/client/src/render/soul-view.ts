@@ -4,7 +4,7 @@ import type { Lighting } from './lighting.ts';
 
 type G = CanvasRenderingContext2D;
 /** Quem vem prestar homenagem em cada dungeon, e a luz que trazem. */
-const COURT = { cripta: { who: ['alma_dama', 'alma_cavaleiro', 'alma_monge'], c: '#6fb7ff' }, floresta: { who: ['alma_raposa', 'alma_carvalho', 'alma_cervo'], c: '#6fe0b0' }, vulcao: { who: ['chama_vela', 'chama_lareira', 'chama_brasa'], c: '#ff9a3d' }, ruinas: { who: ['bloco_assobio', 'bloco_briga', 'bloco_casaco'], c: '#9fe8ff' } } as const;
+const COURT = { cripta: { who: ['alma_dama', 'alma_cavaleiro', 'alma_monge'], c: '#6fb7ff' }, floresta: { who: ['alma_raposa', 'alma_carvalho', 'alma_cervo'], c: '#6fe0b0' }, vulcao: { who: ['chama_vela', 'chama_lareira', 'chama_brasa'], c: '#ff9a3d' }, ruinas: { who: ['bloco_assobio', 'bloco_briga', 'bloco_casaco'], c: '#9fe8ff' }, torre: { who: ['lampada_escuro', 'lampada_mar', 'lampada_mestre'], c: '#ffe95e' } } as const;
 const BREATH = 4, STAND = 0, BOW = 1, KNEEL = 2, PROSTRATE = 3;
 /** No Vulcão, o quarto gesto das chamas é bater na bigorna: a relíquia nasce ali, na frente de quem vai levá-la. */
 const FORGE = 'vulcao';
@@ -24,6 +24,7 @@ function along(from: { x: number; y: number }, soul: Soul, i: number, t: number)
 export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, soul: Soul, i: number, clock: number, from: { x: number; y: number }): void {
   const t = soul.v < 0 ? END + soul.v / TICK_RATE : END, k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), court = COURT[s.story!.dungeon as keyof typeof COURT] ?? COURT.cripta, sheet = PROPS[court.who[i % 3]!]!, hero = s.mages[s.story!.lead];
   if (s.story!.dungeon === 'ruinas') { keepsake(g, assets, light, soul, i, clock, t, k, court.c); return; }
+  if (s.story!.dungeon === 'torre') { question(g, assets, light, soul, i, clock, t, k, court.c); return; }
   const forges = s.story!.dungeon === FORGE, beat = forges && t >= DOWN && t < UP;
   const pose = t < BOWS ? STAND : t < DOWN ? BOW : t < UP ? PROSTRATE : KNEEL, left = hero.x < soul.x - 10;
   const put = (at: { x: number; y: number }, alpha: number): void => {
@@ -53,6 +54,18 @@ function keepsake(g: G, assets: Assets, light: Lighting, soul: Soul, i: number, 
   if (up < 1) for (let n = 0; n < 5; n++) { const q = (clock * 1.8 + n / 5) % 1; g.fillStyle = n % 2 ? '#ffffff' : '#7cc0e0'; g.globalAlpha = 1 - q; g.fillRect(Math.round(soul.x - 26 + n * 13), Math.round(soul.y - Math.sin(q * 3.14) * 16), 3, 3); } g.globalAlpha = 1;
   if (t < DOWN) return;
   const rise = Math.min(1, (t - DOWN) / (END - DOWN)), hy = soul.y - 30 - 40 * ease(rise) + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6, glow = relicGlow(soul.id); light.add(soul.x, hy, (50 + k * 46) * rise, glow, 0.95);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + k * 0.3) * rise; g.fillStyle = glow; for (const r of [22, 15]) { g.beginPath(); g.arc(soul.x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
+  g.save(); g.globalAlpha = rise; blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, soul.x, hy); g.restore();
+}
+/** Na Torre, três lâmpadas descem do escuro pelo fio. Uma pisca, acende, e a pergunta que estava dentro vira a relíquia. */
+function question(g: G, assets: Assets, light: Lighting, soul: Soul, i: number, clock: number, t: number, k: number, c: string): void {
+  const age = t - i * LAG * 2; if (age <= 0) return;
+  const m = PROPS[COURT.torre.who[i % 3]!]!, down = Math.min(1, age / 1.5), drop = (1 - ease(down)) * 230, sway = Math.sin(clock * 1.7 + i * 2) * (2 + (1 - down) * 12), x = soul.x + sway, y = soul.y - 34 - drop, lit = age > 1.9 && (age > 2.5 || Math.floor(clock * 12) % 3 > 0);
+  g.strokeStyle = '#14122a'; g.lineWidth = 3; g.beginPath(); g.moveTo(soul.x, y - 260); g.quadraticCurveTo(soul.x, y - 100, x, y - 46); g.stroke(); g.strokeStyle = '#a8522a'; g.lineWidth = 1; g.stroke();
+  if (lit) { light.add(x, y - 22, 96 + k * 50 + Math.sin(clock * 31 + i) * 3, c, 0.95); g.globalAlpha = 0.1 + k * 0.12; g.fillStyle = c; g.beginPath(); g.moveTo(x - 9, y - 14); g.lineTo(x + 9, y - 14); g.lineTo(soul.x + 34, soul.y + 5); g.lineTo(soul.x - 34, soul.y + 5); g.fill(); g.globalAlpha = 1; }
+  blit(g, assets.props, m, lit ? 1 + Math.floor(clock * 6 + i) % 3 : 0, x, y);
+  if (t < DOWN) return;
+  const rise = Math.min(1, (t - DOWN) / (END - DOWN)), hy = soul.y - 22 + 8 * ease(rise) + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6, glow = relicGlow(soul.id); light.add(soul.x, hy, (50 + k * 46) * rise, glow, 0.95);
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + k * 0.3) * rise; g.fillStyle = glow; for (const r of [22, 15]) { g.beginPath(); g.arc(soul.x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
   g.save(); g.globalAlpha = rise; blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, soul.x, hy); g.restore();
 }

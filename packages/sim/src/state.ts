@@ -57,7 +57,8 @@ export interface Foe {
   /** Já acertou alguém nesta investida. */ hit?: boolean;
   /** Só o ferro: ticks que ainda passa em brasa, e quantas vezes já rachou. */ hot?: number; cracks?: number;
   /** Molhado, e congelado inteiro: ticks que faltam. */ wet?: number; ice?: number;
-  /** Só o navio: ticks encalhado, espera até poder encalhar no frio de novo, e quantas vezes já encalhou. */ stuck?: number; cool?: number; strands?: number;
+  /** Quanto já engoliu, e para que lado corre no trilho. */ fill?: number; spin?: number;
+  /** Chefe preso (encalhado ou sobrecarregado): ticks que faltam, espera até poder encalhar no frio de novo, e quantas vezes já encalhou. */ stuck?: number; cool?: number; strands?: number;
   /** Mago preso na tenaz: quem, por quanto tempo, e quanto falta bater para soltar. */ hold?: { m: 0 | 1; t: number; left: number };
 }
 /** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
@@ -82,6 +83,10 @@ export interface StoryState {
   /** O mago salvo se apagou: onde está, quantas chamas recebeu, e a que o herói carrega (`from`: de que forno; `t`: ticks até se apagar). */
   ember?: { x: number; y: number; got: number; carry: { from: number; t: number } | null };
   /** Quem foi tirado da luta é o herói, e não o mago salvo. */ sunk?: boolean;
+  /** A torre está apagada: o chefe só vê `spot`, onde algo brilhou por último. */ dark?: boolean; spot?: { x: number; y: number; t: number };
+  /** Para-raios fincados, na ordem em que caíram, e o tick em que cada um entrou. */ rods?: { x: number; y: number; t: number }[];
+  /** O oitavo raio já caiu. */ eighth?: boolean;
+  /** Acertos do Voltaire, para a relíquia O Oitavo. */ hits?: number;
   /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
   /** Ticks desde que a suprema foi usada. */ spent: number;
@@ -91,7 +96,8 @@ export interface StoryState {
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
 export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free'
-  | 'creak' | 'plunge' | 'dunk' | 'freeze' | 'thaw' | 'column' | 'statue' | 'shatter' | 'aground' | 'grip' | 'sink' | 'winter' | 'dive' | 'gale';
+  | 'creak' | 'plunge' | 'dunk' | 'freeze' | 'thaw' | 'column' | 'statue' | 'shatter' | 'aground' | 'grip' | 'sink' | 'winter' | 'dive' | 'gale'
+  | 'shock' | 'arc' | 'relay' | 'urn' | 'lift' | 'swallow' | 'overfill' | 'overload' | 'blackout' | 'eighth' | 'link' | 'hum';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 
@@ -123,6 +129,8 @@ export type SimEvent =
   | { k: 'zone'; s: string; x: number; y: number; a: number }
   | { k: 'blink'; m: number; x: number; y: number; x2: number; y2: number }
   | { k: 'portal'; m: number; x: number; y: number; x2: number; y2: number }
+  /** Um salto de corrente entre dois pontos. */
+  | { k: 'spark'; x: number; y: number; x2: number; y2: number }
   | { k: 'break'; i: number }
   | { k: 'spawn'; i: number }
   | { k: 'rune'; i: number; m: number; v: number }

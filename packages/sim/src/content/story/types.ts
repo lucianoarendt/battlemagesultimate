@@ -12,6 +12,8 @@ export interface FoeAttack {
   /** Só até esta fase. */ last?: number;
   /** Peso no sorteio entre os golpes possíveis. */ weight?: number;
   /** Emenda no golpe com esta animação, se o alvo ficou ao alcance. */ follow?: string;
+  /** Corre pelo trilho redondo e deixa o cobre vivo atrás de si: por quanto tempo e quantos radianos por segundo. */ brushes?: { time: number; turn: number; damage: number };
+  /** Solta também tudo o que engoliu. */ returns?: boolean;
   effects: (ProjectileSpec | ZoneSpec)[];
   /** Chama inimigos em volta. */ calls?: { foe: string; count: number };
   /** Depois do aviso, avança em linha reta até bater em algo. */ rush?: { speed: number; time: number; radius: number; damage: number; knock: number; /** Abre o gelo fino por onde passa. */ cuts?: boolean };
@@ -34,6 +36,11 @@ export interface FoeDef {
   /** Some na água e sai no buraco mais perto do alvo. */ dives?: boolean;
   /** Derrete o gelo fino a esta distância. */ melts?: number;
   /** O navio: casco duro, abre canal por onde passa, encalha em colunas de gelo. */ ship?: boolean;
+  /** Duas destas ligam um arco entre si a até esta distância; sozinha, foge. */ links?: number;
+  /** Engole tiros; depois de tanto dano, estoura. */ drinks?: number;
+  /** Quem está a esta distância ataca mais depressa. */ hastens?: number;
+  /** Voa: não pisa no cobre nem na poça. */ flies?: boolean;
+  /** O Dínamo: preso ao trilho, engole tiros até sobrecarregar, e no escuro só vê o que brilha. */ dynamo?: boolean;
   /** Se cai frio, parte-se em dois destes. */ splits?: string;
   attacks: FoeAttack[];
 }
@@ -49,8 +56,11 @@ export interface RoomDef {
   /** Aqui se liberta o mago do capítulo, que está no objeto `cage`. */ rescue?: boolean;
   /** Só termina com todas as placas da sala pisadas ao mesmo tempo. */ plates?: boolean;
   /** Onda (a partir de 0) em que o chefe final se forma e tira o mago salvo da luta. */ forms?: number;
-  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O chefe leva o herói para o fundo, e o mago salvo luta sozinho. */ sinks?: boolean; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
+  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O chefe leva o herói para o fundo, e o mago salvo luta sozinho. */ sinks?: boolean; /** O mago salvo apaga a torre. */ dark?: boolean; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
   /** Vencida a sala, três almas surgem em volta desta célula e oferecem relíquias. */ relic?: { rare?: boolean; at: readonly [col: number, row: number] };
+  /** Só termina com os relés e as urnas da sala acesos. */ relays?: boolean;
+  /** Raios caem onde o herói está. */ storm?: boolean;
+  /** O trilho redondo do chefe: centro, em células, raio, e quanto ele é achatado na vertical, para caber na tela. */ rail?: { at: readonly [col: number, row: number]; r: number; flat: number };
   /** Rajadas de vento nesta direção. */ gale?: readonly [x: number, y: number];
   /** Precisa acender todos os altares da sala. */ altars?: boolean;
   frag: number;

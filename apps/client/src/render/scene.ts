@@ -8,6 +8,7 @@ import { Camera } from './camera.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
 import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash, swims } from './foe-view.ts';
 import { drawSoul, drawSoulRing } from './soul-view.ts';
+import { drawArcs, drawCountdown, drawCurrent, drawSearch, levelBeside } from './current-view.ts';
 import { Lighting } from './lighting.ts';
 import { MAP_LOOKS, look } from './looks.ts';
 import { type Facing, type Gait, facing, gait } from './facing.ts';
@@ -44,6 +45,8 @@ const LAKE: readonly (readonly [sprite: string, col: number, row: number, frame:
   ['regua', 6, 2.6, 0], ['regua', 33, 2.6, 1], ['regua', 60, 2.6, 2], ['regua', 66, 28.7, 3], ['regua', 24, 28.7, 4], ['regua', 14, 27.8, 5], ['regua', 40, 45.7, 5], ['regua', 30, 62.7, 6], ['regua', 58, 58.8, 6],
   ['barco_seco', 9, 13.4, 0], ['barco_seco', 40, 3.4, 0], ['barco_seco', 52.4, 16.8, 0], ['barco_seco', 24.4, 57.2, 0], ['low_navio', 10, 63, 0], ['low_navio', 24, 74.6, 0], ['low_navio', 27, 74.8, 0], ['bloco', 40.5, 30, 1], ['bloco', 23, 38, 2], ['bloco', 13.5, 49.4, 3], ['bloco', 52, 60.6, 0],
 ];
+/** Na Torre, cada sala tem os próprios enfeites: vidros e balcões na praça, carteiras na escola, estantes no arquivo. */
+function towerSprite(c: number, r: number): string { return r >= 84 ? (c < 26 ? ((c + r) % 2 ? 'low_balcao' : 'low_vidro') : 'low_escola') : r >= 62 && c >= 52 ? 'low_arquivo' : 'low_brinquedos'; }
 const isIce = (k: string): boolean => k === 'sheet' || k === 'rotten' || k === 'water';
 /** Quanto dura cada ponte de raízes, em segundos, se ela arde. */
 const burnsOf = (s: RenderState['s']): number => (s.story ? dungeonOf(s.story).burns ?? 0 : 0);
@@ -53,6 +56,8 @@ function solidsOf(id: MapId): Solid[] {
     const x = c * TILE + TILE / 2, y = r * TILE + TILE / 2;
     if (id === 'masmorra_vulcao' && (ch === 'T' || ch === 'o')) { out.push({ x, y: y + (ch === 'T' ? 10 : 12), sprite: forgeSprite(ch, c, r) }); return; }
     if (id === 'masmorra_gelo' && ch === 'o') { out.push({ x, y: y + 12, sprite: r < 15 ? 'bloco' : 'low_gelo', frame: (c * 7 + r) % 4 }); return; }
+    if (id === 'masmorra_torre' && (ch === 'T' || ch === 'o')) { const sprite = ch === 'o' ? towerSprite(c, r) : r < 82 && r > 28 ? 'tall_cano' : 'tall_torre'; out.push({ x, y: y + (ch === 'T' ? 10 : 12), sprite, frame: (c * 7 + r * 3) % (PROPS[sprite]?.n ?? 1) }); return; }
+    if (id === 'masmorra_torre' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_torre' }); return; }
     const mill = id === 'masmorra_floresta', south = inFactory(id, y);
     if (ch === '#' && buried(map.grid, c, r)) { if (mill && deepWoods(map.grid, c, r)) out.push({ x: x + ((c * 13) % 9) - 4, y: y + 10, sprite: 'tall_floresta' }); return; }
     if (south && ch === '#') { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_fabrica' }); return; }
@@ -164,7 +169,7 @@ export class Scene {
     for (const f of this.fx.flashes) this.light.add(f.x, f.y, f.r, f.c, f.t / f.life);
     this.fx.flashes = this.fx.flashes.filter((f) => (f.t -= dt) > 0);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    this.light.apply(g, cam, this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : MAP_LOOKS[s.map].ambient));
+    this.light.apply(g, cam, s.story?.dark ? '#1c1a34' : this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : MAP_LOOKS[s.map].ambient));
     g.translate(-cam.ox, -cam.oy);
     this.ps.draw(g, cam, true); ultFront(this.stage(rs));
     this.drawBars(g, rs);
@@ -213,7 +218,7 @@ export class Scene {
     if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 90 - s.mages[v].y, -210, 210) * 0.44; y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
     const court = s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
-    this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake);
+    this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : 0); // o Dínamo é alto, e o trilho encosta na beira do mapa
   }
 
   /** Quem está andando de verdade (vale para o rival interpolado também) e o que isso levanta do chão. */
@@ -263,7 +268,7 @@ export class Scene {
 
   private drawGround(g: G, { s, time }: RenderState): void {
     const { cam, assets, light } = this, map = MAPS[s.map];
-    const joined = map.terrain, wet = joined.includes('water') || joined.includes('deep'), hot = joined.includes('lava') || joined.includes('tide');
+    const joined = map.terrain, wet = joined.includes('water') || joined.includes('deep') || this.ice.size > 0, hot = joined.includes('lava') || joined.includes('tide');
     if (wet || hot) {
       const img = hot ? assets.lava : assets.water, pool = assets.water, f = Math.floor(this.clock * (hot ? 6 : 9)) % 12;
       const S = img.height;
@@ -286,11 +291,13 @@ export class Scene {
       if (t === 'spikes') blit(g, assets.props, PROPS[press ? 'prensa' : 'spikes']!, spikes, x, y);
       if (t === 'east' || t === 'west') { g.save(); g.translate(x, y); if (t === 'west') g.scale(-1, 1); blit(g, assets.props, PROPS['esteira']!, Math.floor(this.clock * 10) % 4, 0, 0); g.restore(); }
     });
-    this.drawIce(g, s);
+    this.drawIce(g, s); if (s.story) drawCurrent(this.stage({ s, time }));
     this.ps.drawGround(g);
+    const tower = s.map === 'masmorra_torre';
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!;
-      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS['ponte']!, f, o.x, o.y); this.burning(g, s, o, i); } }
+      if (o.k === 'relay' || o.k === 'urn') drawCountdown(this.stage({ s, time }), i, o.x, o.y);
+      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS[tower ? 'estrado' : 'ponte']!, tower ? 0 : f, o.x, o.y + (tower ? (3 - f) * 5 : 0)); this.burning(g, s, o, i); } }
       if (o.k === 'plate') { blit(g, assets.props, PROPS['placa']!, st.v ? 1 : 0, o.x, o.y); light.add(o.x, o.y, st.v ? 90 : 54, st.v ? '#c8ff9a' : '#ffb04a', 0.6); }
       if (o.k === 'rune') {
         blit(g, assets.props, PROPS['rune']!, 0, o.x, o.y + 4);
@@ -348,6 +355,7 @@ export class Scene {
   private warnings(g: G, s: RenderState['s'], time: number, pending = false): void {
     const v = this.session!.viewer;
     for (const z of s.zones) { const sp = spec(ZONES, z.s), d = secs(sp.delay); if (sp.echo && z.t > 0 && z.t < d) this.lee(g, s, z, z.t / d); }
+    if (s.story?.dark) for (const z of s.zones) { const sp = spec(ZONES, z.s); if (z.t <= secs(sp.delay) && z.t > 0) for (let d = 0; d <= (sp.length ?? 0); d += 70) this.light.add(z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, sp.length ? 60 : sp.radius * 1.5, '#ff8a5a', 0.7); } // no escuro, o aviso é a própria luz
     for (const z of s.zones) if (!pending || z.t <= secs(spec(ZONES, z.s).delay)) drawZoneGround(g, z, z.t + (time % 1), v === null || s.story ? z.o >= 0 : z.o === v, this.light);
   }
 
@@ -390,6 +398,13 @@ export class Scene {
       if (o.k === 'tank') { put('tonel', up ? Math.floor(this.clock * 2 + i) % 2 : 2, 13); if (up) light.add(o.x, o.y - 18, 48, '#4aa8cc', 0.5); }
       if (o.k === 'rime' && up) { put('rima', i % 2, 14); light.add(o.x, o.y - 16, 40, '#9fd0f0', 0.35); }
       if (o.k === 'column') { put('coluna', up ? (s.tick > st.t - 45 ? 2 + (Math.floor(this.clock * 8) % 2) : 4) : 0, 14); light.add(o.x, o.y - 20, up ? 90 : 40, '#9fe8ff', up ? 0.8 : 0.4); }
+      if (o.k === 'source') { const lvl = levelBeside(s, o.x, o.y); put('fonte', lvl * 2 + (Math.floor(this.clock * (lvl ? 12 : 3)) % 2), 12); light.add(o.x, o.y - 34, lvl === 2 ? 130 : lvl ? 80 : 44, lvl === 1 ? '#ffb04a' : '#6fd0ff', lvl ? 0.9 : 0.4); }
+      if (o.k === 'relay') { put('rele', st.v > 0 ? 1 + (Math.floor(this.clock * 10) % 3) : 0, 12); light.add(o.x, o.y - 26, st.v > 0 ? 130 : 60 + 8 * Math.sin(this.clock * 4), '#ffe95e', st.v > 0 ? 0.95 : 0.55); }
+      if (o.k === 'urn') { put('urna', st.v > 0 ? 1 + (Math.floor(this.clock * 10) % 6) : 0, 12); light.add(o.x, o.y - 26, st.v > 0 ? 130 : 60 + 8 * Math.sin(this.clock * 4), '#6fb7ff', st.v > 0 ? 0.95 : 0.55); }
+      if (o.k === 'cage' && s.map === 'masmorra_torre') { // ninguém o prendeu: ele está de pé na ponta do para-raios, de costas
+        const who = dungeonOf(s.story!).ally!, hum = Math.floor(this.clock * 9) % 11 === 0; put('pararaio', up && hum ? 1 : 0, 14);
+        if (up) list.push({ y: o.y + 14.1, draw: () => drawMage(g, assets, who, { anim: 'idle', frame: Math.floor(this.clock * 3) % 4, dir: 4, off: 0, flip: false }, o.x, o.y - 84) }); light.add(o.x, o.y - 90, up ? 190 : 80, '#ffe95e', hum ? 1 : 0.75); return;
+      }
       if (o.k === 'cage' && s.map === 'masmorra_gelo') { // duas cadeiras; numa delas, a Nívea dentro do gelo
         const who = dungeonOf(s.story!).ally!; put('duas_cadeiras', up ? 0 : 1, 14);
         if (up) { list.push({ y: o.y + 14.1, draw: () => drawMage(g, assets, who, { anim: 'idle', frame: Math.floor(this.clock * 2) % 4, dir: 0, off: 0, flip: false }, o.x, o.y + 6) }); list.push({ y: o.y + 14.2, draw: () => blit(g, assets.props, PROPS['gelo_nivea']!, 0, o.x, o.y + 14) }); }
@@ -415,6 +430,8 @@ export class Scene {
     for (const sh of this.fx.shots) list.push({ y: sh.y + (sh.chain && Math.sin(sh.slash!) < 0 ? -3 : 2), draw: () => (sh.chain ? drawChain(g, assets, sh.x, sh.y, sh.slash!, sh.t / sh.life, sh.chain.length, sh.chain.turn, sh.chain.hot, sh.chain.hook) : sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
     list.push(...ultBodies(this.stage(rs)));
     for (const sm of s.sums) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
+    for (const r of s.story?.rods ?? []) { list.push({ y: r.y, draw: () => blit(g, assets.fx, FX['estaca']!, 1, r.x, r.y) }); light.add(r.x, r.y - 40, 60, '#ffe08a', 0.7); }
+    if (s.map === 'masmorra_torre') list.push({ y: 1e6, draw: () => { drawArcs(this.stage(rs)); drawSearch(this.stage(rs)); } });
     const em = s.story?.ember; if (em) list.push({ y: em.y, draw: () => this.drawEmber(g, s, em) });
     // A bordo: quem não navega vai de pé na popa, atrás do barqueiro.
     if (s.story?.duo && !s.story.away) s.mages.forEach((m, i) => { const pilot = s.mages[i === 0 ? 1 : 0]; if (m.ghost && !m.dead) list.push({ y: pilot.y - 1, draw: () => { const f = this.face[i as 0 | 1] ?? facing(m.aim); drawMage(g, assets, m.kind, chooseShot(s, i as 0 | 1, m, time, f, STILL), pilot.x - (Math.cos((pilot.aim / 512) * Math.PI) < 0 ? -15 : 15), pilot.y - 9); } }); });
@@ -459,7 +476,7 @@ export class Scene {
 
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
-    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);
@@ -486,7 +503,7 @@ export class Scene {
     }
     if (!again) this.shadow(g, m.x, m.y, 15 - lift * 0.15);
     if (!again) light.add(m.x, m.y - 24, m.cast ? 110 : 64, mageColor(m.kind), m.cast ? 0.9 : 0.35);
-    if (!again && s.story) light.add(m.x, m.y - 20, 210, '#8f86c8', 0.55); // numa masmorra escura, quem joga enxerga em volta de si
+    if (!again && s.story) light.add(m.x, m.y - 20, s.story.dark ? 120 : 210, '#8f86c8', s.story.dark ? 0.4 : 0.55); // numa masmorra escura, quem joga enxerga em volta de si
     if (m.dash || shot.anim === 'dash') for (let k = 3; k > 0; k--) drawMage(g, this.assets, m.kind, shot, m.x - (m.dash?.dx ?? 0) * k * 13, m.y - (m.dash?.dy ?? 0) * k * 13, 0.32 - k * 0.07, { color: mageColor(m.kind), k: 0.7 });
     drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
     const shield = getStatus(m, 'shield');
