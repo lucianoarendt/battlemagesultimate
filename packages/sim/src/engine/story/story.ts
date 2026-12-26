@@ -131,9 +131,9 @@ function half(c: Ctx, r: RoomDef): void {
 /** Onde as três se prostram: em fila diante do herói, onde houver chão livre; senão, no lugar marcado da sala. */
 function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { x: number; y: number }[] {
   const m = c.s.mages[c.s.story!.lead], line = (x: number, y: number): { x: number; y: number }[] => [-1, 0, 1].map((i) => ({ x: q(x + i * SOUL_GAP), y: q(y) }));
-  const free = (p: { x: number; y: number }): boolean => inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
+  const free = (p: { x: number; y: number }): boolean => inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><~'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
     && c.map.objects.every((o, i) => (!SOLID_OBJ[o.k] && o.k !== 'mushroom') || c.s.obj[i]!.hp <= 0 || dist2(o.x, o.y, p.x, p.y) > 34 ** 2);
-  for (const dy of [-92, -112, 92, -72, 112]) for (const dx of [0, 40, -40, 80, -80, 120, -120]) { const at = line(m.x + dx, m.y + dy); if (at.every(free)) return at; }
+  for (const dy of [-92, -112, 92, -72, 112, 150, -150, 190, -190]) for (const dx of [0, 40, -40, 80, -80, 120, -120]) { const at = line(m.x + dx, m.y + dy); if (at.every(free)) return at; }
   return line((col + 0.5) * TILE, (row + 0.5) * TILE);
 }
 /** Três relíquias diferentes que ainda não se tem e que servem para o que já se sabe. */

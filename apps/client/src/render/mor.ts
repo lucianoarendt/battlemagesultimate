@@ -27,9 +27,9 @@ export interface Loose { x: number; y: number; a?: number; hide?: boolean }
 export interface Sheet { img: CanvasImageSource; meta: Record<string, SpriteMeta>; /** Pixels da folha por ponto do desenho. */ k: number }
 
 export const HIP = -56;
-const FIRE = ['#c2380f', '#ff8a2a', '#ffd76b', '#fff6d0'] as const, WAIST: V = [1, HIP];
+export const FIRE = ['#c2380f', '#ff8a2a', '#ffd76b', '#fff6d0'] as const, WAIST: V = [1, HIP];
 export const REST: Pose = { t: 0, bob: 0, lean: 0, feet: [[-32, 0], [32, 0]], saw: [72, -50], crane: [-80, -84], spin: 0, blade: 1, open: 0, heat: 0.75, jaw: 0, nod: 0, eyes: [1, 1, 1], broken: false };
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v)), smooth = (k: number): number => k * k * (3 - 2 * k);
+export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v)), smooth = (k: number): number => k * k * (3 - 2 * k);
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const mixv = (a: V, b: V, k: number): V => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
 /** Valor no instante `t` de uma lista de marcos, com ida suave de um ao outro. */
@@ -39,10 +39,10 @@ export function keys<T extends number | V>(t: number, ...marks: readonly (readon
   const k = smooth(clamp01((t - a) / (next[0] - a))), to = next[1];
   return (typeof from === 'number' ? mix(from, to as number, k) : mixv(from, to as V, k)) as T;
 }
-const noise = (i: number): number => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+export const noise = (i: number): number => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 /** Junta do meio de um membro de dois ossos. Se o alvo está longe demais, `reach` diz quanto o segundo precisa esticar. */
-function bend([ax, ay]: V, [tx, ty]: V, l1: number, l2: number, side: number): { mid: V; a1: number; a2: number; reach: number } {
+export function bend([ax, ay]: V, [tx, ty]: V, l1: number, l2: number, side: number): { mid: V; a1: number; a2: number; reach: number } {
   const dx = tx - ax, dy = ty - ay, d = Math.hypot(dx, dy) || 1, dir = Math.atan2(dy, dx), n = Math.max(Math.abs(l1 - l2) + 1, Math.min(d, l1 + l2 - 0.5));
   const a1 = dir + side * Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + n * n - l2 * l2) / (2 * l1 * n)))), mid: V = [ax + Math.cos(a1) * l1, ay + Math.sin(a1) * l1];
   return { mid, a1, a2: Math.atan2(ty - mid[1], tx - mid[0]), reach: Math.hypot(tx - mid[0], ty - mid[1]) };

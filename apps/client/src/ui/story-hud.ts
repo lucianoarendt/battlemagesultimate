@@ -31,6 +31,9 @@ function seatOf(assets: Assets, kind: MageId, swap: HTMLElement | null): Seat {
   };
 }
 
+/** Quem pede "sozinha" quando a IA conduz. */
+const ELAS: ReadonlySet<MageId> = new Set<MageId>(['ignara', 'nivea', 'cronos', 'amora']);
+
 /** O placar da história: um ou dois magos, a vida do chefe no alto, relíquias e o que ainda falta lembrar. */
 export class StoryHud {
   readonly el: HTMLElement;
@@ -42,20 +45,21 @@ export class StoryHud {
   /** O que a alma mais próxima tem nas mãos. */
   private readonly gift = h('div', { class: 'oferta', role: 'status' });
   private readonly seats: [Seat, Seat];
+  private readonly kinds: [MageId, MageId];
   private readonly swaps: [HTMLElement, HTMLElement] = [h('kbd'), h('kbd')];
   private readonly player: string;
   private readonly set: Record<'room' | 'frag' | 'relics' | 'soul' | 'boss' | 'bosshp' | 'half' | 'left' | 'duo', Set>;
 
   /** Dona da relíquia mais próxima, e a súplica dela. */ private plea = '';
 
-  constructor(assets: Assets, s: MatchState, name: string, private readonly tale: Pick<Tale, 'souls' | 'pleas'>, onMenu: () => void) {
+  constructor(private readonly assets: Assets, s: MatchState, name: string, private readonly tale: Pick<Tale, 'souls' | 'pleas' | 'givers' | 'away'>, onMenu: () => void) {
     this.cutins = new CutIns(assets); this.player = name;
     const room = h('strong'), left = h('span'), frag = h('b'), relics = h('div', { class: 'reliquias' });
-    this.seats = [seatOf(assets, s.mages[0].kind, this.swaps[0]), seatOf(assets, s.mages[1].kind, this.swaps[1])];
+    this.kinds = [s.mages[0].kind, s.mages[1].kind]; this.seats = [seatOf(assets, s.mages[0].kind, this.swaps[0]), seatOf(assets, s.mages[1].kind, this.swaps[1])];
     const bfill = h('i', { class: 'fill' }), btrail = h('i', { class: 'trail' }), bname = h('strong'), btitle = h('span'), boss = h('div', { class: 'chefe', hidden: true }, bname, h('div', { class: 'bar hp' }, btrail, bfill, h('i', { class: 'meio' })), btitle);
     const gift = this.gift;
     this.set = {
-      soul: bind((v) => { const r = RELICS[v]; gift.className = `oferta ${v ? 'on' : ''} ${r?.rare ? 'rara' : ''}`; if (r) gift.replaceChildren(relicIcon(v), h('b', {}, r.name), h('span', {}, r.desc), ...(this.plea ? [h('q', {}, this.plea)] : []), h('em', {}, 'Fique ao lado da alma para aceitar')); else if (v) gift.replaceChildren(h('b', {}, tale.souls[Math.min(Number(v), tale.souls.length - 1)]!), h('span', {}, 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.')); }),
+      soul: bind((v) => { const r = RELICS[v]; gift.className = `oferta ${v ? 'on' : ''} ${r?.rare ? 'rara' : ''}`; if (r) gift.replaceChildren(relicIcon(v), h('b', {}, r.name), h('span', {}, r.desc), ...(this.plea ? [h('q', {}, this.plea)] : []), h('em', {}, tale.givers.near)); else if (v) gift.replaceChildren(h('b', {}, tale.souls[Math.min(Number(v), tale.souls.length - 1)]!), h('span', {}, tale.givers.offer)); }),
       room: bind((v) => { room.textContent = v; }), left: bind((v) => { left.textContent = v; }), frag: bind((v) => { frag.textContent = v; }),
       relics: bind((v) => relics.replaceChildren(...v.split(',').filter(Boolean).map((id) => relicIcon(id)))),
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
@@ -77,7 +81,7 @@ export class StoryHud {
     set.duo(!st.duo ? 0 : st.coop ? 2 : 1);
     for (const i of [0, 1] as const) this.seat(s, i);
     const m = s.mages[st.lead], r = st.at >= 0 ? def.rooms[st.at]! : null;
-    if (r) { const n = s.sums.filter((x) => x.e).length; set.room(r.name); set.left(st.offer ? 'As almas esperam' : !r.waves.length || FOES[r.waves[0]?.[0]?.foe ?? '']?.boss || st.at === def.rooms.length - 1 ? '' : n ? `${n} de pé · onda ${st.wave} de ${r.waves.length}` : st.wave < r.waves.length || st.given.includes(st.at) || st.rooms[st.at] === 2 ? '' : r.altars ? 'Acenda os altares' : r.plates ? 'Segure todas as placas' : ''); } else { set.room(def.name); set.left(''); }
+    if (r) { const n = s.sums.filter((x) => x.e).length; set.room(r.name); set.left(st.offer ? this.tale.givers.wait : !r.waves.length || FOES[r.waves[0]?.[0]?.foe ?? '']?.boss || st.at === def.rooms.length - 1 ? '' : n ? `${n} de pé · onda ${st.wave} de ${r.waves.length}` : st.wave < r.waves.length || st.given.includes(st.at) || st.rooms[st.at] === 2 ? '' : r.altars ? 'Acenda os altares' : r.plates ? 'Segure todas as placas' : ''); } else { set.room(def.name); set.left(''); }
     const near = st.offer?.filter((o) => o.v >= 0 && Math.hypot(o.x - m.x, o.y - m.y) < 64).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
     const nth = def.rooms.slice(0, Math.max(0, st.at)).filter((x) => x.relic).length, pleas = near && this.tale.pleas?.[st.offer!.indexOf(near)]; this.plea = pleas?.[nth % pleas.length] ?? '';
     set.soul(near?.id ?? (st.offer && st.offer[0]!.v >= -SOUL_BOW ? nth : '')); this.el.classList.toggle('ofertando', !!st.offer);
@@ -86,12 +90,18 @@ export class StoryHud {
     if (boss?.e) { set.bosshp(clamp((boss.hp / FOES[boss.s]!.hp) * 100, 0, 100)); set.half(boss.e.phase > 1 ? '1' : '0'); }
     for (const kind of this.cutins.update(s)) ultSound(kind);
   }
+  /** Quem estava neste lugar deu a vez a outro mago, como o Roberson à Ignara. */
+  private recast(i: 0 | 1, kind: MageId): void {
+    const old = this.seats[i], next = seatOf(this.assets, kind, this.swaps[i]); this.kinds[i] = kind; this.seats[i] = next;
+    old.slots.forEach(({ cap }, k) => next.slots[k]!.cap.replaceChildren(...cap.childNodes)); old.side.replaceWith(next.side); old.bar.replaceWith(next.bar);
+  }
   private seat(s: MatchState, i: 0 | 1): void {
+    if (s.mages[i].kind !== this.kinds[i]) this.recast(i, s.mages[i].kind);
     const st = s.story!, m = s.mages[i], me = i === st.lead, q = this.seats[i], top = maxHp(s), known = (k: number): boolean => i === 1 || st.known.includes(k);
     q.side.hidden = i === 1 && !st.duo; q.cls(me ? 'conduz' : 'mate'); q.place(me ? 'seat0' : st.duo && st.coop ? 'seat1' : '');
     if (q.side.hidden) return;
     q.name(st.duo ? MAGES[m.kind].name : this.player);
-    q.note(i === 1 && st.away ? 'na caldeira'  : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? 'Jogador 2' : 'sozinho');
+    q.note(i === 1 && st.away ? this.tale.away : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? 'Jogador 2' : ELAS.has(m.kind) ? 'sozinha' : 'sozinho');
     const hp = m.dead || (i === 1 && st.away) ? 0 : m.hp;
     q.hp(clamp((hp / top) * 100, 0, 100)); q.num(Math.ceil(Math.max(0, hp))); q.mana(Math.round(clamp(m.mana / 2, 0, 100))); q.low(hp > 0 && hp <= top * 0.25 ? '1' : '0');
     q.ult(known(4) ? Math.floor(m.uc) : 0); q.full(known(4) && ultReady(m) ? '1' : '0');

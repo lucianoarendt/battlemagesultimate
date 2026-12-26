@@ -64,6 +64,7 @@ test('com movimento reduzido, a escolha e a entrada continuam funcionando', asyn
 });
 
 test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio substitui; reabrir toca de novo', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3] })); }); // com a história vencida, ninguém preso
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
   const entries = (): Promise<string[]> => page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries'] ?? '0'));

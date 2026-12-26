@@ -1,13 +1,15 @@
-import { FOES, MAPS, TILE, foeClock, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
+import { FOES, MAPS, TILE, foeClock, iron, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
 import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
 
-import { drawMor } from './mor.ts';
+import { type AnvilPose, drawAnvil } from './bigorna.ts';
+import { anvilPose } from './bigorna-fight.ts';
+import { type Sheet, drawMor } from './mor.ts';
 import { fightPose } from './mor-fight.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
-/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe o Lenhador-Mor de braços abertos. */
-const tmp = document.createElement('canvas'); tmp.width = 520; tmp.height = 380;
+/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe um chefe de braços abertos; os pés dele ficam em (TX, TY). */
+const TX = 320, TY = 380, tmp = document.createElement('canvas'); tmp.width = TX * 2; tmp.height = TY + 60;
 const tg = tmp.getContext('2d')!;
 /** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
 const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira', 'investe', 'ergue', 'fisga', 'sopra', 'cospe']);
@@ -35,30 +37,41 @@ function delayed(act: (typeof FOES)[string]['attacks'][number], after: number): 
   return !!z && z.type === 'zone' && secs(act.after) - after < Math.min(secs(z.delay) * 0.5, secs(act.after) * 0.5);
 }
 
-/** O Lenhador-Mor é uma marionete, não uma folha de quadros. */
+/** O Lenhador-Mor e a Bigorna são marionetes, não folhas de quadros. */
 function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   const img = assets.extra('foes'), e = sm.e!; if (!img) return;
-  const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, pose = fightPose(sm, time, s), sheet = { img, meta: SPRITES, k: 1 };
-  g.save(); g.translate(Math.round(sm.x), Math.round(sm.y)); if (up < 1) { g.beginPath(); g.rect(-260, -340, 520, 344); g.clip(); g.translate(Math.round(Math.sin(time * 1.7)), Math.round(230 * (1 - up) ** 1.4)); }
+  const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: SPRITES, k: 1 };
+  let body: (c: G) => void, solid: (c: G) => void;
+  if (sm.s === 'bigorna') { const held = e.hold ? s.mages[e.hold.m] : null, pose: AnvilPose = anvilPose(sm, time, held); body = (c) => drawAnvil(c, sheet, pose); solid = (c) => drawAnvil(c, sheet, { ...pose, pour: null }); }
+  else { const pose = fightPose(sm, time, s); body = (c) => drawMor(c, sheet, pose); solid = (c) => drawMor(c, sheet, { ...pose, jet: null, hook: null }); }
+  /** O corpo inteiro numa cor só, por cima. */
+  const wash = (color: string, alpha: number): void => {
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1; tg.clearRect(0, 0, tmp.width, tmp.height); tg.setTransform(1, 0, 0, 1, TX, TY); solid(tg);
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = 1; tg.fillStyle = color; tg.fillRect(0, 0, tmp.width, tmp.height); g.globalAlpha = alpha; g.drawImage(tmp, -TX, -TY); g.globalAlpha = 1;
+  };
+  g.save(); g.translate(Math.round(sm.x), Math.round(sm.y)); if (up < 1) { g.beginPath(); g.rect(-TX, -TY, TX * 2, TY + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7)), Math.round(230 * (1 - up) ** 1.4)); }
   if (flip) g.scale(-1, 1);
-  drawMor(g, sheet, pose);
-  if (time - e.hurt < 3) { // clarão do golpe, por cima
-    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1; tg.clearRect(0, 0, tmp.width, tmp.height); tg.setTransform(1, 0, 0, 1, 260, 330); drawMor(tg, sheet, { ...pose, jet: null, hook: null });
-    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = 1; tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, tmp.width, tmp.height); g.globalAlpha = 0.45; g.drawImage(tmp, -260, -330);
-  }
+  body(g);
+  if (iron(sm) === 'hot') wash('#ff6a1a', 0.32 + 0.1 * Math.sin(time * 0.3));
+  if (time - e.hurt < 3) wash('#ffffff', 0.45); // clarão do golpe
   g.restore();
 }
 
 export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
-  if (sm.s === 'lenhador_mor') { drawBoss(g, assets, sm, s, time); return; }
+  if (sm.s === 'lenhador_mor' || sm.s === 'bigorna') { drawBoss(g, assets, sm, s, time); return; }
   const sheet = assets.extra('foes'), e = sm.e!, { sprite, frame } = foeShot(sm, time), m = SPRITES[sprite];
   if (!sheet || !m) return;
   const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, hurt = time - e.hurt < 3, frozen = e.st.some((s) => s.k === 'stun'), cold = e.st.some((s) => s.k === 'chill' || s.k === 'slow'), burn = e.st.some((s) => s.k === 'burn') && Math.floor(time / 4) % 2 === 0;
-  const tint: [string, number] | null = hurt ? ['#ffffff', 0.8] : frozen ? ['#a8e4ff', 0.5] : burn ? ['#ff7a2a', 0.3] : cold ? ['#7fdcff', 0.22] : null;
+  const metal = iron(sm), low = (e.hot ?? 0) < 36 && Math.floor(time / 4) % 2 === 0; // antes de esfriar, pisca
+  const tint: [string, number] | null = hurt ? ['#ffffff', 0.8] : frozen && !metal ? ['#a8e4ff', 0.5] : metal === 'hot' ? ['#ff6a14', low ? 0.25 : 0.5 + 0.08 * Math.sin(time * 0.4)] : metal === 'cracked' ? ['#1b2434', 0.38] : burn ? ['#ff7a2a', 0.3] : cold ? ['#7fdcff', 0.22] : null;
   let src: CanvasImageSource = sheet, sx = m.x + (frame % m.n) * m.w, sy = m.y;
   if (tint) {
     tg.globalCompositeOperation = 'copy'; tg.globalAlpha = 1; tg.drawImage(sheet, sx, sy, m.w, m.h, 0, 0, m.w, m.h);
     tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = tint[1]; tg.fillStyle = tint[0]; tg.fillRect(0, 0, m.w, m.h);
+    if (metal === 'cracked') { // rachado de vez: riscos claros pelo corpo
+      tg.globalAlpha = 0.9; tg.lineWidth = 1; tg.strokeStyle = '#cfe8f4';
+      for (let i = 0; i < 3; i++) { let x = m.ax - 8 + i * 8, y = m.ay - 44 + i * 7; tg.beginPath(); tg.moveTo(x, y); for (let q = 0; q < 5; q++) { x += ((sm.id * 7 + i * 5 + q * 3) % 7) - 3; y += 5; tg.lineTo(x, y); } tg.stroke(); }
+    }
     src = tmp; sx = sy = 0;
   }
   g.save(); g.translate(Math.round(sm.x), Math.round(sm.y));

@@ -6,16 +6,16 @@ import { blast, zoom } from './cripta-cenas.ts';
 import { SOULS, vine } from './vinhas.ts';
 
 /** As cenas do Lenhador-Mor. Quem atua é a marionete da luta: cada plano só diz a pose em cada instante. */
-const FIRE = ['#fff6d0', '#ffd76b', '#ff8a2a', '#c2380f'];
-function embers(s: Cine, t: number, n: number, k = 1): void { for (let i = 0; i < n; i++) { const q = (t * (0.3 + rnd(i) * 0.5) + rnd(i + 5)) % 1; s.dot(rnd(i + 9) * s.W + Math.sin(t * 2 + i) * 16, s.H - q * s.H, 2 + rnd(i) * 3, FIRE[1 + (i % 3)]!, (1 - q) * k); } }
+export const FIRE = ['#fff6d0', '#ffd76b', '#ff8a2a', '#c2380f'];
+export function embers(s: Cine, t: number, n: number, k = 1): void { for (let i = 0; i < n; i++) { const q = (t * (0.3 + rnd(i) * 0.5) + rnd(i + 5)) % 1; s.dot(rnd(i + 9) * s.W + Math.sin(t * 2 + i) * 16, s.H - q * s.H, 2 + rnd(i) * 3, FIRE[1 + (i % 3)]!, (1 - q) * k); } }
 /** Faíscas de um baque, `k` segundos depois. */
-function sparks(s: Cine, x: number, y: number, k: number, n = 34, force = 190): void { if (k < 0 || k > 0.8) return; for (let i = 0; i < n; i++) { const a = rnd(i) * 6.28, v = force * (0.3 + rnd(i + 20)); s.dot(x + Math.cos(a) * v * k, y + Math.sin(a) * v * k * 0.8 + 260 * k * k, 4 * (1 - k), FIRE[i % 3]!, 1.2 - k * 1.5); } }
-function steam(s: Cine, x: number, y: number, k: number, n = 16, dir = 0): void { if (k < 0 || k > 1.3) return; for (let i = 0; i < n; i++) { const q = k / 1.3, a = (rnd(i + 3) - 0.5) * 2.4; s.dot(x + (Math.sin(a) + dir) * q * 120, y - Math.cos(a) * q * 60 - q * 20, 8 + q * 26, i % 2 ? '#c9c3cc' : '#8f8898', 0.45 * (1 - q)); } }
-function shade(s: Cine, k: number): void { s.g.save(); s.g.globalAlpha = k; s.g.fillStyle = '#07040a'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); s.g.restore(); }
+export function sparks(s: Cine, x: number, y: number, k: number, n = 34, force = 190): void { if (k < 0 || k > 0.8) return; for (let i = 0; i < n; i++) { const a = rnd(i) * 6.28, v = force * (0.3 + rnd(i + 20)); s.dot(x + Math.cos(a) * v * k, y + Math.sin(a) * v * k * 0.8 + 260 * k * k, 4 * (1 - k), FIRE[i % 3]!, 1.2 - k * 1.5); } }
+export function steam(s: Cine, x: number, y: number, k: number, n = 16, dir = 0): void { if (k < 0 || k > 1.3) return; for (let i = 0; i < n; i++) { const q = k / 1.3, a = (rnd(i + 3) - 0.5) * 2.4; s.dot(x + (Math.sin(a) + dir) * q * 120, y - Math.cos(a) * q * 60 - q * 20, 8 + q * 26, i % 2 ? '#c9c3cc' : '#8f8898', 0.45 * (1 - q)); } }
+export function shade(s: Cine, k: number): void { s.g.save(); s.g.globalAlpha = k; s.g.fillStyle = '#07040a'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); s.g.restore(); }
 function yard(s: Cine, x: number, dark: number): void { s.layer('fabrica', x); shade(s, dark); }
-function shadow(s: Cine, x: number, y: number, r: number): void { const { g } = s; g.save(); g.globalAlpha = 0.5; g.fillStyle = '#05030a'; g.beginPath(); g.ellipse(x, y, r, r * 0.16, 0, 0, 7); g.fill(); g.restore(); }
+export function shadow(s: Cine, x: number, y: number, r: number): void { const { g } = s; g.save(); g.globalAlpha = 0.5; g.fillStyle = '#05030a'; g.beginPath(); g.ellipse(x, y, r, r * 0.16, 0, 0, 7); g.fill(); g.restore(); }
 /** Corrente e gancho em tamanho de close, de um ponto fora da tela até a presa. */
-function hookLine(s: Cine, x0: number, y0: number, x1: number, y1: number, sag: number): void { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 14); for (let i = 0; i <= n; i++) { const q = i / n; s.sprite('posters', POSTERS['mor_elo'], i, mixn(x0, x1, q), mixn(y0, y1, q) + Math.sin(q * 3.14) * sag); } s.sprite('posters', POSTERS['mor_gancho'], 0, x1, y1); }
+export function hookLine(s: Cine, x0: number, y0: number, x1: number, y1: number, sag: number): void { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 14); for (let i = 0; i <= n; i++) { const q = i / n; s.sprite('posters', POSTERS['mor_elo'], i, mixn(x0, x1, q), mixn(y0, y1, q) + Math.sin(q * 3.14) * sag); } s.sprite('posters', POSTERS['mor_gancho'], 0, x1, y1); }
 /** Peça que chega voando e trava com um pequeno coice. */
 function fly(t: number, at: number, from: V, spin = 0): Loose { const k = clamp01((t - at + 0.55) / 0.55), back = 1 - k ** 2.6, hit = Math.max(0, 1 - Math.abs(t - at - 0.07) / 0.12); return { x: from[0] * back, y: from[1] * back + (t > at ? hit * 5 : 0), a: spin * back, hide: t < at - 0.55 }; }
 /** Peça que só existe depois do encaixe, com um coice. */

@@ -22,6 +22,18 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
     g.lineWidth = 3; for (let d = 30 + ((t * 5) % 44); d < sp.length!; d += 44) { g.globalAlpha = 0.6; g.beginPath(); g.moveTo(d - 8, -sp.radius * 0.5); g.lineTo(d + 4, 0); g.lineTo(d - 8, sp.radius * 0.5); g.stroke(); }
     g.restore(); return;
   }
+  if (sp.length && t >= delay && sp.every) { // metal corrido: um rio curto que vai criando crosta
+    const k = (t - delay) / Math.max(1, total - delay), n = Math.ceil(sp.length / 11); g.save(); g.translate(Math.round(z.x), Math.round(z.y)); g.rotate(z.a);
+    for (const [w, i] of [[1, 3], [0.82, 2], [0.5, 1]] as const) { g.fillStyle = c[Math.min(c.length - 1, i + (k > 0.8 ? 1 : 0))]!; g.globalAlpha = 0.95; for (let q = 0; q < n; q++) { const r = sp.radius * w * (0.82 + 0.16 * Math.sin(q * 1.9 + t * 0.12)); g.beginPath(); g.ellipse(q * 11 + 14, Math.sin(q * 1.3) * 3, 12, r, 0, 0, 7); g.fill(); } }
+    g.fillStyle = '#211a22'; for (let q = 0; q < n * 2; q++) if ((q * 37) % 100 < k * 120) { g.globalAlpha = 0.85; g.fillRect(q * 5.5 + 6, Math.sin(q * 5.1) * sp.radius * 0.7 - 3, 8, 5); } g.restore(); g.globalAlpha = 1;
+    for (let d = 30; d < sp.length; d += 60) light.add(z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, 74, lk.light, 0.6 * (1 - k * 0.5)); return;
+  }
+  if (z.s === 'anvil_draw') { // o fole puxa: anéis e riscos que correm para dentro
+    const on = t >= delay, k = on ? 1 : t / delay; g.save(); g.strokeStyle = on ? '#ffe6c0' : warn; g.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { const q = 1 - ((t * (on ? 0.045 : 0.02) + i / 4) % 1); g.globalAlpha = (on ? 0.5 : 0.35) * k * (1 - q * 0.6); oval(g, z.x, z.y, sp.radius * q); g.stroke(); }
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, q = 1 - ((t * (on ? 0.05 : 0.02) + ((i * 37) % 50) / 50) % 1), r = sp.radius * q, l = on ? 26 : 12; g.globalAlpha = 0.55 * k * (1 - q * 0.4); g.beginPath(); g.moveTo(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r * 0.88); g.lineTo(z.x + Math.cos(a) * (r + l), z.y + Math.sin(a) * (r + l) * 0.88); g.stroke(); }
+    g.restore(); return;
+  }
   if (sp.length) {
     const ex = z.x + Math.cos(z.a) * sp.length, ey = z.y + Math.sin(z.a) * sp.length, k = Math.min(1, t / Math.max(1, delay));
     g.strokeStyle = '#0a0610'; g.globalAlpha = 0.3; g.lineWidth = 3 + (1 - k) * sp.radius; g.beginPath(); g.moveTo(z.x, z.y - 14); g.lineTo(ex, ey - 14); g.stroke();
@@ -58,9 +70,9 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
   const sp = spec(ZONES, z.s), delay = secs(sp.delay), on = t - delay;
   const total = secs(sp.duration);
   switch (z.s) {
-    case 'meteor': case 'volcano_rock': {
+    case 'meteor': case 'meteor_deep': case 'volcano_rock': {
       const fall = Math.min(12, delay * 0.7), left = -on;
-      if (on < 0 && left < fall) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, z.s === 'meteor' ? 1.4 : 1);
+      if (on < 0 && left < fall) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, z.s === 'volcano_rock' ? 1 : 1.4);
       break;
     }
     case 'dynamite': {
@@ -100,7 +112,12 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
       g.restore();
       break;
     }
-    case 'ember':
+    case 'ladle_splash': { // o metal vem pelo alto, da ponta da vara
+      if (on >= 0) break; const left = Math.min(1, -on / 16); if (left >= 1) break;
+      for (let i = 0; i < 4; i++) { g.fillStyle = ['#fff6d0', '#ffd76b', '#ff8a2a', '#c2380f'][i]!; const s = 11 - i * 2; g.fillRect(Math.round(z.x - s / 2 + i * 3), Math.round(z.y - left * 120 - i * 9 - s / 2), s, s); }
+      break;
+    }
+    case 'ember': case 'ember_deep':
       for (let i = 0; i < 4; i++) blit(g, assets.fx, FX['flame']!, (t / 3 + i * 2) % 6, z.x - 12 + i * 8, z.y - 4 + (i % 2) * 6, 0, Math.min(1, (total - on) / 10) * 0.7);
       break;
     default: break;

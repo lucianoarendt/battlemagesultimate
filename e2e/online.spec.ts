@@ -133,8 +133,9 @@ test('amigo sem história chega de Necromante, com o Roberson preso, e entra em 
   const a = await open(browser, 11), code = await a.create(), b = await open(browser, 22, `/?sala=${code}`, []);
   await expect(b.page.locator('[data-mage=roberson]')).toHaveClass(/trancado/); await expect(b.page.locator('[data-mage=necromante]')).not.toHaveClass(/trancado/);
   for (const p of [a, b]) await expect(p.page.locator('.duelist.s1 strong')).toHaveText('Necromante');
-  await a.page.waitForTimeout(1500);
-  for (const p of [a, b]) expect(await p.page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries']))).toEqual(['1', '1']);
+  const entries = (p: Player): Promise<(string | undefined)[]> => p.page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries']));
+  for (const p of [a, b]) await expect.poll(() => entries(p)).toEqual(['1', '1']);
+  await a.page.waitForTimeout(1500); for (const p of [a, b]) expect(await entries(p)).toEqual(['1', '1']);
   await b.page.locator('[data-mage=roberson]').click(); await a.page.waitForTimeout(500);
   await expect(a.page.locator('.duelist.s1 strong')).toHaveText('Necromante');
   await a.choose('roberson'); await b.page.getByTestId('action').click();

@@ -130,7 +130,7 @@ function stepGround(c: Ctx, i: 0 | 1): void {
     applyStatus(c, i, { k: 'slow', t: 0.2, v: 0.3 });
   }
   const spikes = mechanic(c.map, 'spikes');
-  if (spikes && ground === 'spikes' && hazardLevel(c.map, 'spikes', c.s.ft) === 2 && c.s.ft % secs(0.5) === 0) {
+  if (spikes && ground === 'spikes' && !c.s.story?.offer && hazardLevel(c.map, 'spikes', c.s.ft) === 2 && c.s.ft % secs(0.5) === 0) {
     hurtMage(c, i, spikes.damage, { x: m.x, y: m.y, src: -1 });
   }
 }

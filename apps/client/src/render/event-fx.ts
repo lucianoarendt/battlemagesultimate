@@ -1,4 +1,4 @@
-import { FOES, MAGES, MAPS, type MatchState, type SimEvent, ZONES } from '@bm/sim';
+import { FOES, MAGES, MAPS, type MatchState, type SimEvent, TANK_R, ZONES, iron as ironOf } from '@bm/sim';
 import { type SfxName, sfx } from '../audio/sfx.ts';
 import type { Camera } from './camera.ts';
 import { MAP_LOOKS, look } from './looks.ts';
@@ -75,14 +75,15 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
     case 'wallbreak': play('leaves', e.x); ps.burst(e.x, e.y, { n: 6, c: ['#8fae48', '#3b5220', '#d9cfae'], speed: 60, up: 60, g: 250, life: 0.5 }); break;
     case 'death': play('death', e.x); ps.burst(e.x, e.y, { n: 60, c: ['#ffffff', MAGES[s.mages[e.m as 0 | 1].kind].magic, '#5c151b'], speed: 150, up: 130, g: 160, life: 1.2, glow: true, size: 3 }); ps.ring(e.x, e.y, 8, 130, '#ffffff', 0.6, 5); cam.shake(0.7); break;
     case 'foehit': {
-      const big = e.dmg >= 14; ps.label(e.x, e.y + 12, String(Math.max(1, Math.round(e.dmg))), big ? '#ffd76b' : '#ffffff', big);
+      const at = s.sums.find((x) => x.id === e.id), metal = at ? ironOf(at) : null, big = e.dmg >= 14; ps.label(e.x, e.y + 12, String(Math.max(1, Math.round(e.dmg))), metal === 'cold' ? '#97a3ba' : metal === 'hot' ? '#ff9a3d' : big ? '#ffd76b' : '#ffffff', big);
+      if (metal === 'cold' && e.dmg >= 3) { play('block', e.x); ps.burst(e.x, e.y + 12, { n: 7, c: ['#ffffff', '#c6cbdb', '#8d92a6'], speed: 130, up: 60, g: 380, life: 0.28, z: 20 }); break; } // o golpe resvala no ferro frio
       if (e.dmg < 3) { play('tick', e.x); break; }
       play('hit', e.x); ps.burst(e.x, e.y + 12, { n: Math.min(14, 4 + e.dmg), c: ['#fff8e2', '#dfd2ae', '#8f7c5c'], speed: 110, up: 80, g: 380, life: 0.45, z: 18 }); cam.shake(0.03 + Math.min(0.08, e.dmg * 0.003));
       break;
     }
     case 'foeblock': play('block', e.x); ps.burst(e.x, e.y + 12, { n: 8, c: ['#ffffff', '#ffe08a', '#8d92a6'], speed: 150, up: 70, g: 380, life: 0.3, z: 20, glow: true }); break;
     case 'foedeath': {
-      const boss = FOES[e.s]?.boss, dead = FOES[e.s]?.undead, big = !!boss || FOES[e.s]?.big, iron = FOES[e.s]?.big || e.s === 'serrote' || e.s === 'lenhador_mor';
+      const boss = FOES[e.s]?.boss, dead = FOES[e.s]?.undead, big = !!boss || FOES[e.s]?.big, iron = FOES[e.s]?.big || e.s === 'serrote' || e.s === 'lenhador_mor' || FOES[e.s]?.iron;
       if (iron) { sfx('boom', pan(e.x)); ps.burst(e.x, e.y, { n: big ? 90 : 18, c: ['#ffffff', '#c6cbdb', '#8d92a6', '#373a49'], speed: big ? 280 : 130, up: big ? 240 : 130, g: 460, life: big ? 1.2 : 0.6, size: big ? 5 : 3, z: 16 }); ps.burst(e.x, e.y, { n: big ? 60 : 12, c: ['#fff4c4', '#ffb04a', '#e8622c'], speed: big ? 200 : 90, up: 120, life: 0.8, glow: true, size: 3, z: 14 }); if (big) { flash(e.x, e.y - 30, 280, '#ffb04a', 0.5); cam.shake(0.6); } if (!boss) break; }
       play(boss ? 'judgment' : dead ? 'bones' : 'death', e.x);
       ps.burst(e.x, e.y, { n: boss ? 120 : 24, c: dead || boss ? ['#fff8e2', '#dfd2ae', '#6a5a4a'] : ['#ffe0b0', '#d99a34', '#6b4316'], speed: boss ? 300 : 120, up: boss ? 240 : 120, g: 360, life: boss ? 1.4 : 0.7, size: boss ? 5 : 3, z: 10 });
@@ -113,6 +114,16 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
       if (e.e === 'plate' && o) { play('gate', o.x); ps.ring(o.x, o.y, 8, 52, '#ffd76b', 0.4, 3); }
       if (e.e === 'board' || e.e === 'land') { const b = s.mages[e.v as 0 | 1]; play('splash', b.x); ps.ring(b.x, b.y, 8, 60, '#d8f0ea', 0.5, 3); ps.burst(b.x, b.y, { n: 18, c: ['#ffffff', '#d8f0ea', '#8df5c8'], speed: 90, up: 90, g: 320, life: 0.5, z: 3 }); }
       if (e.e === 'bare') { const b = s.sums.find((x) => x.id === e.v); if (b) { play('quake', b.x); sfx('crystal', pan(b.x)); ps.label(b.x, b.y - 150, 'CALDEIRA ABERTA!', '#ffe08a', true); ps.burst(b.x, b.y, { n: 60, c: ['#e8ffb0', '#94b858', '#3f5a28', '#c6cbdb'], speed: 200, up: 180, g: 380, life: 0.9, size: 4, z: 60 }); flash(b.x, b.y - 80, 260, '#ffb04a', 0.5); cam.shake(0.6); } }
+      if (e.e === 'splash' && o) { play('splash', o.x); sfx('nova', pan(o.x)); ps.ring(o.x, o.y, 10, TANK_R, '#a8e4f4', 0.5, 6); ps.burst(o.x, o.y, { n: 60, c: ['#ffffff', '#a8e4f4', '#4aa8cc'], speed: 240, up: 170, g: 420, life: 0.7, size: 4, z: 14 }); ps.burst(o.x, o.y, { n: 24, c: ['#ffffff', '#d8dce8'], speed: 60, up: 90, life: 1.3, size: 6, spread: 50, z: 6 }); cam.shake(0.25); }
+      if (e.e === 'crack') { const b = s.sums.find((x) => x.id === e.v); if (b) { const boss = !!FOES[b.s]?.boss; play('crystal', b.x); sfx(boss ? 'quake' : 'block', pan(b.x)); ps.label(b.x, b.y - (boss ? 190 : 34), boss ? 'A PLACA RACHOU!' : 'RACHOU!', '#a8e4f4', true); ps.burst(b.x, b.y, { n: boss ? 90 : 26, c: ['#ffffff', '#a8e4f4', '#8d92a6', '#474c5a'], speed: boss ? 260 : 140, up: 170, g: 420, life: 0.8, size: boss ? 5 : 3, z: boss ? 90 : 20 }); ps.burst(b.x, b.y, { n: boss ? 50 : 14, c: ['#ffffff', '#d8dce8'], speed: 40, up: 110, life: 1.4, size: 6, spread: boss ? 60 : 12, z: 20 }); if (boss) { flash(b.x, b.y - 90, 300, '#a8e4f4', 0.5); cam.shake(0.9); } } }
+      if (e.e === 'burnt' && o) { play('fire', o.x); ps.burst(o.x, o.y + 120, { n: 50, c: ['#ffd76b', '#ff8a2a', '#5a2016', '#211a22'], speed: 120, up: 90, g: 200, life: 1, size: 4, spread: 80, z: 2 }); }
+      if (e.e === 'grab' || e.e === 'free') { const b = s.mages[e.v as 0 | 1], on = e.e === 'grab'; play(on ? 'grab' : 'block', b.x); ps.label(b.x, b.y - 20, on ? 'PRESO NA TENAZ!' : 'SOLTOU!', on ? '#ff8a8a' : '#a8ffb0', true); ps.burst(b.x, b.y, { n: 24, c: ['#ffffff', '#ffd76b', '#8d92a6'], speed: 170, up: 90, g: 380, life: 0.45, z: 20 }); cam.shake(0.4); }
+      if (e.e === 'flame' && o) { play('fire', o.x); ps.burst(o.x, o.y, { n: 24, c: ['#fff6d0', '#ffd76b', '#ff8a2a'], speed: 40, up: 120, life: 0.8, glow: true, z: 10 }); }
+      if (e.e === 'gutter') { sfx('nova'); ps.label(m.x, m.y - 20, 'A chama apagou', '#c6cbdb', true); ps.burst(m.x, m.y, { n: 14, c: ['#ffffff', '#8f8898'], speed: 20, up: 70, life: 1, size: 5, z: 34 }); }
+      if (e.e === 'fed' || e.e === 'blaze' || e.e === 'smother') {
+        const { x, y } = s.story!.ember ?? s.mages[1], big = e.e === 'blaze'; play(e.e === 'smother' ? 'nova' : 'fire', x); if (big) { sfx('boom'); sfx('altar'); }
+        ps.ring(x, y, 8, big ? 320 : 90, e.e === 'smother' ? '#8fb4e0' : '#ffb04a', big ? 1 : 0.6, big ? 9 : 4); ps.burst(x, y, { n: big ? 160 : 34, c: e.e === 'smother' ? ['#ffffff', '#8f8898', '#54444a'] : ['#fff6d0', '#ffd76b', '#ff8a2a', '#c2380f'], speed: big ? 300 : 60, up: big ? 220 : 130, life: big ? 1.3 : 0.9, glow: e.e !== 'smother', size: big ? 5 : 3, z: 14 }); if (big) { flash(x, y, 420, '#ffb04a', 0.7); cam.shake(1); }
+      }
       if (e.e === 'half') { play('growl', m.x); cam.shake(1); }
       break;
     }
@@ -130,6 +141,16 @@ function zoneFx(e: Extract<SimEvent, { k: 'zone' }>, s: MatchState, w: FxWorld, 
   if (e.s === 'bone_slash' || e.s === 'pick_slash' || e.s === 'axe_chop') { w.shots.push({ fx: e.s, x: e.x, y: e.y, t: 0, life: 0.22, slash: e.a }); return; }
   if (e.s.endsWith('_lane')) { ps.burst(e.x, e.y, { n: 22, c: l.c, speed: 130, up: 80, g: 260, life: 0.6, size: 4, z: 2 }); cam.shake(e.s === 'mor_lane' ? 0.4 : 0.12); return; }
   if (e.s === 'mor_hook') { for (let d = 60; d < sp.length!; d += 42) ps.burst(e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { n: 3, c: ['#ffffff', '#c6cbdb', '#ffb04a'], speed: 60, up: 40, life: 0.3, z: 16, size: 3 }); ps.burst(e.x + Math.cos(e.a) * sp.length!, e.y + Math.sin(e.a) * sp.length!, { n: 18, c: l.c, speed: 150, up: 100, g: 300, life: 0.45, z: 10, size: 4 }); cam.shake(0.3); return; } // a corrente é da marionete
+  if (e.s === 'anvil_pour') { for (let d = 40; d < sp.length!; d += 40) ps.burst(e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { n: 5, c: l.c, speed: 70, up: 90, g: 300, life: 0.6, glow: true, z: 4 }); flash(e.x + Math.cos(e.a) * 160, e.y + Math.sin(e.a) * 160, 200, l.light, 0.3); cam.shake(0.3); return; }
+  if (e.s === 'anvil_tongs') { ps.burst(e.x + Math.cos(e.a) * sp.length!, e.y + Math.sin(e.a) * sp.length!, { n: 20, c: ['#ffffff', '#ffd76b', '#8d92a6'], speed: 160, up: 80, g: 380, life: 0.4, z: 14 }); cam.shake(0.3); return; } // o braço é da marionete
+  if (e.s === 'anvil_bell') { sfx('judgment'); sfx('bell'); for (let i = 0; i < 5; i++) ps.ring(e.x, e.y - 60 + i * 12, 20, r * (0.55 + i * 0.12), i % 2 ? '#ffe08a' : '#ffffff', 0.5 + i * 0.14, 9 - i, false); flash(e.x, e.y - 100, 460, '#ffe08a', 0.5); cam.shake(1); return; }
+  if (e.s === 'anvil_draw') { cam.shake(0.15); return; }
+  if (e.s === 'bellows_fan') { for (let d = 26; d < sp.length!; d += 20) ps.burst(e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { n: 4, c: l.c, speed: 24 + d * 0.16, up: 46, life: 0.4, glow: true, z: 10, size: 4, spread: 4 + d * 0.05 }); flash(e.x + Math.cos(e.a) * 100, e.y + Math.sin(e.a) * 100, 88, l.light, 0.2); return; }
+  if (e.s === 'whip_crack') { ps.bolt(e.x, e.y - 18, e.x + Math.cos(e.a) * sp.length!, e.y + Math.sin(e.a) * sp.length! - 8, '#f2d68c', 0.2, 3, 6); return; }
+  if (e.s === 'anvil_hammer' || e.s === 'anvil_spall' || e.s === 'anvil_rift' || e.s === 'anvil_blast' || e.s === 'smith_slam' || e.s === 'smith_crack' || e.s === 'shard_bite') {
+    const big = e.s === 'anvil_hammer' || e.s === 'anvil_blast'; ps.ring(e.x, e.y, 6, r * 1.1, l.c[0]!, big ? 0.6 : 0.3, big ? 8 : 3); ps.burst(e.x, e.y, { n: Math.round(r / 1.8), c: l.c, speed: r * 2.8, up: 130, g: 400, life: 0.6, size: big ? 4 : 3, glow: true, z: 4 }); ps.burst(e.x, e.y, { n: Math.round(r / 5), c: ['#786468', '#382c34'], speed: r * 2, up: 150, g: 420, life: 0.7, size: 4, z: 4 });
+    if (r > 20) ps.scorch(e.x, e.y, r * 0.5, '#160c0a', 5); if (big) flash(e.x, e.y, r * 2.4, l.light, 0.35); cam.shake(big ? 0.75 : r > 24 ? 0.12 : 0.05); return;
+  }
   if (e.s === 'crane_hook') { const ex = e.x + Math.cos(e.a) * sp.length!, ey = e.y + Math.sin(e.a) * sp.length!; w.shots.push({ fx: e.s, x: e.x, y: e.y, t: 0, life: 0.42, slash: e.a, chain: { length: sp.length!, turn: 0, hot: false, hook: true } }); ps.burst(ex, ey, { n: 16, c: l.c, speed: 130, up: 90, g: 300, life: 0.4, z: 12, size: 4 }); cam.shake(0.25); return; }
   if (e.s === 'mor_fire') { for (let d = 90; d < sp.length!; d += 44) { const x = e.x + Math.cos(e.a) * d, y = e.y + Math.sin(e.a) * d; ps.burst(x, y, { n: 4, c: l.c, speed: 40, up: 70, life: 0.7, glow: true, z: 2, size: 4, spread: 12 }); ps.scorch(x, y, 13, '#1a0a06', 4); } flash(e.x + Math.cos(e.a) * 150, e.y + Math.sin(e.a) * 150, 190, l.light, 0.25); cam.shake(0.11); return; }
   if (e.s === 'furnace_fan') { for (let d = 26; d < sp.length!; d += 20) { const x = e.x + Math.cos(e.a) * d, y = e.y + Math.sin(e.a) * d; ps.burst(x, y, { n: 5, c: l.c, speed: 24 + d * 0.16, up: 46, life: 0.42, glow: true, z: 12, size: 4, spread: 4 + d * 0.05 }); if (d % 60 < 20) flash(x, y - 14, 70, l.light, 0.2); } cam.shake(0.07); return; }
@@ -156,7 +177,7 @@ function zoneFx(e: Extract<SimEvent, { k: 'zone' }>, s: MatchState, w: FxWorld, 
   if (e.s === 'grave_roots' || e.s === 'skull_tree') { const big = e.s === 'skull_tree'; ps.burst(e.x, e.y, { n: big ? 46 : 14, c: ['#a88a66', '#5e4634', '#3fae4c'], speed: big ? 240 : 100, up: big ? 240 : 140, g: 420, life: 0.8, z: 2, size: big ? 5 : 3 }); ps.ring(e.x, e.y, 6, r * 1.05, '#7dff8a', 0.4, big ? 6 : 3); cam.shake(big ? 0.5 : 0.08); return; }
   if (e.s === 'roots' || e.s === 'roots_deep') { w.shots.push({ fx: 'roots', x: e.x, y: e.y, t: 0, life: 0.75 }); ps.burst(e.x, e.y, { n: 16, c: ['#8a6b3c', '#5d4526', '#22b14c'], speed: 110, up: 130, g: 420, life: 0.6, z: 2, size: 3 }); cam.shake(0.16); return; }
   if (e.s === 'sky_strike') { ps.bolt(e.x + 30, e.y - 260, e.x, e.y, '#ffe95e', 0.3, 4, 16); ps.bolt(e.x - 14, e.y - 260, e.x, e.y, '#fffde0', 0.2, 2, 20); ps.scorch(e.x, e.y, 16, '#1a1408'); }
-  if (['meteor', 'volcano_rock', 'barrel_boom', 'dynamite', 'coal_bomb'].includes(e.s)) {
+  if (['meteor', 'volcano_rock', 'barrel_boom', 'dynamite', 'coal_bomb', 'meteor_deep'].includes(e.s)) {
     ps.burst(e.x, e.y, { n: 34, c: l.c, speed: r * 3.4, up: 150, g: 320, life: 0.7, glow: true, size: 3, z: 4 }); ps.burst(e.x, e.y, { n: 14, c: ['#6d5a58', '#46383a', '#2a2224'], speed: r * 1.6, up: 60, life: 1.1, size: 4, z: 8 });
     ps.scorch(e.x, e.y, r * 0.6, '#160c0a', 7); cam.shake(0.4);
   }

@@ -1,6 +1,7 @@
 import type { DungeonId } from '@bm/sim';
 import type { Shot } from '../ui/cine.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
+import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
 /** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. */
@@ -13,18 +14,23 @@ export interface Tale {
   /** Folhas de imagem para começar, e as que podem vir baixando durante o jogo. */ first: readonly string[]; later: readonly string[];
   scenes: Partial<Record<Moment, readonly Shot[]>>;
   boss: { name: string; music: number };
+  /** Quem oferece as relíquias, como a tela os chama. */ givers: { offer: string; near: string; wait: string };
   /** O que se lê quando as almas se ajoelham, uma frase por oferta. */ souls: readonly string[];
   /** A última súplica de cada alma do cortejo, na ordem de `COURT` em `soul-view.ts`: uma por oferta. */ pleas?: readonly (readonly string[])[];
   letter: { title: string; lines: readonly string[]; sign: string };
   /** Dicas por sala: ao entrar, ou quando ela é vencida. */
   enter: Record<string, string>; clear: Record<string, string>;
+  /** Dicas dos momentos próprios da dungeon: depois do resgate e da metade do chefe, a ponte que cresce, e onde está quem o chefe tirou da luta. */
+  rescue: string; half: string; bridge: string; away: string;
   /** Quem cai antes da fogueira levanta aqui. */ bed: string;
   fallen: string;
 }
+const SOULS = { offer: 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da alma para aceitar', wait: 'As almas esperam' };
 export const TALES: Record<DungeonId, Tale> = {
   cripta: {
     cut: '',
     entering: 'Descendo à cripta…', first: NIGHT, later: DAWN, scenes: CRIPTA, boss: { name: 'O Carcereiro', music: 6 },
+    givers: SOULS, rescue: '', half: '', bridge: '', away: '',
     souls: ['“Esse passo... nós conhecemos esse passo.”', '“É ele. O rei acordou.”', '“Majestade. Isto sempre foi seu.”', '“Leve, meu rei. E abra o portão por nós.”'],
     letter: { title: 'Uma carta, com cheiro de morango', lines: ['Achei um jeito de entrar aqui sem acordar ninguém. Só você consegue dormir com tanta corrente em volta.', 'Quando sair, procura a luz verde na floresta. Ele finge que não, mas está com saudade de conversar com alguém vivo. Ou quase.'], sign: 'Sem assinatura. Só um coração.' },
     enter: { altares: 'Fique ao lado de um altar até ele acender. Os dois precisam estar acesos.' },
@@ -34,6 +40,7 @@ export const TALES: Record<DungeonId, Tale> = {
   floresta: {
     cut: 'floresta2:',
     entering: 'Entrando na mata…', first: DUSK, later: MILL, scenes: FLORESTA, boss: { name: 'O Lenhador-Mor', music: 6 },
+    givers: SOULS, rescue: 'Agora são dois.', half: 'A couraça segura tudo. Prenda as pernas dele com as raízes do Roberson, e a caldeira se abre.', bridge: 'A mata abriu passagem', away: 'na caldeira',
     souls: ['Elas não sabem ir embora sem que alguém escute.', 'Roberson pergunta: “O que ficou por fazer?”'],
     pleas: [
       [ // a raposa
@@ -53,5 +60,40 @@ export const TALES: Record<DungeonId, Tale> = {
     enter: { trilha: 'A armadura a vapor segura golpes de frente. Ataque a caldeira nas costas, ou logo depois do golpe dele.', margem: 'Conduza o Roberson até a água: a barca atravessa, com os dois a bordo.', comportas: 'Três placas no chão, e vocês são dois. Os mortos do Necromante também têm peso.' },
     clear: { serraria: 'Um broto dorme na beira do barranco. As raízes do Roberson o acordam.', beira: 'Ao sul fica a margem do rio.', fornalha: 'Outro broto dorme na beira do fosso. Raízes nele.' },
     bed: 'Levantar na clareira', fallen: 'O rio viu você chegar. E devolveu.',
+  },
+  vulcao: {
+    cut: 'vulcao:',
+    entering: 'Subindo o vulcão…', first: ASH, later: FORGE, scenes: VULCAO, boss: { name: 'A Bigorna', music: 6 },
+    givers: { offer: 'Cada chama forja uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da chama para aceitar', wait: 'As chamas esperam' },
+    rescue: 'A Ignara põe o ferro em brasa. Estoure um tonel perto dele, e ele racha.',
+    half: 'Pegue uma chama num forno e leve até a Ignara antes que apague. São três.', bridge: 'A ponte arde: atravesse já!', away: 'sem fogo',
+    souls: ['As chamas soltas não fogem. Elas procuram uma bigorna.', 'Cada uma forja com o que lembra de casa.'],
+    pleas: [
+      [ // a vela do quarto das crianças
+        '“Eu era a luz do corredor. A menina tem medo do escuro, e finge que não.”', '“Ela me deu um nome. Nome de gente.”', '“Eu dormia por último na casa. Alguém precisava.”',
+        '“Guardei o desejo de aniversário dela. Contou só para mim.”', '“Iluminei um parto e um velório na mesma semana. Tremi igual nos dois.”', '“Já me apagaram com um sopro. Com uma armadura, foi a primeira vez.”', '“Se ela perguntar por mim, diga que eu só fui ali.”',
+      ],
+      [ // a lareira da sala
+        '“Cinco cadeiras em volta de mim. Uma está vazia, e ainda a puxam para perto.”', '“Eu fazia a sopa demorar. Era o meu jeito de todos ficarem.”', '“As brigas daquela casa terminavam olhando para mim.”',
+        '“Conheço o riso de cada um pelo jeito que o ar me mexe.”', '“Queimei a carta que ele não teve coragem de mandar. Ainda sei de cor.”', '“Trezentos invernos sem uma noite de folga. Eu nunca pedi.”', '“A casa continua de pé. Só falta alguém acender.”',
+      ],
+      [ // a brasa da oficina
+        '“Fiz o anel da avó. Fiz o da neta com o mesmo ouro.”', '“O velho cuspia em mim para ouvir o chiado. Ria toda vez.”', '“Ferradura, panela e chave. Espada, nunca. Ele não deixava.”',
+        '“O filho não quis o ofício. Vinha me ver assim mesmo.”', '“Puseram-me num peito sem ninguém dentro. Nunca senti tanto frio.”', '“Fui eu que fundi o sino da vila. Conheço aquela voz.”', '“Esta é a última peça que eu faço longe de casa.”',
+      ],
+    ],
+    letter: { title: 'Uma carta, com cheiro de cereja', lines: ['Desculpa a borda queimada. Ela me abraçou enquanto eu escrevia.', 'Ela vai te abraçar sem avisar. Deixa. E depois pergunta se ela está com frio. Ninguém nunca pergunta.', 'No meio dos moldes tem um de elmo, com um bilhete: “Não fazer furos para respirar. O cliente não precisa.” Eu li três vezes. Você que não dorme, me diz: eles sonham?'], sign: 'Sem assinatura. Três corações, um deles chamuscado.' },
+    enter: {
+      vila: 'Ferro frio quase não sente golpe. Perto de um forno aceso ele fica em brasa e amolece. Estoure um tonel ao lado dele, e ele racha.',
+      moldes: 'Três placas no chão, e as prensas não param. Os mortos do Necromante também têm peso.',
+      linha: 'As esteiras levam você e levam o ferro. Repare para onde.',
+    },
+    clear: {
+      cais: 'O rio agora é de lava, mas a barca do Roberson continua sendo uma barca. Leve-o até a beira.',
+      patamar: 'As raízes do Roberson fazem uma ponte, mas aqui elas queimam em segundos. Não pare no meio.',
+      mae: 'Dois caminhos: ao sul, a têmpera. A oeste, o veio vivo, mais duro e com uma relíquia rara.',
+      linha: 'Quando o sino tocar, só um pilar ou o metal que ela derramou seguram o som.',
+    },
+    bed: 'Levantar na vila', fallen: 'Ele sempre teve as mãos frias. Isso não prova nada.',
   },
 };

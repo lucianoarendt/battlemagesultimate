@@ -14,7 +14,7 @@ function sky(r: Ramp, sun: { x: number; y: number; r: number; c: Ramp; halo: RGB
   });
   if (stars) for (let i = 0; i < 190; i++) { const x = rnd() * SCENE_W, y = rnd() * SCENE_H * 0.62; l.set(x, y, hex(rnd() > 0.8 ? '#ffffff' : '#8f93c8')); }
   l.ball(sun.x, sun.y, sun.r, sun.r, sun.c, 0.1);
-  if (stars) for (const [dx, dy, q] of [[-14, -8, 8], [12, 10, 11], [8, -18, 5], [-20, 14, 5]] as const) l.disc(sun.x + dx, sun.y + dy, q, sun.c[1]!);
+  if (stars) for (const [dx, dy, q] of [[-14, -8, 8], [12, 10, 11], [8, -18, 5], [-20, 14, 5]] as const) { const k = Math.min(1, sun.r / 34); l.disc(sun.x + dx * k, sun.y + dy * k, q * k, sun.c[1]!); };
   each(l, (x, y) => { const v = n(x / 95 + 7, y / 17 + 2) * 0.65 + n(x / 32, y / 8) * 0.35, edge = Math.abs(y - SCENE_H * 0.36) / (SCENE_H * 0.36); return v > 0.55 + edge * 0.2 && y < SCENE_H * 0.74 ? [cloud[0], cloud[1], cloud[2], v > 0.63 + edge * 0.2 ? 210 : 120] : null; });
   return l;
 }
@@ -127,6 +127,38 @@ function river(): Img {
   return l;
 }
 
+/** Janela e chaminé de cada casa da vila, para a cena acender: [janela x, y, tamanho, chaminé x, y]. */
+export const WINDOWS: [number, number, number, number, number][] = [];
+/** A vila de ferreiros ao pé do vulcão, com as janelas apagadas. As luzes, quando voltam, são da cena. */
+function village(): Img {
+  const l = layer(), n = noise(47), rnd = seeded(21), v = ramp('#1a1018', '#2e1a20', '#4a2a2a', '#6a4038', '#8a5a48'), b = ramp('#120c12', '#241a22', '#3a2c34', '#544248', '#74605e'), roof = ramp('#0f0d16', '#1f1c2a', '#343042', '#4e4a60');
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => { const d = Math.abs(x - 470), top = 122 + Math.max(0, d - 46) * 0.62 + (n(x / 26, 3) - 0.5) * 22 + (d < 46 ? 10 - d * 0.1 : 0); return y < top ? null : tone(v, 0.62 - (x - 470) / 900 - (y - top) / 520 + (n(x / 16, y / 26) - 0.5) * 0.5, x, y, 0.6); });
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 292 - n(x / 70, 8) * 16 ? null : tone(b, 0.42 - (y - 280) / 260 + (n(x / 14, y / 5) - 0.5) * 0.4, x, y, 0.6)));
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 9 - row; i++) {
+    const s = 0.7 + row * 0.34, x = Math.round(30 + i * (90 + row * 14) + rnd() * 26 + row * 22), y = 298 + row * 30, w = Math.round(28 * s), hh = Math.round(34 * s);
+    l.fill(x - w, y - hh, x + w, y, (px, py) => tone(b, 0.66 - (px - x) / (w * 4) - row * 0.05 - ((py - y + 400) % 8 === 0 ? 0.16 : 0), px, py, 0.3)); l.poly([[x - w - 7, y - hh + 3], [x, y - hh - 26 * s], [x + w + 7, y - hh + 3]], (px, py) => tone(roof, 0.7 - (px - x) / (w * 3) - ((py + 400) % 6 === 0 ? 0.2 : 0), px, py, 0.2));
+    WINDOWS.push([x - Math.round(w * 0.55), Math.round(y - hh * 0.72), Math.round(12 * s), x + Math.round(w * 0.4 + 4 * s), Math.round(y - hh - 34 * s)]);
+    l.rect(x + Math.round(w * 0.4), Math.round(y - hh - 34 * s), Math.round(9 * s), Math.round(26 * s), b[2]!); l.rect(x - Math.round(w * 0.55), Math.round(y - hh * 0.72), Math.round(12 * s), Math.round(12 * s), hex('#0a1018')); l.rect(x + Math.round(w * 0.2), Math.round(y - hh * 0.66), Math.round(11 * s), Math.round(23 * s), roof[1]!);
+  }
+  return l;
+}
+/** Só os rios de lava do vulcão: a cena os põe por cima quando ele acorda. */
+function lava(): Img {
+  const l = layer(), n = noise(47), hot = ramp('#c2380f', '#ff8a2a', '#ffd76b');
+  for (const [x0, k, end] of [[462, 1, 262], [500, -0.6, 246], [440, 0.4, 226], [480, 0.1, 214]] as const) { let x: number = x0; for (let y = 128; y < end; y++) { x += (n(y / 9, x0) - 0.5) * 3 - k * 0.5; const w = 3 - ((y - 128) / (end - 128)) * 2; for (let q = -3; q <= 3; q++) if (Math.abs(q) < w) l.set(Math.round(x + q), y, hot[Math.abs(q) < 1 ? 2 : Math.abs(q) < 2 ? 1 : 0]!); } }
+  l.ball(470, 130, 40, 5, hot, 0.2); return l;
+}
+/** Dentro do vulcão: pilares de basalto, correntes e uma cachoeira de lava ao fundo. */
+function forge(): Img {
+  const l = layer(), n = noise(58), r = ramp('#0f090d', '#201318', '#372226', '#543632', '#7a5040'), hot = ramp('#8a1f0c', '#e0561c', '#ff9a34', '#ffd76b', '#fff6d0'), ir = ramp('#14131c', '#262733', '#434656', '#6c7086');
+  each(l, (x, y) => tone(r, 0.22 + 0.55 * Math.max(0, 1 - Math.hypot(x - 380, (y - 250) * 1.1) / 400) + (n(x / 24, y / 40) - 0.5) * 0.4, x, y, 0.6));
+  for (const [x, w] of [[380, 34], [120, 11], [650, 15]] as const) l.fill(x - w * 1.6, 0, x + w * 1.6, 344, (px, py) => { const q = w * (0.8 + py / 700) + (n(px / 5, py / 30) - 0.5) * 9, d = Math.abs(px - x) / q; return d > 1 ? null : tone(hot, 0.86 - d * 0.6 + (n(px / 4, py / 22) - 0.5) * 0.5, px, py, 0.6); });
+  for (const [x, w] of [[40, 40], [226, 26], [548, 30], [724, 44]] as const) l.fill(x - w, 0, x + w, 352, (px, py) => { const col = Math.floor((px - x + w) / 11), lit = px < x === x < 380 ? -0.12 : 0.24; return tone(r, 0.34 + lit + ((px - x + w) % 11 < 1 ? -0.24 : 0) + (n(col * 3, Math.floor(py / (34 + col * 5))) - 0.5) * 0.3, px, py, 0.4); });
+  for (const x of [178, 300, 470, 606]) for (let y = 0; y < 90 + (x % 70); y += 9) l.ring(x, y, y % 18 ? 4 : 5, 2, ir[y % 18 ? 2 : 3]!);
+  l.fill(0, 340, SCENE_W - 1, SCENE_H - 1, (x, y) => tone(ir, 0.5 - (y - 340) / 130 + 0.4 * Math.max(0, 1 - Math.abs(x - 380) / 150) - (y % 20 < 1 || (x + y) % 64 < 1 ? 0.25 : 0) + (n(x / 9, y / 5) - 0.5) * 0.2, x, y, 0.5));
+  return l;
+}
+
 export const SCENES: Record<string, () => Img> = {
   noite_ceu: () => sky(ramp('#070718', '#0f1030', '#1c1d4c', '#33306a', '#5a4680'), { x: 560, y: 92, r: 40, c: ramp('#8f93b8', '#c0c4e0', '#e6e8f8', '#ffffff'), halo: hex('#8a90e0') }, hex('#23224a'), 3, true),
   noite_longe: nightFar, noite_perto: nightNear, noite_frente: nightFore,
@@ -135,5 +167,6 @@ export const SCENES: Record<string, () => Img> = {
   mata_ceu: () => sky(ramp('#3a7a80', '#6aa890', '#b0cc90', '#f0e0a0', '#fff0c0'), { x: 420, y: 150, r: 26, c: ramp('#fff0b0', '#ffffff'), halo: hex('#fff6d0') }, hex('#a8c8a0'), 18, false),
   tocos_ceu: () => sky(ramp('#3a2a3a', '#6a3c40', '#a8603e', '#e09a50', '#ffd080'), { x: 520, y: 214, r: 30, c: ramp('#ffc46a', '#fff0b0'), halo: hex('#ffd080') }, hex('#5a4040'), 26, false),
   rio_ceu: () => sky(ramp('#1c3054', '#3a5a78', '#7a8a8a', '#d8a878', '#ffe0a0'), { x: 470, y: 196, r: 26, c: ramp('#ffe6a0', '#ffffff'), halo: hex('#ffe6a0') }, hex('#5a6a80'), 34, false),
-  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, rio: river,
+  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, vila: village, vila_lava: lava, forja: forge,
+  vila_ceu: () => sky(ramp('#0c0a1a', '#221632', '#4a2440', '#8a3a3a', '#d8683a'), { x: 652, y: 118, r: 15, c: ramp('#ff9a3d', '#ffd76b'), halo: hex('#ff8a3a') }, hex('#3a2434'), 44, true), rio: river,
 };

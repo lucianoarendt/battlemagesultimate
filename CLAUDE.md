@@ -15,8 +15,8 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção, animações, celular e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
 - `npx tsx tools/shots-pads.ts <pasta>`: capturas das telas de controle, com aparelhos simulados (`e2e/fake-pads.ts`).
 - `npx tsx tools/assist.ts [partidas]`: mede entre bots se a ajuda de mira do controle dá vantagem.
-- `npx tsx tools/cenas.ts [floresta:]<abertura|encontro|resgate|chefe|metade|fim> <saida.png>`: folha de quadros de uma cinemática da história.
-- `npx tsx tools/jogar.ts <pasta> [velocidade] [cripta|floresta]`: joga o capítulo inteiro no navegador com o piloto dos testes e fotografa cada etapa (com o dev de pé; `BM_URL` muda o endereço).
+- `npx tsx tools/cenas.ts [floresta:|vulcao:]<abertura|encontro|resgate|chefe|metade|fim> <saida.png>`: folha de quadros de uma cinemática da história.
+- `npx tsx tools/jogar.ts <pasta> [velocidade] [cripta|floresta|vulcao]`: joga o capítulo inteiro no navegador com o piloto dos testes e fotografa cada etapa (com o dev de pé; `BM_URL` muda o endereço).
 
 ## Mapa
 | Pasta | O que é |

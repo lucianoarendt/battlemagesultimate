@@ -1,5 +1,5 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FOES, MAPS, STORY_ALTAR, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, maxHp, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FLAME_LIFE, FOES, MAPS, MOLTEN_WALL, STORY_ALTAR, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { calm, settings } from '../settings.ts';
@@ -37,10 +37,15 @@ function deepWoods(grid: readonly string[], c: number, r: number): boolean {
   for (let j = 1; j <= 4; j++) for (let i = -2; i <= 2; i++) if ((grid[r - j]?.[c + i] ?? '#') !== '#') return false;
   return true;
 }
+/** No Vulcão, cada trecho tem os próprios enfeites: casas na vila, moldes, lingotes e pilares da fábrica. */
+function forgeSprite(ch: string, c: number, r: number): string { const vila = r < 15 && c < 45; return ch === 'T' ? (vila && c < 23 ? 'tall_vila' : r > 36 && r < 52 && c > 18 ? 'tall_fabrica' : 'tall_vulcao') : vila ? 'low_bigorna' : r > 35 && r < 51 && c > 48 ? 'low_molde' : 'low_lingotes'; }
+/** Quanto dura cada ponte de raízes, em segundos, se ela arde. */
+const burnsOf = (s: RenderState['s']): number => (s.story ? dungeonOf(s.story).burns ?? 0 : 0);
 function solidsOf(id: MapId): Solid[] {
   const map = MAPS[id], { skin } = MAP_LOOKS[id], wall = MAP_LOOKS[id].border === 'wall', out: Solid[] = [];
   map.grid.forEach((row, r) => [...row].forEach((ch, c) => {
     const x = c * TILE + TILE / 2, y = r * TILE + TILE / 2;
+    if (id === 'masmorra_vulcao' && (ch === 'T' || ch === 'o')) { out.push({ x, y: y + (ch === 'T' ? 10 : 12), sprite: forgeSprite(ch, c, r) }); return; }
     const mill = id === 'masmorra_floresta', south = inFactory(id, y);
     if (ch === '#' && buried(map.grid, c, r)) { if (mill && deepWoods(map.grid, c, r)) out.push({ x: x + ((c * 13) % 9) - 4, y: y + 10, sprite: 'tall_floresta' }); return; }
     if (south && ch === '#') { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_fabrica' }); return; }
@@ -247,24 +252,31 @@ export class Scene {
     const { cam, assets, light } = this, map = MAPS[s.map];
     const joined = map.terrain, wet = joined.includes('water') || joined.includes('deep'), hot = joined.includes('lava') || joined.includes('tide');
     if (wet || hot) {
-      const img = hot ? assets.lava : assets.water, f = Math.floor(this.clock * (hot ? 6 : 9)) % 12;
+      const img = hot ? assets.lava : assets.water, pool = assets.water, f = Math.floor(this.clock * (hot ? 6 : 9)) % 12;
       const S = img.height;
       for (let y = Math.floor(cam.y / S) * S; y < cam.y + cam.h; y += S) for (let x = Math.floor(cam.x / S) * S; x < cam.x + cam.w; x += S) g.drawImage(img, f * S, 0, S, S, x, y, S, S);
+      // Onde há fogo e água, a água só aparece nas próprias células.
+      if (hot && wet) { const P = pool.height, q = Math.floor(this.clock * 9) % 12; map.terrain.forEach((t, i) => { if (t !== 'water') return; const x = (i % map.cols) * TILE, y = Math.floor(i / map.cols) * TILE; if (cam.sees(x, y, 40)) g.drawImage(pool, q * P + (x % P), y % P, TILE, TILE, x, y, TILE, TILE); }); }
     }
-    const tideImg = assets.tide[s.map as ArenaId], lvl = hazardLevel(map, 'tide', s.ft);
+    const tideImg = assets.tide[s.map as ArenaId] ?? (map.mechanics.some((m) => m.type === 'tide') ? assets.extra(`tide_${s.map}`) : null), lvl = hazardLevel(map, 'tide', s.ft);
     if (tideImg) {
       const now = lvl === 2 ? 0 : lvl === 1 ? 0.72 + 0.2 * Math.sin(this.clock * 14) : 1;
       this.tideAlpha += (now - this.tideAlpha) * 0.12;
       if (this.tideAlpha > 0.02) { g.globalAlpha = this.tideAlpha; g.drawImage(tideImg, 0, 0); g.globalAlpha = 1; }
     }
     const ground = groundOf(assets, s.map); if (ground) g.drawImage(ground, 0, 0);
-    if (hot) map.terrain.forEach((t, i) => { if ((t === 'lava' || (t === 'tide' && lvl === 2)) && (i % map.cols + Math.floor(i / map.cols)) % 2 === 0) light.add((i % map.cols) * TILE + 16, Math.floor(i / map.cols) * TILE + 16, 62, '#ff6a1a', 0.42 + 0.08 * Math.sin(this.clock * 3 + i)); });
+    if (hot) map.terrain.forEach((t, i) => { if ((t === 'lava' || t === 'deep' || (t === 'tide' && lvl === 2)) && (i % map.cols + Math.floor(i / map.cols)) % 2 === 0) light.add((i % map.cols) * TILE + 16, Math.floor(i / map.cols) * TILE + 16, 62, '#ff6a1a', 0.42 + 0.08 * Math.sin(this.clock * 3 + i)); });
     const spikes = hazardLevel(map, 'spikes', s.ft);
-    map.terrain.forEach((t, i) => { if (t === 'spikes') blit(g, assets.props, PROPS['spikes']!, spikes, (i % map.cols) * TILE + 16, Math.floor(i / map.cols) * TILE + 18); });
+    const press = s.map === 'masmorra_vulcao';
+    map.terrain.forEach((t, i) => {
+      const x = (i % map.cols) * TILE + 16, y = Math.floor(i / map.cols) * TILE + (press ? 16 : 18); if (t === 'floor' || !cam.sees(x, y, 60)) return;
+      if (t === 'spikes') blit(g, assets.props, PROPS[press ? 'prensa' : 'spikes']!, spikes, x, y);
+      if (t === 'east' || t === 'west') { g.save(); g.translate(x, y); if (t === 'west') g.scale(-1, 1); blit(g, assets.props, PROPS['esteira']!, Math.floor(this.clock * 10) % 4, 0, 0); g.restore(); }
+    });
     this.ps.drawGround(g);
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!;
-      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) blit(g, assets.props, PROPS['ponte']!, f, o.x, o.y); }
+      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS['ponte']!, f, o.x, o.y); this.burning(g, s, o, i); } }
       if (o.k === 'plate') { blit(g, assets.props, PROPS['placa']!, st.v ? 1 : 0, o.x, o.y); light.add(o.x, o.y, st.v ? 90 : 54, st.v ? '#c8ff9a' : '#ffb04a', 0.6); }
       if (o.k === 'rune') {
         blit(g, assets.props, PROPS['rune']!, 0, o.x, o.y + 4);
@@ -286,9 +298,24 @@ export class Scene {
     if (s.phase === 'fight') s.mages.forEach((m, i) => { if ((v === null || v === i) && !m.dead) this.drawAim(g, m, v !== null); if ((v === null || v === i) && !m.dead && this.reticle[i as 0 | 1]) this.drawReticle(g, m, i as 0 | 1); });
   }
   private tideAlpha = 1;
+  /** As raízes da ponte pegam fogo: quanto menos tempo, mais chamas. */
+  private burning(g: G, s: RenderState['s'], o: { x: number; y: number }, i: number): void {
+    const burns = burnsOf(s); if (!burns) return;
+    const root = MAPS[s.map].objects.findIndex((b, k) => b.k === 'sprout' && s.obj[k]!.hp <= 0 && Math.hypot(b.x - o.x, b.y - o.y) < 9 * TILE); if (root < 0) return;
+    const left = (s.obj[root]!.t - s.tick) / secs(burns), k = clamp(1.15 - left, 0, 1); if (((i * 7919) % 100) / 100 > k) return;
+    blit(g, this.assets.fx, FX['flame']!, (this.clock * 12 + i) % 6, o.x + ((i * 13) % 13) - 6, o.y + 4, 0, 0.6 + k * 0.6); this.light.add(o.x, o.y, 50, '#ff8a3a', 0.5 * k);
+  }
+  /** O sino enche a sala: atrás de cada parede ou pilar fica uma sombra onde ele não chega. */
+  private lee(g: G, s: RenderState['s'], z: { x: number; y: number }, k: number): void {
+    const hide = [...s.walls.map((w) => ({ x: w.x, y: w.y, r: 17 })), ...MAPS[s.map].objects.filter((o, i) => o.k === 'pillar' && s.obj[i]!.hp > 0).map((o) => ({ x: o.x, y: o.y, r: 24 }))];
+    g.fillStyle = '#9fe0ff'; g.globalAlpha = 0.16 + 0.14 * k + 0.05 * Math.sin(this.clock * 9); g.beginPath(); // um caminho só: sombras que se cruzam não somam
+    for (const o of hide) { const d = Math.hypot(o.x - z.x, o.y - z.y); if (d < o.r + 8 || d > 560) continue; const a = Math.atan2(o.y - z.y, o.x - z.x), w = Math.asin(Math.min(0.9, o.r / d)), far = Math.min(560, d + 150); g.moveTo(z.x + Math.cos(a - w) * d, z.y + Math.sin(a - w) * d); g.lineTo(z.x + Math.cos(a - w) * far, z.y + Math.sin(a - w) * far); g.lineTo(z.x + Math.cos(a + w) * far, z.y + Math.sin(a + w) * far); g.lineTo(z.x + Math.cos(a + w) * d, z.y + Math.sin(a + w) * d); g.closePath(); }
+    g.fill(); g.globalAlpha = 1;
+  }
   private stage({ s, time }: Pick<RenderState, 's' | 'time'>): Stage { return { g: this.g, assets: this.assets, s, frac: time % 1, clock: this.clock, cam: this.cam, light: this.light }; }
   private warnings(g: G, s: RenderState['s'], time: number, pending = false): void {
     const v = this.session!.viewer;
+    for (const z of s.zones) { const sp = spec(ZONES, z.s), d = secs(sp.delay); if (sp.echo && z.t > 0 && z.t < d) this.lee(g, s, z, z.t / d); }
     for (const z of s.zones) if (!pending || z.t <= secs(spec(ZONES, z.s).delay)) drawZoneGround(g, z, z.t + (time % 1), v === null || s.story ? z.o >= 0 : z.o === v, this.light);
   }
 
@@ -327,20 +354,29 @@ export class Scene {
       if (o.k === 'mushroom') { const b = this.fx.bounce.get(i); put('mushroom', b === undefined ? 0 : 1 + Math.min(4, Math.floor((0.4 - b) / 0.08)), 10); }
       if (o.k === 'portal') { put('portal', this.clock * 10, 14); light.add(o.x, o.y - 14, 76, '#7a4aff', 0.8); }
       if (o.k === 'sprout') { put('broto', (up ? 0 : 4) + (Math.floor(this.clock * 4) % 4), 8); light.add(o.x, o.y - 16, up ? 70 + Math.sin(this.clock * 3) * 14 : 100, '#c8ff9a', 0.8); }
+      if (o.k === 'hearth') { put('forno', st.v ? 4 : Math.floor(this.clock * 9 + i) % 4, 14); if (!st.v) light.add(o.x, o.y - 14, 120 + Math.sin(this.clock * 8 + i) * 8, '#ff8a3a', 0.9); }
+      if (o.k === 'tank') { put('tonel', up ? Math.floor(this.clock * 2 + i) % 2 : 2, 13); if (up) light.add(o.x, o.y - 18, 48, '#4aa8cc', 0.5); }
+      if (o.k === 'cage' && s.map === 'masmorra_vulcao') { // a fornalha-mãe está aberta; quem está lá dentro fica porque quer
+        const who = dungeonOf(s.story!).ally!; put('fornalha_mae', 0, 14);
+        if (up) list.push({ y: o.y + 14.1, draw: () => drawMage(g, assets, who, { anim: 'idle', frame: Math.floor(this.clock * 6) % 4, dir: 0, off: 0, flip: false }, o.x, o.y + 8) });
+        list.push({ y: o.y + 14.2, draw: () => blit(g, assets.props, PROPS['fornalha_porta']!, up ? 0 : 1, o.x, o.y + 14) }); light.add(o.x, o.y - 40, up ? 230 : 120, '#ff8a3a', 0.95); return;
+      }
       if (o.k === 'cage') { put('jaula', 0, 10); if (up) list.push({ y: o.y + 10.1, draw: () => { const kind = s.mages[1].kind; drawMage(g, assets, kind, { anim: 'idle', frame: Math.floor(this.clock * 5) % 4, dir: 0, off: 0, flip: false }, o.x, o.y + 6); } }); list.push({ y: o.y + 10.2, draw: () => blit(g, assets.props, PROPS['jaula_grade']!, up ? 0 : 1, o.x, o.y + 10) }); if (up) light.add(o.x, o.y - 40, 110, '#7dff8a', 0.7); }
       if (o.k === 'door') put(s.map === 'masmorra_floresta' && !inFactory(s.map, o.y) ? 'gate_lenha' : 'gate_bars', this.doors.frame(i), 14);
       if (o.k === 'fire') { put('soul_fire', st.v > 0 ? 1 + (this.clock * 10) % 6 : 0, 8); if (st.v > 0) light.add(o.x, o.y - 24, 190 + Math.sin(this.clock * 9) * 8, '#5aa0ff', 0.95); }
-      if (o.k === 'pillar') put(s.map === 'masmorra_floresta' ? 'pilar_ferro' : 'boss_pillar', up ? 0 : 1, 14);
+      if (o.k === 'pillar') put(s.map !== 'masmorra_cripta' ? 'pilar_ferro' : 'boss_pillar', up ? 0 : 1, 14);
       if (o.k === 'letter' && up) { put('letter', this.clock * 5, 4); light.add(o.x, o.y - 8, 46, '#ff8ab4', 0.7); }
     });
     const offer = s.story?.offer;
     if (!offer) this.gate = null;
     else { const { x, y, w } = this.cam, from = (this.gate ??= { x: offer[0]!.x < x + w / 2 ? x + w + 30 : x - 30, y: y - 10 }); offer.forEach((o, i) => list.push({ y: o.y, draw: () => drawSoul(g, assets, light, s, o, i, this.clock, from) })); }
-    for (const w of s.walls) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
+    for (const w of s.walls) if (w.s === MOLTEN_WALL.id) { const age = secs(MOLTEN_WALL.life) - w.t; if (age < 90) light.add(w.x, w.y - 8, 56, '#ff7a2a', 0.8 * (1 - age / 90)); list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['muro_fundido']!, age < 20 ? 0 : age < 70 ? 1 : 2, w.x, w.y + 9) }); }
+    for (const w of s.walls) if (w.s !== MOLTEN_WALL.id) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
     for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + (time % 1)) });
     for (const sh of this.fx.shots) list.push({ y: sh.y + (sh.chain && Math.sin(sh.slash!) < 0 ? -3 : 2), draw: () => (sh.chain ? drawChain(g, assets, sh.x, sh.y, sh.slash!, sh.t / sh.life, sh.chain.length, sh.chain.turn, sh.chain.hot, sh.chain.hook) : sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
     list.push(...ultBodies(this.stage(rs)));
     for (const sm of s.sums) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
+    const em = s.story?.ember; if (em) list.push({ y: em.y, draw: () => this.drawEmber(g, s, em) });
     // A bordo: quem não navega vai de pé na popa, atrás do barqueiro.
     if (s.story?.duo && !s.story.away) s.mages.forEach((m, i) => { const pilot = s.mages[i === 0 ? 1 : 0]; if (m.ghost && !m.dead) list.push({ y: pilot.y - 1, draw: () => { const f = this.face[i as 0 | 1] ?? facing(m.aim); drawMage(g, assets, m.kind, chooseShot(s, i as 0 | 1, m, time, f, STILL), pilot.x - (Math.cos((pilot.aim / 512) * Math.PI) < 0 ? -15 : 15), pilot.y - 9); } }); });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });
@@ -366,13 +402,25 @@ export class Scene {
     for (const d of shots) d.draw();
   }
 
+  /** A Ignara sem fogo, sentada nas próprias cinzas, e a chama que o herói leva até ela nas mãos. */
+  private drawEmber(g: G, s: RenderState['s'], em: NonNullable<NonNullable<RenderState['s']['story']>['ember']>): void {
+    const { assets, light } = this, hero = s.mages[0], who = dungeonOf(s.story!).ally!, cold = 1 - em.got / 3; this.shadow(g, em.x, em.y, 14);
+    drawMage(g, assets, who, { anim: 'idle', frame: Math.floor(this.clock * 3) % 4, dir: 0, off: 0, flip: false }, em.x, em.y, 1, { color: '#39415c', k: cold * 0.35, gray: cold });
+    light.add(em.x, em.y - 20, 60 + em.got * 40, em.got ? '#ff9a4a' : '#8fb4e0', 0.8);
+    for (let i = 0; i < 3; i++) { const x = em.x - 14 + i * 14, y = em.y - 56; if (i < em.got) blit(g, assets.fx, FX['flame']!, (this.clock * 10 + i * 2) % 6, x, y + 8, 0, 0.6); else { g.strokeStyle = '#ffb04a'; g.globalAlpha = 0.6; g.lineWidth = 1; g.strokeRect(x - 3, y - 2, 6, 6); g.globalAlpha = 1; } }
+    if (em.carry) { g.strokeStyle = '#ffd76b'; g.lineWidth = 2; g.globalAlpha = 0.6 + 0.3 * Math.sin(this.clock * 8); g.beginPath(); g.ellipse(em.x, em.y, 46, 40, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    if (!em.carry || hero.dead) return;
+    const k = em.carry.t / FLAME_LIFE; light.add(hero.x, hero.y - 40, 70 + 110 * k, '#ff9a3d', 0.95);
+    blit(g, assets.fx, FX['flame']!, (this.clock * 12) % 6, hero.x + 4, hero.y - 44, 0, 0.45 + k * 0.85);
+  }
+
   private shadow(g: G, x: number, y: number, r: number, k = 0.35): void {
     g.globalAlpha = k; g.fillStyle = '#05030a'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), r, r * 0.45, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
   }
 
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
-    if (sm.e) { const boss = FOES[sm.s]!.boss; this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.e.phase > 1 || sm.s === 'lenhador_mor' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss; this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);

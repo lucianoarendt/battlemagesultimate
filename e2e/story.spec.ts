@@ -55,14 +55,15 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
   expect(errors).toEqual([]);
 });
 
-/** Entra na Floresta com o Roberson já salvo, no lugar pedido. */
-async function forest(page: Page, at: string, col: number, row: number): Promise<string[]> {
-  const rooms = DUNGEONS.floresta.rooms, map = MAPS[dungeonMap('floresta')], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
-  const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: pick('cage', 'letter', 'sprout'), frag: 0, uc: 0, duo: true };
-  await page.addInitScript((s) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1], seen: ['floresta:chefe', 'floresta:metade'], run: { plan: 2, dungeon: 'floresta', save: s } })); }, save);
+/** Entra num capítulo com o mago dele já salvo, no lugar pedido. `solto: false` deixa a jaula por abrir. */
+async function enter(page: Page, dungeon: 'floresta' | 'vulcao', at: string, col: number, row: number, solto = true): Promise<string[]> {
+  const rooms = DUNGEONS[dungeon].rooms, map = MAPS[dungeonMap(dungeon)], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
+  const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: solto ? pick('cage', 'letter', 'sprout') : pick('letter', 'sprout'), frag: 0, uc: 0, duo: true };
+  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: d === 'floresta' ? [1] : [1, 2], seen: [`${d}:chefe`, `${d}:metade`], run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(true);
   return errors;
 }
+const forest = (page: Page, at: string, col: number, row: number): Promise<string[]> => enter(page, 'floresta', at, col, row);
 
 test('floresta: cada alma diz a sua última súplica', async ({ page }, info) => {
   const errors = await forest(page, 'beira', 27, 26), at = DUNGEONS.floresta.rooms.findIndex((r) => r.id === 'beira');
@@ -115,4 +116,44 @@ test('floresta: o Lenhador-Mor se monta, prende o Roberson e a vitória liberta 
   }, { timeout: 100_000 }).toBe(true);
   expect(caged).toBe(true); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(2); await page.waitForTimeout(1500); await page.screenshot({ path: info.outputPath('mapa.png') });
   expect(errors).toEqual([]);
+});
+
+test('vulcão: na fornalha-mãe o Roberson dá o lugar à Ignara, no jogo e no painel', async ({ page }, info) => {
+  const errors = await enter(page, 'vulcao', 'mae', 33, 45, false), at = DUNGEONS.vulcao.rooms.findIndex((r) => r.id === 'mae');
+  await expect(page.locator('.magos .mate')).toContainText('Roberson');
+  await page.evaluate((i) => { const s = (window as unknown as Debug).bm.session!.state, st = s.story!; s.sums = []; s.zones = []; st.rooms[i] = 1; st.at = i; st.wave = 9; }, at);
+  const cine = page.getByTestId('skip');
+  await expect.poll(async () => { if (await cine.isVisible()) await cine.click({ timeout: 1000 }).catch(() => undefined); return (await state(page))!.mages[1].kind; }, { timeout: 30_000 }).toBe('ignara');
+  await expect(page.locator('.magos .mate')).toContainText('Ignara');
+  await expect.poll(async () => { if (await cine.isVisible()) await cine.click({ timeout: 1000 }).catch(() => undefined); return page.locator('.oferta.on').isVisible(); }, { timeout: 30_000 }).toBe(true);
+  await expect.poll(async () => (await state(page))!.story!.offer?.[0]?.v).toBe(0); await page.screenshot({ path: info.outputPath('chamas.png') });
+  await page.keyboard.press('Tab'); await expect(page.locator('.magos .conduz')).toContainText('Ignara'); await expect(page.locator('.abilities.seat0 .slot').first()).toHaveAttribute('title', /Bola de Fogo/); await page.screenshot({ path: info.outputPath('ignara.png') });
+  expect(errors).toEqual([]);
+});
+
+test('vulcão: a Bigorna racha, a Ignara se apaga e volta, e a vitória liberta ela no x1', async ({ page }, info) => {
+  const errors = await enter(page, 'vulcao', 'boca', 62, 82); await expect(page.locator('.chefe')).toBeVisible({ timeout: 30_000 });
+  const cine = page.getByTestId('skip'); let ember = false, lit = false, n = 0;
+  await expect.poll(async () => {
+    if (await cine.isVisible()) { await cine.click({ timeout: 1000 }).catch(() => undefined); return false; }
+    if (n < 8) { await page.waitForTimeout(700); await page.screenshot({ path: info.outputPath(`bigorna-${n++}.png`) }); await page.evaluate(() => { for (const m of (window as unknown as Debug).bm.session!.state.mages) if (!m.dead) m.hp = 100; }); return false; }
+    const s = await state(page), em = s?.story?.ember;
+    if (em) { // leva as chamas: do forno mais próximo até ela
+      if (!ember) { ember = true; await page.waitForTimeout(400); await page.screenshot({ path: info.outputPath('sem-fogo.png') }); }
+      await page.evaluate(() => { const q = (window as unknown as Debug).bm.session!.state, e = q.story!.ember; if (!e) return; const m = q.mages[0]; m.hp = 100; if (!e.carry) e.carry = { from: 0, t: 200 }; Object.assign(m, { x: e.x + 20, y: e.y + 24 }); });
+      await page.waitForTimeout(150); return false;
+    }
+    if (ember && !lit) { lit = true; await page.waitForTimeout(500); await page.screenshot({ path: info.outputPath('reacesa.png') }); }
+    await page.evaluate((half) => { const q = (window as unknown as Debug).bm.session?.state, b = q?.sums.find((x) => x.s === 'bigorna'); if (!q || !b?.e) return; for (const m of q.mages) if (!m.dead) { m.hp = 100; m.mana = 200; } if (!half) { b.hp = Math.min(b.hp, 1); b.e.phase = Math.max(1, b.e.phase); } else b.hp = 1; Object.assign(q.mages[0], { x: b.x - 80, y: b.y + 30 }); }, ember);
+    await page.mouse.move(1100, 330); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); return page.getByTestId('to-map').isVisible();
+  }, { timeout: 110_000 }).toBe(true);
+  expect(ember).toBe(true); expect(lit).toBe(true); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(3); await page.waitForTimeout(1200); await page.screenshot({ path: info.outputPath('mapa.png') });
+  expect(errors).toEqual([]);
+});
+
+test('vulcão: quem já terminou revê todas as cenas pelo mapa', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3] })); });
+  const errors = await open(page); await page.locator('[data-chapter="3"]').click(); await page.getByTestId('story-scenes').click();
+  for (let i = 0; i < 6; i++) { await page.getByTestId('skip').click({ timeout: 30_000 }); await page.waitForTimeout(500); }
+  await expect(page.locator('.mapa')).toBeVisible(); expect(errors).toEqual([]);
 });

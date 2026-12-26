@@ -7,6 +7,7 @@ import type { DungeonDef } from './types.ts';
 
 export * from './types.ts';
 export { FOES } from './foes.ts';
+export { MOLTEN_WALL } from './bigorna.ts';
 export { BOONS, RELICS, STORY } from './relics.ts';
 
 export const DUNGEONS = { cripta, floresta, vulcao } satisfies Record<string, DungeonDef>;

@@ -83,11 +83,13 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 
 ## Modo história
 
-Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. Dois capítulos estão prontos.
+Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. Três capítulos estão prontos.
 
 **A Cripta:** sete etapas com ondas de inimigos, portas, altares, um caminho opcional, almas que reconhecem o seu rei e oferecem relíquias, uma fogueira que guarda a tentativa e o Carcereiro no portão.
 
 **A Floresta:** cavaleiros e mercantes derrubam a mata para alimentar uma fábrica a vapor, e o Roberson está preso na serraria. Depois do resgate são dois magos em campo: um botão troca de um para o outro, e a IA assume quem você soltar. Raízes viram pontes, a barca cruza o rio e esqueletos seguram as comportas. No fim, três máquinas se juntam no Lenhador-Mor. Com um segundo controle, outra pessoa joga com o outro mago.
+
+**O Vulcão:** a Companhia roubou as chamas das lareiras de uma vila de ferreiros e as trancou em armaduras. Ferro frio quase não sente golpe; perto do fogo fica em brasa e amolece; molhado em brasa, racha. O Roberson cruza a lava de barca e, na fornalha-mãe, dá o lugar à Ignara. As chamas salvas forjam as relíquias, e no fim espera a Bigorna, feita com todo o ferro da vila e com o sino no lugar da cabeça.
 
 Os fragmentos de alma compram melhorias que valem só na história.
 
@@ -96,6 +98,8 @@ Os fragmentos de alma compram melhorias que valem só na história.
 ![A luta com o Carcereiro](docs/capturas/historia/carcereiro.jpg)
 ![Dois jogadores na Floresta](docs/capturas/historia/dupla.jpg)
 ![O Lenhador-Mor](docs/capturas/historia/lenhador-mor.jpg)
+![A Ignara na fornalha-mãe](docs/capturas/historia/ignara.jpg)
+![A Bigorna](docs/capturas/historia/bigorna.jpg)
 
 Cada capítulo liberta um mago para o duelo. Um mago só fica preso quando o capítulo dele existir. O progresso mora no navegador e pode ir para outro por um código.
 

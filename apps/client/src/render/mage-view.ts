@@ -29,7 +29,11 @@ export function chooseShot(s: MatchState, idx: 0 | 1, m: Mage, time: number, f: 
   return motion.moving ? { anim: step, frame: motion.reverse ? ATLAS.anims[step].n - 1 - leg : leg, ...f } : { anim: 'idle', frame: loopFrame('idle', sec + idx * 0.3), ...f };
 }
 
-export interface Tint { color: string; k: number }
+export interface Tint { color: string; k: number; /** Tira a cor do sprite antes de tingir, de 0 a 1. */ gray?: number }
+/** Repõe o recorte em cinza sobre ele mesmo: o fogo que se apaga perde a cor, não só a luz. */
+export function drain(t: CanvasRenderingContext2D, img: CanvasImageSource, sx: number, sy: number, w: number, h: number, k: number): void {
+  t.save(); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = Math.min(1, k); t.filter = 'grayscale(1) brightness(0.8)'; t.drawImage(img, sx, sy, w, h, 0, 0, w, h); t.restore();
+}
 export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: MageId, shot: Shot, x: number, y: number, alpha = 1, tint: Tint | null = null, scale = 1, rot = 0): void {
   const sheet = assets.mage(kind); assets.giant(kind); if (!sheet) return; // ainda baixando
   const F = ATLAS.frame, at = ATLAS.anims[shot.anim].at + shot.frame;
@@ -38,6 +42,7 @@ export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: Mage
   let src: CanvasImageSource = sheet, ox = sx, oy = sy;
   if (tint) {
     tg.globalCompositeOperation = 'copy'; tg.globalAlpha = 1; tg.drawImage(src, sx, sy, F, F, 0, 0, F, F);
+    if (tint.gray) drain(tg, src, sx, sy, F, F, tint.gray);
     tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = tint.k; tg.fillStyle = tint.color; tg.fillRect(0, 0, F, F);
     src = tmp; ox = 0; oy = 0;
   }

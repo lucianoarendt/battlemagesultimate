@@ -74,7 +74,7 @@ export class StoryMode {
   }
   /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
   private async fetch(): Promise<boolean> {
-    const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket, who = [def.hero, ...(def.ally ? [def.ally] : [])], { tale } = this;
+    const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket, who = [def.hero, ...(def.ally ? [def.ally] : []), ...(def.escort ? [def.escort] : [])], { tale } = this;
     this.host.show(waiting(tale.entering, () => this.map()));
     for (const m of who) { assets.mage(m); assets.giant(m); }
     await assets.ready([...tale.first, 'foes', 'relics', `ground_${dungeonMap(this.dungeon)}`]);
@@ -135,13 +135,14 @@ export class StoryMode {
     if (b === 'offer') this.hint(0.01);
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
     if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter.title, tale.letter.lines, tale.letter.sign, () => this.close())));
-    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(12, 'A couraça segura tudo. Prenda as pernas dele com as raízes do Roberson, e a caldeira se abre.'); });
+    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); });
     if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
-    if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, 'Agora são dois. ', h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
+    if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, `${tale.rescue} `, h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
     if (b === 'down') hud.announce(`${MAGES[s.state.mages[v as 0 | 1].kind].name} caiu`, 'bad', 1500);
-    if (b === 'bridge') { sfx('roots'); hud.announce('A mata abriu passagem', 'lugar', 1700); }
+    if (b === 'bridge') { sfx('roots'); hud.announce(tale.bridge, 'lugar', 1700); }
     if (b === 'form') this.once('chefe', () => hud.announce(tale.boss.name, 'bad', 1800));
+    if (b === 'blaze') { this.hint(0.01); hud.announce('A Ignara reacendeu!', 'memoria', 2200); }
     if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
     if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.later(3, () => this.win()); else { this.falls++; this.later(1.7, () => this.fell()); } }
   }

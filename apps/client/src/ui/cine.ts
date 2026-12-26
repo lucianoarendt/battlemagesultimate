@@ -1,7 +1,9 @@
 import type { MageId } from '@bm/sim';
 import { sfx } from '../audio/sfx.ts';
 import { ATLAS, type Assets, FOES, POSTERS, type SpriteMeta } from '../render/assets.ts';
-import { type Pose, drawMor } from '../render/mor.ts';
+import { type AnvilPose, drawAnvil } from '../render/bigorna.ts';
+import { type Pose, type Sheet, drawMor } from '../render/mor.ts';
+import { drain } from '../render/mage-view.ts';
 import { calm, settings } from '../settings.ts';
 import { h } from './dom.ts';
 
@@ -20,6 +22,7 @@ export interface Shot {
   title?: Title;
   fadeIn?: number; fadeOut?: number;
 }
+interface Puppet { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number }
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 export const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
 export const ease = (k: number): number => k * k * (3 - 2 * k);
@@ -99,15 +102,18 @@ export class Cine {
   flash(k: number, c = '#ffffff'): void { if (k <= 0) return; const { g } = this; g.save(); g.globalAlpha = k * (calm() ? 0.15 : 0.6); g.fillStyle = c; g.fillRect(-40, -40, this.W + 80, this.H + 80); g.restore(); }
   /** Camada de panorama. `x` em pontos do desenho; o pé dela encosta no pé da tela. */
   layer(name: string, x: number, y = 0): void { const img = this.assets.extra(`cena_${name}`); if (img) this.g.drawImage(img, Math.round(-Math.max(0, Math.min(PAN_W - this.W, x))), Math.round(this.H - PAN_H + y)); }
-  sprite(sheet: string, m: SpriteMeta | undefined, f: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number } = {}): void {
+  sprite(sheet: string, m: SpriteMeta | undefined, f: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number; /** Tira a cor, de 0 a 1. */ gray?: number } = {}): void {
     const img = sheet === 'props' ? this.assets.props : this.assets.extra(sheet); if (!img || !m) return;
     this.stamp(img, m.x + (Math.floor(f) % m.n) * m.w, m.y, m.w, m.h, m.ax, m.ay, x, y, o);
   }
   foe(name: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void { this.sprite('foes', FOES[name], f, x, y, o); }
   /** O Lenhador-Mor em pose: `k` 1 no tamanho da luta, 2 em close. `tk` escurece ou clareia o corpo inteiro. */
-  mor(p: Pose, x: number, y: number, o: { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number } = {}): void {
+  mor(p: Pose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawMor(c, sheet, p), x, y, o); }
+  /** A Bigorna em pose, nas mesmas medidas. */
+  anvil(p: AnvilPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawAnvil(c, sheet, p), x, y, o); }
+  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet): void {
     const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
-    const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); drawMor(c, sheet, p); c.restore(); };
+    const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
     if (!o.tint) { on(g); return; }
     if (tmp.width < this.W || tmp.height < this.H) { tmp.width = Math.max(tmp.width, this.W); tmp.height = Math.max(tmp.height, this.H); }
     const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.imageSmoothingEnabled = false; t.clearRect(0, 0, tmp.width, tmp.height); on(t);
@@ -125,11 +131,11 @@ export class Cine {
     this.stamp(this.assets.big[kind], (i % big.cols) * C, Math.floor(i / big.cols) * C, C, C, ATLAS.footX * big.scale, ATLAS.footY * big.scale, x, y, o);
   }
   private readonly tmp = document.createElement('canvas');
-  private stamp(img: HTMLImageElement, sx: number, sy: number, w: number, hh: number, ax: number, ay: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number }): void {
+  private stamp(img: HTMLImageElement, sx: number, sy: number, w: number, hh: number, ax: number, ay: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number; gray?: number }): void {
     const { g } = this; let src: CanvasImageSource = img;
     if (o.tint) {
       const { tmp } = this; if (tmp.width < w || tmp.height < hh) { tmp.width = Math.max(tmp.width, w); tmp.height = Math.max(tmp.height, hh); }
-      const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'copy'; t.globalAlpha = 1; t.drawImage(img, sx, sy, w, hh, 0, 0, w, hh); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, w, hh); src = tmp; sx = sy = 0;
+      const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'copy'; t.globalAlpha = 1; t.drawImage(img, sx, sy, w, hh, 0, 0, w, hh); if (o.gray) drain(t, img, sx, sy, w, hh, o.gray); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, w, hh); src = tmp; sx = sy = 0;
     }
     g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(Math.round(x), Math.round(y)); const k = o.k ?? 1; g.scale(o.flip ? -k : k, k); g.drawImage(src, sx, sy, w, hh, -ax, -ay, w, hh); g.restore();
   }
