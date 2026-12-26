@@ -1,6 +1,7 @@
 import type { MageId } from '@bm/sim';
 import { sfx } from '../audio/sfx.ts';
-import { ATLAS, type Assets, FOES, type SpriteMeta } from '../render/assets.ts';
+import { ATLAS, type Assets, FOES, POSTERS, type SpriteMeta } from '../render/assets.ts';
+import { type Pose, drawMor } from '../render/mor.ts';
 import { calm, settings } from '../settings.ts';
 import { h } from './dom.ts';
 
@@ -103,6 +104,15 @@ export class Cine {
     this.stamp(img, m.x + (Math.floor(f) % m.n) * m.w, m.y, m.w, m.h, m.ax, m.ay, x, y, o);
   }
   foe(name: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void { this.sprite('foes', FOES[name], f, x, y, o); }
+  /** O Lenhador-Mor em pose: `k` 1 no tamanho da luta, 2 em close. `tk` escurece ou clareia o corpo inteiro. */
+  mor(p: Pose, x: number, y: number, o: { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number } = {}): void {
+    const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
+    const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); drawMor(c, sheet, p); c.restore(); };
+    if (!o.tint) { on(g); return; }
+    if (tmp.width < this.W || tmp.height < this.H) { tmp.width = Math.max(tmp.width, this.W); tmp.height = Math.max(tmp.height, this.H); }
+    const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.imageSmoothingEnabled = false; t.clearRect(0, 0, tmp.width, tmp.height); on(t);
+    t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, tmp.width, tmp.height); g.drawImage(tmp, 0, 0, this.W, this.H, 0, 0, this.W, this.H);
+  }
   /** Mago em tamanho de jogo, de lado (`dir` 2) ou de costas. */
   mage(kind: MageId, anim: 'idle' | 'walk', f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number } = {}): void {
     const img = this.assets.mage(kind), F = ATLAS.frame; if (!img) return;

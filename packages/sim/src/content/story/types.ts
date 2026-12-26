@@ -9,6 +9,7 @@ export interface FoeAttack {
   /** Tempo preso ao golpe depois de soltar, quando a série é longa. Sem isto, sai da própria série. */ hold?: number;
   /** Só a partir desta fase do chefe. */ phase?: number;
   /** Peso no sorteio entre os golpes possíveis. */ weight?: number;
+  /** Emenda no golpe com esta animação, se o alvo ficou ao alcance. */ follow?: string;
   effects: (ProjectileSpec | ZoneSpec)[];
   /** Chama inimigos em volta. */ calls?: { foe: string; count: number };
   /** Depois do aviso, avança em linha reta até bater em algo. */ rush?: { speed: number; time: number; radius: number; damage: number; knock: number };

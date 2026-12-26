@@ -1,13 +1,16 @@
-import { FOES, MAPS, TILE, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
+import { FOES, MAPS, TILE, foeClock, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
 import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
+
+import { drawMor } from './mor.ts';
+import { fightPose } from './mor-fight.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
-/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe o Lenhador-Mor. */
-const tmp = document.createElement('canvas'); tmp.width = 256; tmp.height = 246;
+/** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe o Lenhador-Mor de braços abertos. */
+const tmp = document.createElement('canvas'); tmp.width = 520; tmp.height = 380;
 const tg = tmp.getContext('2d')!;
 /** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
-const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira', 'investe', 'ergue', 'fisga', 'sopra', 'cospe', 'corta']);
+const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira', 'investe', 'ergue', 'fisga', 'sopra', 'cospe']);
 /** Golpes que duram: os quadros se repetem enquanto a máquina trabalha. */
 const LOOPS: ReadonlySet<string> = new Set(['gira', 'investe', 'sopra']);
 
@@ -32,7 +35,22 @@ function delayed(act: (typeof FOES)[string]['attacks'][number], after: number): 
   return !!z && z.type === 'zone' && secs(act.after) - after < Math.min(secs(z.delay) * 0.5, secs(act.after) * 0.5);
 }
 
-export function drawFoe(g: G, assets: Assets, sm: Summon, time: number): void {
+/** O Lenhador-Mor é uma marionete, não uma folha de quadros. */
+function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
+  const img = assets.extra('foes'), e = sm.e!; if (!img) return;
+  const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, pose = fightPose(sm, time, s), sheet = { img, meta: SPRITES, k: 1 };
+  g.save(); g.translate(Math.round(sm.x), Math.round(sm.y)); if (up < 1) { g.beginPath(); g.rect(-260, -340, 520, 344); g.clip(); g.translate(Math.round(Math.sin(time * 1.7)), Math.round(230 * (1 - up) ** 1.4)); }
+  if (flip) g.scale(-1, 1);
+  drawMor(g, sheet, pose);
+  if (time - e.hurt < 3) { // clarão do golpe, por cima
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1; tg.clearRect(0, 0, tmp.width, tmp.height); tg.setTransform(1, 0, 0, 1, 260, 330); drawMor(tg, sheet, { ...pose, jet: null, hook: null });
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = 1; tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, tmp.width, tmp.height); g.globalAlpha = 0.45; g.drawImage(tmp, -260, -330);
+  }
+  g.restore();
+}
+
+export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
+  if (sm.s === 'lenhador_mor') { drawBoss(g, assets, sm, s, time); return; }
   const sheet = assets.extra('foes'), e = sm.e!, { sprite, frame } = foeShot(sm, time), m = SPRITES[sprite];
   if (!sheet || !m) return;
   const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, hurt = time - e.hurt < 3, frozen = e.st.some((s) => s.k === 'stun'), cold = e.st.some((s) => s.k === 'chill' || s.k === 'slow'), burn = e.st.some((s) => s.k === 'burn') && Math.floor(time / 4) % 2 === 0;
@@ -47,6 +65,10 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, time: number): void {
   // Quem nasce sobe do chão: a parte enterrada fica cortada na linha dos pés.
   if (up < 1) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7) * 1), Math.round(m.ay * (1 - up) ** 1.4)); }
   if (flip) g.scale(-1, 1);
+  if (FOES[sm.s]!.big) { // máquina ligada treme; armando, recua; soltando, avança
+    const q = foeClock(sm), w = q && q.t < 0 ? 1 + q.t / q.act.windup : 0, go = q && q.t >= 0 ? Math.max(0, 1 - q.t / 0.3) : 0, shake = q ? 1 : 0.4;
+    g.translate(Math.round(-w * 7 + go * 9 + Math.sin(time * 2.3) * shake), Math.round(Math.abs(Math.sin(time * 1.9)) * -shake)); g.rotate(-w * 0.08 + go * 0.1 + (e.go ? Math.sin(time * 0.3) * 0.03 : 0)); g.scale(1 + w * 0.03, 1 - w * 0.05 + go * 0.05);
+  }
   if (e.inv > 0 && e.phase < 2) g.globalAlpha = 0.6;
   g.drawImage(src, sx, sy, m.w, m.h, -m.ax, -m.ay, m.w, m.h);
   g.restore();

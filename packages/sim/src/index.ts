@@ -8,7 +8,7 @@ export * from './dungeon.ts';
 export * from './content/story/index.ts';
 export { STORY_ALTAR, SOUL_BOW, SOUL_FULL, SOUL_RISE, dungeonOf } from './engine/story/story.ts';
 export { canTrade } from './engine/story/duo.ts';
-export { foeDef, plating, rushLane } from './engine/story/foes.ts';
+export { foeDef, plating, foeClock, rushLane } from './engine/story/foes.ts';
 export { cooldownScale, handled, maxHp, wakes } from './engine/story/gifts.ts';
 export * from './bot.ts';
 export * from './content/types.ts';

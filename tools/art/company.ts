@@ -5,7 +5,7 @@ import { type Img, type RGBA, type Ramp, hex, mix, ramp } from './raster.ts';
 /** A Companhia Caldeira na Floresta: gente, máquinas e o robozord. Mesma régua dos outros inimigos: olham para a direita. */
 const TAU = Math.PI * 2;
 const PLAID = ramp('#4a1412', '#8a241c', '#c23c2a', '#ea6a48'), STEEL = ramp('#23262f', '#474c5a', '#767d8f', '#aab2c2', '#e2e8f2'), COPPER = ramp('#33150e', '#6b2e1a', '#a8522a', '#d98548', '#ffc488'), HOT = ramp('#5a1408', '#c2380f', '#ff8a2a', '#ffd76b', '#fff6d0');
-const PLUME = ramp('#0f3a2c', '#1d6b4a', '#3aa56c', '#8fe0a0'), NAVY = ramp('#141a30', '#26315a', '#3f5088', '#6a80b8'), VINE = ramp('#123a1c', '#22762f', '#4fc05a', '#b4f08c'), BEARD = ramp('#4a2412', '#7a3e1c', '#a85c2a');
+const NAVY = ramp('#141a30', '#26315a', '#3f5088', '#6a80b8'), VINE = ramp('#123a1c', '#22762f', '#4fc05a', '#b4f08c'), BEARD = ramp('#4a2412', '#7a3e1c', '#a85c2a');
 
 // ---- peças de máquina
 export function gear(q: Img, x: number, y: number, r: number, c: Ramp, turn = 0, teeth = 9): void {
@@ -53,24 +53,32 @@ function lenhador(l: Img, a: Act, f: number): void {
   l.rect(x + 4, sh - 8, 2, 2, INK); l.rect(x + 8, sh - 8, 1, 2, INK); l.line(x + 3, sh - 10, x + 6, sh - 9, BEARD[0]!);
   piece(l, (q) => { q.fill(x - 6, sh - 17, x + 10, sh - 9, (px, py) => (((px - x - 1.5) / 7.4) ** 2 + ((py - sh + 9) / 7) ** 2 <= 1 ? COAT[px < x - 1 ? 3 : px > x + 5 ? 1 : 2]! : null)); q.rect(x - 7, sh - 10, 19, 2, COAT[3]!); }); piece(l, (q) => q.ball(x + 7, sh - 13, 2.3, 2.3, BRASS, 0.3), null);
 }
-/** Cavaleiro a soldo: armadura polida, penacho e um escudo com a caldeira pintada. */
+/** Cavaleiro a vapor: armadura com caldeira nas costas, pernas de pistão, broca no lugar da lança e uma escotilha por escudo. */
 function cavaleiro(l: Img, a: Act, f: number): void {
-  const r = rig(a, f), hip = -16 + r.bob, sh = -34 + r.bob, x = r.lean * 0.8;
-  piece(l, (q) => { q.poly([[x - 5, sh + 1], [x - 12 - r.step * 2, hip + 4], [x - 15 - r.step * 3, -3], [x - 5, -5], [x - 1, hip]], (px, py) => NAVY[Math.max(0, Math.min(3, Math.round(1.6 + Math.sin(px * 0.8) - (py - sh) / 30)))]!); });
-  legs(l, r, hip, 3.4, STEEL, STEEL, 4.5);
-  piece(l, (q) => { q.limb(-0.5, hip + 1, x * 0.8, sh + 6, 7, 9, STEEL); q.poly([[-7, hip - 1], [8, hip - 1], [9, hip + 6], [1, hip + 9], [-8, hip + 6]], NAVY[2]!); q.rect(-7, hip - 2, 15, 2, BRASS[2]!); });
-  // lança: na investida e no golpe ela vai para a frente
-  const low = a !== 'walk', ga = low ? (a === 'wind' ? -0.12 : 0.04) : -1.2, push = a === 'hit' ? [14, 12, 4][f]! : a === 'wind' ? -7 : 0, gx = x + 5 + push, gy = sh + (low ? 12 : 13), [tx, ty] = polar(gx, gy, ga, 33), [bx, by] = polar(gx, gy, ga + Math.PI, 15);
-  piece(l, (q) => { q.limb(bx, by, tx, ty, 1.5, 1.3, WOOD); const c = Math.cos(ga), s = Math.sin(ga); q.poly([[tx + c * 13, ty + s * 13], [tx - s * 4, ty + c * 4], [tx + s * 4, ty - c * 4]], STEEL[4]!); q.ball(tx - c * 2, ty - s * 2, 2.8, 2.8, BRASS); q.poly([[tx - c * 4, ty - s * 4], [tx - c * 15, ty - s * 15 - 1], [tx - c * 12 - s * 2, ty - s * 12 + 7]], PLAID[2]!); });
-  piece(l, (q) => { q.limb(x + 2, sh + 4, gx, gy, 3.6, 3, STEEL); q.ball(gx, gy, 3.2, 3, IRON); });
-  // escudo
-  const sx = x + (a === 'hit' ? 2 : 11), sy = sh + (a === 'hit' ? 14 : 15);
-  piece(l, (q) => { q.poly([[sx - 9, sy - 13], [sx, sy - 15], [sx + 9, sy - 13], [sx + 9, sy + 3], [sx, sy + 16], [sx - 9, sy + 3]], (px) => NAVY[px < sx - 3 ? 3 : px < sx + 4 ? 2 : 1]!); });
-  for (const [ax, ay, bx2, by2] of [[-9, -13, 0, -15], [0, -15, 9, -13], [9, -13, 9, 3], [9, 3, 0, 16], [0, 16, -9, 3], [-9, 3, -9, -13]] as const) l.line(sx + ax, sy + ay, sx + bx2, sy + by2, BRASS[2]!, 2);
-  piece(l, (q) => { q.ball(sx, sy, 5, 5.4, BRASS); q.rect(sx - 4, sy - 8, 2, 4, BRASS[3]!); q.rect(sx + 1, sy - 9, 2, 5, BRASS[3]!); }, null); l.rect(sx - 2, sy, 5, 3, HOT[2]!); l.rect(sx - 1, sy + 1, 3, 1, HOT[4]!);
-  piece(l, (q) => q.ball(x - 3, sh + 4, 5.4, 5, STEEL, 0.1));
-  // elmo com viseira e penacho
-  piece(l, (q) => { q.lock(x + 1, sh - 14, x - 8, sh - 24, x - 14, sh - 8, 4, PLUME, 0.4); }); piece(l, (q) => { q.ball(x + 2, sh - 6, 7.2, 8, STEEL, 0.1); q.poly([[x + 2, sh - 9], [x + 11.5, sh - 6], [x + 9, sh + 1], [x + 2, sh + 2]], STEEL[2]!); q.line(x + 2, sh - 9, x + 11, sh - 6, STEEL[4]!); }); l.line(x + 4, sh - 5, x + 10, sh - 4, INK, 2); l.set(x + 7, sh - 4.5, HOT[3]!); for (const k of [4, 6, 8]) l.set(x + k, sh - 1, INK);
+  const r = rig(a, f), hip = -21 + r.bob, sh = -43 + r.bob, x = r.lean * 0.8, puff = a === 'walk' ? f / 6 : f / 3, hot = a !== 'walk';
+  // caldeira nas costas, com fornalha acesa e dois escapes
+  pipe(l, x - 17, sh - 1, hot ? 15 : 13, 2.6, puff); pipe(l, x - 10, sh - 4, hot ? 13 : 11, 2.2, (puff + 0.4) % 1);
+  piece(l, (q) => { q.limb(x - 14, sh + 3, x - 13, hip + 2, 8, 7.5, COPPER); for (const y of [sh + 3, hip - 1]) { q.rect(x - 22, y, 16, 2, BRASS[2]!); } }); l.disc(x - 16, sh + 11, 3.6, INK); l.disc(x - 16, sh + 11, 2.7, HOT[hot ? 3 : 2]!); l.disc(x - 16, sh + 11.5, 1.3, HOT[4]!);
+  // pernas: haste de latão, joelho de engrenagem, bota de ferro
+  for (const s of [-1, 1]) { const fx = s * 4 + s * r.step * 7, up = Math.max(0, s * r.step) * 3, kx = (s * 2 + fx) / 2 + 3, ky = hip * 0.52 - up; piece(l, (q) => { q.limb(s * 2, hip, kx, ky, 4.2, 3.4, IRON); q.limb(kx, ky, fx, -4 - up, 2.2, 2.2, STEEL); q.limb(kx - 3, ky + 1, fx - 3.4, -4 - up, 1.2, 1.2, BRASS); }); piece(l, (q) => q.poly([[fx - 5, 1 - up], [fx + 8, 1 - up], [fx + 5, -6 - up], [fx - 4, -7 - up]], IRON[3]!)); piece(l, (q) => gear(q, kx, ky, 3.6, BRASS, r.step, 7)); }
+  // tronco: couraça rebitada, com manômetro
+  piece(l, (q) => { q.limb(-0.5, hip + 1, x * 0.8, sh + 6, 7.5, 9.5, IRON); q.poly([[-8, hip - 1], [9, hip - 1], [8, hip + 6], [1, hip + 4], [-7, hip + 6]], COPPER[1]!); q.rect(-8, hip - 2, 17, 3, BRASS[2]!); q.line(x - 5, sh + 1, x + 1, hip - 3, BRASS[2]!, 2); });
+  // broca: gira a cada quadro, e avança no golpe
+  const low = a !== 'walk', ga = low ? (a === 'wind' ? -0.12 : 0.04) : -0.95, push = a === 'hit' ? [14, 12, 4][f]! : a === 'wind' ? -7 : 0, gx = x + 6 + push, gy = sh + 13, C = Math.cos(ga), S = Math.sin(ga), at = (u: number, v: number): [number, number] => [gx + C * u - S * v, gy + S * u + C * v], turn = (a === 'walk' ? f : f * 2 + 1) % 3;
+  piece(l, (q) => { q.limb(...at(-13, 0), ...at(12, 0), 2.6, 2.6, IRON); q.limb(...at(-6, 3), ...at(9, 3), 1.2, 1.2, BRASS); q.limb(...at(9, 0), ...at(17, 0), 6, 6, BRASS); });
+  piece(l, (q) => { q.poly([at(17, -7), at(17, 7), at(44, 0)], (px, py) => { const v = -S * (px - gx) + C * (py - gy); return STEEL[v < -2 ? 4 : v < 1.5 ? 3 : 2]!; }); }); for (let i = 0; i < 4; i++) { const u = 19 + ((i * 3 + turn) * 25) / 12, w = 7 * (1 - (u - 17) / 27); if (w > 1) l.line(...at(u - 2, -w), ...at(u + 2, w), STEEL[0]!); }
+  if (a === 'hit' && f < 2) for (let i = 0; i < 4; i++) l.disc(...at(-16 - i * 5, Math.sin(i * 2 + f) * 3), 2 + i, hex('#e8e2e8', 190 - i * 40));
+  piece(l, (q) => { q.limb(x + 2, sh + 4, gx, gy, 3.6, 3, COPPER); q.ball(gx, gy, 3.6, 3.4, IRON, 0.1); });
+  // escudo: escotilha de caldeira, com rebites, volante e o fogo aparecendo na fresta
+  const sx = x + (a === 'hit' ? 3 : 12), sy = sh + (a === 'hit' ? 16 : 17);
+  piece(l, (q) => { q.ball(sx, sy, 10.5, 13, BRASS); q.ball(sx, sy, 8.2, 10.6, IRON, 0.05); }); for (let i = 0; i < 8; i++) { const [px, py] = polar(sx, sy, (i / 8) * TAU + 0.2, 9.6); l.set(px, py, BRASS[0]!); l.set(px, py - 1, BRASS[3]!); }
+  for (let i = 0; i < 3; i++) l.rect(sx - 4, sy + 4 + i * 2, 9, 1, HOT[3 - i]!);
+  piece(l, (q) => { q.ring(sx, sy - 3, 5.6, 2, IRON[4]!); for (let i = 0; i < 3; i++) { const [px, py] = polar(sx, sy - 3, (i / 3) * TAU + 0.5, 5); q.line(sx, sy - 3, px, py, IRON[4]!); } q.disc(sx, sy - 3, 1.6, PLAID[2]!); }, null);
+  piece(l, (q) => gear(q, x - 3, sh + 3, 6.4, BRASS, puff * 0.7, 8)); piece(l, (q) => q.ball(x - 3, sh + 2.5, 4, 3.6, COPPER, 0.15));
+  // elmo de ferro escuro: bico de aríete, fresta em brasa e uma crista de engrenagem
+  piece(l, (q) => q.lock(x - 2, sh, x - 9, sh - 9, x - 13, sh + 3, 2.2, LEATHER, 0.3)); piece(l, (q) => gear(q, x - 1, sh - 15, 5.4, BRASS, puff * 0.7, 9));
+  piece(l, (q) => { q.poly([[x - 6, sh - 3], [x - 5, sh - 13], [x + 1, sh - 17], [x + 7, sh - 14], [x + 9, sh - 8], [x + 14, sh - 3], [x + 7, sh + 4], [x - 3, sh + 3]], (px, py) => IRON[Math.max(1, Math.min(4, Math.round(3.2 - (px - x) / 6 - (py - sh + 8) / 14)))]!); q.line(x + 1, sh - 17, x + 9, sh - 8, BRASS[3]!, 2); q.rect(x - 6, sh - 1, 14, 2, BRASS[2]!); });
+  l.poly([[x + 1, sh - 9], [x + 10, sh - 7], [x + 9, sh - 4], [x + 2, sh - 5]], INK); l.line(x + 3, sh - 7, x + 9, sh - 5.5, hot ? HOT[4]! : HOT[3]!); l.line(x + 3, sh - 6, x + 8, sh - 4.8, HOT[2]!); for (const k of [6, 8, 10]) l.set(x + k, sh - 1.5, INK);
 }
 /** Mercante de carvão: cartola, monóculo, sobretudo e um saco nas costas. */
 function mercante(l: Img, a: Act, f: number): void {
@@ -136,43 +144,47 @@ function fornalha(l: Img, a: Big, f: number): void {
   if (blow && f) for (let i = 0; i < 9; i++) l.disc(12 + L + i * 3.4, y + 10 - Math.sin(i * 1.7) * 5, 5 - i * 0.4, HOT[Math.max(1, 4 - Math.floor(i / 3))]!);
 }
 
-// ---- o Lenhador-Mor
-export type MorAct = 'idle' | 'corta' | 'pisa' | 'fisga' | 'sopra' | 'urra' | 'aberto';
-/** As três máquinas numa só: pernas do guindaste, peito da fornalha, braço da serra. Na segunda fase, vinhas racham o peito. */
-export function lenhadorMor(l: Img, a: MorAct, f: number, phase: 1 | 2): void {
-  const p = (f / 4) * TAU, still = a === 'idle' || a === 'aberto', b = still ? Math.sin(p) * 2 + (a === 'aberto' ? 9 : 0) : a === 'pisa' ? [-9, 9, 5][f]! : a === 'urra' ? [5, -7, -5][f]! : [3, 5, 4][f]!;
-  const L = still ? (a === 'aberto' ? 5 + Math.sin(p * 2) * 2 : 0) : { corta: [-12, 13, 15], pisa: [-3, 4, 2], fisga: [-10, 11, 7], sopra: [-8, 7, 5], urra: [5, -8, -6], idle: [0], aberto: [0] }[a][f]!;
-  const cy = -98 + b, foot = a === 'pisa' && f === 0 ? 18 : 0;
-  // braço de trás: o guindaste
-  const arm: [number, number, number, number] = a === 'fisga' ? [[-66, -146, -40, -196], [-10, -150, 72, -132], [-24, -140, 46, -118]][f] as never : a === 'pisa' ? [[-72, -150, -58, -196], [-70, -84, -64, -34], [-70, -88, -68, -42]][f] as never : a === 'urra' ? [[-62, -86, -60, -44], [-82, -140, -104, -186], [-80, -138, -100, -178]][f] as never : [-70, -98, -76, -58 - Math.sin(p) * 3];
-  piece(l, (q) => { q.limb(-42 + L, -136 + b, arm[0], arm[1], 9, 8, COAT); q.limb(arm[0], arm[1], arm[2], arm[3], 7, 6, COAT); }); for (let i = 1; i < 6; i++) { const t = i / 6, x = arm[0] + (arm[2] - arm[0]) * t, y = arm[1] + (arm[3] - arm[1]) * t; l.line(x - 6, y - 3, x + 6, y + 3, INK, 2); } piece(l, (q) => gear(q, arm[0], arm[1], 10, BRASS, f * 0.5)); hook(l, arm[2], arm[3], 1.9);
-  // pernas
-  for (const s of [-1, 1]) strut(l, s * 20 + L * 0.3, -54 + b, s * 37 + L * 0.2, -36 - (s > 0 ? foot : 0), s * 31, 3 - (s > 0 ? foot : 0), 12, NAVY);
-  piece(l, (q) => { q.poly([[-36 + L * 0.4, -66 + b], [38 + L * 0.4, -66 + b], [28 + L * 0.3, -42 + b], [-26 + L * 0.3, -42 + b]], IRON[2]!); q.rect(-36 + L * 0.4, -66 + b, 74, 4, IRON[4]!); }); piece(l, (q) => gear(q, 2 + L * 0.3, -50 + b, 11, BRASS, f * 0.4, 10));
-  // chaminés nas costas e o tronco
-  pipe(l, -34 + L, -142 + b, 34, 7, f / 4); pipe(l, -16 + L, -150 + b, 28, 6, f / 4 + 0.5);
-  piece(l, (q) => { q.fill(-50 + L, cy - 52, 54 + L, cy + 38, (px, py) => { const u = (px - 2 - L) / (50 - Math.max(0, py - cy) * 0.35); return Math.abs(u) > 1 || py < cy - 22 - Math.sqrt(Math.max(0, 1 - u * u)) * 28 ? null : RUST[Math.max(0, Math.min(3, Math.round(2.5 - u * 1.7 - (py - cy) / 70 - (Math.floor(py - b + 300) % 17 === 0 ? 1.4 : 0))))]!; }); q.rect(-47 + L, cy + 27, 96, 8, BRASS[1]!); q.rect(-47 + L, cy + 27, 96, 2, BRASS[3]!); });
-  rivets(l, [-38, -26, 32, 42].flatMap((x) => [[x + L, cy - 20], [x + L, cy + 6]] as const));
-  // a caldeira do peito
-  const open = a === 'aberto', heat = open ? 1.45 : a === 'sopra' ? [1, 1.4, 1.3][f]! : phase === 2 ? 1 : 0.7;
-  piece(l, (q) => { q.fill(-26 + L, cy - 28, 36 + L, cy + 25, (px, py) => (((px - 5 - L) / 31) ** 2 + (Math.min(0, py - cy) / 28) ** 2 > 1.02 ? null : IRON[py < cy - 18 ? 4 : 2]!)); }); mouth(l, 5 + L, cy + 1, 25, 21, heat, f, open ? 0 : 5);
-  if (open) { l.ball(5 + L, cy + 2, 13 + Math.sin(p) * 1.5, 13 + Math.sin(p) * 1.5, HOT, 0.3); for (const s of [-1, 1]) piece(l, (q) => { q.poly([[5 + L + s * 25, cy - 20], [5 + L + s * 42, cy - 26], [5 + L + s * 43, cy + 20], [5 + L + s * 25, cy + 22]], IRON[s < 0 ? 3 : 1]!); q.line(5 + L + s * 34, cy - 20, 5 + L + s * 34, cy + 18, IRON[0]!, 2); }); }
-  if (a === 'sopra' && f) for (let i = 0; i < 12; i++) l.disc(22 + L + i * 5, cy + 6 + Math.sin(i * 1.9 + f) * 7, 9 - i * 0.6, HOT[Math.max(1, 4 - Math.floor(i / 3))]!);
-  if (phase === 2) {
-    for (const pts of [[[-20, -24], [-6, -8], [-14, 6], [2, 22]], [[30, -22], [18, -6], [27, 8], [14, 24]]] as const) for (let i = 0; i < 3; i++) l.line(pts[i]![0] + L, cy + pts[i]![1], pts[i + 1]![0] + L, cy + pts[i + 1]![1], HOT[4]!, 2);
-    piece(l, (q) => { q.lock(-30 + L, cy + 30, -48 + L, cy, -22 + L, cy - 22, 4, VINE, 0.3); q.lock(-22 + L, cy - 22, 2 + L, cy - 44, 24 + L, cy - 30, 3.6, VINE, 0.3); q.lock(40 + L, cy + 30, 54 + L, cy + 2, 32 + L, cy - 14, 4, VINE, 0.3); q.lock(-24 + L * 0.4, -44 + b, -48, -26, -28, -8, 4, VINE, 0.3); });
-    for (const [x, y] of [[-40, 8], [-30, -14], [-6, -36], [16, -36], [46, 10], [38, -8]] as const) { l.poly([[x + L, cy + y], [x + 5 + L, cy + y - 6], [x + 9 + L, cy + y - 1], [x + 4 + L, cy + y + 3]], VINE[3]!); }
-  }
-  // cabeça: elmo de lenhador com três lampiões
-  const hx = 18 + L * 1.2, hy = -160 + b + (a === 'urra' && f ? -5 : 0) + (open ? 9 : 0), eye = open ? hex2('#5a5a6a') : phase === 2 || !still ? HOT : hex2('#ffd76b');
-  piece(l, (q) => q.limb(hx - 8, hy + 20, hx - 4, hy + 10, 12, 12, IRON)); piece(l, (q) => { q.fill(hx - 25, hy - 16, hx + 25, hy + 17, (px, py) => { const u = (px - hx) / 23; return Math.abs(u) > 1 || py > hy + 15 - u * u * 5 ? null : COPPER[Math.max(0, Math.min(4, Math.round(2.6 - u * 1.8)))]!; }); q.poly([[hx + 2, hy + 8], [hx + 26, hy + 8], [hx + 23, hy + 19], [hx + 6, hy + 19]], IRON[2]!); for (let i = 0; i < 4; i++) q.rect(hx + 6 + i * 5, hy + 9, 2, 9, INK); });
-  lamp(l, hx + 13, hy - 2, 6.5, eye); lamp(l, hx - 3, hy - 1, 5, eye); lamp(l, hx + 24, hy - 1, 3.4, eye);
-  piece(l, (q) => { q.fill(hx - 28, hy - 34, hx + 28, hy - 10, (px, py) => (((px - hx) / 25) ** 2 + ((py - hy + 12) / 22) ** 2 <= 1 && py < hy - 11 ? COAT[px < hx - 9 ? 3 : px < hx + 9 ? 2 : 1]! : null)); q.rect(hx - 28, hy - 14, 62, 5, COAT[3]!); q.rect(hx - 28, hy - 10, 62, 2, COAT[0]!); }); piece(l, (q) => gear(q, hx + 6, hy - 22, 7, BRASS, f * 0.3, 8));
-  // braço da frente: a serra
-  const near: [number, number, number, number] = a === 'corta' ? [[6, -152, -20, -186], [76, -94, 88, -58], [58, -66, 40, -34]][f] as never : a === 'pisa' ? [[64, -136, 62, -176], [70, -78, 72, -40], [68, -82, 72, -46]][f] as never : a === 'urra' ? [[60, -90, 66, -48], [84, -132, 96, -172], [82, -130, 94, -166]][f] as never : [64, -92 + b, 70, -48 + Math.sin(p) * 3 + (open ? 14 : 0)];
-  piece(l, (q) => { q.limb(44 + L, -136 + b, near[0], near[1], 12, 10, COPPER); q.limb(near[0], near[1], near[2], near[3], 9, 8, STEEL); }); piece(l, (q) => q.ball(near[0], near[1], 11, 11, BRASS)); piece(l, (q) => saw(q, near[2], near[3], 29, f * 0.8 + (a === 'corta' ? 0.4 : 0)));
-  for (const s of [-44, 44]) { piece(l, (q) => { q.ball(s + L, -140 + b, 17, 14, COPPER, 0.06); q.rect(s - 16 + L, -137 + b, 32, 4, BRASS[2]!); }); rivets(l, [[s - 9 + L, -145 + b], [s + L, -148 + b], [s + 9 + L, -145 + b]]); }
-}
+// ---- o Lenhador-Mor, em peças. Quem monta e move é apps/client/src/render/mor.ts; o pivô de cada peça é a junta.
+type Part = [size: readonly [w: number, h: number, ax: number, ay: number], n: number, draw: (l: Img, f: number) => void];
+/** Meio-arco da boca da caldeira, medido do centro dela. */
+const arch = (x: number, y: number, w: number, h: number): boolean => Math.abs(x) <= w && y <= h - 4 && (x / w) ** 2 + (Math.min(0, y) / h) ** 2 <= 1.02;
+const EYES: [number, readonly Ramp[]] = [3, [hex2('#3a3a46'), hex2('#ffd76b'), HOT]];
+const eye = (r: number): Part => [[24, 24, 12, 12], EYES[0], (l, f) => lamp(l, 0, 0, r, EYES[1][f]!)];
+const MOR: Record<string, Part> = {
+  // membros apontam para a direita
+  coxa: [[62, 40, 18, 20], 1, (l) => { piece(l, (q) => q.limb(0, 0, 30, 0, 13, 11, NAVY)); piece(l, (q) => { q.rect(4, -13, 5, 26, BRASS[2]!); q.rect(4, -13, 5, 3, BRASS[3]!); }); }],
+  canela: [[72, 40, 18, 20], 1, (l) => { piece(l, (q) => { q.limb(6, -6, 38, -5, 3, 3, BRASS); q.limb(0, 1, 38, 1, 9, 8, STEEL); }); for (const x of [14, 22, 30]) l.line(x, -5, x, 8, STEEL[1]!); piece(l, (q) => q.ball(0, 0, 12, 12, BRASS)); l.disc(0, 0, 4, BRASS[0]!); l.disc(0, 0, 2, BRASS[3]!); }],
+  pe: [[60, 34, 28, 26], 1, (l) => { piece(l, (q) => { q.poly([[-22, 4], [27, 4], [20, -12], [-14, -14]], IRON[2]!); q.line(-14, -13, 20, -11, IRON[4]!, 2); q.rect(-21, 0, 46, 3, IRON[1]!); }); rivets(l, [[-10, -5], [3, -5], [15, -5]]); }],
+  quadril: [[92, 40, 44, 16], 1, (l) => { piece(l, (q) => { q.poly([[-37, -12], [38, -12], [28, 13], [-26, 13]], IRON[2]!); q.rect(-37, -12, 75, 4, IRON[4]!); }); }],
+  chamine: [[26, 56, 13, 50], 1, (l) => { piece(l, (q) => { q.limb(0, 0, 0, -38, 7, 7, IRON); q.rect(-9, -42, 18, 5, BRASS[2]!); q.rect(-9, -42, 18, 1, BRASS[3]!); q.rect(-8, -20, 16, 3, BRASS[1]!); }); }],
+  tronco: [[128, 116, 60, 96], 2, (l, f) => {
+    piece(l, (q) => { q.fill(-50, -92, 54, 0, (px, py) => { const u = (px - 2) / (50 - Math.max(0, py + 40) * 0.35); return Math.abs(u) > 1 || py < -62 - Math.sqrt(Math.max(0, 1 - u * u)) * 28 ? null : RUST[Math.max(0, Math.min(3, Math.round(2.5 - u * 1.7 - (py + 40) / 70 - (Math.floor(py + 300) % 17 === 0 ? 1.4 : 0))))]!; }); q.rect(-47, -12, 96, 9, BRASS[1]!); q.rect(-47, -12, 96, 2, BRASS[3]!); });
+    rivets(l, [-38, 42].flatMap((x) => [[x, -62], [x, -46], [x, -30]] as const));
+    piece(l, (q) => { for (const [x0, y0, x1, y1] of [[-44, -52, -34, -74], [48, -52, 40, -74]] as const) q.limb(x0, y0, x1, y1, 2.4, 2.4, BRASS); });
+    piece(l, (q) => q.fill(-26, -68, 36, -11, (px, py) => (arch(px - 5, py + 40, 31, 28) ? IRON[py < -58 ? 4 : 2]! : null))); l.fill(-20, -62, 30, -18, (px, py) => (arch(px - 5, py + 39, 25, 22) ? hex('#140806') : null));
+    if (f) for (const pts of [[[-24, -66], [-34, -56], [-30, -44], [-44, -34]], [[34, -66], [44, -54], [39, -42], [50, -30]], [[2, -70], [8, -78], [0, -84]]] as const) for (let i = 0; i + 1 < pts.length; i++) l.line(pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1], HOT[3]!, 2);
+  }],
+  /** Meia porta de grade, com a dobradiça no pivô. A outra é a mesma, espelhada. */
+  porta: [[40, 60, 6, 30], 1, (l) => { const at = (x: number, y: number): boolean => arch(x - 26, y, 26, 24) && x <= 26; piece(l, (q) => q.fill(0, -25, 26, 21, (x, y) => (at(x, y) && (!at(x - 3, y) || !at(x, y - 3) || x > 23 || y > 16 || Math.round(x) % 8 < 3) ? IRON[Math.round(x) % 8 === 0 ? 4 : 2]! : null))); piece(l, (q) => { q.rect(-3, -9, 7, 5, BRASS[2]!); q.rect(-3, 7, 7, 5, BRASS[2]!); }); }],
+  cabeca: [[90, 76, 40, 56], 1, (l) => {
+    piece(l, (q) => q.limb(-6, 14, -3, 2, 12, 12, IRON)); piece(l, (q) => q.fill(-23, -26, 25, 7, (px, py) => { const u = px / 23; return Math.abs(u) > 1 || py > 6 - u * u * 4 ? null : COPPER[Math.max(0, Math.min(4, Math.round(2.6 - u * 1.8)))]!; }));
+    piece(l, (q) => { q.fill(-28, -44, 28, -20, (px, py) => ((px / 25) ** 2 + ((py + 22) / 22) ** 2 <= 1 && py < -21 ? COAT[px < -9 ? 3 : px < 9 ? 2 : 1]! : null)); q.rect(-28, -24, 62, 5, COAT[3]!); q.rect(-28, -20, 62, 2, COAT[0]!); }); rivets(l, [[-18, -28], [22, -28]]);
+  }],
+  queixo: [[40, 28, 6, 8], 1, (l) => { piece(l, (q) => { q.poly([[-2, -3], [25, -3], [22, 11], [4, 11]], IRON[2]!); q.line(-2, -3, 25, -3, IRON[4]!); }); for (let i = 0; i < 4; i++) { l.poly([[3 + i * 5.5, -2], [7 + i * 5.5, -2], [5 + i * 5.5, 5]], STEEL[4]!); } }],
+  olho0: eye(6.5), olho1: eye(5), olho2: eye(3.4),
+  ombro: [[44, 36, 22, 18], 1, (l) => { piece(l, (q) => { q.ball(0, 0, 18, 15, COPPER, 0.06); q.rect(-17, 3, 34, 4, BRASS[2]!); }); rivets(l, [[-9, -5], [0, -8], [9, -5]]); }],
+  braco: [[78, 36, 16, 18], 1, (l) => { piece(l, (q) => q.limb(0, 0, 50, 0, 12, 10, COPPER)); piece(l, (q) => { q.rect(18, -12, 5, 24, BRASS[2]!); q.rect(34, -11, 5, 22, BRASS[2]!); }); }],
+  punho: [[76, 36, 16, 18], 1, (l) => { piece(l, (q) => q.limb(0, 0, 44, 0, 9, 9, STEEL)); for (const x of [16, 26, 36]) l.rect(x, -8, 2, 16, STEEL[1]!); piece(l, (q) => q.ball(0, 0, 11.5, 11.5, BRASS)); l.disc(0, 0, 4, BRASS[0]!); l.disc(0, 0, 2, BRASS[3]!); }],
+  /** Haste do pistão: o cliente estica na largura. */
+  haste: [[24, 20, 0, 10], 1, (l) => { l.fill(0, -7, 23, 7, (_, y) => (Math.abs(y) > 5.4 ? INK : STEEL[y < -2 ? 4 : y < 2 ? 3 : 1]!)); }],
+  serra: [[76, 76, 38, 38], 1, (l) => piece(l, (q) => saw(q, 0, 0, 29, 0))],
+  lanca: [[78, 40, 14, 20], 1, (l) => { piece(l, (q) => { for (const y of [-7, 7]) q.limb(0, y, 50, y * 0.7, 2.4, 2.2, COAT); for (let i = 0; i < 5; i++) { const x = i * 10, d = i % 2 ? 1 : -1; q.limb(x, d * 7, x + 10, -d * 6.4, 1.6, 1.6, COAT); } }); }],
+  polia: [[30, 30, 15, 15], 1, (l) => piece(l, (q) => gear(q, 0, 0, 10, BRASS, 0))], engrenagem: [[34, 34, 17, 17], 1, (l) => piece(l, (q) => gear(q, 0, 0, 12, BRASS, 0, 10))],
+  gancho: [[60, 66, 28, 10], 1, (l) => hook(l, 0, 0, 2.2)],
+  elo: [[16, 16, 8, 8], 2, (l, f) => piece(l, (q) => { q.ball(0, 0, f ? 3 : 5.4, f ? 2.4 : 3.8, RUST, f ? 0 : 0.15); if (!f) q.disc(0, 0, 1.6, INK); })],
+  vinha: [[128, 116, 60, 96], 1, (l) => { piece(l, (q) => { q.lock(-32, -8, -50, -40, -24, -62, 4, VINE, 0.3); q.lock(-24, -62, 0, -86, 24, -70, 3.6, VINE, 0.3); q.lock(40, -8, 56, -36, 34, -56, 4, VINE, 0.3); }); for (const [x, y] of [[-42, -30], [-32, -54], [-8, -76], [14, -76], [46, -28], [40, -48]] as const) l.poly([[x, y], [x + 5, y - 6], [x + 9, y - 1], [x + 4, y + 3]], VINE[3]!); }],
+};
+const MOR_PARTS = (s: number): Record<string, PropSprite> => Object.fromEntries(Object.entries(MOR).map(([id, [[w, h, ax, ay], n, draw]]) => [`mor_${id}`, set(w, h, ax, ay, n, draw, s)]));
 
 const SMALL = { lenhador, cavaleiro, mercante, serrote };
 const MACHINES: Record<string, { draw: (l: Img, a: Big, f: number) => void; acts: Big[]; size: [number, number, number, number] }> = {
@@ -181,13 +193,10 @@ const MACHINES: Record<string, { draw: (l: Img, a: Big, f: number) => void; acts
   fornalha: { draw: fornalha, acts: ['sopra', 'cospe'], size: [120, 134, 56, 124] },
 };
 export const COMPANY_SPRITES: Record<string, PropSprite> = {};
-for (const [id, draw] of Object.entries(SMALL)) for (const a of ['walk', 'wind', 'hit'] as const) COMPANY_SPRITES[`${id}_${a}`] = set(104, 76, 42, 68, N[a], (l, f) => draw(l, a, f));
+for (const [id, draw] of Object.entries(SMALL)) for (const a of ['walk', 'wind', 'hit'] as const) COMPANY_SPRITES[`${id}_${a}`] = set(110, 88, 42, 80, N[a], (l, f) => draw(l, a, f));
 for (const [id, m] of Object.entries(MACHINES)) for (const a of ['idle', ...m.acts] as Big[]) COMPANY_SPRITES[`${id}_${a}`] = set(...m.size, a === 'idle' ? 4 : 3, (l, f) => m.draw(l, a, f));
-const MOR: [MorAct, number][] = [['idle', 4], ['corta', 3], ['pisa', 3], ['fisga', 3], ['sopra', 3], ['urra', 3], ['aberto', 4]];
-const MOR_SIZE = [256, 246, 116, 232] as const;
-for (const phase of [1, 2] as const) for (const [a, n] of MOR) if (phase === 2 || a !== 'aberto') COMPANY_SPRITES[`lenhador_mor${phase === 2 ? '2' : ''}_${a}`] = set(...MOR_SIZE, n, (l, f) => lenhadorMor(l, a, f, phase));
+Object.assign(COMPANY_SPRITES, MOR_PARTS(1));
 export const COMPANY_POSTERS: Record<string, PropSprite> = {
-  lenhador_mor: set(...MOR_SIZE, 3, (l, f) => lenhadorMor(l, f === 0 ? 'idle' : 'urra', f === 0 ? 0 : f - 1, 1), 2),
-  lenhador_mor2: set(...MOR_SIZE, 1, (l) => lenhadorMor(l, 'urra', 1, 2), 2),
-  lenhador: set(104, 76, 42, 68, 1, (l) => lenhador(l, 'walk', 1), 3), cavaleiro: set(104, 76, 42, 68, 1, (l) => cavaleiro(l, 'walk', 1), 3), mercante: set(104, 76, 42, 68, 1, (l) => mercante(l, 'walk', 1), 3),
+  ...MOR_PARTS(2),
+  lenhador: set(104, 76, 42, 68, 1, (l) => lenhador(l, 'walk', 1), 3), cavaleiro: set(104, 88, 42, 80, 1, (l) => cavaleiro(l, 'walk', 1), 3), mercante: set(104, 76, 42, 68, 1, (l) => mercante(l, 'walk', 1), 3),
 };

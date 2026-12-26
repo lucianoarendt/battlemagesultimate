@@ -122,7 +122,7 @@ export class StoryMode {
     if (b === 'offer') this.hint(0.01);
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
     if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter.title, tale.letter.lines, tale.letter.sign, () => this.close())));
-    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(12, 'A couraça segura tudo. Raízes do Roberson prendem as pernas dele, e aí a caldeira abre.'); });
+    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(12, 'A couraça segura tudo. Prenda as pernas dele com as raízes do Roberson, e a caldeira se abre.'); });
     if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
     if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, 'Agora são dois. ', h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });

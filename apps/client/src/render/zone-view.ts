@@ -76,7 +76,7 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
       g.fillStyle = lit ? '#fff4c4' : '#ff8a2a'; g.fillRect(Math.round(z.x) + 4, Math.round(y) - 13, 4, 4); g.fillStyle = '#c2380f'; g.fillRect(Math.round(z.x) - 3, Math.round(y) + 1, 6, 2);
       break;
     }
-    case 'crane_log': case 'mor_logs': {
+    case 'crane_log': {
       if (on > 7) break;
       const left = Math.max(0, -on); if (left > 16) break;
       const a = ((z.id * 37) % 9 - 4) * 0.11 + left * 0.05; blit(g, assets.fx, FX['tora']!, 0, z.x, z.y - 10 - left * 22 - (on > 0 ? Math.sin((on / 7) * Math.PI) * 9 : 0), a || 0.0001);

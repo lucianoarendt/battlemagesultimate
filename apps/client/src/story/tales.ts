@@ -29,10 +29,10 @@ export const TALES: Record<DungeonId, Tale> = {
   },
   floresta: {
     entering: 'Entrando na mata…', first: DUSK, later: MILL, scenes: FLORESTA, boss: { name: 'O Lenhador-Mor', music: 6 },
-    souls: ['“O barqueiro não vem. Você o conhece?”', '“Fui raposa por seis verões. Leve o que juntei.”', '“Fui carvalho. Minha última súplica é que a mata continue.”', '“Ele nos ouviu a vida inteira. Agora ouça por ele.”', '“Quando isso acabar, nos leve para o outro lado.”'],
-    letter: { title: 'Uma carta, com cheiro de framboesa', lines: ['Você demorou! Tudo bem, mil anos também é demorar.', 'O barqueiro está na serraria. Prenderam ele porque ele não parava de pedir licença para as árvores. Quando soltar, não agradece muito: ele fica sem jeito.', 'Guardei um lugar na barca. Não para mim. Para quando você cansar.'], sign: 'Sem assinatura. Dois corações, um deles torto.' },
-    enter: { trilha: 'Cavaleiros seguram golpes de frente. Ataque pelas costas, ou logo depois que eles golpeiam.', margem: 'Conduza o Roberson até a água: a barca atravessa, com os dois a bordo.', comportas: 'Três placas no chão, e vocês são dois. Os esqueletos do Necromante também pesam.' },
-    clear: { serraria: 'O broto ao lado do barranco dorme. As raízes do Roberson acordam ele.', beira: 'Para o sul, a margem do rio.', fornalha: 'Outro broto, na beira do fosso. Raízes nele.' },
-    bed: 'Levantar na clareira', fallen: 'Ainda não é a sua vez de subir na barca.',
+    souls: ['“A margem está cheia. Faz tempo que ninguém rema.”', '“Fui raposa. Deixei três filhotes e este calor. Leve o calor.”', '“Fui carvalho. Vi nascer quem me derrubou. Não guardo raiva. Guardo sombra.”', '“Ele perguntou o meu nome. Ninguém pergunta o nome de um cervo.”', '“Não pedimos vingança. Pedimos passagem.”'],
+    letter: { title: 'Uma carta, com cheiro de framboesa', lines: ['Vim contando os tocos pelo caminho. Parei no trezentos, porque já estava dando nome a eles.', 'O barqueiro está na serraria. Ele carregou a dor de todo mundo por tanto tempo que esqueceu que também pesa. Quando abrir a jaula, não diga nada. Só fique.', 'Um dia eu também vou precisar da barca. Guarda um lugar do seu lado?'], sign: 'Sem assinatura. Dois corações, um deles apagado e refeito.' },
+    enter: { trilha: 'A armadura a vapor segura golpes de frente. Ataque a caldeira nas costas, ou logo depois do golpe dele.', margem: 'Conduza o Roberson até a água: a barca atravessa, com os dois a bordo.', comportas: 'Três placas no chão, e vocês são dois. Os mortos do Necromante também têm peso.' },
+    clear: { serraria: 'Um broto dorme na beira do barranco. As raízes do Roberson o acordam.', beira: 'Ao sul fica a margem do rio.', fornalha: 'Outro broto dorme na beira do fosso. Raízes nele.' },
+    bed: 'Levantar na clareira', fallen: 'O rio viu você chegar. E devolveu.',
   },
 };

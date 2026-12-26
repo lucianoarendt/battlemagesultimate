@@ -185,6 +185,13 @@ function rush(c: Ctx, sm: Summon, e: Foe, a: FoeAttack): void {
   c.ev.push({ k: 'foeact', s: sm.s, a: 'bate', x: sm.x, y: sm.y });
 }
 
+/** Em que ponto do golpe o inimigo está, em segundos. Negativo enquanto arma, zero ao soltar, `total` no fim. */
+export function foeClock(sm: Summon): { act: FoeAttack; t: number; total: number } | null {
+  const e = sm.e, act = e && e.act >= 0 ? foeDef(sm).attacks[e.act] : undefined; if (!e || !act) return null;
+  const total = secs(settle(act) + (act.rush?.time ?? 0) + act.after);
+  return { act, t: (e.wind > 0 ? -e.wind : total - e.after) / TICK_RATE, total: total / TICK_RATE };
+}
+
 /** A faixa que uma investida em curso ainda vai varrer, para quem precisa desviar. */
 export function rushLane(sm: Summon): { x: number; y: number; a: number; length: number; radius: number } | null {
   const e = sm.e, a = e && e.act >= 0 && e.wind <= 0 ? foeDef(sm).attacks[e.act]! : null;
@@ -204,7 +211,11 @@ function attack(c: Ctx, sm: Summon, e: Foe, a: FoeAttack, dx: number, dy: number
     return;
   }
   if (a.rush) rush(c, sm, e, a);
-  if (--e.after <= 0) { e.act = -1; e.rest = secs(a.rest * randRange(c.s, 0.8, 1.25) * (e.phase > 1 ? 0.65 : 1)); }
+  if (--e.after <= 0) {
+    const d = Math.hypot(dx, dy), next = a.follow ? foeDef(sm).attacks.findIndex((x) => x.anim === a.follow && d <= x.max) : -1;
+    if (next >= 0) { const n = foeDef(sm).attacks[next]!; e.act = next; e.wind = Math.max(1, secs(n.windup)); c.ev.push({ k: 'foeact', s: sm.s, a: n.anim, x: sm.x, y: sm.y }); return; }
+    e.act = -1; e.rest = secs(a.rest * randRange(c.s, 0.8, 1.25) * (e.phase > 1 ? 0.65 : 1));
+  }
 }
 
 function fall(c: Ctx, sm: Summon): void {

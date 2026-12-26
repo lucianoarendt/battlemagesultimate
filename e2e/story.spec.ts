@@ -92,7 +92,7 @@ test('floresta: o Lenhador-Mor se monta, prende o Roberson e a vitória liberta 
     if (await cine.isVisible()) { await cine.click({ timeout: 1000 }).catch(() => undefined); return false; }
     const s = await state(page); if (s?.story?.away) caged = true;
     if (s?.sums.some((x) => x.s === 'lenhador_mor') && shots < 3) { await page.waitForTimeout(1400); await page.screenshot({ path: info.outputPath(`mor-${shots++}.png`) }); }
-    await page.evaluate(() => { const w = (window as unknown as Debug).bm.session?.state, m = w?.sums.find((x) => x.s === 'lenhador_mor' && x.e && x.e.phase < 2); if (m && m.hp > 411) m.hp = 411; });
+    await page.evaluate(() => { const w = (window as unknown as Debug).bm.session?.state, m = w?.sums.find((x) => x.s === 'lenhador_mor' && x.e && x.e.phase < 2); if (m && m.hp > 371) m.hp = 371; });
     await page.waitForTimeout(shots < 3 && caged ? 300 : 10); await tweak(page, 'chefe'); await page.mouse.move(1100, 360); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); return page.getByTestId('to-map').isVisible();
   }, { timeout: 100_000 }).toBe(true);
   expect(caged).toBe(true); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(2); await page.waitForTimeout(1500); await page.screenshot({ path: info.outputPath('mapa.png') });

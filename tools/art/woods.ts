@@ -46,6 +46,7 @@ export const WOOD_PROPS: Record<string, PropSprite> = {
 export const WOOD_SHOTS: Record<string, PropSprite> = {
   thrown_axe: strip(38, 38, 19, 19, 8, (l, f) => { const a = (f / 8) * TAU, c = Math.cos(a), s = Math.sin(a); l.limb(-c * 11, -s * 11, c * 10, s * 10, 1.6, 1.5, WOOD); const tx = c * 9, ty = s * 9; l.poly([[tx + c * 3, ty + s * 3], [tx + c * 6 - s * 10, ty + s * 6 + c * 10], [tx - c * 6 - s * 10, ty - s * 6 + c * 10], [tx - c * 3, ty - s * 3]], IRON[4]!); l.poly([[tx + c * 3, ty + s * 3], [tx + c * 4 + s * 6, ty + s * 4 - c * 6], [tx - c * 4 + s * 6, ty - s * 4 - c * 6], [tx - c * 3, ty - s * 3]], IRON[2]!); }),
   saw_disc: strip(40, 40, 20, 20, 4, (l, f) => saw(l, 0, 0, 14, (f / 4) * (TAU / 14))),
+  mor_disc: strip(76, 76, 38, 38, 4, (l, f) => saw(l, 0, 0, 29, (f / 4) * (TAU / 14))),
   hot_coal: strip(36, 28, 20, 14, 4, (l, f) => { for (let i = 0; i < 4; i++) l.disc(-5 - i * 3.6, Math.sin(f * 1.6 + i) * 2, 5 - i, HOT[Math.max(0, 3 - i)]!); l.ball(3, 0, 6.6, 6, COAL); l.disc(2, 1, 3.2, HOT[1]!); l.disc(2, 1, 1.8, HOT[3]!); }),
   tora: strip(80, 36, 40, 18, 1, (l) => { l.limb(-28, 0, 28, 0, 11, 11, WOOD); for (const x of [-16, 2, 14]) l.line(x, -5, x + 9, -4, WOOD[1]!); l.ball(29, 0, 5, 11, CUT); l.ring(29, 0, 6, 1, CUT[0]!); }),
   gancho: strip(44, 36, 12, 18, 1, (l) => { l.ball(0, 0, 6, 6, IRON); l.limb(4, 0, 12, 0, 3, 3, IRON); l.lock(12, 0, 24, -14, 26, 4, 4, IRON, 0.4); l.lock(26, 4, 20, 14, 12, 9, 3, IRON, 0.3); }),

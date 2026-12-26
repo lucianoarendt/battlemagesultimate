@@ -29,7 +29,7 @@ export const COMPANY: FoeDef[] = [
     ],
   },
   {
-    id: 'cavaleiro', name: 'Cavaleiro a soldo', hp: 60, speed: 76, radius: 14, keep: 44, push: 0.3, shield: true, coin: 1,
+    id: 'cavaleiro', name: 'Cavaleiro a vapor', hp: 60, speed: 76, radius: 14, keep: 44, push: 0.3, shield: true, coin: 1,
     attacks: [
       { anim: 'golpe', min: 0, max: 76, windup: 0.25, after: 0.7, rest: 0.8, effects: [{ type: 'zone', id: 'lance_thrust', at: 'self', radius: 17, length: 96, delay: 0.45, duration: 0, damage: 12, knockback: 200 }] },
       { anim: 'golpe', min: 100, max: 330, windup: 0.5, after: 0.95, rest: 2, effects: [lane('lance_lane', 250, 16, 0.55, 0.6)], rush: { speed: 430, time: 0.6, radius: 22, damage: 10, knock: 320 } },
@@ -46,15 +46,17 @@ export const COMPANY: FoeDef[] = [
   SAW, CRANE, FURNACE,
   patched(SAW, 130), patched(CRANE, 130), patched(FURNACE, 130),
   {
-    id: 'lenhador_mor', name: 'O Lenhador-Mor', title: 'Três máquinas, uma caldeira, nenhuma árvore de pé', hp: 820, speed: 56, radius: 36, keep: 80, push: 0, boss: true, plated: { phase: 2, open: 4.2 },
+    id: 'lenhador_mor', name: 'O Lenhador-Mor', title: 'Três máquinas, uma só fome', hp: 740, speed: 56, radius: 36, keep: 80, push: 0, boss: true, plated: { phase: 2, open: 4.2 },
+    // Cada golpe sai de uma parte do corpo: a serra do braço direito, o guincho do esquerdo e a caldeira da barriga.
     attacks: [
-      { anim: 'corta', min: 0, max: 220, windup: 0.5, after: 0.7, rest: 0.9, weight: 3, effects: [{ type: 'zone', id: 'mor_cut', at: 'self', radius: 19, length: 215, delay: 0.55, duration: 0, damage: 13, count: 6, turn: 0.36, stepDelay: 0.1, knockback: 150 }] },
-      { anim: 'pisa', min: 0, max: 130, windup: 0.35, after: 0.7, rest: 1, weight: 2, effects: [{ type: 'zone', id: 'mor_stomp', at: 'self', radius: 108, delay: 0.8, duration: 0, damage: 16, knockback: 420 }] },
-      { anim: 'fisga', min: 130, max: 400, windup: 0.45, after: 0.5, rest: 0.7, weight: 3, effects: [{ type: 'zone', id: 'mor_hook', at: 'self', radius: 16, length: 390, delay: 0.75, duration: 0, damage: 9, knockback: -640 }] },
-      { anim: 'sopra', min: 0, max: 340, windup: 0.55, after: 0.5, rest: 1, weight: 3, hold: 1.7, effects: [{ type: 'zone', id: 'mor_fire', at: 'self', radius: 24, length: 310, delay: 0.65, duration: 0, damage: 10, count: 8, turn: 0.22, stepDelay: 0.13, status: [{ k: 'burn', t: 1.5, v: 3 }] }] },
-      { anim: 'corta', min: 160, max: 600, windup: 0.5, after: 0.6, rest: 1, weight: 3, effects: [lane('mor_lane', 480, 34, 0.7, 0.9)], rush: { speed: 520, time: 0.9, radius: 46, damage: 17, knock: 460 } },
-      { anim: 'pisa', min: 0, max: 600, windup: 0.6, after: 0.6, rest: 1.1, weight: 3, phase: 2, effects: [{ type: 'zone', id: 'mor_logs', at: 'enemy', radius: 46, delay: 1.05, duration: 0, damage: 12, count: 7, scatter: 135, stepDelay: 0.2, knockback: 140, range: 600 }] },
-      { anim: 'sopra', min: 0, max: 600, windup: 0.6, after: 0.5, rest: 1, weight: 2, phase: 2, effects: [{ type: 'projectile', id: 'mor_coal', speed: 185, radius: 11, damage: 9, life: 3, count: 12, spread: 5.76, status: [{ k: 'burn', t: 1.5, v: 3 }] }] },
+      { anim: 'corta', min: 0, max: 220, windup: 0.5, after: 0.8, rest: 1.2, weight: 3, effects: [{ type: 'zone', id: 'mor_cut', at: 'self', radius: 19, length: 215, delay: 0.55, duration: 0, damage: 13, count: 6, turn: 0.36, stepDelay: 0.1, knockback: 150 }] },
+      { anim: 'crava', min: 0, max: 130, windup: 0.4, after: 0.8, rest: 1.25, weight: 2, effects: [{ type: 'zone', id: 'mor_stomp', at: 'self', radius: 108, delay: 0.8, duration: 0, damage: 16, knockback: 420 }] },
+      { anim: 'investe', min: 160, max: 600, windup: 0.5, after: 0.7, rest: 1.25, weight: 2, effects: [lane('mor_lane', 480, 34, 0.7, 0.9)], rush: { speed: 520, time: 0.9, radius: 46, damage: 17, knock: 460 } },
+      { anim: 'fisga', min: 130, max: 400, windup: 0.45, after: 0.85, rest: 0.9, weight: 2, follow: 'corta', effects: [{ type: 'zone', id: 'mor_hook', at: 'self', radius: 16, length: 390, delay: 0.75, duration: 0, damage: 9, knockback: -640 }] },
+      { anim: 'martela', min: 90, max: 600, windup: 0.55, after: 0.6, rest: 1.3, weight: 2, hold: 2.1, effects: [{ type: 'zone', id: 'mor_drop', at: 'enemy', radius: 52, delay: 0.95, duration: 0, damage: 12, count: 3, scatter: 62, stepDelay: 0.5, knockback: 220, range: 600 }] },
+      { anim: 'sopra', min: 0, max: 340, windup: 0.6, after: 0.6, rest: 1.4, weight: 3, hold: 2.1, effects: [{ type: 'zone', id: 'mor_fire', at: 'self', radius: 24, length: 310, delay: 0.65, duration: 0, damage: 8, count: 11, turn: 0.2, stepDelay: 0.13, status: [{ k: 'burn', t: 1.5, v: 3 }] }] },
+      { anim: 'lanca', min: 110, max: 600, windup: 0.6, after: 1.1, rest: 1.3, weight: 3, phase: 2, effects: [{ type: 'projectile', id: 'mor_disc', speed: 290, radius: 22, damage: 12, life: 2.8, bounce: 2, knockback: 200 }] },
+      { anim: 'cospe', min: 0, max: 600, windup: 0.6, after: 0.7, rest: 1.3, weight: 2, phase: 2, effects: [{ type: 'projectile', id: 'mor_coal', speed: 195, radius: 11, damage: 9, life: 3, count: 11, spread: 2.9, status: [{ k: 'burn', t: 1.5, v: 3 }] }] },
     ],
   },
 ];
