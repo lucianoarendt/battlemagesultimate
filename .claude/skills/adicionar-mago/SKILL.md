@@ -17,8 +17,9 @@ O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de
    - `pose.anim === 'select'` é a animação de escolha: desenhe atrás do mago um efeito só dele.
    - Confira com `npx tsx tools/art/preview.ts <id> <arquivo.png> 3` e com resolução 3 (`... 1 select down 3`). O cajado não pode cobrir o rosto.
 4. **Ícones.** Cinco desenhos em `tools/art/icons.ts`.
-5. **Efeitos.** Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
+5. **Efeitos.** O som da animação de escolha entra em `PICK`, em `apps/client/src/audio/sfx.ts`. Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
 6. **Gere e olhe.** `npm run art`, `npm run dev`, e use as cinco habilidades no treino.
 7. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 40% e 60%. É só um indício: bot não joga como gente.
-8. Mago novo com status novo: texto em `event-fx.ts`, tom em `mage-view.ts`.
-9. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.
+8. Status novo pede texto em `event-fx.ts` e tom em `mage-view.ts`.
+9. Atualize a lista de magos do `README.md` e regere as capturas com `tools/shots.ts`.
+10. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.

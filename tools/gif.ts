@@ -7,8 +7,8 @@ const FPS = 12.5, W = 480, H = 270;
 
 const browser = await chromium.launch({ channel: process.env['E2E_CHANNEL'] ?? 'msedge' });
 const page = await browser.newPage({ viewport: { width: W * 2, height: H * 2 } });
-await page.goto(`${url}/?debug`);
-await page.getByTestId('quick').waitFor();
+await page.goto(`${url}/?demo`);
+await page.locator('#ui .screen').waitFor({ state: 'detached' });
 await page.waitForTimeout(7000); // passa a contagem e deixa os dois se acharem
 const frames = await page.evaluate(async ({ n, ms, W, H }) => {
   const c = document.createElement('canvas'); c.width = W; c.height = H;

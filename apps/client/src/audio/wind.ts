@@ -30,12 +30,32 @@ export function whiteNoise(ctx: BaseAudioContext, seconds = 5): AudioBuffer {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
+/** Duas vozes quase juntas, com vibrato, em volta de 220 Hz. Tudo fecha um número inteiro de ciclos, então repete sem emenda. */
+const VOICE_HZ = 220, voices = new WeakMap<BaseAudioContext, AudioBuffer>();
+function voice(ctx: BaseAudioContext): AudioBuffer {
+  let b = voices.get(ctx);
+  if (b) return b;
+  const rate = 24000, secs = 4, n = rate * secs, wave = new Float32Array(2048);
+  for (let h = 1; h <= 22; h++) for (let i = 0; i < 2048; i++) wave[i]! += Math.sin((2 * Math.PI * h * i) / 2048) / h * 0.6;
+  b = ctx.createBuffer(1, n, rate); const d = b.getChannelData(0);
+  for (const [cycles, wobbles, phase] of [[VOICE_HZ * secs - 3, 18, 0], [VOICE_HZ * secs + 3, 21, 700]] as const) for (let i = 0; i < n; i++) {
+    const x = (cycles * i / n + 0.18 * Math.sin((2 * Math.PI * wobbles * i) / n)) * 2048 + phase + 2048, k = Math.floor(x), a = wave[k & 2047]!;
+    d[i]! += a + (wave[(k + 1) & 2047]! - a) * (x - k);
+  }
+  voices.set(ctx, b);
+  return b;
+}
+/** Filtro que muda de afinação em passos de 3 ms: recalcular a cada amostra custaria várias vezes mais e soa igual. */
+function filter(ctx: BaseAudioContext, type: BiquadFilterType, q: number, f: number): BiquadFilterNode {
+  const b = ctx.createBiquadFilter(); b.type = type; b.Q.value = q; b.frequency.value = f; b.frequency.automationRate = 'k-rate';
+  return b;
+}
 /** Salão enorme: ruído que escurece enquanto morre. */
-export function hall(ctx: BaseAudioContext, seconds = 5): ConvolverNode {
+export function hall(ctx: BaseAudioContext, seconds = 3.4): ConvolverNode {
   const n = Math.round(ctx.sampleRate * seconds), b = ctx.createBuffer(2, n, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c); let low = 0;
-    for (let i = 0; i < n; i++) { const t = i / n; low += ((Math.random() * 2 - 1) - low) * (0.55 * (1 - t) ** 2 + 0.05); d[i] = low * Math.min(1, i / (ctx.sampleRate * 0.03)) * Math.exp(-5.5 * t); }
+    for (let i = 0; i < n; i++) { const t = i / n; low += ((Math.random() * 2 - 1) - low) * (0.55 * (1 - t) ** 2 + 0.05); d[i] = low * Math.min(1, i / (ctx.sampleRate * 0.03)) * Math.exp(-4.2 * t) * (1 - t); }
   }
   const node = ctx.createConvolver(); node.buffer = b;
   return node;
@@ -60,14 +80,14 @@ export class Wind {
     for (const f of this.fade) { f.gain.setValueAtTime(0, start); f.gain.linearRampToValueAtTime(1, start + fadeIn); }
 
     // Sopro de fundo, que nunca para.
-    this.breath = ctx.createBiquadFilter(); this.breath.type = 'lowpass'; this.breath.frequency.value = mood.air * 0.6; this.breath.Q.value = 0.8;
+    this.breath = filter(ctx, 'lowpass', 0.8, mood.air * 0.6);
     this.gust = ctx.createGain(); this.gust.gain.value = 0.05;
     this.hiss(start).connect(this.breath).connect(this.gust); this.send(this.gust, 0.7, 0.6);
     // A voz do vento: o mesmo sopro passando por frestas afinadas, com um fio de tom puro por dentro.
     for (const [ratio, q, pan] of [[1, 46, -0.15], [2, 60, 0.3]] as const) {
-      const band = ctx.createBiquadFilter(), band2 = ctx.createBiquadFilter(), level = ctx.createGain(), pure = ctx.createGain(), tone = ctx.createOscillator(), wobble = ctx.createOscillator(), depth = ctx.createGain(), p = ctx.createStereoPanner();
-      band.type = band2.type = 'bandpass'; band.Q.value = q; band2.Q.value = q * 0.5; level.gain.value = pure.gain.value = 0; p.pan.value = pan;
-      const f = this.pitch(4, 2) * ratio; for (const x of [band.frequency, band2.frequency, tone.frequency]) x.value = f;
+      const f = this.pitch(4, 2) * ratio, band = filter(ctx, 'bandpass', q, f), band2 = filter(ctx, 'bandpass', q * 0.5, f), level = ctx.createGain(), pure = ctx.createGain(), tone = ctx.createOscillator(), wobble = ctx.createOscillator(), depth = ctx.createGain(), p = ctx.createStereoPanner();
+      level.gain.value = pure.gain.value = 0; p.pan.value = pan;
+      tone.frequency.value = f;
       wobble.frequency.value = 4.6 + ratio * 0.3; depth.gain.value = f * 0.006;
       wobble.connect(depth); depth.connect(tone.frequency); depth.connect(band.frequency); depth.connect(band2.frequency);
       this.hiss(start).connect(band).connect(band2).connect(level).connect(p); tone.connect(pure).connect(p);
@@ -128,18 +148,14 @@ export class Wind {
     mix.gain.setValueAtTime(0, t); mix.gain.linearRampToValueAtTime(vol, t + len * 0.36); mix.gain.setValueAtTime(vol, t + len * 0.72); mix.gain.linearRampToValueAtTime(0, end);
     const throat = ctx.createGain();
     for (const [from, to, q, g] of [[330, 660, 5, 1], [760, 1100, 7, 0.5], [2500, 2700, 9, 0.13]] as const) {
-      const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = 'bandpass'; b.Q.value = q; a.gain.value = g * 2.2;
+      const b = filter(ctx, 'bandpass', q, from), a = ctx.createGain(); a.gain.value = g * 2.2;
       b.frequency.setValueAtTime(from, t); b.frequency.linearRampToValueAtTime(to, t + len * 0.5); b.frequency.linearRampToValueAtTime(from, end);
       throat.connect(b).connect(a).connect(mix);
     }
     this.send(mix, 0.55, 0.9);
     [[0, 1], [4, 1], [2, 2], [7, 1], [4, 2]].forEach(([d, o], i) => {
       const f = this.pitch(chord + d!, o!), pan = ctx.createStereoPanner(); pan.pan.value = (i - 2) * 0.35; pan.connect(throat);
-      for (const cents of [-7, 6]) {
-        const v = ctx.createOscillator(), wob = ctx.createOscillator(), depth = ctx.createGain(); v.type = 'sawtooth'; v.frequency.value = f; v.detune.value = cents + Math.random() * 4;
-        wob.frequency.value = 4.3 + Math.random() * 1.2; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(9, t + len * 0.5);
-        wob.connect(depth).connect(v.detune); v.connect(pan); v.start(t); wob.start(t); v.stop(end + 0.05); wob.stop(end + 0.05);
-      }
+      const v = ctx.createBufferSource(); v.buffer = voice(ctx); v.loop = true; v.playbackRate.value = f / VOICE_HZ; v.connect(pan); v.start(t, Math.random() * 4); v.stop(end + 0.05);
     });
     // Baixo do coro
     const low = ctx.createOscillator(), g = ctx.createGain(); low.frequency.value = this.pitch(chord, 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 1.2); g.gain.setValueAtTime(0.05, t + len - 0.4); g.gain.linearRampToValueAtTime(0, end);
@@ -165,8 +181,8 @@ export class Wind {
     const m = i % 4, half = mood.beat / 2;
     if (m === 0) drum(t, 0.34 * (0.6 + k * 0.4)); if (m === 1) drum(t + half, 0.17 * k); if (m === 2) drum(t, 0.2 * (0.5 + k * 0.5)); if (m === 3 && k > 0.8) { drum(t + half, 0.2); drum(t + half * 1.5, 0.14); }
     for (const [off, d, v] of [[0, 0, 1], [half, m === 3 ? 4 : 0, 0.6]] as const) {
-      const at = t + off, o = ctx.createOscillator(), low = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = this.pitch(chord + d, 1);
-      low.type = 'lowpass'; low.frequency.setValueAtTime(180 + 420 * k, at); low.frequency.exponentialRampToValueAtTime(130, at + half * 0.9);
+      const at = t + off, o = ctx.createOscillator(), low = filter(ctx, 'lowpass', 1, 130), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = this.pitch(chord + d, 1);
+      low.frequency.setValueAtTime(180 + 420 * k, at); low.frequency.exponentialRampToValueAtTime(130, at + half * 0.9);
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.075 * k * v, at + 0.02); g.gain.linearRampToValueAtTime(0, at + half * 0.92);
       o.connect(low).connect(g); this.send(g, 0.8, 0.25); o.start(at); o.stop(at + half);
     }

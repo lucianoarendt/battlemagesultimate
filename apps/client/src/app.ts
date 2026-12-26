@@ -107,7 +107,7 @@ export class App {
   /** Com ?demo no endereço: dois bots lutam sem parar, sem interface. Serve para gravar imagens. */
   private showcase = false;
   private demo(): void {
-    this.showcase = true; this.veil.set(0);
+    this.showcase = true; this.veil.set(0); this.screen();
     const bots = [createBot(seed(), 'dificil'), createBot(seed(), 'dificil')] as const, map = pick(MAP_IDS), a = pick(MAGE_IDS);
     let s: LocalSession | null = null;
     const src = (i: 0 | 1): InputSource => () => botInput(bots[i], s!.state, i);

@@ -4,6 +4,8 @@
 
 > **In English:** a 1v1 wizard duel that runs in the browser, with online rooms, bots and two players on one keyboard. The server runs the match, the client predicts it, and all art and sound are made by code in this repo. Run it with `npm install` and `npm run dev`. The game, the docs and the commits are in Brazilian Portuguese.
 
+![Menu](docs/capturas/menu.png)
+
 ![Uma luta entre dois bots](docs/capturas/luta.gif)
 
 ## Jogar no seu computador
@@ -31,6 +33,9 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 | **Nívea**, a Última Geada | Esfria o rival até congelar |
 | **Voltaire**, o Para-Raios | Faíscas que ricocheteiam e raios que caçam |
 | **Crona**, a Relojoeira do Vazio | Atrasa o rival e volta no tempo |
+| **Amora**, a Maga do Amor | Corações que perseguem, um beijo que encanta e cura |
+
+![Animação de escolha de cada mago](docs/capturas/animacoes.png)
 
 Cada um tem ataque básico, três habilidades e uma suprema.
 
@@ -45,8 +50,9 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 
 **Modos:** sala por código ou link, partida rápida, treino contra bot em três níveis e dois no mesmo teclado. Se a internet de alguém cair no meio da luta, ela espera até 25 segundos.
 
-| ![Escolha de mago](docs/capturas/selecao.png) | ![Arena da Cripta](docs/capturas/arena-cripta.png) |
+| ![Escolha de mago](docs/capturas/selecao.png) | ![Entrada da partida](docs/capturas/entrada.png) |
 |---|---|
+| ![Arena da Floresta](docs/capturas/arena-floresta.png) | ![Arena da Cripta](docs/capturas/arena-cripta.png) |
 | ![Arena do Vulcão](docs/capturas/arena-vulcao.png) | ![Ruínas de Gelo](docs/capturas/arena-gelo.png) |
 
 ## Controles
@@ -71,7 +77,7 @@ BattleMages nasceu em 2017 como trabalho de uma disciplina do ensino médio. Em 
 - **`packages/sim`** tem as regras, puras e determinísticas. O servidor e o navegador rodam o mesmo código.
 - **`apps/server`** roda cada sala num Durable Object da Cloudflare e decide o que acontece. O navegador só envia botões e mira.
 - **`apps/client`** adianta o próprio mago enquanto a resposta não chega e corrige depois. Desenha num canvas 2D, sem motor de jogo.
-- **`tools/art`** desenha magos, arenas, ícones e fonte por código. Os sons são sintetizados na hora.
+- **`tools/art`** desenha magos, arenas, ícones e fontes por código. Efeitos e música, um vento que canta, são sintetizados na hora.
 
 O caminho de um comando pela rede está em [docs/architecture.md](docs/architecture.md), e o porquê das escolhas em [docs/adr](docs/adr).
 

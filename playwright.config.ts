@@ -7,6 +7,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${port}`, channel, trace: 'off', viewport: { width: 1280, height: 720 } },
   webServer: {
+    // A telemetria local do wrangler engasga com quatro partidas ao mesmo tempo e derruba conexões.
+    env: { X_LOCAL_OBSERVABILITY: 'false' },
     command: `node node_modules/wrangler/bin/wrangler.js dev -c apps/server/wrangler.jsonc --port ${port} --inspector-port 9331 --persist-to .wrangler/e2e --show-interactive-dev-session=false --log-level warn`,
     url: `http://localhost:${port}/api/health`, reuseExistingServer: false, timeout: 60_000,
   },

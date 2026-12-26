@@ -41,11 +41,21 @@ Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos de
 
 Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução.
 
+Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz três vezes maior, para menus, entrada e resultado. A fonte dos títulos (`display-font.ts`) também nasce aqui, de traços de pena unidos num contorno só.
+
+## Telas
+
+`app.ts` mostra uma tela por vez em DOM, por cima de um véu de névoa (`ui/veil.ts`) e da arena. `Portrait` anima os cartazes. A animação de escolha é só desenho: escolher outro mago, confirmar ou receber a escolha do rival nunca espera por ela. A entrada "VS" cobre os 2 primeiros segundos da contagem que já existia, então não atrasa ninguém, e qualquer tecla ou toque a dispensa. Quem pede menos movimento ao sistema vê uma pose parada no lugar.
+
+## Som
+
+Nada de arquivos. `sfx.ts` são os efeitos e `wind.ts` é a música: ruído passando por ressonâncias afinadas que cantam a melodia, um coro de ondas com formantes, sinos esparsos e, na luta, tambores e baixo. Tudo é agendado alguns segundos à frente e não tem fim, então não há emenda de loop. `npx tsx tools/listen.ts <pasta>` desenha a música fora do tempo real e mede pico, volume e silêncio.
+
 ## Testes
 
 | Onde | O que prova |
 |---|---|
-| `packages/sim/test` | Regras, as 30 habilidades, objetos, mecânicas dos mapas, determinismo |
+| `packages/sim/test` | Regras, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
 | `packages/protocol/test` | Mensagem malformada não passa |
 | `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
 | `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado |

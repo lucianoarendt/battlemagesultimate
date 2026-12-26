@@ -34,7 +34,7 @@ export class Player {
     return (await code.textContent())!;
   }
   async choose(mage: MageId): Promise<void> { await this.page.locator(`[data-mage=${mage}]`).click(); await this.page.getByTestId('action').click(); }
-  see(): Promise<Seen | null> { return this.page.evaluate(() => (window as unknown as { bm: { inspect(): unknown } }).bm.inspect()) as Promise<Seen | null>; }
+  see(): Promise<Seen | null> { return this.page.evaluate(() => (window as unknown as { bm?: { inspect(): unknown } }).bm?.inspect() ?? null) as Promise<Seen | null>; }
   async state(): Promise<MatchState> { return (await this.see())!.s; }
   async fighting(round = 1): Promise<void> { await expect.poll(async () => { const v = await this.see(); return v?.online && v.s.phase === 'fight' && v.s.round >= round; }, { timeout: 30_000 }).toBe(true); }
 

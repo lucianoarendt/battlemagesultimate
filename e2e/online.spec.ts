@@ -18,8 +18,9 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
 
   // Quem anda num navegador anda no outro.
   const before = (await b.state()).mages[0];
-  await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(600); await a.page.keyboard.up('KeyD');
+  await a.page.keyboard.down('KeyD');
   await expect.poll(async () => (await b.state()).mages[0].x).toBeGreaterThan(before.x + 30);
+  await a.page.keyboard.up('KeyD');
   // Parado, os dois navegadores têm de concordar sobre onde ele está.
   await expect.poll(async () => { const [p, q] = await Promise.all([a.state(), b.state()]); return Math.hypot(p.mages[0].x - q.mages[0].x, p.mages[0].y - q.mages[0].y); }).toBeLessThan(3);
   await a.page.screenshot({ path: info.outputPath('ana.png') }); await b.page.screenshot({ path: info.outputPath('beto.png') });

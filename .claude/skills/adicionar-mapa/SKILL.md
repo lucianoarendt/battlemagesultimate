@@ -15,6 +15,6 @@ description: Passo a passo para criar uma arena nova no BattleMages, com grade, 
    - Chão: rampa em `FLOOR`, em `tools/art/ground.ts`.
    - Objetos: `border_<id>`, `tall_<id>`, `low_<id>` e `bush_<id>`, em `tools/art/props.ts`, e enfeites em `decor`.
    - Obstáculo precisa ser mais claro ou mais escuro que o chão, para se ver onde bate.
-5. **Clima.** Luz, bordas e partículas em `MAP_LOOKS`, em `apps/client/src/render/looks.ts`. A música é o número `music` do mapa, em `apps/client/src/audio/music.ts`.
+5. **Clima.** Luz, bordas e partículas em `MAP_LOOKS`, em `apps/client/src/render/looks.ts`. A música é o número `music` do mapa: a posição do clima em `MOODS`, em `apps/client/src/audio/wind.ts`. Meça com `npx tsx tools/listen.ts <pasta>`.
 6. **Gere e olhe.** `npm run art`, acrescente o mapa em `tools/shots.ts` e abra as capturas.
 7. Suba `PROTOCOL_VERSION` e rode `npm run check`.
