@@ -1,12 +1,12 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FLAME_LIFE, FOES, MAPS, MOLTEN_WALL, STORY_ALTAR, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
 import { Camera } from './camera.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
-import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash } from './foe-view.ts';
+import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash, swims } from './foe-view.ts';
 import { drawSoul, drawSoulRing } from './soul-view.ts';
 import { Lighting } from './lighting.ts';
 import { MAP_LOOKS, look } from './looks.ts';
@@ -39,6 +39,12 @@ function deepWoods(grid: readonly string[], c: number, r: number): boolean {
 }
 /** No Vulcão, cada trecho tem os próprios enfeites: casas na vila, moldes, lingotes e pilares da fábrica. */
 function forgeSprite(ch: string, c: number, r: number): string { const vila = r < 15 && c < 45; return ch === 'T' ? (vila && c < 23 ? 'tall_vila' : r > 36 && r < 52 && c > 18 ? 'tall_fabrica' : 'tall_vulcao') : vila ? 'low_bigorna' : r > 35 && r < 51 && c > 48 ? 'low_molde' : 'low_lingotes'; }
+/** Enfeites do lago: a régua da Companhia, com a palavra pintada mais embaixo em cada sala, e barcos no seco, longe da água de hoje. */
+const LAKE: readonly (readonly [sprite: string, col: number, row: number, frame: number])[] = [
+  ['regua', 6, 2.6, 0], ['regua', 33, 2.6, 1], ['regua', 60, 2.6, 2], ['regua', 66, 28.7, 3], ['regua', 24, 28.7, 4], ['regua', 14, 27.8, 5], ['regua', 40, 45.7, 5], ['regua', 30, 62.7, 6], ['regua', 58, 58.8, 6],
+  ['barco_seco', 9, 13.4, 0], ['barco_seco', 40, 3.4, 0], ['barco_seco', 52.4, 16.8, 0], ['barco_seco', 24.4, 57.2, 0], ['low_navio', 10, 63, 0], ['low_navio', 24, 74.6, 0], ['low_navio', 27, 74.8, 0], ['bloco', 40.5, 30, 1], ['bloco', 23, 38, 2], ['bloco', 13.5, 49.4, 3], ['bloco', 52, 60.6, 0],
+];
+const isIce = (k: string): boolean => k === 'sheet' || k === 'rotten' || k === 'water';
 /** Quanto dura cada ponte de raízes, em segundos, se ela arde. */
 const burnsOf = (s: RenderState['s']): number => (s.story ? dungeonOf(s.story).burns ?? 0 : 0);
 function solidsOf(id: MapId): Solid[] {
@@ -46,6 +52,7 @@ function solidsOf(id: MapId): Solid[] {
   map.grid.forEach((row, r) => [...row].forEach((ch, c) => {
     const x = c * TILE + TILE / 2, y = r * TILE + TILE / 2;
     if (id === 'masmorra_vulcao' && (ch === 'T' || ch === 'o')) { out.push({ x, y: y + (ch === 'T' ? 10 : 12), sprite: forgeSprite(ch, c, r) }); return; }
+    if (id === 'masmorra_gelo' && ch === 'o') { out.push({ x, y: y + 12, sprite: r < 15 ? 'bloco' : 'low_gelo', frame: (c * 7 + r) % 4 }); return; }
     const mill = id === 'masmorra_floresta', south = inFactory(id, y);
     if (ch === '#' && buried(map.grid, c, r)) { if (mill && deepWoods(map.grid, c, r)) out.push({ x: x + ((c * 13) % 9) - 4, y: y + 10, sprite: 'tall_floresta' }); return; }
     if (south && ch === '#') { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_fabrica' }); return; }
@@ -56,6 +63,7 @@ function solidsOf(id: MapId): Solid[] {
     if (ch === 'K') out.push({ x, y: y + 12, sprite: 'coffin', frame: 2 });
     if (ch === 'o') out.push({ x, y: y + 12, sprite: `low_${skin}` });
   }));
+  if (id === 'masmorra_gelo') for (const [sprite, c, r, frame] of LAKE) out.push({ x: c * TILE, y: r * TILE, sprite, frame });
   return out;
 }
 
@@ -82,6 +90,8 @@ export class Scene {
   /** Tiros que acabaram de sair: nascem na ponta do cajado e alcançam a posição verdadeira. */
   private readonly born = new Map<number, { dx: number; dy: number; t: number }>();
   private torches: [number, number][] = [];
+  /** Célula do mapa para objeto de gelo, no lago. */
+  private readonly ice = new Map<number, number>();
   private readonly doors = new Doors();
   private readonly bridges = new Bridges();
   private clock = 0;
@@ -141,7 +151,7 @@ export class Scene {
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
     this.track(rs, dt); this.doors.step(s, dt); this.bridges.step(s, this.clock);
     this.ps.update(dt);
-    this.weather(s.map, dt); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
+    this.weather(s.map, dt, galeLevel(s)); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
 
     const g = this.g, { cam } = this;
     g.imageSmoothingEnabled = false;
@@ -182,6 +192,7 @@ export class Scene {
   }
 
   private setMap(id: MapId): void {
+    this.ice.clear(); MAPS[id].objects.forEach((o, i) => { if (isIce(o.k)) this.ice.set(Math.floor(o.y / TILE) * MAPS[id].cols + Math.floor(o.x / TILE), i); });
     this.map = id; this.solids = solidsOf(id); this.torches = []; this.doors.reset(); this.bridges.reset();
     // Numa dungeon as tochas ficam nas paredes do fundo de cada sala.
     if (id === 'masmorra_cripta') MAPS[id].grid.forEach((row, r, grid) => [...row].forEach((ch, c) => { if (ch === '#' && c % 5 === 2 && '.' === grid[r + 1]?.[c] && grid[r + 1]![c - 1] === '.' && grid[r + 1]![c + 1] === '.') this.torches.push([c * TILE + 16, (r + 1) * TILE + 4]); }));
@@ -238,14 +249,16 @@ export class Scene {
     if (tide === 1 && Math.floor(time) % 10 === 0) this.cam.shake(0.05);
   }
 
-  private weather(id: MapId, dt: number): void {
-    const { cam, ps } = this, w = inFactory(id, cam.y + cam.h / 2) ? 'brasa' : MAP_LOOKS[id].weather, x = cam.x + Math.random() * cam.w, y = cam.y + Math.random() * cam.h;
+  private weather(id: MapId, dt: number, gale: 0 | 1 | 2): void {
+    const { cam, ps } = this;
+    if (gale) for (let i = 0; i < (gale === 2 ? 4 : 1); i++) if (Math.random() < dt * 40) ps.burst(cam.x + Math.random() * cam.w, cam.y + Math.random() * cam.h * 0.8, { n: 1, c: Math.random() < 0.3 ? ['#8a8e98', '#5c6068'] : ['#ffffff', '#cfe2ee'], speed: gale === 2 ? 420 : 170, angle: Math.PI / 2, arc: 0.12, life: 0.7, z: 20, drag: 0, size: gale === 2 ? 3 : 2 });
+    const w = inFactory(id, cam.y + cam.h / 2) ? 'brasa' : MAP_LOOKS[id].weather, x = cam.x + Math.random() * cam.w, y = cam.y + Math.random() * cam.h;
     const rate = { polen: 5, poeira: 5, brasa: 16, neve: 42 }[w];
     if (Math.random() > dt * rate) return;
     if (w === 'polen') ps.burst(x, y, { n: 1, c: Math.random() < 0.3 ? ['#b4e68c', '#51aa4c'] : ['#fff6c0', '#e8d98a'], speed: 22, angle: 0.4, arc: 1, life: 2.6, z: 30, drag: 0.1, up: -8 });
     if (w === 'poeira') ps.burst(x, y, { n: 1, c: Math.random() < 0.25 ? ['#8cf0cf', '#3fbf9a', '#1c6b58'] : ['#8a83a8', '#625c80'], speed: 10, life: 2.4, z: 20, drag: 0.1, up: 12, glow: true });
     if (w === 'brasa') ps.burst(x, y, { n: 1, c: ['#ffd76b', '#ff9a3d', '#b3261a'], speed: 22, angle: -0.6, arc: 1.2, life: 1.8, z: 4, drag: 0.1, up: 42, glow: true });
-    if (w === 'neve') ps.burst(x, y, { n: 1, c: ['#ffffff'], speed: 45, angle: 2.4, arc: 0.6, life: 1.9, z: 60, drag: 0.05, up: -40 });
+    if (w === 'neve') ps.burst(x, y, { n: 1, c: id === 'masmorra_gelo' && Math.random() < 0.4 ? ['#7c828e', '#5a606c'] : ['#ffffff'], speed: 45, angle: 2.4, arc: 0.6, life: 1.9, z: 60, drag: 0.05, up: -40 });
   }
 
   private drawGround(g: G, { s, time }: RenderState): void {
@@ -273,6 +286,7 @@ export class Scene {
       if (t === 'spikes') blit(g, assets.props, PROPS[press ? 'prensa' : 'spikes']!, spikes, x, y);
       if (t === 'east' || t === 'west') { g.save(); g.translate(x, y); if (t === 'west') g.scale(-1, 1); blit(g, assets.props, PROPS['esteira']!, Math.floor(this.clock * 10) % 4, 0, 0); g.restore(); }
     });
+    this.drawIce(g, s);
     this.ps.drawGround(g);
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!;
@@ -296,6 +310,24 @@ export class Scene {
     this.warnings(g, s, time);
     // Mira do próprio jogador
     if (s.phase === 'fight') s.mages.forEach((m, i) => { if ((v === null || v === i) && !m.dead) this.drawAim(g, m, v !== null); if ((v === null || v === i) && !m.dead && this.reticle[i as 0 | 1]) this.drawReticle(g, m, i as 0 | 1); });
+  }
+  /** O gelo por cima da água, célula por célula: rachado conforme o peso, ou aberto, com a borda viva em volta do buraco. */
+  private drawIce(g: G, s: RenderState['s']): void {
+    if (!this.ice.size) return;
+    const sheet = this.assets.extra(`ice_${s.map}`), { cam } = this, map = MAPS[s.map]; if (!sheet) return;
+    for (const [at, i] of this.ice) {
+      const x = (at % map.cols) * TILE, y = Math.floor(at / map.cols) * TILE; if (!cam.sees(x + 16, y + 16, 30)) continue;
+      const ob = s.obj[i]!, k = map.objects[i]!.k;
+      if (ob.hp > 0) {
+        g.drawImage(sheet, x, y, TILE, TILE, x, y, TILE, TILE);
+        const v = k === 'rotten' && ob.v ? 0.62 : ob.v / CRACK_FULL; if (v > 0.12) blit(g, this.assets.props, PROPS['trinca']!, Math.min(3, Math.floor(v * 4)), x + 16, y + 16);
+        const left = k === 'water' ? (ob.t - s.tick) / 30 : 9; if (left < 2 && Math.floor(this.clock * 7) % 2) { g.globalAlpha = 0.35; g.fillStyle = '#1c4468'; g.fillRect(x, y, TILE, TILE); g.globalAlpha = 1; } // o chão emprestado avisa antes de sumir
+        continue;
+      }
+      if (k === 'water' && !s.tick) continue;
+      const solid = (d: number): boolean => { const n = this.ice.get(at + d); return n !== undefined && s.obj[n]!.hp > 0; };
+      for (const [d, ax, ay, w, h] of [[-map.cols, 0, 0, TILE, 5], [map.cols, 0, TILE - 2, TILE, 2], [-1, 0, 0, 3, TILE], [1, TILE - 3, 0, 3, TILE]] as const) if (solid(d)) { g.fillStyle = d === -map.cols ? '#4f97c4' : '#d8f5fd'; g.fillRect(x + ax, y + ay, w, h); if (d === -map.cols) { g.fillStyle = '#f2fbff'; g.fillRect(x, y, TILE, 2); } }
+    }
   }
   private tideAlpha = 1;
   /** As raízes da ponte pegam fogo: quanto menos tempo, mais chamas. */
@@ -356,6 +388,13 @@ export class Scene {
       if (o.k === 'sprout') { put('broto', (up ? 0 : 4) + (Math.floor(this.clock * 4) % 4), 8); light.add(o.x, o.y - 16, up ? 70 + Math.sin(this.clock * 3) * 14 : 100, '#c8ff9a', 0.8); }
       if (o.k === 'hearth') { put('forno', st.v ? 4 : Math.floor(this.clock * 9 + i) % 4, 14); if (!st.v) light.add(o.x, o.y - 14, 120 + Math.sin(this.clock * 8 + i) * 8, '#ff8a3a', 0.9); }
       if (o.k === 'tank') { put('tonel', up ? Math.floor(this.clock * 2 + i) % 2 : 2, 13); if (up) light.add(o.x, o.y - 18, 48, '#4aa8cc', 0.5); }
+      if (o.k === 'rime' && up) { put('rima', i % 2, 14); light.add(o.x, o.y - 16, 40, '#9fd0f0', 0.35); }
+      if (o.k === 'column') { put('coluna', up ? (s.tick > st.t - 45 ? 2 + (Math.floor(this.clock * 8) % 2) : 4) : 0, 14); light.add(o.x, o.y - 20, up ? 90 : 40, '#9fe8ff', up ? 0.8 : 0.4); }
+      if (o.k === 'cage' && s.map === 'masmorra_gelo') { // duas cadeiras; numa delas, a Nívea dentro do gelo
+        const who = dungeonOf(s.story!).ally!; put('duas_cadeiras', up ? 0 : 1, 14);
+        if (up) { list.push({ y: o.y + 14.1, draw: () => drawMage(g, assets, who, { anim: 'idle', frame: Math.floor(this.clock * 2) % 4, dir: 0, off: 0, flip: false }, o.x, o.y + 6) }); list.push({ y: o.y + 14.2, draw: () => blit(g, assets.props, PROPS['gelo_nivea']!, 0, o.x, o.y + 14) }); }
+        light.add(o.x, o.y - 30, up ? 200 : 90, '#9fe8ff', 0.9); return;
+      }
       if (o.k === 'cage' && s.map === 'masmorra_vulcao') { // a fornalha-mãe está aberta; quem está lá dentro fica porque quer
         const who = dungeonOf(s.story!).ally!; put('fornalha_mae', 0, 14);
         if (up) list.push({ y: o.y + 14.1, draw: () => drawMage(g, assets, who, { anim: 'idle', frame: Math.floor(this.clock * 6) % 4, dir: 0, off: 0, flip: false }, o.x, o.y + 8) });
@@ -420,7 +459,7 @@ export class Scene {
 
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
-    if (sm.e) { const boss = FOES[sm.s]!.boss; this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);

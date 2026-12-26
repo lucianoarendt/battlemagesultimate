@@ -24,7 +24,7 @@ export function eyes(kind: MageId, secs = 2.3): Shot {
 }
 
 /** Apresentação de um mago novo: olhos no escuro, a entrada dele e o nome. Serve para todos os capítulos. */
-export function mageCard(kind: MageId, who: { kicker: string; epithet: string; says: string }): Shot[] {
+export function mageCard(kind: MageId, who: { kicker: string; epithet: string; says: string; /** Assenta em repouso, sem a pose de vitória da seleção. */ calm?: boolean }): Shot[] {
   const def = MAGES[kind];
   return [eyes(kind), {
     secs: 6.6, fadeIn: 0.12, fadeOut: 0.5,
@@ -40,7 +40,7 @@ export function mageCard(kind: MageId, who: { kicker: string; epithet: string; s
       s.glow(x, foot - 100, 210, def.magic, 0.7 * slam);
       g.save(); g.globalAlpha = 0.5; g.fillStyle = '#05030a'; g.beginPath(); g.ellipse(x, foot, 92, 15, 0, 0, 7); g.fill(); g.restore();
       const k = Math.min(1.25, (H - 40) / 240) * mixn(1, 1.05, ease(span(t, 1, 6.6)));
-      g.save(); g.translate(Math.round(x), foot); g.scale(k, k); g.scale(-1, 1); drawEntrance(g, s.assets.big[kind], kind, t, -(W - x) / k - 40); g.restore();
+      g.save(); g.translate(Math.round(x), foot); g.scale(k, k); g.scale(-1, 1); drawEntrance(g, s.assets.big[kind], kind, t, -(W - x) / k - 40, who.calm); g.restore();
       s.souls(t, 22, W * 0.44, W, H, H * 0.9, ['#ffffff', def.magic, def.color]);
       s.flash(0.8 * (1 - span(t, 1, 1.3)) * (t >= 1 ? 1 : 0), def.magic);
     },

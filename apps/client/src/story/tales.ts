@@ -2,6 +2,7 @@ import type { DungeonId } from '@bm/sim';
 import type { Shot } from '../ui/cine.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
 import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
+import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
 /** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. */
@@ -95,5 +96,40 @@ export const TALES: Record<DungeonId, Tale> = {
       linha: 'Quando o sino tocar, só um pilar ou o metal que ela derramou seguram o som.',
     },
     bed: 'Levantar na vila', fallen: 'Ele sempre teve as mãos frias. Isso não prova nada.',
+  },
+  ruinas: {
+    cut: 'gelo1:',
+    entering: 'Atravessando a neve…', first: SHORE, later: FROST, scenes: RUINAS, boss: { name: 'O Quebra-Gelo', music: 6 },
+    givers: { offer: 'O lago ergue três lembranças. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado do bloco para levar emprestado', wait: 'As lembranças esperam' },
+    rescue: 'A Nívea faz chão onde só há água.',
+    half: 'O Necromante está no fundo. Resista com a Nívea: água embaixo do navio vira gelo, e gelo prende o casco.', bridge: 'O gelo se fechou', away: 'no fundo do lago',
+    souls: ['O gelo guarda o que as pessoas não conseguiram levar para casa.', '“Alguém vem buscar no inverno.”'],
+    pleas: [
+      [ // um assobio
+        '“Deixei aqui o assobio dele. Venho ouvir todo inverno.”', '“Era assim que ele avisava que estava chegando. Ainda ponho a água para ferver.”', '“Meu filho aprendeu a música. Nunca contei de quem era.”',
+        '“Ele errava a última nota. Eu daria tudo para ouvir errado de novo.”', '“O cachorro escuta antes de mim, e corre até a margem.”', '“Três notas. É tudo o que eu tenho da voz dele.”', '“No ano passado estava mais baixo. Achei que era o meu ouvido.”',
+      ],
+      [ // uma briga
+        '“É a nossa última briga. Também era ele.”', '“Eu tinha razão. Venho aqui todo ano ter razão sozinha.”', '“Foi por causa de uma janela aberta. Hoje durmo com ela aberta.”',
+        '“Ela bateu a porta e voltou para buscar o guarda-chuva. Guardei a volta.”', '“Meu pai nunca pediu desculpa. Consertou a minha bicicleta. Está aí, no gelo.”', '“Só guardei os gritos. Do que era mesmo que a gente falava?”', '“Não quero a parte bonita. A parte bonita todo mundo lembra.”',
+      ],
+      [ // um casaco
+        '“O casaco dela, com a forma dos ombros. Não lavei.”', '“No bolso tem uma lista de compras. Comprei tudo. Faltava ela.”', '“Serviu na minha filha neste inverno. Ela riu das mangas.”',
+        '“A manga ainda dobra onde ela dobrava o braço.”', '“Trouxe para cá para parar de abraçar. Venho abraçar aqui.”', '“Falta um botão. Eu sei onde ele está, e não vou contar.”', '“Tinha um cheiro. Eu sabia dizer qual era.”',
+      ],
+    ],
+    letter: { title: 'Uma carta, com cheiro de groselha', lines: ['Escrevi de luvas, então a letra está horrível. A sua sempre foi pior.', 'Ela vai dizer que não esperou por ninguém. Conta quantas cadeiras tem na sala dela.', 'Procurei no lago alguma coisa sua. Tem uma, lá embaixo, onde a luz não chega. Eu não mexi. Mas ela me pareceu vazia, e isso me deu mais medo do que se estivesse cheia.'], sign: 'Sem assinatura. Quatro corações, um deles desenhado no vidro gelado.' },
+    enter: {
+      margem: 'O gelo fino racha debaixo de quem para. Continue andando.',
+      fino: 'Três placas no chão, e o chão não aguenta muito. Os mortos do Necromante pesam menos.',
+      fenda: 'Quando o vento apertar, fique atrás de uma pilastra.',
+      estaleiro: 'Três placas, e as esteiras levam tudo para a água. A Nívea faz chão no caminho.',
+    },
+    clear: {
+      margem: 'O fogo da Ignara derrete o gelo sujo que fecha as passagens. Derrete o chão também.',
+      cadeiras: 'Dois caminhos: ao sul, o canal. A oeste, a fenda, mais dura e com uma relíquia rara.',
+      estaleiro: 'No lago, o gelo da Nívea ergue de novo as pilastras quebradas. Deixe o navio investir contra uma, e ele encalha.',
+    },
+    bed: 'Levantar na margem', fallen: 'O frio reconheceu você. Ainda não é a hora.',
   },
 };

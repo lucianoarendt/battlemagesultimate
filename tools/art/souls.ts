@@ -1,4 +1,5 @@
 import { FORGE_RELICS } from './forge.ts';
+import { ICE_RELICS } from './frost.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, ramp } from './raster.ts';
 
@@ -97,7 +98,7 @@ const RELIC_ART: Record<string, (l: Img) => void> = {
   // Coração de gelo, com uma veia ainda acesa.
   coracao_frio: (l) => { piece(l, (q) => { q.poly([[0, 13], [-11, 1], [-11, -6], [-6, -10], [0, -6], [6, -10], [11, -6], [11, 1]], (x, y) => ICE[Math.max(0, Math.min(3, Math.round(2.2 - x / 8 - y / 10)))]!); q.limb(3, -8, 5, -13, 1.8, 1.5, ICE); }); l.poly([[-8, -5], [-4, -7], [-2, -2], [-7, 1]], ICE[3]!); for (const [a, b, c, d] of [[0, -5, 2, 0], [2, 0, -1, 5], [2, 0, 6, 2], [-1, 5, 0, 10]] as const) l.line(a, b, c, d, BLOOD[3]!); l.poly([[-3, 7], [-6, 3], [-1, 3]], ICE[1]!); },
 };
-Object.assign(RELIC_ART, FORGE_RELICS);
+Object.assign(RELIC_ART, FORGE_RELICS, ICE_RELICS);
 export const RELIC_IDS = Object.keys(RELIC_ART);
 const relics = (s: number): PropSprite[] => RELIC_IDS.map((id) => { const l = new Img(32, 32, s).at(16, 16); l.dith = 0; RELIC_ART[id]!(l); return { ax: 16 * s, ay: 16 * s, frames: [l] }; });
 /** Pequenas, para a mão das almas; grandes, para as telas. */

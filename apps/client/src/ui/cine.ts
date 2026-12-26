@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx.ts';
 import { ATLAS, type Assets, FOES, POSTERS, type SpriteMeta } from '../render/assets.ts';
 import { type AnvilPose, drawAnvil } from '../render/bigorna.ts';
 import { type Pose, type Sheet, drawMor } from '../render/mor.ts';
+import { type ShipPose, drawShip } from '../render/quebra-gelo.ts';
 import { drain } from '../render/mage-view.ts';
 import { calm, settings } from '../settings.ts';
 import { h } from './dom.ts';
@@ -111,6 +112,8 @@ export class Cine {
   mor(p: Pose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawMor(c, sheet, p), x, y, o); }
   /** A Bigorna em pose, nas mesmas medidas. */
   anvil(p: AnvilPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawAnvil(c, sheet, p), x, y, o); }
+  /** O Quebra-Gelo em pose, com a linha da água em `y`. */
+  ship(p: ShipPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawShip(c, sheet, p), x, y, o); }
   private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet): void {
     const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
     const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };

@@ -28,8 +28,8 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
     g.fillStyle = '#211a22'; for (let q = 0; q < n * 2; q++) if ((q * 37) % 100 < k * 120) { g.globalAlpha = 0.85; g.fillRect(q * 5.5 + 6, Math.sin(q * 5.1) * sp.radius * 0.7 - 3, 8, 5); } g.restore(); g.globalAlpha = 1;
     for (let d = 30; d < sp.length; d += 60) light.add(z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, 74, lk.light, 0.6 * (1 - k * 0.5)); return;
   }
-  if (z.s === 'anvil_draw') { // o fole puxa: anéis e riscos que correm para dentro
-    const on = t >= delay, k = on ? 1 : t / delay; g.save(); g.strokeStyle = on ? '#ffe6c0' : warn; g.lineWidth = 2;
+  if (z.s === 'anvil_draw' || z.s === 'ship_draw') { // o fole ou a hélice puxam: anéis e riscos que correm para dentro
+    const on = t >= delay, k = on ? 1 : t / delay; g.save(); g.strokeStyle = on ? (z.s === 'ship_draw' ? '#d8f0ff' : '#ffe6c0') : warn; g.lineWidth = 2;
     for (let i = 0; i < 4; i++) { const q = 1 - ((t * (on ? 0.045 : 0.02) + i / 4) % 1); g.globalAlpha = (on ? 0.5 : 0.35) * k * (1 - q * 0.6); oval(g, z.x, z.y, sp.radius * q); g.stroke(); }
     for (let i = 0; i < 26; i++) { const a = i * 2.4, q = 1 - ((t * (on ? 0.05 : 0.02) + ((i * 37) % 50) / 50) % 1), r = sp.radius * q, l = on ? 26 : 12; g.globalAlpha = 0.55 * k * (1 - q * 0.4); g.beginPath(); g.moveTo(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r * 0.88); g.lineTo(z.x + Math.cos(a) * (r + l), z.y + Math.sin(a) * (r + l) * 0.88); g.stroke(); }
     g.restore(); return;

@@ -11,7 +11,7 @@ export interface Look {
 }
 const SOUL = ['#ffffff', '#c4e4ff', '#6fb7ff', '#3f7fe0'], FIRE = ['#fff4c4', '#ffd76b', '#ff9a3d', '#e8622c', '#7a2417'], ICE = ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
 const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], GRAVE = ['#d0ffe4', '#7cc8a4', '#3f8a74', '#12302e'], BONE = ['#fff8e2', '#dfd2ae', '#a8977a', '#6a5a4a'], RUST = ['#ffe0b0', '#d8935a', '#a85a2c', '#3a1c14'], STEAM = ['#ffffff', '#c6cbdb', '#8d92a6', '#5c6072'], DUST = ['#c6bfdc', '#938bb0', '#6b6389', '#453e60'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
-const BRASS = ['#fff6d0', '#f2d68c', '#c29a4a', '#57401f'], EARTH = ['#c8a478', '#98784c', '#5f452c', '#2a1c16'], SAWDUST = ['#fff0c8', '#f0c080', '#c48a5a', '#6e4424'];
+const BRASS = ['#fff6d0', '#f2d68c', '#c29a4a', '#57401f'], EARTH = ['#c8a478', '#98784c', '#5f452c', '#2a1c16'], SOOT = ['#8a828e', '#57515c', '#3a3640', '#1c1a22'], SAWDUST = ['#fff0c8', '#f0c080', '#c48a5a', '#6e4424'];
 export const DEFAULT_LOOK: Look = { c: ['#ffffff', '#cccccc', '#777777'], light: '#ffffff' };
 export const LOOKS: Record<string, Look> = {
   soul_orb: { c: SOUL, light: '#5aa0ff', cast: 'soul', hit: 'hit' },
@@ -36,6 +36,9 @@ export const LOOKS: Record<string, Look> = {
   anvil_hammer: { c: FIRE, light: '#ffb04a', cast: 'quake' }, anvil_spall: { c: FIRE, light: '#ff8a3a', cast: 'thud' }, anvil_rift: { c: FIRE, light: '#ff8a3a', cast: 'thud' }, anvil_tongs: { c: STEAM, light: '#ffb070', cast: 'chain' }, anvil_pour: { c: FIRE, light: '#ff7a2a', cast: 'fire' }, anvil_bell: { c: BRASS, light: '#ffe08a', cast: 'bell' }, anvil_draw: { c: STEAM, light: '#ffd9a0', cast: 'fuse' }, anvil_blast: { c: FIRE, light: '#ff8a3a', cast: 'boom' }, anvil_spark: { c: FIRE, light: '#ff8a3a', cast: 'block', hit: 'hit' },
   meteor_deep: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, flame_deep: { c: FIRE, light: '#ff7a2a', cast: 'fire', sprite: 'flame' }, ember_deep: { c: FIRE, light: '#ff6a1a' },
   roots_deep: { c: WOOD, light: '#5fc77b', cast: 'roots' }, thorn_wall_deep: { c: WOOD, light: '#5fc77b', cast: 'roots' }, canoe_deep: { c: WOOD, light: '#8df5c8' },
+  icesaw_lane: { c: ICE, light: '#a8e8ff', cast: 'slash' }, icesaw_spin: { c: ICE, light: '#a8e8ff', cast: 'slash' }, diver_hook: { c: STEAM, light: '#a8e8ff', cast: 'chain' }, diver_steam: { c: STEAM, light: '#ffffff', cast: 'nova' }, hound_lane: { c: STEAM, light: '#ffb070', cast: 'swing' }, stove_fan: { c: FIRE, light: '#ff8a3a', cast: 'fire' }, stove_soot: { c: SOOT, light: '#4a424c', cast: 'nova' },
+  ship_lane: { c: ICE, light: '#a8e8ff', cast: 'quake' }, ship_swing: { c: STEAM, light: '#ffb070', cast: 'swing' }, ship_anchor: { c: ICE, light: '#a8e8ff', cast: 'quake' }, ship_harpoon: { c: STEAM, light: '#ffb070', cast: 'chain' }, ship_steam: { c: STEAM, light: '#ffffff', cast: 'nova' }, ship_soot: { c: SOOT, light: '#4a424c', cast: 'thud' }, ship_draw: { c: ICE, light: '#a8e8ff', cast: 'splash' }, ship_screw: { c: ICE, light: '#a8e8ff', cast: 'splash' }, ship_coal: { c: FIRE, light: '#ff8a3a', cast: 'fire', hit: 'hit', sprite: 'carvao_aceso' },
+  frost_nova_deep: { c: ICE, light: '#9fe8ff', cast: 'nova' }, frost_trail_deep: { c: ICE, light: '#7fdcff' }, ice_shard_deep: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice', sprite: 'ice_shard' },
   altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
 };
 export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;
@@ -48,5 +51,6 @@ export const MAP_LOOKS: Record<MapId, MapLook> = {
   gelo: { skin: 'gelo', ambient: '#b9d0ee', border: 'wall', weather: 'neve', torches: false, back: '#1a2c44', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
   masmorra_floresta: { skin: 'floresta', ambient: '#a9b0b4', border: 'round', weather: 'polen', torches: false, back: '#1d4a22', leaf: ['#b4e68c', '#51aa4c', '#22622c'], dust: ['#98784c', '#5f452c'] },
   masmorra_vulcao: { skin: 'vulcao', ambient: '#a8848a', border: 'wall', weather: 'brasa', torches: false, back: '#0d090c', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#8a767a', '#4f4246'] },
+  masmorra_gelo: { skin: 'gelo', ambient: '#9fb2d0', border: 'wall', weather: 'neve', torches: false, back: '#14233a', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
   masmorra_cripta: { skin: 'cripta', ambient: '#716a9c', border: 'wall', weather: 'poeira', torches: false, back: '#07060d', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
 };

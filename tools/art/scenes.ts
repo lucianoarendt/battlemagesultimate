@@ -189,6 +189,42 @@ function ruins(): Img {
   return l;
 }
 
+/** O lago na mão da Companhia: canais retos, blocos empilhados, guindastes e trenós. */
+function icework(): Img {
+  const l = layer(), n = noise(67), snow = ramp('#5a7aa0', '#8aaac8', '#bcd4e8', '#e6f2fc', '#ffffff'), ice = ramp('#0c2440', '#1c4468', '#3a7498', '#7cb8d0', '#d4f2fc'), dark = ramp('#15161f', '#262936', '#414656', '#666c80'), brass = hex('#d9a23a');
+  ridge(l, 246, 110, 100, 41, ramp('#6a7888', '#8a98a8', '#b0bcc8', '#d8e0e8'));
+  for (const [x, h] of [[90, 150], [330, 178], [610, 140]] as const) { for (const s of [-1, 1]) l.limb(x + s * 20, 290, x + s * 5, 290 - h, 3, 2.4, dark); for (let y = 0; y < h - 10; y += 18) l.line(x - 19 + y * 0.09, 290 - y, x + 19 - y * 0.09, 278 - y, dark[2]!); l.limb(x - 34, 290 - h + 8, x + 96, 290 - h - 16, 3.4, 2.4, dark); l.line(x + 86, 290 - h - 14, x + 86, 236, dark[3]!); l.rect(x + 72, 236, 28, 24, ice[3]!); l.rect(x + 72, 236, 28, 5, ice[4]!); l.disc(x, 290 - h, 5, brass); }
+  l.fill(0, 270, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 276 + (n(x / 30, 7) - 0.5) * 8 ? null : tone(snow, 0.66 - (y - 276) / 260 + (n(x / 50, y / 14) - 0.5) * 0.4, x, y, 0.5)));
+  const cut = (x0: number, y0: number, x1: number, y1: number, w: number): void => l.poly([[x0, y0], [x1, y1], [x1 + w * 2, y1], [x0 + w, y0]], (x, y) => (y < y0 + 4 ? ice[0]! : tone(ice, 0.28 + (n(x / 20, y / 5) - 0.5) * 0.3, x, y, 0.4)));
+  cut(210, 296, 120, 400, 60); cut(500, 296, 560, 400, 70); l.fill(0, 318, SCENE_W - 1, 336, (x, y) => (y < 320 ? ice[0]! : tone(ice, 0.24 + (n(x / 18, y / 4) - 0.5) * 0.3, x, y, 0.4)));
+  for (const [x, y, k] of [[20, 312, 1], [52, 312, 1], [36, 290, 1], [388, 312, 1.1], [424, 312, 1.1], [406, 287, 1.1], [690, 314, 1.2], [728, 314, 1.2], [320, 388, 1.6], [372, 388, 1.6], [346, 352, 1.6], [660, 392, 1.7]] as const) { const w = 30 * k, h = 23 * k; l.rect(x, y - h, w, h, ice[2]!); l.rect(x, y - h, w, 5 * k, ice[4]!); l.rect(x + w - 4 * k, y - h, 4 * k, h, ice[1]!); l.line(x + 4, y - h + 9, x + 4, y - 4, ice[3]!, 2); }
+  return l;
+}
+/** Dentro das ruínas: colunas, um teto que falta, e a claridade que entra por ele. */
+function icehall(): Img {
+  const l = layer(), n = noise(68), st = ramp('#0f1c34', '#1c3050', '#304c70', '#4e7294', '#7a9cb8', '#b0cce0'), ice = ramp('#2f7aa8', '#7cc0e0', '#c4ecfa', '#ffffff'), snow = ramp('#5a7aa0', '#8aaac8', '#bcd4e8', '#e6f2fc', '#ffffff');
+  each(l, (x, y) => tone(st, 0.2 + 0.62 * Math.max(0, 1 - Math.hypot((x - 380) * 0.75, y - 60) / 330) + (n(x / 40, y / 60) - 0.5) * 0.2 - ((y % 34 < 1 || (x + (Math.floor(y / 34) % 2) * 30) % 60 < 1) ? 0.1 : 0), x, y, 0.5));
+  for (const [x, w] of [[60, 26], [190, 20], [286, 15], [474, 15], [570, 20], [700, 26]] as const) { l.fill(x - w, 0, x + w, 330, (px, py) => tone(st, 0.86 - Math.abs(px - 380 + (x < 380 ? -60 : 60)) / 700 - (px - x + w) / (w * 3) - ((px + 400) % 7 < 1 ? 0.12 : 0) + (n(px / 5, py / 30) - 0.5) * 0.1, px, py, 0.3)); l.rect(x - w - 5, 318, w * 2 + 10, 14, st[4]!); l.rect(x - w - 5, 318, w * 2 + 10, 3, st[5]!); }
+  const rnd = seeded(8); for (let i = 0; i < 34; i++) { const x = rnd() * SCENE_W, h = 14 + rnd() * 66, w = 3 + h * 0.07; l.fill(x - w, 0, x + w, h, (px, py) => (Math.abs(px - x) > w * (1 - py / h) ? null : ice[px < x ? 2 : 1]!)); }
+  l.fill(0, 322, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 326 + (n(x / 26, 7) - 0.5) * 12 ? null : tone(snow, 0.5 + 0.4 * Math.max(0, 1 - Math.abs(x - 380) / 240) - (y - 326) / 190 + (n(x / 40, y / 10) - 0.5) * 0.3, x, y, 0.5)));
+  return l;
+}
+/** O fundo do lago: blocos com gente dentro, até onde a luz alcança. */
+function lakebed(): Img {
+  const l = layer(), n = noise(69), sea = ramp('#020a18', '#06182e', '#0e2f50', '#1c5478', '#4a94b4'), rnd = seeded(77);
+  each(l, (x, y) => tone(sea, 0.66 - y / 480 + (n(x / 60 + y / 90, y / 200) - 0.5) * 0.3 - Math.abs(x - 380) / 1500, x, y, 0.6));
+  for (let i = 0; i < 26; i++) { const deep = i / 26, x = rnd() * SCENE_W, y = 250 + deep * 140, k = 0.5 + deep * 0.9, w = 17 * k, h = 32 * k; l.fill(x - w, y - h, x + w, y, (px, py) => (py < y - h + 3 ? sea[4]! : mix(sea[2]!, sea[3]!, 0.3 + 0.4 * Math.sin(px * 0.2)))); l.ball(x, y - h * 0.68, 3.4 * k, 3.8 * k, [sea[4]!, sea[4]!]); l.limb(x, y - h * 0.5, x, y - h * 0.16, 3.4 * k, 3 * k, [sea[4]!, sea[4]!]); }
+  l.fill(0, 372, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 382 + (n(x / 40, 7) - 0.5) * 18 ? null : tone(sea, 0.12 + (n(x / 20, y / 6) - 0.5) * 0.2, x, y, 0.5)));
+  return l;
+}
+/** A Torre dos Raios, ao longe. O raio é da cena. */
+function tower(): Img {
+  const l = layer(), r = ramp('#0b0a16', '#191830', '#2e2c50', '#4c4a78', '#7a78a8'), brass = ramp('#3a2a10', '#8c6a30', '#f2d68c'); ridge(l, 330, 90, 80, 21, r.slice(0, 4)); ridge(l, 372, 60, 40, 5, r.slice(0, 3));
+  for (let i = 0; i < 8; i++) { const y = 356 - i * 36, w = 46 - i * 4.2; l.fill(380 - w, y - 36, 380 + w, y, (x, py) => tone(r, 0.62 - (x - 380 + w) / (w * 3) - (py % 12 < 1 ? 0.14 : 0), x, py, 0.4)); l.rect(380 - w - 5, y - 38, w * 2 + 10, 5, brass[1]!); l.rect(380 - w - 5, y - 38, w * 2 + 10, 1, brass[2]!); for (let k = -1; k <= 1; k++) l.rect(380 + k * w * 0.55 - 2, y - 24, 5, 9, hex('#ffe95e', 200)); }
+  l.limb(380, 70, 380, 16, 3.4, 1.6, brass); l.ball(380, 15, 7, 7, brass, 0.2); for (const s of [-1, 1]) l.limb(380 + s * 14, 72, 380 + s * 18, 44, 2, 1.4, brass);
+  return l;
+}
+
 export const SCENES: Record<string, () => Img> = {
   noite_ceu: () => sky(ramp('#070718', '#0f1030', '#1c1d4c', '#33306a', '#5a4680'), { x: 560, y: 92, r: 40, c: ramp('#8f93b8', '#c0c4e0', '#e6e8f8', '#ffffff'), halo: hex('#8a90e0') }, hex('#23224a'), 3, true),
   noite_longe: nightFar, noite_perto: nightNear, noite_frente: nightFore,
@@ -197,8 +233,9 @@ export const SCENES: Record<string, () => Img> = {
   mata_ceu: () => sky(ramp('#3a7a80', '#6aa890', '#b0cc90', '#f0e0a0', '#fff0c0'), { x: 420, y: 150, r: 26, c: ramp('#fff0b0', '#ffffff'), halo: hex('#fff6d0') }, hex('#a8c8a0'), 18, false),
   tocos_ceu: () => sky(ramp('#3a2a3a', '#6a3c40', '#a8603e', '#e09a50', '#ffd080'), { x: 520, y: 214, r: 30, c: ramp('#ffc46a', '#fff0b0'), halo: hex('#ffd080') }, hex('#5a4040'), 26, false),
   rio_ceu: () => sky(ramp('#1c3054', '#3a5a78', '#7a8a8a', '#d8a878', '#ffe0a0'), { x: 470, y: 196, r: 26, c: ramp('#ffe6a0', '#ffffff'), halo: hex('#ffe6a0') }, hex('#5a6a80'), 34, false),
-  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, chamines: stacks, gelo: ruins, vila: village, vila_lava: lava, forja: forge,
+  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, chamines: stacks, gelo: ruins, gelo_obra: icework, gelo_sala: icehall, gelo_fundo: lakebed, torre: tower, vila: village, vila_lava: lava, forja: forge,
   fuligem_ceu: () => sky(ramp('#3a3440', '#5a4a50', '#8a6a5c', '#c08a60', '#e8b880'), { x: 640, y: 170, r: 22, c: ramp('#e8b880', '#ffe0b0'), halo: hex('#ffd0a0') }, hex('#4a4048'), 51, false),
   gelo_ceu: () => sky(ramp('#1c3460', '#3a6494', '#78a8c8', '#b8dcec', '#e8f8ff'), { x: 380, y: 120, r: 24, c: ramp('#e8f8ff', '#ffffff'), halo: hex('#ffffff') }, hex('#a8c8dc'), 57, false),
+  torre_ceu: () => sky(ramp('#0a0818', '#171430', '#2a2450', '#443a70', '#6a5a90'), { x: 150, y: 90, r: 8, c: ramp('#6a5a90', '#8a7ab0'), halo: hex('#4a4078') }, hex('#0f0c20'), 63, false),
   vila_ceu: () => sky(ramp('#0c0a1a', '#221632', '#4a2440', '#8a3a3a', '#d8683a'), { x: 652, y: 118, r: 15, c: ramp('#ff9a3d', '#ffd76b'), halo: hex('#ff8a3a') }, hex('#3a2434'), 44, true), rio: river,
 };

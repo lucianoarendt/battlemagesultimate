@@ -30,7 +30,7 @@ export const HIP = -56;
 export const FIRE = ['#c2380f', '#ff8a2a', '#ffd76b', '#fff6d0'] as const, WAIST: V = [1, HIP];
 export const REST: Pose = { t: 0, bob: 0, lean: 0, feet: [[-32, 0], [32, 0]], saw: [72, -50], crane: [-80, -84], spin: 0, blade: 1, open: 0, heat: 0.75, jaw: 0, nod: 0, eyes: [1, 1, 1], broken: false };
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v)), smooth = (k: number): number => k * k * (3 - 2 * k);
-const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
+export const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const mixv = (a: V, b: V, k: number): V => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
 /** Valor no instante `t` de uma lista de marcos, com ida suave de um ao outro. */
 export function keys<T extends number | V>(t: number, ...marks: readonly (readonly [at: number, v: T])[]): T {

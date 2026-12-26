@@ -1,10 +1,12 @@
-import { FOES, MAPS, TILE, foeClock, iron, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
+import { FOES, MAPS, TILE, aground, foeClock, iron, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
 import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
 
 import { type AnvilPose, drawAnvil } from './bigorna.ts';
 import { anvilPose } from './bigorna-fight.ts';
 import { type Sheet, drawMor } from './mor.ts';
 import { fightPose } from './mor-fight.ts';
+import { drawShip } from './quebra-gelo.ts';
+import { shipPose } from './quebra-gelo-fight.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
@@ -37,12 +39,13 @@ function delayed(act: (typeof FOES)[string]['attacks'][number], after: number): 
   return !!z && z.type === 'zone' && secs(act.after) - after < Math.min(secs(z.delay) * 0.5, secs(act.after) * 0.5);
 }
 
-/** O Lenhador-Mor e a Bigorna são marionetes, não folhas de quadros. */
+/** O Lenhador-Mor, a Bigorna e o Quebra-Gelo são marionetes, não folhas de quadros. */
 function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   const img = assets.extra('foes'), e = sm.e!; if (!img) return;
   const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: SPRITES, k: 1 };
   let body: (c: G) => void, solid: (c: G) => void;
-  if (sm.s === 'bigorna') { const held = e.hold ? s.mages[e.hold.m] : null, pose: AnvilPose = anvilPose(sm, time, held); body = (c) => drawAnvil(c, sheet, pose); solid = (c) => drawAnvil(c, sheet, { ...pose, pour: null }); }
+  if (sm.s === 'quebra_gelo') { const pose = shipPose(sm, time, s); body = (c) => drawShip(c, sheet, pose); solid = (c) => drawShip(c, sheet, { ...pose, anchor: null, harpoon: null, smoke: 0 }); }
+  else if (sm.s === 'bigorna') { const held = e.hold ? s.mages[e.hold.m] : null, pose: AnvilPose = anvilPose(sm, time, held); body = (c) => drawAnvil(c, sheet, pose); solid = (c) => drawAnvil(c, sheet, { ...pose, pour: null }); }
   else { const pose = fightPose(sm, time, s); body = (c) => drawMor(c, sheet, pose); solid = (c) => drawMor(c, sheet, { ...pose, jet: null, hook: null }); }
   /** O corpo inteiro numa cor só, por cima. */
   const wash = (color: string, alpha: number): void => {
@@ -52,18 +55,27 @@ function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number)
   g.save(); g.translate(Math.round(sm.x), Math.round(sm.y)); if (up < 1) { g.beginPath(); g.rect(-TX, -TY, TX * 2, TY + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7)), Math.round(230 * (1 - up) ** 1.4)); }
   if (flip) g.scale(-1, 1);
   body(g);
+  if (sm.s === 'quebra_gelo' && aground(sm)) wash('#ff6a1a', 0.12 + 0.06 * Math.sin(time * 0.5));
   if (iron(sm) === 'hot') wash('#ff6a1a', 0.32 + 0.1 * Math.sin(time * 0.3));
   if (time - e.hurt < 3) wash('#ffffff', 0.45); // clarão do golpe
   g.restore();
 }
 
+/** Quem nada, sobre água aberta, fica com meio corpo de fora. */
+export function swims(s: MatchState, sm: Summon): boolean {
+  const def = FOES[sm.s]!; if (!def.afloat || def.ship) return false; const map = MAPS[s.map];
+  if (map.terrain[Math.floor(sm.y / TILE) * map.cols + Math.floor(sm.x / TILE)] === 'water') return true;
+  return map.objects.some((o, i) => (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && s.obj[i]!.hp <= 0 && Math.abs(o.x - sm.x) <= TILE / 2 && Math.abs(o.y - sm.y) <= TILE / 2);
+}
+const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo']);
+
 export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
-  if (sm.s === 'lenhador_mor' || sm.s === 'bigorna') { drawBoss(g, assets, sm, s, time); return; }
+  if (SHIPS.has(sm.s)) { drawBoss(g, assets, sm, s, time); return; }
   const sheet = assets.extra('foes'), e = sm.e!, { sprite, frame } = foeShot(sm, time), m = SPRITES[sprite];
   if (!sheet || !m) return;
   const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, hurt = time - e.hurt < 3, frozen = e.st.some((s) => s.k === 'stun'), cold = e.st.some((s) => s.k === 'chill' || s.k === 'slow'), burn = e.st.some((s) => s.k === 'burn') && Math.floor(time / 4) % 2 === 0;
   const metal = iron(sm), low = (e.hot ?? 0) < 36 && Math.floor(time / 4) % 2 === 0; // antes de esfriar, pisca
-  const tint: [string, number] | null = hurt ? ['#ffffff', 0.8] : frozen && !metal ? ['#a8e4ff', 0.5] : metal === 'hot' ? ['#ff6a14', low ? 0.25 : 0.5 + 0.08 * Math.sin(time * 0.4)] : metal === 'cracked' ? ['#1b2434', 0.38] : burn ? ['#ff7a2a', 0.3] : cold ? ['#7fdcff', 0.22] : null;
+  const tint: [string, number] | null = hurt ? ['#ffffff', 0.8] : e.ice ? ['#c4f0ff', 0.72] : frozen && !metal ? ['#a8e4ff', 0.5] : metal === 'hot' ? ['#ff6a14', low ? 0.25 : 0.5 + 0.08 * Math.sin(time * 0.4)] : metal === 'cracked' ? ['#1b2434', 0.38] : burn ? ['#ff7a2a', 0.3] : cold ? ['#7fdcff', 0.22] : e.wet ? ['#2f6aa8', 0.24] : null;
   let src: CanvasImageSource = sheet, sx = m.x + (frame % m.n) * m.w, sy = m.y;
   if (tint) {
     tg.globalCompositeOperation = 'copy'; tg.globalAlpha = 1; tg.drawImage(sheet, sx, sy, m.w, m.h, 0, 0, m.w, m.h);
@@ -75,6 +87,8 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: n
     src = tmp; sx = sy = 0;
   }
   g.save(); g.translate(Math.round(sm.x), Math.round(sm.y));
+  const deep = up >= 1 && swims(s, sm);
+  if (deep) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h - 2); g.clip(); g.translate(0, Math.round(17 + Math.sin(time * 0.12 + sm.id) * 1.6)); }
   // Quem nasce sobe do chão: a parte enterrada fica cortada na linha dos pés.
   if (up < 1) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7) * 1), Math.round(m.ay * (1 - up) ** 1.4)); }
   if (flip) g.scale(-1, 1);
@@ -85,6 +99,10 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: n
   if (e.inv > 0 && e.phase < 2) g.globalAlpha = 0.6;
   g.drawImage(src, sx, sy, m.w, m.h, -m.ax, -m.ay, m.w, m.h);
   g.restore();
+  const X = Math.round(sm.x), Y = Math.round(sm.y);
+  if (deep) { g.strokeStyle = '#d8f0ff'; g.lineWidth = 2; for (const q of [0, 0.5]) { const k = (time / 40 + q) % 1; g.globalAlpha = 0.8 * (1 - k); g.beginPath(); g.ellipse(X, Y - 2, 13 + k * 13, 5 + k * 5, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
+  else if (e.wet && !e.ice) for (let i = 0; i < 4; i++) { const k = (time / 22 + i * 0.29 + sm.id * 0.13) % 1; g.globalAlpha = 0.9 * (1 - k); g.fillStyle = i % 2 ? '#a8e0ff' : '#5aa8dc'; g.fillRect(X - 12 + ((i * 17 + sm.id * 5) % 25), Y - 34 + Math.round(k * 34), 2, 4); g.globalAlpha = 1; } // pingando: é a hora do frio
+  if (e.ice) { const r = FOES[sm.s]!.radius + 6, top = m.ay - 18; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.42; g.beginPath(); for (const [px, py] of [[-r, 3], [-r - 2, -top * 0.5], [-r * 0.4, -top], [r * 0.5, -top * 0.94], [r + 3, -top * 0.45], [r, 4]] as const) g.lineTo(X + px, Y + py); g.closePath(); g.fill(); g.globalAlpha = 0.9; g.strokeStyle = e.ice < 24 && Math.floor(time / 3) % 2 ? '#ff9a8a' : '#ffffff'; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
 }
 
 /** Barrinha de vida, só depois do primeiro golpe. O chefe tem a dele no alto da tela. */

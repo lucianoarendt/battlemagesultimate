@@ -97,12 +97,12 @@ export class StoryHud {
   }
   private seat(s: MatchState, i: 0 | 1): void {
     if (s.mages[i].kind !== this.kinds[i]) this.recast(i, s.mages[i].kind);
-    const st = s.story!, m = s.mages[i], me = i === st.lead, q = this.seats[i], top = maxHp(s), known = (k: number): boolean => i === 1 || st.known.includes(k);
+    const st = s.story!, taken = !!st.away && i === (st.sunk ? 0 : 1), m = s.mages[i], me = i === st.lead, q = this.seats[i], top = maxHp(s), known = (k: number): boolean => i === 1 || st.known.includes(k);
     q.side.hidden = i === 1 && !st.duo; q.cls(me ? 'conduz' : 'mate'); q.place(me ? 'seat0' : st.duo && st.coop ? 'seat1' : '');
     if (q.side.hidden) return;
     q.name(st.duo ? MAGES[m.kind].name : this.player);
-    q.note(i === 1 && st.away ? this.tale.away : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? 'Jogador 2' : ELAS.has(m.kind) ? 'sozinha' : 'sozinho');
-    const hp = m.dead || (i === 1 && st.away) ? 0 : m.hp;
+    q.note(taken ? this.tale.away : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? 'Jogador 2' : ELAS.has(m.kind) ? 'sozinha' : 'sozinho');
+    const hp = m.dead || taken ? 0 : m.hp;
     q.hp(clamp((hp / top) * 100, 0, 100)); q.num(Math.ceil(Math.max(0, hp))); q.mana(Math.round(clamp(m.mana / 2, 0, 100))); q.low(hp > 0 && hp <= top * 0.25 ? '1' : '0');
     q.ult(known(4) ? Math.floor(m.uc) : 0); q.full(known(4) && ultReady(m) ? '1' : '0');
     MAGES[m.kind].abilities.forEach((a, k) => {

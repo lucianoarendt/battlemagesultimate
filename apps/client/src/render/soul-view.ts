@@ -4,7 +4,7 @@ import type { Lighting } from './lighting.ts';
 
 type G = CanvasRenderingContext2D;
 /** Quem vem prestar homenagem em cada dungeon, e a luz que trazem. */
-const COURT = { cripta: { who: ['alma_dama', 'alma_cavaleiro', 'alma_monge'], c: '#6fb7ff' }, floresta: { who: ['alma_raposa', 'alma_carvalho', 'alma_cervo'], c: '#6fe0b0' }, vulcao: { who: ['chama_vela', 'chama_lareira', 'chama_brasa'], c: '#ff9a3d' } } as const;
+const COURT = { cripta: { who: ['alma_dama', 'alma_cavaleiro', 'alma_monge'], c: '#6fb7ff' }, floresta: { who: ['alma_raposa', 'alma_carvalho', 'alma_cervo'], c: '#6fe0b0' }, vulcao: { who: ['chama_vela', 'chama_lareira', 'chama_brasa'], c: '#ff9a3d' }, ruinas: { who: ['bloco_assobio', 'bloco_briga', 'bloco_casaco'], c: '#9fe8ff' } } as const;
 const BREATH = 4, STAND = 0, BOW = 1, KNEEL = 2, PROSTRATE = 3;
 /** No Vulcão, o quarto gesto das chamas é bater na bigorna: a relíquia nasce ali, na frente de quem vai levá-la. */
 const FORGE = 'vulcao';
@@ -23,6 +23,7 @@ function along(from: { x: number; y: number }, soul: Soul, i: number, t: number)
 /** Uma alma do cortejo: entra pelo canto `from`, prostra-se diante do herói e ergue a relíquia. */
 export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, soul: Soul, i: number, clock: number, from: { x: number; y: number }): void {
   const t = soul.v < 0 ? END + soul.v / TICK_RATE : END, k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), court = COURT[s.story!.dungeon as keyof typeof COURT] ?? COURT.cripta, sheet = PROPS[court.who[i % 3]!]!, hero = s.mages[s.story!.lead];
+  if (s.story!.dungeon === 'ruinas') { keepsake(g, assets, light, soul, i, clock, t, k, court.c); return; }
   const forges = s.story!.dungeon === FORGE, beat = forges && t >= DOWN && t < UP;
   const pose = t < BOWS ? STAND : t < DOWN ? BOW : t < UP ? PROSTRATE : KNEEL, left = hero.x < soul.x - 10;
   const put = (at: { x: number; y: number }, alpha: number): void => {
@@ -41,6 +42,19 @@ export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, s
   light.add(soul.x, hy, (54 + k * 46) * up, c, 0.95);
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + k * 0.3) * up; g.fillStyle = c; for (const r of [22, 15]) { g.beginPath(); g.arc(soul.x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
   g.save(); g.globalAlpha = up; blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, soul.x, hy); g.restore();
+}
+/** Nas Ruínas ninguém vem a pé: três blocos sobem do lago, cada um repetindo um gesto, e o que estava guardado sai pelo alto. */
+function keepsake(g: G, assets: Assets, light: Lighting, soul: Soul, i: number, clock: number, t: number, k: number, c: string): void {
+  const age = t - i * LAG * 1.6; if (age <= 0) return;
+  const m = PROPS[COURT.ruinas.who[i % 3]!]!, up = ease(Math.min(1, age / 1.9)), y = soul.y + (1 - up) * (m.ay + 4) + (up >= 1 ? Math.sin(clock * 1.4 + i) : Math.sin(clock * 34) * 0.8);
+  g.globalAlpha = 0.5; g.strokeStyle = '#d8f5fd'; g.lineWidth = 2; for (const q of [0, 0.5]) { const w = (clock * 0.6 + q + i * 0.2) % 1; g.globalAlpha = 0.6 * (1 - w); g.beginPath(); g.ellipse(soul.x, soul.y + 1, 24 + w * 18, 9 + w * 7, 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
+  light.add(soul.x, soul.y - 24, (70 + k * 40) * up, c, 0.85);
+  g.save(); g.beginPath(); g.rect(soul.x - 60, soul.y - 160, 120, 164); g.clip(); blit(g, assets.props, m, Math.floor(clock * 2.6 + i) % 4, soul.x, y); g.restore();
+  if (up < 1) for (let n = 0; n < 5; n++) { const q = (clock * 1.8 + n / 5) % 1; g.fillStyle = n % 2 ? '#ffffff' : '#7cc0e0'; g.globalAlpha = 1 - q; g.fillRect(Math.round(soul.x - 26 + n * 13), Math.round(soul.y - Math.sin(q * 3.14) * 16), 3, 3); } g.globalAlpha = 1;
+  if (t < DOWN) return;
+  const rise = Math.min(1, (t - DOWN) / (END - DOWN)), hy = soul.y - 30 - 40 * ease(rise) + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6, glow = relicGlow(soul.id); light.add(soul.x, hy, (50 + k * 46) * rise, glow, 0.95);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + k * 0.3) * rise; g.fillStyle = glow; for (const r of [22, 15]) { g.beginPath(); g.arc(soul.x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
+  g.save(); g.globalAlpha = rise; blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, soul.x, hy); g.restore();
 }
 /** Anel no chão que se fecha enquanto o herói fica ao lado dela. */
 export function drawSoulRing(g: G, soul: Soul): void {

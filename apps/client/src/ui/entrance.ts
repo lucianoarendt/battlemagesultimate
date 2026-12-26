@@ -159,7 +159,7 @@ const SCENES: Record<MageId, (s: Stage, t: number, land: number) => void> = {
 };
 
 /** Desenha a chegada no instante `t`, com a origem de `g` nos pés do mago. `left` é onde fica a borda da tela (negativo). */
-export function drawEntrance(g: G, img: HTMLImageElement, mage: MageId, t: number, left: number): void {
+export function drawEntrance(g: G, img: HTMLImageElement, mage: MageId, t: number, left: number, calm = false): void {
   const { land, hold } = LANDING[mage], s = new Stage(g, img, left);
   // Tranco do pouso
   const bump = t >= land ? Math.max(0, 1 - (t - land) / 0.22) : 0;
@@ -167,6 +167,7 @@ export function drawEntrance(g: G, img: HTMLImageElement, mage: MageId, t: numbe
   const show = (): void => {
     if (t < land) return;
     if (t < land + hold) { s.mage('enter', 5, 0, 0, { sx: 1.05, sy: 0.95 }); return; }
+    if (calm) { s.mage('idle', Math.floor((t - land - hold) * 4) % big.anims.idle.n, 0, 0); return; }
     const { n, fps } = big.anims.select; s.mage('select', Math.min(n - 1, POSE_FROM + Math.floor((t - land - hold) * fps)), 0, 0);
   };
   // O efeito fica sempre atrás: nada cobre o rosto de quem chegou.

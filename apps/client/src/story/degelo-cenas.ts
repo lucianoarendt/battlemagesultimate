@@ -7,7 +7,7 @@ import { shade } from './mor-cenas.ts';
 /** O gancho das Ruínas de Gelo: a fumaça da Companhia vai para o norte, a neve chega cinza e o gelo pinga. A imagem diz a causa; o texto, não. */
 const STACKS = ATLAS.stacks as [number, number][];
 /** Um rolo de fumaça, redondo e macio. */
-function puff(s: Cine, x: number, y: number, r: number, c: string, a: number): void { if (a <= 0) return; const { g } = s; g.save(); g.fillStyle = c; for (const k of [1, 0.72, 0.42]) { g.globalAlpha = Math.min(1, a) * 0.5; g.beginPath(); g.arc(Math.round(x), Math.round(y), r * k, 0, 7); g.fill(); } g.restore(); }
+export function puff(s: Cine, x: number, y: number, r: number, c: string, a: number): void { if (a <= 0) return; const { g } = s; g.save(); g.fillStyle = c; for (const k of [1, 0.72, 0.42]) { g.globalAlpha = Math.min(1, a) * 0.5; g.beginPath(); g.arc(Math.round(x), Math.round(y), r * k, 0, 7); g.fill(); } g.restore(); }
 /** Fumaça que sai de cada chaminé e corre para a direita, até cobrir o céu. */
 function smoke(s: Cine, t: number, x: number, thick: number): void {
   const at = Math.round(Math.max(0, Math.min(PAN_W - s.W, x)));
@@ -17,10 +17,10 @@ function smoke(s: Cine, t: number, x: number, thick: number): void {
   } });
 }
 /** Neve que cai mansa. `soot` de 0 (branca) a 1 (cinza de fuligem). */
-function snow(s: Cine, t: number, n: number, soot: number): void {
+export function snow(s: Cine, t: number, n: number, soot: number): void {
   for (let i = 0; i < n; i++) { const q = (t * (0.07 + rnd(i) * 0.09) + rnd(i + 5)) % 1, dark = rnd(i + 31) < soot; s.dot(rnd(i + 60) * s.W + Math.sin(t * 0.8 + i) * 16, q * s.H, 2 + rnd(i) * 3.4, dark ? (i % 2 ? '#5c5660' : '#7c767e') : '#ffffff', 0.9 * Math.sin(q * 3.14)); }
 }
-const ruins = (s: Cine, x: number): void => { s.layer('gelo_ceu', x * 0.4); s.layer('gelo', x); };
+export const ruins = (s: Cine, x: number): void => { s.layer('gelo_ceu', x * 0.4); s.layer('gelo', x); };
 
 /** Pontos da folha por ponto do desenho. */
 const UNIT = (POSTERS['sincelo']?.h ?? 0) / 92;
