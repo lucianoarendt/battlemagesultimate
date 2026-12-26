@@ -1,79 +1,66 @@
-import { type Dir, INK, type Img, type Pose, along, aura, bell, hex, part, ramp, shaft } from './kit.ts';
+import { type Dir, type Img, type Pose, along, arm, aura, cap, dress, face, fringe, hex, legs, part, ramp, rig, shaft } from './kit.ts';
 
-const DRESS = ramp('#2a0d0c', '#4a1712', '#7a2417', '#a8371c', '#d2542a');
-const PLATE = ramp('#3d2412', '#6b421d', '#a56a2a', '#d99b45', '#ffd27d');
-const SKIN = ramp('#5a2e1e', '#7d4530', '#a86244', '#c98560');
-const IRON = ramp('#17131a', '#2c2630', '#4a4350', '#746b7a');
-const FIRE = [hex('#b3261a'), hex('#e8622c'), hex('#ff9a3d'), hex('#ffd76b'), hex('#fff4c4')];
+const DRESS = ramp('#5a120f', '#94231a', '#cf3d24', '#f2683a');
+const CREAM = ramp('#b9824a', '#f0c98e', '#fff0cf', '#ffffff');
+const GOLD = ramp('#6b421d', '#b57a2e', '#eab04a', '#ffe596');
+const SKIN = ramp('#8a4a34', '#d08d66', '#f3bd93', '#ffe2c4');
+const HAIR = ramp('#8f1d14', '#d23c1c', '#ff7a2c', '#ffd25e');
+const IRON = ramp('#201a24', '#3a3240', '#5a5062');
+const FIRE = [hex('#c22a1a'), hex('#f0602a'), hex('#ff9a3d'), hex('#ffd76b'), hex('#fff8d8')];
+const EDGE = hex('#6e140c');
 
 /** Línguas de fogo que sobem e dançam com a fase. */
 function flame(l: Img, x: number, y: number, w: number, h: number, ph: number, drift = 0): void {
-  for (let j = 0; j < h; j++) {
-    const t = j / h, ww = w * Math.pow(1 - t, 0.75) * (0.8 + 0.25 * Math.sin(ph * 2 + j * 0.9));
-    const cx = x + Math.sin(ph + j * 0.55) * 1.8 * t + drift * t * t;
-    for (let i = Math.round(-ww); i <= ww; i++) {
-      const c = (1 - Math.abs(i) / (ww + 1)) * (1.15 - t);
-      l.set(cx + i, y - j, FIRE[Math.max(0, Math.min(4, Math.floor(c * 5)))]!);
-    }
-  }
+  l.fill(x - w - 4 - Math.abs(drift), y - h, x + w + 4 + Math.abs(drift), y, (a, b) => {
+    const j = y - b, t = j / h, ww = w * Math.pow(1 - t, 0.75) * (0.8 + 0.25 * Math.sin(ph * 2 + j * 0.9)), cx = x + Math.sin(ph + j * 0.55) * 1.6 * t + drift * t * t;
+    return Math.abs(a - cx) > ww ? null : FIRE[Math.max(0, Math.min(4, Math.floor((1 - Math.abs(a - cx) / (ww + 1)) * (1.15 - t) * 5)))]!;
+  });
 }
 
 export function drawIgnara(dst: Img, dir: Dir, p: Pose): void {
-  const side = dir === 'side', back = dir === 'up', k = 1 - p.fall * 0.75, by = p.bob, lx = p.lean * (side ? 1 : 0.3);
-  const shY = -33 * k + by, headX = lx + (side ? 2 : 0) + p.fall * 7, headY = -40 * k + by + p.nod;
-  const hx = (side ? 15 : 14) + p.reach * (side ? 1 : 0.5) + lx * 0.5 - p.fall * 3, hy = -22 * k + by - p.up;
-  const life = 1 - p.fall * 0.85;
-
+  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, life = 1 - p.fall * 0.8, drag = p.sway * 1.2 - (side ? p.lean * 0.9 : 0);
   const hammer = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx, Math.min(-2, hy), p.staff, 17, Math.max(3, Math.min(20, -hy)), IRON); });
+    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 16, Math.max(3, -hy), IRON); });
     const [cx, cy] = along(tip, 0, 5);
-    aura(dst, cx, cy, 14, FIRE[2]!, 0.35 * life + p.glow * 0.7);
-    part(dst, (l) => flame(l, cx, cy - 1, 3.4 + p.glow, (9 + p.glow * 7) * life + 1, p.ph + p.f), hex('#5a1208'));
-    part(dst, (l) => { // braseiro em garra
-      for (const s of [-1, 1]) { const [ax, ay] = along(tip, s * 5, 6), [bx, by2] = along(tip, 0, 0); l.limb(bx, by2, ax, ay, 1.6, 1, PLATE); }
-      const [bx, b2] = along(tip, 0, 1); l.ball(bx, b2, 3.5, 2.2, PLATE);
-    });
+    aura(dst, cx, cy, 13, FIRE[2]!, 0.35 * life + p.glow * 0.7);
+    part(dst, (l) => flame(l, cx, cy + 1, 3.8 + p.glow, (10 + p.glow * 7) * life + 1, p.ph + p.f), EDGE);
+    part(dst, (l) => { for (const s of [-1, 1]) { const [ax, ay] = along(tip, s * 5, 7), [bx, by] = along(tip, s, 0); l.limb(bx, by, ax, ay, 1.5, 0.8, GOLD); } const [bx, by] = along(tip, 0, 1); l.ball(bx, by, 3.4, 2.2, GOLD); });
   };
-  const arm = (s: number, ex: number, ey: number): void => {
-    part(dst, (l) => l.limb(s * (side ? 2 : 7) + lx, shY + 3, ex, ey, 2.4, 2.2, SKIN));
-    part(dst, (l) => l.limb((s * (side ? 2 : 7) + lx + ex) / 2, (shY + 3 + ey) / 2, ex, ey, 2.7, 3.1, PLATE)); // braçadeira
-    part(dst, (l) => l.ball(ex, ey, 2, 2, SKIN));
+  // Marias-chiquinhas de cabelo que viram fogo nas pontas
+  const tail = (s: number): void => {
+    const x = headX + s * (side ? 6 : 9), y = headY - 5, ex = headX + s * (side ? 13 : 17) + drag, ey = headY + 9 * r.k;
+    aura(dst, ex, ey, 7, FIRE[1]!, 0.5 * life);
+    part(dst, (l) => { flame(l, ex, ey + 3, 3.2, 10 * life + 1, p.ph + s, drag * 0.4 + s * 2); l.lock(x, y, x + s * 9, y - 3, ex, ey + 4, 4, HAIR, 0.3); l.lock(x + s, y, x + s * 6, y + 2, ex - s * 4, ey + 1, 3, HAIR, 0); }, EDGE);
+    part(dst, (l) => l.ball(x, y, 2.2, 2.2, GOLD));
   };
-  const freeX = side ? -6 + lx - p.free * 0.3 : -14, freeY = -20 * k + by - p.free;
+  const free = (): void => arm(dst, r, -1, fx, fy, CREAM, SKIN, 3, GOLD[2]);
 
+  if (p.anim === 'select' && p.f > 3) ring(dst, p);
   if (back) hammer();
-  if (side || back) arm(-1, freeX, freeY);
-  if (back) arm(1, hx, hy);
-  // Pernas: vestido curto e fendido deixa as botas à mostra
-  if (p.fall < 0.6) for (const s of [-1, 1]) part(dst, (l) => {
-    const st = s * p.foot, fx = side ? st * 6 : s * 4, lift = st > 0.2 ? 2.5 : 0;
-    l.limb(s * 2.5, -13 + by, fx, -3 - lift, 2.8, 2.6, IRON); l.ball(fx + (side ? 1.5 : 0), -1.5 - lift, 3.6, 2, PLATE);
-  });
-  part(dst, (l) => bell(l, { x: 0, top: -21 * k + by, bottom: (-7 + p.fall * 6) + by * 0.5, w0: 6, w1: 12 + p.flare + p.fall * 5, sway: p.sway * 1.2 - (side ? 1.5 : 0), lean: lx * 0.5, ramp: DRESS, folds: 5, phase: p.ph + p.sway, ragged: 5 }));
-  part(dst, (l) => {
-    bell(l, { x: 0, top: shY, bottom: -19 * k + by, w0: 7, w1: 5.5, curve: 1, lean: lx, ramp: DRESS, folds: 2 });
-    l.limb(-6 + lx * 0.7, -19 * k + by, 6 + lx * 0.7, -19 * k + by, 1.6, 1.6, PLATE); // cinto
-    if (!back) { l.ball(lx * 0.9 + (side ? 2 : 0), shY + 6, side ? 3 : 4.2, 3.6, PLATE); l.disc(lx * 0.9 + (side ? 3 : 0), shY + 6, 1.2, FIRE[p.glow > 0.4 ? 4 : 2]!); }
-  });
-  if (!side) for (const s of [-1, 1]) part(dst, (l) => l.ball(s * 8 + lx, shY + 2, 4.4, 3.6, PLATE)); else part(dst, (l) => l.ball(lx, shY + 2, 4.6, 3.8, PLATE));
-  if (!side && !back) arm(-1, freeX, freeY);
-  if (p.free > 6) { aura(dst, freeX, freeY - 4, 9, FIRE[2]!, 1); part(dst, (l) => flame(l, freeX, freeY - 2, 2.6, 8, p.ph + p.f * 1.3), hex('#5a1208')); }
+  if (!back) { if (side) tail(-1); else { tail(-1); tail(1); } }
+  if (side || back) free();
+  legs(dst, r, p, SKIN, DRESS);
+  part(dst, (l) => dress(l, r, p, { ramp: CREAM, w0: 3, w1: 10, bottom: -4.5, folds: 6 }));
+  part(dst, (l) => { dress(l, r, p, { ramp: DRESS, w0: 4.4, w1: 10.5, bottom: -6.5, folds: 5, ragged: 2, hem: GOLD[2]! }); l.line(-3.6 + r.lx * 0.6, r.hipY, 3.6 + r.lx * 0.6, r.hipY, GOLD[2]!, 2); });
+  if (!side && !back) free();
+  if (!back) part(dst, (l) => { const x = r.lx + (side ? 3 : 0), y = r.shY + 3; l.limb(r.lx - 4.4, y - 1.6, r.lx + 4.4, y - 1.6, 1.5, 1.5, GOLD); l.disc(x, y, 1.7, GOLD[1]!); l.disc(x, y, 1.1, FIRE[p.glow > 0.4 ? 4 : 2]!); });
 
-  // Cabelo de fogo atrás, rosto na frente
-  aura(dst, headX, headY - 8, 16, FIRE[1]!, 0.55 * life);
+  if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#4a150f'), hex('#a8300f'), hex('#ff8a1f'), hex('#ffe26a')], brow: HAIR[0]!, blush: hex('#f0785a'), lashes: true, rest: 'cat' });
   part(dst, (l) => {
-    const drift = -(side ? p.lean * 1.6 + 3 : p.sway) , h = (17 + p.glow * 6) * life + 2;
-    for (const [x, hh, o] of [[-5, 0.7, 1], [5, 0.7, 2.4], [0, 1, 0]] as const) flame(l, headX + x * (side ? 0.6 : 1) - (side ? 2 : 0), headY + 1, 4, h * hh, p.ph + o, drift);
-  }, hex('#5a1208'));
-  part(dst, (l) => {
-    if (back) { l.ball(headX, headY, 6, 6.4, FIRE.slice(0, 2)); flame(l, headX - 3, headY + 5, 3, 12 * life + 1, p.ph); flame(l, headX + 3, headY + 5, 3, 12 * life + 1, p.ph + 2); flame(l, headX, headY + 7, 4, 15 * life + 1, p.ph + 1); return; }
-    l.ball(headX, headY, 5.6, 6.2, SKIN);
-    const e = side ? [3] : [-3, 2];
-    for (const x of e) { l.set(headX + x, headY, FIRE[4]!); l.set(headX + x, headY + 1, FIRE[2]!); if (!side) l.set(headX + x + 1, headY, INK); }
-    l.line(headX - (side ? 0 : 5), headY - 4, headX + 5, headY - 4, PLATE[3]!); l.set(headX + (side ? 4 : 0), headY - 5, PLATE[4]!); // diadema
-    l.line(headX + (side ? 2 : -1), headY + 4, headX + (side ? 4 : 1), headY + 4, SKIN[0]!);
-  });
-  part(dst, (l) => { if (!back) for (const s of side ? [-1] : [-1, 1]) flame(l, headX + s * 5 - (side ? 1 : 0), headY + 2, 1.8, 8 * life + 1, p.ph + s, 0); }, null);
-  if (!back) { hammer(); arm(1, hx, hy); }
+    cap(l, r, HAIR, { line: back ? 0 : -4 });
+    if (back) for (const [a, y] of [[-7, 6], [-2.5, 8], [2.5, 8], [7, 6]] as const) l.lock(headX + a, headY, headX + a * 1.15, headY + 4, headX + a + drag * 0.3, headY + y, 3.6, HAIR, 0);
+    else fringe(l, r, HAIR, side ? [[-6, -8, 5, 3.2], [-1, -3.5, 0, 3.4], [3, 2.5, -1.8, 3], [6, 9, -1, 2.6]] : [[-7, -10.5, 6, 2.8], [7, 10.5, 6, 2.8], [5, 7, -1, 3], [-5, -7, -1, 3], [-1, -2, -0.5, 3.2], [2, 2.5, -2, 2.8]], drag * 0.4);
+  }, EDGE);
+  part(dst, (l) => { flame(l, headX - (side ? 1 : 0), headY - 9, 2.8, (9 + p.glow * 5) * life + 1, p.ph, -drag * 0.4); }, EDGE); // chama no alto
+  if (back) { tail(-1); tail(1); }
+  if (p.free > 6) { aura(dst, fx - 1, fy - 4, 9, FIRE[2]!, 1); part(dst, (l) => flame(l, fx - 1.5, fy - 1, 2.8, 9, p.ph + p.f * 1.3), EDGE); }
+  if (!back) hammer();
+  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 3, GOLD[2]);
+}
+
+/** Seleção: um anel de fogo nasce no chão e sobe em volta dela. */
+function ring(dst: Img, p: Pose): void {
+  const t = Math.min(1, (p.f - 3) / 5), out = 1 - Math.max(0, p.f - 10) * 0.18;
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + p.f * 0.2, x = Math.cos(a) * 32 * t; part(dst, (l) => flame(l, x, 1 + Math.sin(a) * 6, 4.5, (14 + 12 * Math.sin(i * 2.4 + p.f)) * out + 3, p.f + i), EDGE); }
 }

@@ -57,6 +57,27 @@
    "fps": 14
   }
  },
+ "big": {
+  "scale": 3,
+  "cols": 7,
+  "anims": {
+   "idle": {
+    "at": 0,
+    "n": 6,
+    "fps": 7
+   },
+   "select": {
+    "at": 6,
+    "n": 14,
+    "fps": 11
+   },
+   "victory": {
+    "at": 20,
+    "n": 8,
+    "fps": 9
+   }
+  }
+ },
  "props": {
   "tall_floresta": {
    "x": 0,

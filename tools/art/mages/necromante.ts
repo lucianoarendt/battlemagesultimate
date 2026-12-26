@@ -1,88 +1,71 @@
-import { INK, type Img, along, aura, bell, hex, part, ramp, shaft, type Dir, type Pose } from './kit.ts';
+import { type Dir, INK, type Img, type Pose, along, arm, aura, cap, dress, face, fringe, hex, legs, part, ramp, rig, shaft } from './kit.ts';
 
-const COAT = ramp('#1f0709', '#310c0e', '#451211', '#5c151b', '#7a2021');
-const TRIM = hex('#9d2a25'), TRIM_HI = hex('#c8433a');
-const SKIRT = ramp('#121116', '#201f25', '#35353d', '#4a4a55', '#626270');
-const SLEEVE = ramp('#17161b', '#26252c', '#35353d', '#4b4b57');
-const SKIN = ramp('#8c7a6b', '#b8a794', '#ece0d0', '#fff6ea');
-const HAIR = ramp('#170d0c', '#271512', '#3b211c', '#57342b');
-const WOOD = ramp('#050406', '#141218', '#2c2a35');
+const COAT = ramp('#2a0a0e', '#4a1218', '#6e1c22', '#8f2a2c');
+const TRIM = hex('#c23a34'), TRIM_HI = hex('#f0705c');
+const SKIRT = ramp('#15141b', '#25242e', '#383744', '#504f60');
+const SLEEVE = ramp('#1a1920', '#2b2a34', '#3d3c49', '#55546a');
+const SKIN = ramp('#8f7a78', '#d9c2ba', '#f7e9df', '#ffffff');
+const HAIR = ramp('#1f100f', '#3a201c', '#58332a', '#9a6650');
+const WOOD = ramp('#0a080d', '#1c1922', '#3a3645');
 const BLUE = hex('#6fb7ff');
 
-/** Mesmo desenho do icon.png: aro vermelho com pontas pretas, gema no meio, detalhe verde embaixo. */
+/** Aro vermelho com pontas pretas, gema no meio e detalhe verde: o cajado do primeiro jogo. */
 function staffHead(dst: Img, tip: ReturnType<typeof shaft>, glow: number): void {
-  const [cx, cy] = along(tip, 0, 7);
-  aura(dst, cx, cy, 13, glow > 0.5 ? BLUE : hex('#ff5a4a'), glow);
+  const [cx, cy] = along(tip, 0, 7), hot = glow > 0.5;
+  aura(dst, cx, cy, 13, hot ? BLUE : hex('#ff5a4a'), glow);
   part(dst, (l) => {
     const [gx, gy] = along(tip, 0, 0);
-    l.disc(gx, gy, 1.6, hex('#167633')); l.set(gx - 1, gy - 1, hex('#3fbf62'));
-    l.ring(cx, cy, 6, 2, TRIM);
-    for (const [x, y] of [[0, 14], [-7, 7], [7, 7]] as const) { const [px, py] = along(tip, x, y); l.disc(px, py, 1, hex('#1a1016')); }
-    l.set(cx - 3, cy - 4, TRIM_HI); l.set(cx - 4, cy - 3, TRIM_HI); l.set(cx - 4, cy - 2, TRIM_HI);
+    l.disc(gx, gy, 1.7, hex('#167633')); l.set(gx - 0.6, gy - 0.6, hex('#3fbf62'));
+    for (const [x, y] of [[0, 14.5], [-7.5, 7], [7.5, 7]] as const) { const [px, py] = along(tip, x, y), [qx, qy] = along(tip, x * 0.7, 7 + (y - 7) * 0.7); l.limb(qx, qy, px, py, 1.5, 0.5, WOOD); }
+    l.ring(cx, cy, 6, 2, TRIM); l.disc(cx - 3.4, cy - 3.4, 0.9, TRIM_HI);
   });
-  part(dst, (l) => { l.disc(cx, cy, 1.9, glow > 0.5 ? hex('#bfe2ff') : hex('#b3202a')); l.set(cx - 1, cy - 1, hex('#ffd9d0')); });
+  part(dst, (l) => { l.disc(cx, cy, 2.1, hot ? hex('#bfe2ff') : hex('#d02c36')); l.set(cx - 0.7, cy - 0.7, hex('#fff0ea')); });
 }
 
 export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
-  const k = 1 - p.fall * 0.74, by = p.bob, feet = Math.min(0, by);
-  const side = dir === 'side', back = dir === 'up';
-  const shY = -35 * k + by + p.fall * 2, waist = -20 * k + by;
-  const lx = p.lean * (side ? 1 : 0.35);
-  const headX = lx + (side ? 2 : 0) + p.fall * 7, headY = -42 * k + by + p.nod - p.fall * 1;
-  const hx = (side ? 15 : 16) + p.reach * (side ? 1 : 0.5) + lx * 0.6 - p.fall * 4;
-  const hy = -24 * k + by - p.up + p.fall * 1.5;
-
-  const drawStaff = (): void => {
+  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r;
+  const staff = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx + 1, Math.min(hy, -2), p.staff, 22, Math.max(3, Math.min(25, -hy + 1)), WOOD); if (Math.abs(p.staff) < 0.05 && p.fall === 0 && p.up < 3) l.line(hx - 2, Math.min(0, feet + 0), hx + 4, Math.min(0, feet + 0), WOOD[1]!); });
+    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 20, Math.max(3, -hy), WOOD); });
     staffHead(dst, tip, p.glow);
   };
-  const staffArm = (): void => {
-    part(dst, (l) => l.limb((side ? 1 : 6) + lx, shY + 4, hx - 2, hy + 1, 3.2, 3.8, SLEEVE));
-    part(dst, (l) => l.ball(hx + 1, hy, 2.2, 2, SKIN));
-  };
-  // Braço livre: ombro bufante vermelho, mão na cintura quando parado.
-  const freeArm = (): void => {
-    const s = side ? -1 : -1, ex = s * (side ? 6 : 12) + lx - (p.free > 5 ? 3 : 0), ey = -27 * k + by - p.free;
-    part(dst, (l) => { l.limb(s * (side ? 2 : 6) + lx, shY + 3, ex, ey, 4, 4.4, COAT, 0.08); l.limb(ex, ey, s * (p.free > 5 ? 14 : side ? 3 : 8), ey + (p.free > 5 ? -4 : 6), 3, 2.6, COAT); });
-    if (p.free > 5) part(dst, (l) => l.ball(-15, ey - 5, 2, 2, SKIN));
-  };
+  const free = (): void => arm(dst, r, -1, fx, fy, COAT, SKIN, 3.4, TRIM);
+  const drag = p.sway * 0.8 - (side ? p.lean * 0.5 : 0);
 
-  if (back || (side && p.fall < 0.5)) { if (back) drawStaff(); freeArm(); }
-  // Pés e saia
-  if (p.foot && p.fall === 0) part(dst, (l) => { l.ball(-4 + p.foot * (side ? 5 : 0), -1 - (p.foot > 0 ? 2 : 0), 3, 2, WOOD); l.ball(4 - p.foot * (side ? 5 : 0), -1 - (p.foot < 0 ? 2 : 0), 3, 2, WOOD); });
-  part(dst, (l) => bell(l, { x: 0, top: waist - 3, bottom: -2 + feet * 0.6, w0: 7, w1: (side ? 13 : 15) + p.flare + p.fall * 5, sway: p.sway - (side ? 2 : 0), ramp: SKIRT, folds: 5, phase: p.ph + p.sway, ragged: 2, lean: lx * 0.5 }));
-  // Casaco vermelho com as duas faixas
+  if (p.anim === 'select' && p.f > 3) souls(dst, p);
+  if (back) staff();
+  // Nuca: mechas soltas atrás do rosto
+  if (!back) part(dst, (l) => { for (const [a, b, y] of [[-7, -10, 9], [-3, -5, 11], [3, 5, 11], [7, 10, 8]] as const) if (!side || a < 4) l.lock(headX + a, headY - 2, headX + b, headY + 4, headX + b * 0.9 + drag, headY + y, 3.6, HAIR, 0); }, HAIR[0]!);
+  if (back || side) free();
+  legs(dst, r, p, SKIRT, WOOD);
+  part(dst, (l) => dress(l, r, p, { ramp: SKIRT, w0: 4, w1: 11, ragged: 2, folds: 5 }));
   part(dst, (l) => {
-    bell(l, { x: 0, top: shY, bottom: -7 * k + feet, w0: side ? 6 : 7.5, w1: (side ? 7 : 7.5) + p.flare * 0.7, curve: 1, lean: lx, sway: p.sway * 0.7, ramp: COAT, folds: 2, phase: p.sway, ragged: 3 });
-    if (!back) for (const bx of side ? [4] : [-4, 4]) for (let y = shY + 4; y < -9 * k + feet; y++) {
-      const t = (y - shY) / 30, x = bx + lx * (1 - t) + p.sway * 0.7 * t * t;
-      l.set(x, y, Math.floor(y / 3) % 4 === 0 ? COAT[1]! : TRIM); if (!side) l.set(x + (bx < 0 ? -1 : 1), y, COAT[1]!);
-    }
-    if (back) for (let y = shY + 5; y < -9 * k + feet; y++) l.set(lx * 0.5, y, COAT[0]!);
-    if (!back) l.line(-5 + lx, waist, 5 + lx, waist, COAT[0]!);
+    dress(l, r, p, { ramp: COAT, w0: 5, w1: 8, bottom: -5, curve: 1, folds: 2, ragged: 3 });
+    if (!back) for (const s of side ? [3] : [-2.6, 2.6]) l.hair(s + r.lx, r.shY + 2, s * 1.4 + p.sway * 0.5, -6, TRIM);
+    if (!back) l.line(-4 + r.lx * 0.6, r.hipY, 4 + r.lx * 0.6, r.hipY, COAT[0]!);
   });
-  if (!back && !side) freeArm();
-  // Gola e cabeça
-  part(dst, (l) => l.limb(headX - 4, shY, headX + 4, shY, 2.4, 2.4, COAT));
+  if (!back && !side) free();
+  // Gola alta, aberta em pontas
+  part(dst, (l) => { for (const s of [-1, 1]) l.poly([[r.lx + s, r.shY + 3], [r.lx + s * 9, r.shY - 4], [r.lx + s * 6, r.shY + 4]], COAT[s < 0 ? 3 : 1]!); });
+
+  if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#3a1016'), hex('#7a1420'), hex('#d8343c'), hex('#ff9a7a')], brow: HAIR[1]!, blush: hex('#e8a698'), wide: 0.8, rest: 'flat', only: 'right' });
   part(dst, (l) => {
-    l.ball(headX, headY, 6, 6.6, back ? HAIR : SKIN);
-    if (back) { l.ball(headX, headY + 1, 6.4, 7.4, HAIR); return; }
-    l.rect(headX - 3, headY + 6, 7, 2, hex('#6f635a')); // gargantilha
-    if (side) {
-      l.ball(headX - 2, headY - 2, 6.2, 6, HAIR); l.limb(headX - 5, headY, headX - 5, headY + 5, 2, 1.4, HAIR);
-      l.limb(headX - 1, headY - 5, headX + 5, headY - 2, 2, 1.2, HAIR);
-      l.set(headX + 4, headY + 1, INK); l.set(headX + 4, headY + 2, hex('#5a1614')); l.set(headX + 7, headY + 2, SKIN[2]!); l.set(headX + 4, headY + 5, SKIN[0]!);
-    } else {
-      l.ball(headX, headY - 4, 6.8, 4, HAIR);
-      l.limb(headX - 6, headY - 3, headX - 6, headY + 4, 1.6, 1.2, HAIR); l.limb(headX + 6, headY - 3, headX + 6, headY + 3, 1.4, 1, HAIR);
-      // franja caída sobre um olho
-      l.poly([[headX - 6, headY - 4], [headX + 6, headY - 4], [headX + 5, headY - 2], [headX + 1, headY - 2], [headX - 2, headY + 1], [headX - 5, headY + 3]], HAIR[1]!);
-      l.line(headX - 3, headY - 3, headX - 4, headY + 1, HAIR[3]!);
-      const blink = p.anim === 'idle' && p.f === 4;
-      l.set(headX + 3, headY + 1, blink ? SKIN[0]! : INK); if (!blink) l.set(headX + 3, headY + 2, hex('#5a1614'));
-      l.line(headX, headY + 5, headX + 2, headY + 5, p.anim === 'victory' ? hex('#5a1614') : SKIN[0]!);
-    }
-  });
-  if (!back) { drawStaff(); staffArm(); } else staffArm();
+    cap(l, r, HAIR, { line: back ? 0 : -4 });
+    if (back) { for (const [a, y] of [[-8, 9], [-4, 11], [0, 12], [4, 11], [8, 9]] as const) l.lock(headX + a, headY + 1, headX + a * 1.2, headY + 6, headX + a * 1.1 + drag, headY + y, 3.6, HAIR, 0); return; }
+    // Franja jogada sobre um olho
+    fringe(l, r, HAIR, side ? [[-6, -8, 7, 3.2], [-2, -2.5, 6.5, 3.6], [2, 3.4, 1.5, 3.2], [5, 8.5, -1.5, 2.8]] : [[6, 10, 5, 3], [3, 7, -1.5, 3], [-7, -10, 6, 3], [1, -2, 3, 3.4], [-3, -6.5, 6.5, 4]], drag);
+    for (const [a, b] of [[-3, -7], [2, 5], [6, 11]] as const) l.lock(headX + a, headY - 9, headX + b * 0.8, headY - 13, headX + b, headY - 12 + Math.abs(b) * 0.25, 2, HAIR, 0); // fios rebeldes
+  }, HAIR[0]!);
+  if (!back) staff();
+  arm(dst, r, 1, hx - 1.3, hy, SLEEVE, SKIN, 3.2);
+  if (p.free > 5) aura(dst, fx - 1, fy - 3, 8, BLUE, p.glow);
+}
+
+/** Seleção: almas azuis sobem em espiral em volta dele. */
+function souls(dst: Img, p: Pose): void {
+  for (let i = 0; i < 7; i++) {
+    const t = ((p.f - 3) / 9 + i / 7) % 1, a = i * 0.9 + t * 5, x = Math.cos(a) * (26 - t * 6), y = -4 - t * 58, k = Math.sin(t * Math.PI);
+    aura(dst, x, y, 6, BLUE, k);
+    part(dst, (l) => { l.lock(x, y, x - 3, y + 4, x - Math.sin(a) * 5, y + 9, 2.6 * k, ramp('#2f6ad0', '#6fb7ff', '#d8efff'), 0); l.set(x - 0.8, y, INK); l.set(x + 0.8, y, INK); }, null);
+  }
 }

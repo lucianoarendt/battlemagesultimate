@@ -1,74 +1,64 @@
-import { type Dir, type Img, type Pose, along, aura, bell, hex, part, ramp, shaft } from './kit.ts';
+import { type Dir, type Img, type Pose, along, arm, aura, cap, dress, face, fringe, hex, part, ramp, rig, shaft } from './kit.ts';
 
-const ROBE = ramp('#170d2b', '#2a1849', '#43286e', '#6440a0', '#8d5fd3');
-const UNDER = ramp('#0d0a18', '#1b1530', '#2c2350');
-const GOLD = ramp('#5f420f', '#9a7122', '#d8aa3f', '#ffdd7a', '#fff7cf');
-const SKIN = ramp('#4d3a55', '#76597a', '#a07f9c', '#c9a9c0');
-const HAIR = ramp('#0c0a16', '#1a1730', '#2f2a55', '#4c4785');
-const VOID = hex('#d59bff');
+const ROBE = ramp('#26164a', '#432874', '#6844a8', '#9a74dc');
+const UNDER = ramp('#120d26', '#221a42', '#382c66');
+const GOLD = ramp('#7a5716', '#bd8c2c', '#f0c552', '#fff3b0');
+const SKIN = ramp('#7a5a80', '#d6b0c4', '#f6dfe4', '#ffffff');
+const HAIR = ramp('#19123a', '#2e2360', '#4b3a94', '#a08cf0');
+const EDGE = hex('#0e0a20'), VOID = hex('#d59bff');
 
 /** Mostrador que gira atrás da cabeça: a silhueta dela. */
 function clock(l: Img, x: number, y: number, r: number, ph: number, sx: number): void {
-  const at = (a: number, d: number): [number, number] => [x + Math.sin(a) * d * sx, y - Math.cos(a) * d];
-  for (let a = 0; a < Math.PI * 2; a += 0.05) { const [px, py] = at(a, r); l.disc(px, py, 0.8, GOLD[Math.sin(a - 0.6) < 0 ? 3 : 2]!); }
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + ph * 0.0; const [px, py] = at(a, r - 3), [qx, qy] = at(a, r + (i % 3 ? 1 : 3)); l.line(px, py, qx, qy, GOLD[i % 3 ? 2 : 4]!); }
-  const [mx, my] = at(ph, r - 3), [hx, hy] = at(ph / 3 + 1, r - 6);
-  l.line(x, y, mx, my, GOLD[4]!); l.line(x, y, hx, hy, GOLD[3]!, 2);
+  const at = (a: number, d: number): [number, number] => [x + Math.sin(a) * d * sx, y - Math.cos(a) * d], st = 0.05 / l.s;
+  for (let a = 0; a < Math.PI * 2; a += st) { l.disc(...at(a, r), 0.85, GOLD[Math.sin(a - 0.6) < 0 ? 3 : 2]!); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; l.line(...at(a, r - (i % 3 ? 2 : 3.4)), ...at(a, r + (i % 3 ? 1 : 3)), GOLD[i % 3 ? 2 : 3]!); }
+  l.line(x, y, ...at(ph, r - 3), GOLD[3]!); l.line(x, y, ...at(ph / 3 + 1, r - 6), GOLD[2]!, 2);
 }
 
 export function drawCronos(dst: Img, dir: Dir, p: Pose): void {
-  const side = dir === 'side', back = dir === 'up', k = 1 - p.fall * 0.74, lx = p.lean * (side ? 0.9 : 0.3);
   // Ela flutua: sobe e desce em vez de pisar
-  const by = p.bob - (p.fall > 0 ? 0 : 3 + Math.sin(p.ph) * 1.1);
-  const shY = -32 * k + by, headX = lx + (side ? 2 : 0) + p.fall * 5, headY = -39 * k + by + p.nod;
-  const hx = (side ? 16 : 15) + p.reach * (side ? 1 : 0.5) + lx * 0.5 - p.fall * 3, hy = -22 * k + by - p.up;
-
+  const r = rig(dir, p, { lift: 3 + Math.sin(p.ph) * 1.1 }), { side, back, headX, headY, hx, hy, fx, fy, k } = r, drag = p.sway * 1.2 - (side ? 2 + p.lean * 0.6 : 0);
   const halo = (): void => {
-    const y = headY - 3 + p.fall * 4, r = 13 + p.glow * 2.5;
-    aura(dst, headX, y, r + 5, VOID, 0.35 + p.glow * 0.65);
-    part(dst, (l) => clock(l, headX - (side ? 4 : 0), y, r, p.ph + (p.anim === 'ult' ? p.ph * 2 : 0), side ? 0.45 : 1), hex('#2a1a06'));
+    const big = p.anim === 'select' ? Math.min(1, Math.max(0, p.f - 2) / 5) : 0, y = headY - 2 + p.fall * 4, R = 16 + p.glow * 2.5 + big * 14;
+    aura(dst, headX, y, R + 5, VOID, 0.3 + p.glow * 0.5);
+    part(dst, (l) => clock(l, headX - (side ? 4 : 0), y, R, p.ph * (p.anim === 'ult' ? 3 : p.anim === 'select' ? 4 : 1), side ? 0.45 : 1), hex('#3a2608'));
   };
   const staff = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx, Math.min(-2, hy), p.staff, 15, Math.max(3, Math.min(20, -hy - 1)), GOLD); });
+    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 14, Math.max(3, Math.min(16, -hy - 1)), GOLD); });
     const [cx, cy] = along(tip, 0, 7);
     aura(dst, cx, cy, 12, VOID, 0.15 + p.glow * 0.85);
-    part(dst, (l) => { // ponteiro de relógio
-      l.ring(...along(tip, 0, 2), 3.2, 1.4, GOLD[3]!);
-      l.poly([along(tip, -3.5, 6), along(tip, 0, 17), along(tip, 3.5, 6), along(tip, 0, 4)], (x) => GOLD[x < cx ? 3 : 1]!);
-    });
+    part(dst, (l) => { l.ring(...along(tip, 0, 2), 3.2, 1.4, GOLD[3]!); l.poly([along(tip, -3.5, 6), along(tip, 0, 17), along(tip, 3.5, 6), along(tip, 0, 4)], (x) => GOLD[x < cx ? 3 : 1]!); });
   };
-  const sleeve = (s: number, ex: number, ey: number): void => {
-    part(dst, (l) => { l.limb(s * (side ? 2 : 6) + lx, shY + 3, ex, ey, 2.8, 4.4, ROBE); l.poly([[ex - 3, ey], [ex + 3, ey], [ex - s * 2 + p.sway, ey + 11]], ROBE[1]!); l.line(ex - 3, ey + 3, ex + 3, ey + 3, GOLD[2]!); });
-    part(dst, (l) => l.ball(ex + s, ey - 1, 1.9, 1.9, SKIN));
-  };
-  const freeX = side ? -5 + lx : -14, freeY = -19 * k + by - p.free;
+  const sleeve = (s: number, x: number, y: number): void => { part(dst, (l) => { l.poly([[x - 3, y - 1], [x + 3, y - 1], [x - s * 1.5 + p.sway, Math.min(0, y + 8)]], ROBE[1]!); }, EDGE); arm(dst, r, s, x, y, ROBE, SKIN, 3.6, GOLD[2]); };
 
   if (!back) halo();
   if (back) staff();
-  if (side || back) sleeve(-1, freeX, freeY);
-  if (back) sleeve(1, hx, hy);
-  // Barra do manto se desfaz em pontas
-  part(dst, (l) => bell(l, { x: 0, top: -22 * k + by, bottom: Math.min(-3, -5 + by * 0.6) + p.fall * 4, w0: 6, w1: 11 + p.flare + p.fall * 6, sway: p.sway * 1.6 - (side ? 3 : 0), ramp: UNDER, folds: 4, phase: p.ph, ragged: 6, lean: lx * 0.5 }));
+  // Cabelo comprido atrás, com pontas viradas
+  if (!back) part(dst, (l) => { for (const [a, b, y] of side ? [[-4, -9, 20], [-1, -5, 21]] as const : [[-6, -13, 19], [-3, -8, 22], [3, 8, 22], [6, 13, 19]] as const) l.lock(headX + a, headY - 2, headX + b * 1.2, headY + 9 * k, headX + b + drag, headY + y * k, 4.6, HAIR, 0.2); }, EDGE);
+  if (side || back) sleeve(-1, fx, fy);
+  part(dst, (l) => dress(l, r, p, { ramp: UNDER, w0: 4, w1: 9.5, bottom: -5, ragged: 5 }));
   part(dst, (l) => {
-    bell(l, { x: 0, top: shY, bottom: -11 * k + by, w0: 6.5, w1: 10 + p.flare + p.fall * 4, curve: 1.6, lean: lx, sway: p.sway * 1.2 - (side ? 2 : 0), ramp: ROBE, folds: 4, phase: p.ph + p.sway, ragged: 5 });
-    if (!back) for (let y = shY + 3; y < -13 * k + by; y++) { const t = (y - shY) / 24; l.set((side ? 4 : 0) + lx * (1 - t) + p.sway * t * t, y, GOLD[Math.round(y) % 4 === 0 ? 4 : 2]!); }
-    l.limb(-6 + lx * 0.6, -20 * k + by, 6 + lx * 0.6, -20 * k + by, 1, 1, GOLD);
+    dress(l, r, p, { ramp: ROBE, w0: 4.6, w1: 10, bottom: -8, curve: 1.5, ragged: 3, hem: GOLD[2]! });
+    if (!back) { const x = (side ? 3 : 0) + r.lx; l.disc(x, r.shY + 5, 1.8, GOLD[2]!); l.disc(x, r.shY + 5, 0.8, VOID); }
+    l.line(-4 + r.lx * 0.6, r.hipY, 4 + r.lx * 0.6, r.hipY, GOLD[2]!);
   });
-  if (!side && !back) sleeve(-1, freeX, freeY);
-  part(dst, (l) => l.limb(headX - 5, shY + 1, headX + 5, shY + 1, 2, 2, GOLD));
+  if (!side && !back) sleeve(-1, fx, fy);
+
+  if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#1a1038'), hex('#5a2ca8'), hex('#a868f0'), hex('#ffd98a')], brow: HAIR[1]!, blush: hex('#e59ac0'), lashes: true, pupil: 'star', wide: 0.95, rest: 'smile' });
   part(dst, (l) => {
-    const lag = p.sway * 1.2 - (side ? 3 + p.lean * 0.6 : 0);
-    if (back) { l.ball(headX, headY, 6.6, 6.8, HAIR); l.limb(headX, headY + 3, headX + lag, headY + 17 * k, 6, 2.4, HAIR); return; }
-    if (side) l.limb(headX - 3, headY, headX - 5 + lag, headY + 15 * k, 4.4, 1.6, HAIR);
-    else for (const s of [-1, 1]) l.limb(headX + s * 5, headY, headX + s * 7 + lag * 0.6, headY + 13 * k, 2.6, 1, HAIR);
-    l.ball(headX, headY, 5.4, 6, SKIN);
-    l.ball(headX - (side ? 2 : 0), headY - 4, 6.2, 3.6, HAIR);
-    // Venda dourada com um olho aberto
-    l.rect(headX - (side ? 1 : 5), headY - 1, side ? 7 : 11, 3, GOLD[2]!); l.line(headX - (side ? 1 : 5), headY - 1, headX + 5, headY - 1, GOLD[4]!);
-    const ex = headX + (side ? 3 : 0); l.set(ex, headY, hex('#2a1849')); l.set(ex - 1, headY, VOID); l.set(ex + 1, headY, VOID);
-    l.line(ex - 1, headY + 4, ex + 1, headY + 4, SKIN[0]!);
-  });
+    cap(l, r, HAIR, { line: back ? 0 : -4 });
+    if (back) { for (const [a, y] of [[-8, 18], [-4, 21], [0, 22], [4, 21], [8, 18]] as const) l.lock(headX + a, headY, headX + a * 1.4, headY + 9 * k, headX + a * 1.1 + drag, headY + y * k, 4.4, HAIR, 0.15); return; }
+    // Franja reta de princesa, mechas longas ao lado do rosto
+    fringe(l, r, HAIR, side ? [[-6, -8, 13, 3], [-3, -4.5, -0.6, 3.2], [0, -0.5, -1, 3.2], [3, 3.6, -1, 3.2], [6, 8.6, -0.6, 2.8]] : [[-8, -10.5, 13, 2.8], [8, 10.5, 13, 2.8], [-5.5, -7, -0.6, 3], [5.5, 7, -0.6, 3], [-3, -3.6, -1.2, 3], [3, 3.6, -1.2, 3], [0, 0, -1.4, 3]], drag * 0.3);
+  }, EDGE);
+  part(dst, (l) => { // laço com lua dourada
+    const x = headX + (side ? -4 : 7), y = headY - 8.5;
+    for (const s of [-1, 1]) l.lock(x, y, x + s * 4, y - 4, x + s * 6, y + 1, 2.6, ROBE, 0.3);
+    l.disc(x, y, 2, GOLD[2]!); l.disc(x + 0.8, y - 0.4, 1.2, GOLD[0]!);
+  }, EDGE);
   if (back) halo();
-  if (!back) { staff(); sleeve(1, hx, hy); }
+  if (p.anim === 'select' && p.f > 3) part(dst, (l) => { for (let i = 0; i < 12; i++) { const a = i * 0.52 - p.f * 0.35, d = 30 + (i % 3) * 5, x = Math.cos(a) * d, y = -34 + Math.sin(a) * d * 0.8; l.hair(x - 2, y, x + 2, y, GOLD[3]!); l.hair(x, y - 2, x, y + 2, GOLD[3]!); } }, null);
+  if (!back) staff();
+  sleeve(1, hx - 1.3, hy);
 }

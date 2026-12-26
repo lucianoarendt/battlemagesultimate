@@ -2,9 +2,12 @@
 export const DIRS = ['down', 'side', 'up'] as const;
 export type Dir = (typeof DIRS)[number];
 
-export const ANIMS = { idle: 6, walk: 8, cast: 5, skill: 6, ult: 8, hurt: 3, death: 8, victory: 8, dash: 4 } as const;
+export const ANIMS = { idle: 6, walk: 8, cast: 5, skill: 6, ult: 8, hurt: 3, death: 8, victory: 8, dash: 4, select: 14 } as const;
 export type Anim = keyof typeof ANIMS;
-export const FPS: Record<Anim, number> = { idle: 7, walk: 13, cast: 17, skill: 13, ult: 11, hurt: 12, death: 9, victory: 9, dash: 14 };
+export const FPS: Record<Anim, number> = { idle: 7, walk: 13, cast: 17, skill: 13, ult: 11, hurt: 12, death: 9, victory: 9, dash: 14, select: 11 };
+/** `select` só existe nos retratos grandes, na tela de seleção. */
+export const ARENA_ANIMS = (Object.keys(ANIMS) as Anim[]).filter((a) => a !== 'select');
+export const BIG_ANIMS = ['idle', 'select', 'victory'] as const satisfies readonly Anim[];
 
 export interface Pose {
   anim: Anim; f: number; n: number;
@@ -35,6 +38,8 @@ export function pose(anim: Anim, f: number): Pose {
     case 'hurt': Object.assign(p, { lean: k([-5, -4, -2]), nod: k([-2, -1, 0]), bob: k([0, 1, 0]), free: k([6, 4, 1]), staff: k([-0.4, -0.3, -0.1]), sway: k([4, 2, 0]) }); break;
     case 'death': Object.assign(p, { fall: k([0.06, 0.18, 0.38, 0.6, 0.82, 0.96, 1, 1]), lean: k([-4, -2, 1, 2, 2, 1, 0, 0]), staff: k([-0.2, -0.1, 0.25, 0.7, 1.15, 1.42, 1.5, 1.5]), free: k([7, 5, 2, 0, 0, 0, 0, 0]), sway: k([2, 1, 0, 0, 0, 0, 0, 0]) }); break;
     case 'victory': Object.assign(p, { bob: k([2, -3, -7, -5, 0, 1, 0, 0]), up: k([2, 8, 13, 14, 13, 12, 13, 12]), free: k([0, 6, 11, 11, 9, 9, 10, 9]), flare: k([0, 1, 4, 5, 2, 0, 0, 0]), glow: k([0, 0.4, 0.9, 1, 0.8, 0.6, 0.8, 0.6]), staff: k([0, 0, 0.1, 0.12, 0, -0.08, 0, 0.08]), sway: s * 1.5 }); break;
+    // Recolhe, abre com a magia e assenta numa pose de quem já ganhou.
+    case 'select': Object.assign(p, { bob: k([1, 2, 3, 2, -2, -6, -8, -7, -4, -1, 0, 1, 0, 0]), up: k([0, -1, -2, 2, 9, 14, 15, 15, 14, 12, 11, 10, 10, 10]), free: k([0, -1, -2, 1, 7, 12, 14, 14, 12, 9, 7, 6, 6, 6]), flare: k([0, 0, -1, 0, 3, 6, 7, 6, 4, 2, 1, 0, 0, 0]), glow: k([0, 0.1, 0.3, 0.6, 0.9, 1, 1, 1, 0.95, 0.85, 0.7, 0.6, 0.5, 0.45]), staff: k([0, 0, -0.1, -0.15, 0, 0.1, 0.12, 0.1, 0.06, 0, 0, 0, 0, 0]), sway: k([0, 0, 1, 1, -2, -3, -1, 2, 3, 1, 0, -1, 0, 0]), nod: k([1, 2, 3, 2, 0, -1, -1, -1, 0, 0, 0, 0, 0, 0]) }); break;
     case 'dash': Object.assign(p, { lean: 9, sway: -7 + (f % 2) * 2, bob: -2, reach: 3, staff: 0.7, flare: 2, glow: 0.5, foot: f % 2 ? 1 : -1, free: -3 }); break;
   }
   return p;

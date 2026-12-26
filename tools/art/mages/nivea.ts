@@ -1,77 +1,75 @@
-import { type Dir, type Img, type Pose, type Ramp, along, aura, bell, hex, part, ramp, shaft } from './kit.ts';
+import { type Dir, type Img, type Pose, type RGBA, type Ramp, along, arm, aura, cap, dress, face, fringe, hex, legs, part, ramp, rig, shaft } from './kit.ts';
 
-const ROBE = ramp('#1f3c5c', '#33638c', '#5b9cc4', '#8fd3ea', '#d3f3fb');
-const FUR = ramp('#8fa9bd', '#c4d8e4', '#eaf4f8', '#ffffff');
-const INNER = ramp('#131f38', '#1f3257', '#2e4a78');
-const SKIN = ramp('#7f93b5', '#a9bcd6', '#d6e2f0', '#f4f8ff');
-const ICE = ramp('#3f8fc0', '#79c8e8', '#b8ecfb', '#ffffff');
-const HAIR = ramp('#8799b8', '#b9c8de', '#e2ebf6', '#ffffff');
-const SILVER = ramp('#30384d', '#5a6680', '#98a6bf', '#d5deea');
-const COLD = hex('#aef0ff');
+const ROBE = ramp('#1f3a78', '#3562b0', '#5b93dc', '#9cc8f6');
+const FUR = ramp('#8fa6cc', '#cfdcf2', '#f6faff', '#ffffff');
+const SKIN = ramp('#8d8fb8', '#e0c8d4', '#fdeee9', '#ffffff');
+const HAIR = ramp('#5f86c4', '#9cc4ee', '#d2ebfd', '#ffffff');
+const ICE = ramp('#2f7ac0', '#6cc4ee', '#bdf0ff', '#ffffff');
+const SILVER = ramp('#4a5878', '#8a9cc0', '#d2dcf0');
+const EDGE = hex('#1c2c5a'), COLD: RGBA = hex('#8fe6ff');
 
-function shard(l: Img, x: number, y: number, ang: number, len: number, w: number, r: Ramp): void {
-  const s = Math.sin(ang), c = Math.cos(ang);
-  const at = (a: number, b: number): [number, number] => [x + a * c + b * s, y + a * s - b * c];
-  l.poly([at(-w, 0), at(-w * 0.8, len * 0.5), at(0, len), at(0, 0)], r[2]!);
-  l.poly([at(0, 0), at(0, len), at(w * 0.8, len * 0.5), at(w, 0)], r[0]!);
-  const [hx, hy] = at(-w * 0.3, len * 0.55); l.set(hx, hy, r[3]!); l.set(hx, hy - 1, r[3]!);
+function shard(l: Img, x: number, y: number, a: number, len: number, w: number, r: Ramp): void {
+  const s = Math.sin(a), c = -Math.cos(a), at = (u: number, v: number): [number, number] => [x + s * v + c * u, y + c * v - s * u];
+  l.poly([at(-w, 0), at(-w * 0.9, len * 0.6), at(0, len), at(0, 0)], r[2]!); l.poly([at(w, 0), at(w * 0.9, len * 0.6), at(0, len), at(0, 0)], r[1]!); l.hair(...at(0, len * 0.1), ...at(0, len * 0.9), r[3]!);
+}
+/** Floco de seis pontas. */
+function flake(l: Img, x: number, y: number, r: number, a: number, c: RGBA): void {
+  for (let i = 0; i < 6; i++) { const q = a + (i * Math.PI) / 3, dx = Math.cos(q), dy = Math.sin(q); l.hair(x, y, x + dx * r, y + dy * r, c); if (r > 3) for (const s of [-0.7, 0.7]) l.hair(x + dx * r * 0.55, y + dy * r * 0.55, x + dx * r * 0.55 + Math.cos(q + s) * r * 0.38, y + dy * r * 0.55 + Math.sin(q + s) * r * 0.38, c); }
 }
 
 export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
-  const side = dir === 'side', back = dir === 'up', k = 1 - p.fall * 0.74, by = p.bob * 0.8, lx = p.lean * (side ? 0.9 : 0.3);
-  const shY = -33 * k + by, headX = lx + (side ? 2 : 0) + p.fall * 5, headY = -40 * k + by + p.nod;
-  const hx = (side ? 16 : 15) + p.reach * (side ? 1 : 0.5) + lx * 0.5 - p.fall * 3, hy = -23 * k + by - p.up;
-
+  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy, k } = r, drag = p.sway * 1.1 - (side ? p.lean * 0.7 : 0);
   const staff = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
-    part(dst, (l) => { tip = shaft(l, hx, Math.min(-2, hy), p.staff, 17, Math.max(3, Math.min(23, -hy)), SILVER); });
+    part(dst, (l) => { tip = shaft(l, hx, hy, p.staff, 17, Math.max(3, -hy), SILVER); });
     const [cx, cy] = along(tip, 0, 7);
-    aura(dst, cx, cy, 13, COLD, 0.25 + p.glow * 0.75);
-    part(dst, (l) => { // lua crescente com o cristal solto no meio
-      for (let a = -2.5; a < 0.95; a += 0.06) { const w = 1.9 * Math.sin(((a + 2.5) / 3.45) * Math.PI) + 0.4; const [x, y] = along(tip, Math.cos(a + 1.55) * 7, 7 + Math.sin(a + 1.55 + Math.PI) * -7 * -1); l.disc(x, y, w, SILVER[a < -1 ? 3 : 2]!); }
-    });
-    part(dst, (l) => shard(l, cx, cy + 5 + Math.sin(p.ph) * 0.8, tip.ang, 10 + p.glow * 3, 2.6, ICE), hex('#1b4a70'));
+    aura(dst, cx, cy, 13, COLD, 0.3 + p.glow * 0.7);
+    part(dst, (l) => { for (const [d, n] of [[-1.05, 6], [1.05, 6], [-0.5, 8], [0.5, 8], [0, 14 + p.glow * 3]] as const) { const [x, y] = along(tip, 0, 1); shard(l, x, y, tip.ang + d, n, 2.1, ICE); } }, EDGE);
+    if (dst.s > 1 || p.glow > 0.6) part(dst, (l) => flake(l, cx, cy - 1, 6 + p.glow * 4, p.f * 0.2, [255, 255, 255, 176]), null);
   };
-  const sleeve = (s: number, ex: number, ey: number): void => {
-    part(dst, (l) => { l.limb(s * (side ? 2 : 7) + lx, shY + 3, ex, ey, 3, 4.6, ROBE); l.limb(ex, ey + 3, ex - s, ey + 7 + Math.abs(p.sway), 3, 1.2, ROBE); l.limb(ex - 2, ey - 1, ex + 2, ey + 1, 2.4, 2.4, FUR); });
-    part(dst, (l) => l.ball(ex + s * 1.5, ey - 1, 1.8, 1.8, SKIN));
-  };
-  const freeX = side ? -5 + lx : -14, freeY = -20 * k + by - p.free;
+  const free = (): void => { arm(dst, r, -1, fx, fy, ROBE, SKIN, 3); part(dst, (l) => l.ball(fx + 0.5, fy, 3, 2.2, FUR), EDGE); part(dst, (l) => l.ball(fx - 1.8, fy - 0.4, 1.8, 1.8, SKIN)); };
+  // Tranças grossas, com floco na ponta
+  const braid = (x: number, s: number): void => part(dst, (l) => {
+    for (let i = 0; i < 5; i++) { const t = i / 4, bx = x + s * Math.sin(t * 2) * 2 + drag * t * t, y = headY + 6 + i * 3.6 * k; l.ball(bx, y, 2.7 - i * 0.2, 2.4, HAIR, i % 2 ? -0.14 : 0.06); }
+    const ex = x + s * 1.8 + drag, ey = headY + 24 * k; l.lock(ex, ey - 1, ex + 1, ey + 1, ex + s, ey + 4, 1.8, HAIR, 0); l.disc(ex, ey - 1, 1.3, ROBE[1]!);
+  }, EDGE);
 
+  if (p.anim === 'select' && p.f > 3) bloom(dst, p);
   if (back) staff();
-  if (side || back) sleeve(-1, freeX, freeY);
-  if (back) sleeve(1, hx, hy);
-  // Tranças longas por trás quando de lado ou de costas
-  const braid = (x: number, lag: number): void => part(dst, (l) => {
-    for (let i = 0; i < 6; i++) l.ball(x + lag * (i / 5) ** 1.5 - (side ? i * 0.7 : 0), headY + 5 + i * 4 * k, 2.4 - i * 0.18, 2.4, HAIR, i % 2 ? -0.12 : 0.05);
-    l.disc(x + lag - (side ? 4 : 0), headY + 5 + 23 * k, 1.4, ICE[1]!);
-  });
-  part(dst, (l) => {
-    bell(l, { x: 0, top: shY, bottom: -1 + Math.min(0, by) * 0.4, w0: 7, w1: 15 + p.flare + p.fall * 4, curve: 1.8, lean: lx, sway: p.sway - (side ? 2 : 0), ramp: ROBE, folds: 5, phase: p.ph * 0.6 + p.sway, ragged: 0 });
-  });
-  part(dst, (l) => { // abertura escura e barra de pele
-    if (!back) for (let y = shY + 6; y < -4; y++) { const t = (y - shY) / (-shY), w = 1 + t * 3; for (let x = -w; x <= w; x++) l.set((side ? 5 : 0) + lx * (1 - t) + p.sway * t * t + x, y, INNER[x < 0 ? 1 : 2]!); }
-    const w = 15 + p.flare + p.fall * 4;
-    for (let x = -w; x <= w; x += 2) l.ball(x + p.sway - (side ? 2 : 0), -2 - (Math.abs(x) / w) ** 3 * 2.5 + Math.sin(x + p.ph) * 0.6 + Math.min(0, by) * 0.4, 2, 2, FUR);
-  }, null);
-  if (side) braid(headX - 5, -p.lean * 0.8 + p.sway - 1); else if (back) braid(headX, p.sway * 1.5);
-  if (!side && !back) sleeve(-1, freeX, freeY);
-  part(dst, (l) => { for (let i = -3; i <= 3; i++) l.ball(headX * 0.6 + lx * 0.4 + i * 2.6, shY + 1 + Math.abs(i) * 0.7, 2.6, 2.4, FUR); }); // gola de pele
+  if (side || back) free();
+  legs(dst, r, p, FUR, ROBE);
+  part(dst, (l) => dress(l, r, p, { ramp: ROBE, w0: 4.6, w1: 11.5, bottom: -3, curve: 1.3 }), EDGE);
+  part(dst, (l) => { // barra e fecho de pele
+    const w = 11.5 + p.flare * 0.8 + p.fall * 5;
+    for (let x = -w; x <= w; x += 2.6) l.ball(x + p.sway - (side ? 1.5 : 0), -3 - Math.abs(x / w) ** 3 * 2.4 + Math.min(0, r.by) * 0.5, 2.1, 1.9, FUR);
+    if (!back) for (let y = r.shY + 4; y < -4; y += 2.4) l.ball((side ? 4 : 0) + r.lx * (y / r.shY), y, 1.5, 1.5, FUR);
+  }, EDGE);
+  if (!side && !back) free();
+  part(dst, (l) => { for (let i = -3; i <= 3; i++) l.ball(r.lx + i * 2.3, r.shY + 1.5 - Math.abs(i) * 0.2, 2.6, 2.3, FUR); }, EDGE);
+  if (side) braid(headX - 5, -1);
 
-  // Capuz, rosto e coroa de gelo
-  aura(dst, headX, headY - 9, 11, COLD, 0.2 + p.glow * 0.6);
-  part(dst, (l) => { for (const [x, a, len] of [[-6, -0.55, 8], [6, 0.55, 8], [-3, -0.22, 11], [3, 0.22, 11], [0, 0, 14]] as const) shard(l, headX + x * (side ? 0.75 : 1) - (side ? 1 : 0), headY - 4, a, len + p.glow * 3, 2, ICE); }, hex('#1b4a70'));
-  part(dst, (l) => {
-    l.ball(headX, headY, 7.4, 7.6, ROBE);
-    if (back) return;
-    const fx = headX + (side ? 2.5 : 0);
-    l.ball(fx, headY + 1, side ? 4.4 : 5.2, 5.6, INNER); l.ball(fx + (side ? 1 : 0), headY + 1.6, side ? 3.6 : 4.4, 4.8, SKIN);
-    if (side) l.limb(fx - 1, headY - 3, fx + 3, headY - 2, 1.4, 1, HAIR);
-    else { l.poly([[fx - 4, headY - 3], [fx + 4, headY - 3], [fx + 4, headY], [fx, headY - 2], [fx - 4, headY]], HAIR[2]!); }
-    const blink = p.anim === 'idle' && p.f === 1;
-    for (const x of side ? [3] : [-2, 2]) { l.set(fx + x, headY + 2, blink ? SKIN[1]! : hex('#1c5fa8')); if (!blink) l.set(fx + x, headY + 1, hex('#0e2a50')); }
-    l.set(fx + (side ? 3 : 0), headY + 5, hex('#7a8fc0'));
-  });
-  if (!side && !back) { braid(headX - 7, p.sway * 1.4); braid(headX + 7, p.sway * 1.4); }
-  if (!back) { staff(); sleeve(1, hx, hy); }
+  // Capuz felpudo de orelhinhas, cabelo claro escapando
+  const ear = (s: number): void => part(dst, (l) => { const x = headX + s * (side ? 5 : 7.5) - (side ? 2 : 0), y = headY - 10; l.limb(x, y + 2, x + s * 1.6 + drag * 0.2, y - 4, 3.4, 2.1, ROBE); l.limb(x, y + 1, x + s * 1.2 + drag * 0.2, y - 3, 1.5, 1, ramp('#c78fb4', '#f2b8cf', '#ffd9e4')); }, EDGE);
+  aura(dst, headX, headY - 10, 12, COLD, 0.12 + p.glow * 0.5);
+  ear(-1); ear(1);
+  if (side) part(dst, (l) => l.ball(headX - 2.4, headY, 10.6, 11.4, ROBE), EDGE);
+  if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#1d2a66'), hex('#2a55b8'), hex('#4aa8f0'), hex('#c4f6ff')], brow: HAIR[0]!, blush: hex('#f5a3b8'), lashes: true, rest: 'smile' });
+  part(dst, (l) => { if (!back) { fringe(l, r, HAIR, side ? [[-6, -7.5, 6, 3], [-1, -3, 0, 3.4], [3, 3, -1.6, 3.2], [6, 9, -0.5, 2.6]] : [[-7, -9.5, 7, 2.8], [7, 9.5, 7, 2.8], [-4, -6.5, -0.5, 3.2], [4, 6.5, -0.5, 3.2], [-1.4, -2, -1.8, 2.8], [1.4, 2, -1.8, 2.8]], drag * 0.3); } }, EDGE);
+  part(dst, (l) => cap(l, r, ROBE, { rx: 12, ry: 11.6, line: back ? 0 : -6, nape: false }), EDGE);
+  if (!back) part(dst, (l) => { // aro de pele em volta do rosto
+    const cx = headX - (side ? 0.8 : 0), n = 11;
+    for (let i = 0; i <= n; i++) { const a = Math.PI * (1.08 + (i / n) * (side ? 0.8 : 0.84)); l.ball(cx + Math.cos(a) * 11, headY + 0.5 + Math.sin(a) * 9.4, 2, 2, FUR); }
+  }, EDGE);
+  if (!back) part(dst, (l) => flake(l, headX + (side ? 2 : 0), headY - 9, dst.s > 1 ? 3.4 : 2, 0.52, hex('#ffffff')), dst.s > 1 ? ROBE[0]! : null);
+  if (back) { braid(headX - 5, -1); braid(headX + 5, 1); } else if (!side) { braid(headX - 9.5, -1); braid(headX + 9.5, 1); }
+  if (!back) staff();
+  arm(dst, r, 1, hx - 1.5, hy, ROBE, SKIN, 3); part(dst, (l) => l.ball(hx - 2.4, hy + 0.3, 2.8, 2.3, FUR), EDGE); part(dst, (l) => l.ball(hx, hy, 1.9, 1.9, SKIN));
+}
+
+/** Seleção: uma flor de gelo abre atrás dela e a neve cai. */
+function bloom(dst: Img, p: Pose): void {
+  const t = Math.min(1, (p.f - 3) / 4);
+  aura(dst, 0, -30, 34, COLD, 0.5 * t);
+  part(dst, (l) => { for (let i = 0; i < 11; i++) { const a = -1.9 + i * 0.38; shard(l, Math.sin(a) * 6, -10, a, (28 + (i % 2) * 11) * t, 3.6, ICE); } }, EDGE);
+  part(dst, (l) => { for (let i = 0; i < 9; i++) flake(l, ((i * 37) % 84) - 42, -76 + ((i * 29 + p.f * 6) % 78), 2.5 + (i % 3) * 1.3, p.f * 0.2 + i, [255, 255, 255, 208]); }, null);
 }
