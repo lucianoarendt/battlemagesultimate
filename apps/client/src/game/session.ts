@@ -7,7 +7,7 @@ export interface RenderState {
   time: number;
   mageTime: [number, number];
 }
-export interface Aimer { me: Mage; foe: Mage }
+export interface Aimer { me: Mage; foe: Mage; /** O rival está escondido: a ajuda de mira do controle não pode entregá-lo. */ hidden?: boolean }
 export type InputSource = (a: Aimer) => Input;
 
 /** Uma partida em andamento, venha de onde vier. */

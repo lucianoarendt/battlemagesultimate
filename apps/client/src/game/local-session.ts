@@ -1,4 +1,4 @@
-import { type LastSeen, type MatchConfig, type MatchState, type SimEvent, TICK_RATE, createMatch, freshLastSeen, step, viewFor } from '@bm/sim';
+import { type LastSeen, type MatchConfig, type MatchState, type SimEvent, TICK_RATE, createMatch, freshLastSeen, isHidden, step, viewFor } from '@bm/sim';
 import { type InputSource, type RenderState, type Session, cloneState, lerpState } from './session.ts';
 
 export interface LocalOptions extends MatchConfig { names: [string, string]; viewer: 0 | 1 | null; sources: [InputSource, InputSource] }
@@ -31,7 +31,7 @@ export class LocalSession implements Session {
       this.acc--;
       this.prev = cloneState(this.state);
       const [a, b] = this.state.mages;
-      this.events.push(...step(this.state, [this.sources[0]({ me: a, foe: b }), this.sources[1]({ me: b, foe: a })]));
+      this.events.push(...step(this.state, [this.sources[0]({ me: a, foe: b, hidden: isHidden(this.state, 1) }), this.sources[1]({ me: b, foe: a, hidden: isHidden(this.state, 0) })]));
     }
     const time = this.state.tick - 1 + this.acc;
     const shown = this.viewer === null ? this.state : viewFor(this.state, this.viewer, this.seen);

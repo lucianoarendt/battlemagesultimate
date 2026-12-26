@@ -1,5 +1,9 @@
-import { Btn, type Input, angleDiff, clamp, radToAim } from '@bm/sim';
-import type { Aimer, InputSource } from '../game/session.ts';
+import { Btn, type Input, clamp, radToAim } from '@bm/sim';
+import type { InputSource } from '../game/session.ts';
+import { keyboardAim } from './keyboard-aim.ts';
+import { padAim } from './pad-aim.ts';
+import { Pads } from './pads.ts';
+import { type Seat, Seats, type Token, padOf } from './seats.ts';
 
 type Keymap = Record<string, number>;
 const MOVE_WASD: Keymap = { KeyW: Btn.Up, KeyS: Btn.Down, KeyA: Btn.Left, KeyD: Btn.Right };
@@ -13,16 +17,8 @@ export const DUO_KEYS: [Keymap, Keymap] = [{ ...MOVE_WASD, ...CAST_FGH }, { ...M
 export const SOLO_LABELS = ['Clique', 'Q', 'E', 'Espaço', 'R'] as const;
 export const DUO_LABELS = [['F', 'G', 'H', 'Espaço', 'T'], ['K', 'J', 'L', 'M', 'I']] as const;
 
-/** Sem mouse, mira para onde anda e gruda no rival se ele estiver mais ou menos nessa direção. */
-const ASSIST = 0.95;
-export function keyboardAim(b: number, last: number, { me, foe }: Aimer): { angle: number; dist: number } {
-  const dx = (b & Btn.Right ? 1 : 0) - (b & Btn.Left ? 1 : 0), dy = (b & Btn.Down ? 1 : 0) - (b & Btn.Up ? 1 : 0);
-  const facing = dx || dy ? Math.atan2(dy, dx) : last;
-  if (foe.ghost || foe.dead) return { angle: facing, dist: 180 };
-  const to = Math.atan2(foe.y - me.y, foe.x - me.x), dist = Math.hypot(foe.x - me.x, foe.y - me.y);
-  const cone = dist < 120 ? Math.PI : ASSIST;
-  return Math.abs(angleDiff(to, facing)) < cone ? { angle: to, dist } : { angle: facing, dist: 180 };
-}
+/** O que a pessoa está usando agora, quando joga sozinha neste aparelho. */
+export type Using = 'keys' | number;
 
 export class Controls {
   private readonly held = new Set<string>();
@@ -34,22 +30,37 @@ export class Controls {
   /** Preenchido pela camada de toque. */
   touch: { b: number; angle: number | null } | null = null;
   toWorld: (x: number, y: number) => { x: number; y: number } = (x, y) => ({ x, y });
-  enabled = false;
+  private on = false;
+  readonly pads: Pads;
+  /** Quem senta em cada lado no modo de dois. */
+  readonly seats = new Seats();
+  /** Ajuda leve de mira, só no controle. */
+  assist: () => boolean = () => true;
+  using: Using = 'keys';
+  onUsing: (u: Using) => void = () => undefined;
+  private readonly soloPad = padAim(0);
+  get enabled(): boolean { return this.on; }
+  /** Ao entrar na luta, botão de controle que já vinha apertado do menu espera ser solto. Tecla segurada vale. */
+  set enabled(v: boolean) { if (v && !this.on) this.pads.hush(); this.on = v; this.pads.enabled = v; }
 
-  constructor(canvas: HTMLElement) {
+  constructor(canvas: HTMLElement, pads = new Pads()) {
+    this.pads = pads;
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
       // Anota mesmo com o menu aberto e mesmo na repetição do teclado: quem voltou do menu ou de outra janela sem soltar a tecla continua andando.
       this.held.add(e.code);
+      this.use('keys');
       if (!this.enabled) return;
       if (e.code in SOLO_KEYS || e.code in DUO_KEYS[1]) e.preventDefault();
       if (e.repeat) return;
       this.tapped.add(e.code);
       if (e.code in CAST_FGH && e.code !== 'Space') this.mouseAims = false;
     });
+    // Clique ou toque em qualquer tela, não só na arena.
+    addEventListener('pointerdown', () => { this.use('keys'); }, true);
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => { this.held.clear(); this.mouse.down = false; this.mouse.right = false; });
-    canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.mouseAims = true; });
+    canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; this.mouse.x = e.clientX; this.mouse.y = e.clientY; const far = Math.abs(e.movementX) + Math.abs(e.movementY); if (far > 2) this.mouseAims = true; if (far > 8) this.use('keys'); });
     canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') return;
       this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouseAims = true;
@@ -60,6 +71,15 @@ export class Controls {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  use(u: Using): void { if (u !== this.using) { this.using = u; this.onUsing(u); } }
+  /** Uma vez por quadro: lê os controles e percebe quem passou a ser usado. */
+  poll(now: number): void {
+    this.pads.poll(now);
+    const busy = this.pads.list.filter((p) => this.pads.busy(p));
+    if (busy.length && !busy.some((p) => p.index === this.using)) this.use(busy[0]!.index);
+    if (this.using !== 'keys' && !this.pads.pad(this.using)) this.use('keys');
+  }
+
   private read(map: Keymap): number {
     let b = 0;
     for (const [code, bit] of Object.entries(map)) if (this.held.has(code) || this.tapped.has(code)) { b |= bit; this.tapped.delete(code); }
@@ -68,8 +88,10 @@ export class Controls {
     return b;
   }
 
-  /** Um jogador: mouse, teclado sozinho ou toque, o que ele estiver usando. */
-  readonly solo: InputSource = (a) => {
+  /** Um jogador: teclado, mouse, toque ou controle, o que ele estiver usando. */
+  readonly solo: InputSource = (a) => this.using === 'keys' ? this.keyboard(a) : this.soloPad(this.pads.read(this.using), a, this.assist());
+
+  private readonly keyboard: InputSource = (a) => {
     let b = this.enabled ? this.read(SOLO_KEYS) : 0;
     if (this.touch) {
       b |= this.touch.b;
@@ -92,11 +114,16 @@ export class Controls {
     return pack(b, k.angle, k.dist);
   };
 
-  /** Dois no mesmo teclado, como na primeira versão do jogo. */
-  duo(player: 0 | 1): InputSource {
+  /** Um lado do modo de dois. O aparelho é procurado a cada tick, então dá para trocar no meio da luta. */
+  seat(seat: Seat): InputSource {
+    const aim = padAim(seat === 0 ? 0 : Math.PI);
     return (a) => {
-      const b = this.enabled ? this.read(DUO_KEYS[player]) : 0, k = keyboardAim(b, this.facing[player], a);
-      this.facing[player] = k.angle;
+      const who: Token | null = this.seats.who[seat], pad = padOf(who);
+      if (pad !== null) return aim(this.pads.read(pad), a, this.assist());
+      if (!who) return pack(0, this.facing[seat], 180);
+      if (this.seats.soloKeys(seat)) return this.keyboard(a);
+      const b = this.enabled ? this.read(DUO_KEYS[who === 'left' ? 0 : 1]) : 0, k = keyboardAim(b, this.facing[seat], a);
+      this.facing[seat] = k.angle;
       return pack(b, k.angle, k.dist);
     };
   }

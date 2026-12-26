@@ -12,7 +12,7 @@ packages/sim  <-  packages/protocol  <-  apps/server
 
 ## Um tick online
 
-1. O cliente lê teclado, mouse ou toque e monta `{ b, a, d }`: botões, ângulo e distância da mira. Só envia quando muda, ou a cada 400 ms, marcando o tick a que a entrada se destina.
+1. O cliente lê teclado, mouse, toque ou controle e monta `{ b, a, d }`: botões, ângulo e distância da mira. Só envia quando muda, ou a cada 400 ms, marcando o tick a que a entrada se destina.
 2. Na mesma hora ele aplica essa entrada na sua cópia do estado (predição). O próprio mago responde sem esperar a rede.
 3. O Durable Object da sala guarda a entrada na fila do jogador e a usa no tick certo. Se nada chegou, repete a última.
 4. A cada 2 ticks o servidor manda o estado e os eventos. `viewFor` tira dali a posição de um rival escondido.
@@ -43,7 +43,7 @@ Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos de
 
 A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. Três campos do mago guardam tudo: `uc` (carga, de 0 a 100, que passa de uma rodada para a outra), `us` (já usou nesta rodada) e `ud` (dano que a suprema atual já deu). Cada ponto de dano causado vale 0,5625 de carga, cada ponto sofrido 0,1875 e cada segundo de luta 0,1. Com isso, em 4.900 partidas entre bots difíceis (`npm run bench -- 700`), a primeira suprema sai aos 29,6 s de luta (mediana), há 1,7 por partida somando os dois magos e cada mago vence de 46% a 55%.
 
-- **Encher:** 0,45 ponto por ponto de dano causado, 0,15 por ponto sofrido e 0,1 por segundo de luta. Dano do cenário não conta para ninguém. Depois de usada, a barra só volta a encher na rodada seguinte.
+- **Encher:** 0,5625 ponto por ponto de dano causado, 0,1875 por ponto sofrido e 0,1 por segundo de luta. Dano do cenário não conta para ninguém. Depois de usada, a barra só volta a encher na rodada seguinte.
 - **Soltar:** 1 s de conjuração, à vista de todos. Atordoamento ou encanto nesse tempo cancela e deixa no máximo 50 na barra.
 - **Teto:** as áreas, invocações e tiros de uma suprema somam no máximo 60 de dano direto (`ULT_EFFECTS` diz quais são). A queimadura do dragão fica fora da conta e é pequena.
 - **Aviso:** toda área de suprema que fere tem pelo menos 0,5 s de aviso no chão. `test/ult.test.ts` cobra isso, o teto e a sobrevivência de um alvo parado nas quatro arenas.
@@ -51,6 +51,35 @@ A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. T
 Uma zona com `scene: true` não fere: só marca onde e quando o espetáculo começou. `render/ult-view.ts` desenha tudo a partir dela e das zonas de dano, então quem reconecta no meio vê o quadro certo. Depois das criaturas, os avisos pendentes, os magos e os tiros são desenhados de novo por cima, para nada da luta sumir. Clarões grandes saem no máximo 2,7 vezes por segundo, somando os dois lados. Quem pede menos movimento recebe menos neve, sem tremor, e o close (`ui/cutin.ts`) aparece sem deslizar.
 
 As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<mago>.png`, de 7 a 25 KB), baixada junto com a dele.
+
+## Entrada e controles
+Todo aparelho vira a mesma intenção, `{ b, a, d }`. A simulação, o servidor e o protocolo não sabem o que é um controle.
+
+| Arquivo em `input/` | O que faz |
+|---|---|
+| `pad-layout.ts` | Traduz qualquer aparelho para a ordem padrão de botões. Controle sem `mapping: "standard"` usa o perfil feito no assistente |
+| `pads.ts` | `Pads`: lê todos uma vez por quadro, guarda perfis por modelo no navegador e separa ações de menu (`onUi`) de golpes (`read`) |
+| `pad-aim.ts` | Analógicos viram ângulo e distância, com a ajuda leve de mira. Só recebe o que o jogador já vê |
+| `seats.ts` | `Seats`: que aparelho senta em cada lado. Um aparelho nunca ocupa os dois |
+| `controls.ts` | `Controls`: junta tudo com teclado, mouse e toque |
+
+**Intenção de um jogador.** Uma `InputSource` é `(aimer) => Input`, chamada uma vez por tick:
+
+```ts
+const p1 = controls.solo;     // sozinho: segue o último aparelho usado, e troca no meio da luta
+const p2 = controls.seat(1);  // lado 1: quem estiver em controls.seats.who[1], lido a cada tick
+controls.enabled = true;      // luta: botões viram golpes. false: viram ações de menu e nada chega à sessão
+p1({ me, foe, hidden });      // foe só serve à ajuda de mira; hidden desliga a ajuda
+```
+
+**Tela navegável.** Uma `section.screen` com botões comuns já funciona: `Nav` anda por posição, confirma com `click()` e volta clicando em `[data-back]`. `.main` recebe o primeiro foco, e `[data-del]` atende o botão da esquerda. Campo de texto abre o teclado na tela. Só a última `.screen` de `#ui` é navegada.
+
+```ts
+this.screen(h('section', { class: 'screen center' }, h('button', { class: 'main', onclick: go }, 'Jogar'), h('button', { 'data-back': '', onclick: () => this.menu() }, 'Voltar')));
+this.raw = (token, act) => { /* opcional, depois de screen(): cada aparelho fala por si, como nos dois cursores */ };
+```
+
+**Pausa e queda.** Na luta, Start chama `togglePause()`. `pads.onLost(i)` chama `padLost` em `app.ts`: em sessão local, `waitFor(lado)` pausa e espera o mesmo controle ou outro aparelho; online, avisa e a entrada vai a zero. Perder o foco também zera, e botão preso só volta a valer depois de solto. `glyph` e `slotGlyphs` (`ui/glyph.ts`) desenham os botões da família do controle; `relabel()` os troca quando o aparelho muda.
 
 ## Desenho
 
@@ -77,5 +106,5 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 | `packages/sim/test` | Regras, carga e jogo limpo das supremas, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
 | `packages/protocol/test` | Mensagem malformada não passa |
 | `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
-| `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado; direção do corpo, passo e mira interpolada; partitura |
+| `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado; controle (zona morta, bordas, dois aparelhos, queda, tradução, perfis); direção do corpo, passo e mira interpolada; partitura |
 | `e2e` | Navegadores de verdade contra o servidor de verdade |

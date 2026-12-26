@@ -1,6 +1,7 @@
 import { Btn, createMatch } from '@bm/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Controls, DUO_KEYS, SOLO_KEYS, keyboardAim } from '../src/input/controls.ts';
+import { Controls, DUO_KEYS, SOLO_KEYS } from '../src/input/controls.ts';
+import { keyboardAim } from '../src/input/keyboard-aim.ts';
 
 const [me, foe] = createMatch({ map: 'floresta', mages: ['necromante', 'roberson'], seed: 1 }).mages;
 const at = (dx: number, dy: number, extra = {}): Parameters<typeof keyboardAim>[2] => ({ me: { ...me, x: 500, y: 400 }, foe: { ...foe, x: 500 + dx, y: 400 + dy, ...extra } });

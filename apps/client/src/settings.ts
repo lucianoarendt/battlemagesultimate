@@ -1,6 +1,6 @@
-export interface Settings { name: string; sound: number; music: number; muted: boolean; shake: boolean }
+export interface Settings { name: string; sound: number; music: number; muted: boolean; shake: boolean; /** Só no controle. */ assist: boolean; rumble: boolean }
 const KEY = 'bm:ajustes';
-const DEFAULTS: Settings = { name: '', sound: 0.7, music: 0.5, muted: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+const DEFAULTS: Settings = { name: '', sound: 0.7, music: 0.5, muted: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, assist: true, rumble: true };
 
 function load(): Settings {
   try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) }; } catch { return { ...DEFAULTS }; }

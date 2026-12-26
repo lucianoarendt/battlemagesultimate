@@ -2,10 +2,12 @@ import type { MapChoice } from '@bm/protocol';
 import { type BotLevel, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, createBot, ultReady } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
-import { applyVolume } from './audio/synth.ts';
+import { applyVolume, audioBlocked } from './audio/synth.ts';
 import { LocalSession } from './game/local-session.ts';
 import type { InputSource, RenderState, Session } from './game/session.ts';
 import { Controls, DUO_LABELS, SOLO_LABELS } from './input/controls.ts';
+import type { UiAct } from './input/pads.ts';
+import { type Seat as Place, type Token, isKeys, padOf, padToken } from './input/seats.ts';
 import { hasTouch, touchPad } from './input/touch.ts';
 import { type LobbyView, RoomClient, createRoom, quickMatch } from './net/room-client.ts';
 import type { Assets } from './render/assets.ts';
@@ -14,7 +16,11 @@ import { saveSettings, settings } from './settings.ts';
 import { clear, h } from './ui/dom.ts';
 import { Hud } from './ui/hud.ts';
 import { type ResultScreen, type Ticking, mainMenu, options, result, waiting } from './ui/menus.ts';
-import { focusMain, installNav } from './ui/nav.ts';
+import { glyph, slotGlyphs } from './ui/glyph.ts';
+import { JoinScreen } from './ui/join.ts';
+import { type Dir, Nav, focusMain } from './ui/nav.ts';
+import { keyboard } from './ui/osk.ts';
+import { PadScreen, PadWizard } from './ui/pad-setup.ts';
 import { type Seat, SelectScreen } from './ui/select.ts';
 import { Veil } from './ui/veil.ts';
 import { Versus } from './ui/versus.ts';
@@ -27,6 +33,12 @@ const LEVEL_NAMES: Record<BotLevel, string> = { facil: 'Fácil', normal: 'Normal
 const pick = <T>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)]!;
 const seed = (): number => Math.floor(Math.random() * 2 ** 31);
 type Offline = 'treino' | 'duo';
+type Raw = (t: Token, act: UiAct) => void;
+/** Metade do teclado -> ação de tela, no modo de dois. */
+const KEY_ACTS: Record<string, [Token, UiAct]> = {
+  KeyW: ['left', 'up'], KeyS: ['left', 'down'], KeyA: ['left', 'left'], KeyD: ['left', 'right'], KeyF: ['left', 'ok'], Space: ['left', 'ok'], KeyG: ['left', 'back'],
+  ArrowUp: ['right', 'up'], ArrowDown: ['right', 'down'], ArrowLeft: ['right', 'left'], ArrowRight: ['right', 'right'], KeyK: ['right', 'ok'], KeyJ: ['right', 'back'],
+};
 
 /** Costura telas, partida e rede. Uma tela por vez em `ui`; atrás dela, o véu de névoa e a arena. */
 export class App {
@@ -34,6 +46,19 @@ export class App {
   private readonly ui: HTMLElement;
   private readonly assets: Assets;
   private readonly controls: Controls;
+  private readonly nav: Nav;
+  /** Tela em que cada aparelho fala por si, em vez de mover um foco só. */
+  private raw: Raw | null = null;
+  private join: JoinScreen | null = null;
+  private setup: PadWizard | PadScreen | null = null;
+  /** Controles que a pessoa preferiu não configurar agora. */
+  private readonly declined = new Set<number>();
+  /** Lugar cujo controle caiu no meio da luta local. */
+  private lost: Place | null = null;
+  private deaf = 0;
+  private readonly bar = h('div', { class: 'padbar', 'aria-hidden': 'true' });
+  /** Apertaram um botão de controle. O navegador pode aceitar isso como gesto e liberar o som. */
+  onGesture: () => void = () => undefined;
   private room: RoomClient | null = null;
   private lobby: LobbyView | null = null;
   private readonly veil = new Veil();
@@ -54,16 +79,28 @@ export class App {
   private onlineOver: { winner: 0 | 1; reason: 'luta' | 'abandono' } | null = null;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement, assets: Assets) {
-    this.ui = ui; this.assets = assets; ui.before(this.veil.el);
+    this.ui = ui; this.assets = assets; ui.before(this.veil.el); ui.after(this.bar);
     this.scene = new Scene(canvas, assets);
     this.controls = new Controls(canvas);
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
-    installNav(ui, () => !this.controls.enabled);
+    this.controls.assist = () => settings.assist;
+    this.nav = new Nav(ui, () => !this.controls.enabled, () => !!this.raw && !this.overlay);
+    this.nav.onType = (input) => { this.ui.append(keyboard(input, () => { (input.id === 'codigo' ? this.ui.querySelector<HTMLElement>('[data-testid=join]:not(:disabled)') ?? input : input).focus(); })); this.ui.querySelector<HTMLElement>('.osk [data-char]')?.focus(); };
+    const { pads } = this.controls;
+    pads.onUi = (i, act) => this.padAct(i, act);
+    pads.onPress = (i) => { if (pads.pad(i)?.ready) this.controls.use(i); this.onGesture(); this.versus?.skip(); };
+    pads.onStranger = (i) => this.stranger(i);
+    pads.onLost = (i) => { this.declined.delete(i); this.padLost(i); };
+    this.controls.onUsing = () => this.relabel();
     addEventListener('pointerdown', () => this.versus?.skip());
     addEventListener('keydown', (e) => {
       if (!e.repeat) this.versus?.skip();
       if (e.target instanceof HTMLInputElement) return;
+      if (this.raw && !this.overlay && !this.controls.enabled) {
+        const k = KEY_ACTS[e.code] ?? (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement) ? this.anyKeys() : null);
+        if (k) { e.preventDefault(); if (!e.repeat || !['ok', 'back', 'start'].includes(k[1])) this.raw(k[0], k[1]); }
+      }
       if (e.code === 'Escape' && !e.defaultPrevented && this.hud) this.togglePause();
       if (e.code === 'KeyN') { saveSettings({ muted: !settings.muted }); applyVolume(); }
     });
@@ -75,6 +112,7 @@ export class App {
   }
 
   frame(now: number, dt: number): RenderState | null {
+    this.controls.poll(now); this.setup?.tick(dt); this.watch();
     const rs = this.scene.render(now, dt);
     this.veil.tick(dt); this.moving?.tick(dt);
     if (this.versus && !this.versus.tick(dt)) { this.versus = null; this.scene.arrive(); if (this.hud) this.hud.hushed = false; }
@@ -85,9 +123,86 @@ export class App {
 
   // ---- telas
   private screen(...els: HTMLElement[]): void {
-    clear(this.ui); this.select = null; this.hud = null; this.res = null; this.pausePanel = null; this.moving = null; this.versus = null;
+    clear(this.ui); this.raw = null; this.join = null; this.setup = null; this.lost = null; this.controls.pads.captive = null; this.select = null; this.hud = null; this.res = null; this.pausePanel = null; this.moving = null; this.versus = null;
     this.pad?.dispose(); this.pad = null; this.controls.enabled = false;
     this.ui.append(...els); if (els[0]) focusMain(els[0]);
+  }
+
+  // ---- controles
+  /** Há uma janela por cima da tela: quem navega é o foco comum. */
+  private get overlay(): boolean { return this.ui.querySelectorAll(':scope > .screen').length > 1 || (!!this.hud && !!this.pausePanel && this.lost === null); }
+  private anyKeys(): [Token, UiAct] | null { const t = this.controls.seats.who.find(isKeys); return t ? [t, 'start'] : null; }
+  private padAct(i: number, act: UiAct): void {
+    if (this.controls.enabled) { if (act === 'start') this.togglePause(); return; }
+    this.nav.mark(false, true);
+    if (act !== 'back' && performance.now() < this.deaf) return; // golpes do fim da luta não escolhem nada no resultado
+    const t = padToken(i);
+    if (this.raw && !this.overlay) { this.raw(t, act); return; }
+    if (this.pausePanel && act === 'start' && this.nav.top === this.pausePanel) { this.togglePause(); return; }
+    if (act === 'ok') { sfx('ui'); this.nav.ok(); } else if (act === 'back') this.nav.back(); else if (act === 'del') this.nav.del(); else if (act === 'start') this.ui.querySelector<HTMLElement>(':scope > .screen:last-of-type .main:not(:disabled)')?.focus(); else this.nav.move(act as Dir);
+  }
+  private stranger(i: number): void {
+    if (this.setup || this.declined.has(i)) return;
+    if (this.hud) { this.hud.notice('Controle novo: configure no menu de pausa.'); setTimeout(() => this.hud?.notice(null), 3500); return; }
+    this.wizard(i, () => undefined);
+  }
+  private wizard(i: number, after: () => void): void {
+    const here = document.activeElement as HTMLElement | null;
+    this.nav.mark(false, true);
+    const w = new PadWizard(this.controls.pads, i, (ok) => { this.setup = null; if (!ok && this.controls.pads.pad(i)) this.declined.add(i); else this.declined.delete(i); this.join?.draw(); after(); if (!this.setup) { here?.focus(); if (ok) this.padScreen(i); } });
+    this.setup = w; this.ui.append(w.el);
+  }
+  /** Testar e configurar. Depois do assistente ela abre sozinha: é a conferência. */
+  private padScreen(i: number | null): void {
+    const here = document.activeElement as HTMLElement | null;
+    const s = new PadScreen(this.controls.pads, i, {
+      back: () => { s.el.remove(); this.setup = null; this.relabel(); this.join?.draw(); (here?.isConnected ? here : null)?.focus(); },
+      wizard: (k) => { s.el.remove(); this.setup = null; this.wizard(k, () => { if (!this.controls.pads.pad(k)?.ready) this.padScreen(k); }); },
+    });
+    this.setup = s; this.ui.append(s.el); focusMain(s.el);
+  }
+  private labelsFor(seat: Place): (string | Node)[] {
+    const { controls: c } = this, duo = this.session ? this.session.viewer === null : false, at = duo ? padOf(c.seats.who[seat]) : c.using === 'keys' ? null : c.using, pad = c.pads.pad(at);
+    if (pad?.ready) return slotGlyphs(c.pads, pad);
+    if (duo && !c.seats.soloKeys(seat)) return [...DUO_LABELS[c.seats.who[seat] === 'right' ? 1 : 0]];
+    return hasTouch() && !duo ? ['', '1', '2', '3', '4'] : [...SOLO_LABELS];
+  }
+  /** Os botões desenhados na tela acompanham o último aparelho. */
+  private relabel(): void {
+    const v = this.session?.viewer ?? null;
+    if (this.hud && this.session) for (const seat of v === null ? ([0, 1] as const) : [v]) { this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = v === null ? padOf(this.controls.seats.who[seat]) !== null : this.controls.using !== 'keys'; }
+    this.select?.setLabels(() => this.labelsFor(0));
+  }
+  private barKey = '';
+  /** Rodapé com os botões de confirmar e voltar, enquanto se navega com o controle. */
+  private watch(): void {
+    const pad = this.controls.pads.pad(this.controls.using === 'keys' ? null : this.controls.using), on = !!pad?.ready && !this.controls.enabled && !(this.setup instanceof PadWizard), mute = on && audioBlocked() && !settings.muted, key = on ? `${pad.index}${pad.family}${!!pad.profile.swap}${mute}` : '';
+    if (key === this.barKey) return;
+    this.barKey = key; this.bar.classList.toggle('on', on);
+    if (pad && on) { const [ok, no] = pad.profile.swap ? [1, 0] : [0, 1]; this.bar.replaceChildren(glyph(pad, ok), 'Escolher', glyph(pad, no), 'Voltar', ...(mute ? [h('span', {}, 'Clique ou aperte uma tecla para ligar o som')] : [])); }
+  }
+  /** Um controle sumiu. Local, a luta espera; online ela segue, sem comandos presos. */
+  private padLost(i: number): void {
+    const { seats } = this.controls, seat = seats.of(padToken(i));
+    if (this.join) { seats.leave(padToken(i)); this.join.draw(); return; }
+    if (!this.hud || this.ended) { if (seat !== null && this.offline === 'duo' && this.select) { seats.leave(padToken(i)); this.joinDuo(); } return; }
+    if (this.session?.viewer === null) { if (seat !== null) this.waitFor(seat); }
+    else if (this.controls.using === i) { if (this.session instanceof LocalSession) this.waitFor(0); else { this.hud.notice('Controle desligado. Ligue de novo ou use o teclado.'); setTimeout(() => this.hud?.notice(null), 5000); } }
+  }
+  private waitFor(seat: Place): void {
+    const s = this.session as LocalSession, { seats } = this.controls, duo = s.viewer === null;
+    if (this.lost !== null) return;
+    this.pausePanel?.remove(); this.setup?.el.remove(); this.setup = null; this.controls.pads.captive = null;
+    this.lost = seat; s.paused = true; this.controls.enabled = false;
+    const el = h('section', { class: 'screen center shade lost', role: 'alertdialog' }, h('h1', {}, 'Controle desligado'), h('p', { class: 'sub' }, duo ? `${s.names[seat]}: ligue o controle e aperte um botão, ou aperte um botão em outro aparelho para continuar com ele.` : 'Ligue o controle e aperte um botão, ou siga no teclado.'), h('button', { class: 'link', 'data-testid': 'leave', onclick: () => this.menu() }, 'Abandonar partida'));
+    this.pausePanel = el; this.ui.append(el);
+    this.raw = (t, act) => {
+      const other = seats.who[seat === 0 ? 1 : 0];
+      if (duo && t === other) { if (act === 'ok') this.nav.ok(); else if (act in { up: 1, down: 1, left: 1, right: 1 }) this.nav.move(act as Dir); return; }
+      if (act !== 'ok' && act !== 'start' && !isKeys(t)) return;
+      if (duo) seats.take(seat, t);
+      this.lost = null; this.raw = null; el.remove(); this.pausePanel = null; s.paused = false; this.controls.enabled = true; this.relabel();
+    };
   }
   /** Sai da arena para as telas de névoa. */
   private leaveArena(): void { this.session = null; this.scene.show(null); this.veil.set(1); playMusic(0); }
@@ -98,8 +213,8 @@ export class App {
     this.leaveArena();
     const m = mainMenu(this.assets, {
       quick: () => this.quick(), create: () => void this.create(), join: (c) => this.enterRoom(c),
-      training: () => this.choose('treino'), duo: () => this.choose('duo'),
-      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
+      training: () => this.choose('treino'), duo: () => { this.startDuo(); },
+      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
     }, message);
     this.screen(m.el); this.moving = m;
   }
@@ -124,15 +239,58 @@ export class App {
     try { this.enterRoom(await createRoom()); } catch { this.menu(FAIL['rede']); }
   }
 
-  // ---- treino e dois no teclado
+  // ---- dois jogadores aqui
+  private startDuo(): void {
+    const { seats, using } = this.controls, first: Token = using === 'keys' ? 'left' : padToken(using);
+    // Quem voltou já encontra os lugares de antes, se os aparelhos continuam ligados.
+    for (const s of [0, 1] as const) { const p = padOf(seats.who[s]); if (p !== null && !this.controls.pads.pad(p)?.ready) seats.who[s] = null; }
+    if (!seats.full && seats.of(first) === null) { seats.who[0] = seats.who[1] = null; seats.join(first); }
+    this.joinDuo();
+  }
+  private joinDuo(): void {
+    this.leaveArena(); this.offline = 'duo';
+    const j = new JoinScreen(this.controls.seats, this.controls.pads, { next: () => this.chooseDuo(), back: () => this.menu() });
+    this.screen(j.el); this.join = j;
+    this.raw = (t, act) => { const { seats } = this.controls; if (act === 'start' && isKeys(t)) { if (seats.full) this.chooseDuo(); return; } if (!j.handle(t, act)) this.menu(); };
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+  /** Cada um com o seu cursor na fileira de magos, ao mesmo tempo. */
+  private chooseDuo(): void {
+    const { seats, pads } = this.controls, names: [string, string] = ['Jogador 1', 'Jogador 2'], maps = [...MAP_IDS, 'sorteio'] as MapChoice[];
+    if (!seats.full) { this.joinDuo(); return; }
+    this.offline = 'duo'; this.leaveArena();
+    const cursors: [MageId, MageId] = [...this.picks.mages], ready: [boolean, boolean] = [false, false], hands = ([0, 1] as const).filter((s) => isKeys(seats.who[s]));
+    const help = (s: Place): Node[] => {
+      const p = pads.pad(padOf(seats.who[s])), t = (x: string): Text => document.createTextNode(x), [ok, no] = p?.profile.swap ? [1, 0] : [0, 1];
+      const yes = p ? glyph(p, ok) : h('kbd', {}, seats.who[s] === 'right' ? 'K' : 'F'), back = p ? glyph(p, no) : h('kbd', {}, seats.who[s] === 'right' ? 'J' : 'G');
+      return ready[s] ? [back, t(' muda de ideia')] : [yes, t(' confirma  '), back, t(' volta')];
+    };
+    const go = (): void => this.fightLocal(names);
+    const refresh = (): void => sel.update({ seats: [{ name: names[0], mage: this.picks.mages[0], ready: ready[0] }, { name: names[1], mage: this.picks.mages[1], ready: ready[1] }], mine: hands, map: this.picks.map, canMap: true, action: 'Lutar!', hint: ready[0] && ready[1] ? 'Confirme de novo para lutar.' : 'Lados escolhem o mago; cima e baixo, a arena.', duo: { cursors: [...cursors], ready: [...ready], help: [help(0), help(1)] } });
+    const sel = new SelectScreen(this.assets, null, { mage: (seat, id) => { this.picks.mages[seat] = cursors[seat] = id; ready[seat] = false; refresh(); }, map: (id) => { this.picks.map = id; refresh(); }, action: go, back: () => this.joinDuo() });
+    this.openSelect(sel); refresh();
+    this.raw = (t, act) => {
+      const seat = isKeys(t) ? seats.keysSeat(t as 'left' | 'right') : seats.of(t); if (seat === null) return;
+      const step = act === 'left' || act === 'up' ? -1 : 1;
+      if (act === 'left' || act === 'right') { if (ready[seat]) return; cursors[seat] = MAGE_IDS[(MAGE_IDS.indexOf(cursors[seat]) + step + MAGE_IDS.length) % MAGE_IDS.length]!; sfx('ui'); }
+      else if (act === 'up' || act === 'down') { this.picks.map = maps[(maps.indexOf(this.picks.map) + step + maps.length) % maps.length]!; sfx('ui'); }
+      else if (act === 'back') { if (!ready[seat]) { this.joinDuo(); return; } ready[seat] = false; sfx('ui'); }
+      else if (act === 'ok' || act === 'start') { if (ready[0] && ready[1]) { sfx('seal'); go(); return; } if (!ready[seat]) { ready[seat] = true; this.picks.mages[seat] = cursors[seat]; sel.flash(seat, cursors[seat]); sfx('seal'); } }
+      refresh();
+    };
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  // ---- treino
   private choose(mode: Offline): void {
+    if (mode === 'duo') { this.chooseDuo(); return; }
     this.offline = mode;
     this.leaveArena();
     const levels = h('div', { class: 'levels', role: 'group', 'aria-label': 'Nível do bot' }), drawLevels = (): void => { clear(levels); for (const l of ['facil', 'normal', 'dificil'] as const) levels.append(h('button', { class: this.picks.level === l ? 'on' : '', 'aria-pressed': String(this.picks.level === l), 'data-level': l, onclick: () => { this.picks.level = l; drawLevels(); } }, LEVEL_NAMES[l])); };
     drawLevels();
-    const names: [string, string] = mode === 'duo' ? ['Jogador 1', 'Jogador 2'] : [settings.name.trim() || 'Você', 'Bot'];
+    const names: [string, string] = [settings.name.trim() || 'Você', 'Bot'];
     const refresh = (): void => sel.update({ seats: [{ name: names[0], mage: this.picks.mages[0], ready: true }, { name: names[1], mage: this.picks.mages[1], ready: true }], mine: [0, 1], map: this.picks.map, canMap: true, action: 'Lutar!', hint: '' });
-    const sel = new SelectScreen(this.assets, mode === 'treino' ? levels : null, {
+    const sel = new SelectScreen(this.assets, levels, {
       mage: (seat, id) => { this.picks.mages[seat] = id; refresh(); }, map: (id) => { this.picks.map = id; refresh(); }, action: () => this.fightLocal(names), back: () => this.menu(),
     });
     this.openSelect(sel); refresh();
@@ -140,14 +298,14 @@ export class App {
 
   private openSelect(sel: SelectScreen): void {
     sel.onColors = (a, b) => this.veil.set(1, a, b);
-    this.screen(sel.el); this.select = sel; this.moving = sel;
+    this.screen(sel.el); this.select = sel; this.moving = sel; this.relabel();
   }
 
   private fightLocal(names: [string, string]): void {
     const duo = this.offline === 'duo', bot = createBot(seed(), this.picks.level), map: MapId = this.picks.map === 'sorteio' ? pick(MAP_IDS) : this.picks.map;
     let s: LocalSession | null = null;
-    const foe: InputSource = duo ? this.controls.duo(1) : () => botInput(bot, s!.state, 1);
-    s = new LocalSession({ map, mages: [...this.picks.mages], seed: seed(), names, viewer: duo ? null : 0, sources: [duo ? this.controls.duo(0) : this.controls.solo, foe] });
+    const foe: InputSource = duo ? this.controls.seat(1) : () => botInput(bot, s!.state, 1);
+    s = new LocalSession({ map, mages: [...this.picks.mages], seed: seed(), names, viewer: duo ? null : 0, sources: [duo ? this.controls.seat(0) : this.controls.solo, foe] });
     this.enterArena(s, map, s.state.mages.map((m) => m.kind) as [MageId, MageId]);
   }
 
@@ -209,29 +367,38 @@ export class App {
     this.session = s; this.ended = false; this.stats = { damage: [0, 0], casts: [0, 0] };
     this.scene.show(s, s.viewer === null ? map : null);
     const rs = s.frame(performance.now())!;
-    const keys = s.viewer === null ? ([0, 1] as const).map((seat) => ({ seat, labels: DUO_LABELS[seat] })) : [{ seat: s.viewer, labels: hasTouch() ? ['', '1', '2', '3', '4'] : SOLO_LABELS }];
+    const keys = s.viewer === null ? ([0, 1] as const).map((seat) => ({ seat, labels: this.labelsFor(seat) })) : [{ seat: s.viewer, labels: this.labelsFor(s.viewer) }];
     const hud = new Hud(this.assets, rs.s, s.names, keys, () => this.togglePause());
     this.veil.set(0);
     this.screen(hud.el); this.hud = hud;
     if (hasTouch() && s.viewer !== null) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
     if (rs.s.phase === 'countdown' && rs.s.round === 1 && rs.s.pt > COUNTDOWN * 0.8) { this.versus = new Versus(this.assets, kinds, s.names); hud.hushed = true; this.ui.append(this.versus.el); sfx('versus'); enterSound(kinds[0], -1); enterSound(kinds[1], 1); }
-    this.controls.enabled = true;
+    this.controls.enabled = true; this.relabel();
+    if (s.viewer === null) for (const seat of [0, 1] as const) { const p = padOf(this.controls.seats.who[seat]); if (p !== null && !this.controls.pads.pad(p)) this.waitFor(seat); }
     playMusic(MAPS[map].music);
     document.title = `${MAGES[kinds[0]].name} x ${MAGES[kinds[1]].name} · BattleMages`;
   }
 
   private togglePause(): void {
-    if (!this.hud || this.ended) return;
+    if (!this.hud || this.ended || this.lost !== null) return;
     const local = this.session instanceof LocalSession ? this.session : null;
     const close = (): void => { this.pausePanel?.remove(); this.pausePanel = null; this.controls.enabled = true; if (local) local.paused = false; };
     if (this.pausePanel) { close(); return; }
     if (local) local.paused = true;
     this.controls.enabled = false;
-    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); });
+    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) });
     this.ui.append(this.pausePanel); focusMain(this.pausePanel);
   }
 
+  /** Vibração curta: dano forte, acerto leve, suprema longa. */
+  private shake(seat: number, strong: number, weak: number, ms: number): void {
+    if (!settings.rumble || !this.controls.enabled) return;
+    const v = this.session?.viewer ?? null, i = v === null ? padOf(this.controls.seats.who[seat as Place]) : seat === v && this.controls.using !== 'keys' ? this.controls.using : null;
+    if (i !== null) this.controls.pads.rumble(i, strong, weak, ms);
+  }
   private heard(e: SimEvent): void {
+    if (e.k === 'hit') { const p = Math.min(1, 0.25 + e.dmg / 40); this.shake(e.m, p, p * 0.6, 90 + e.dmg * 4); this.shake(e.m === 0 ? 1 : 0, 0, 0.25, 50); }
+    if (e.k === 'cast' && e.slot === 4) { this.shake(0, 0.6, 0.8, 380); this.shake(1, 0.6, 0.8, 380); }
     if (e.k === 'hit') { this.stats.damage[e.m === 0 ? 1 : 0] += e.dmg; }
     if (e.k === 'cast') this.stats.casts[e.m as 0 | 1]++;
     if (e.k !== 'phase' || !this.hud) return;
@@ -259,6 +426,7 @@ export class App {
       menu: () => { this.room?.leave(); this.menu(); },
     });
     this.veil.set(0.82, MAGES[st.mages[w].kind].color); this.controls.enabled = false;
+    this.deaf = performance.now() + 900;
     this.screen(r.el); this.res = r; this.moving = r;
     document.title = 'BattleMages';
     if (this.room && this.lobby) this.rematchStatus(this.lobby, this.room.slot);

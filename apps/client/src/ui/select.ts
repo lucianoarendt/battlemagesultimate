@@ -2,6 +2,7 @@ import type { MapChoice } from '@bm/protocol';
 import { MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId } from '@bm/sim';
 import { enterSound, sfx } from '../audio/sfx.ts';
 import { SOLO_LABELS } from '../input/controls.ts';
+import type { Seat as Place } from '../input/seats.ts';
 import type { Assets } from '../render/assets.ts';
 import { Cue } from './cue.ts';
 import { clear, h } from './dom.ts';
@@ -14,6 +15,7 @@ export interface SelectState {
   /** Lugares que quem está nesta tela pode mexer. */ mine: (0 | 1)[];
   map: MapChoice; canMap: boolean;
   action: string; hint: string;
+  /** Modo de dois: cada jogador tem o seu cursor na fileira e confirma sozinho. */ duo?: { cursors: [MageId, MageId]; ready: [boolean, boolean]; help: [Node[], Node[]] };
 }
 export interface SelectHandlers { mage(seat: 0 | 1, id: MageId): void; map(id: MapChoice): void; action(): void; back(): void }
 
@@ -27,12 +29,13 @@ class Side {
   private readonly name = h('strong');
   private readonly who = h('span');
   private readonly note = h('em');
+  readonly help = h('p', { class: 'help' });
   private readonly cue: Cue;
   private readonly i: 0 | 1;
   private readonly assets: Assets;
   constructor(assets: Assets, i: 0 | 1, onPick: () => void) {
     this.i = i; this.assets = assets; this.cue = new Cue(OPENING[i]); this.portrait = new Portrait(assets, i === 1);
-    this.el = h('button', { class: `duelist s${i}`, 'data-seat': String(i), onclick: onPick }, h('i', { class: 'light' }), this.portrait.el, h('div', { class: 'tag' }, this.name, h('div', {}, this.who, this.note)));
+    this.el = h('button', { class: `duelist s${i}`, 'data-seat': String(i), onclick: onPick }, h('i', { class: 'light' }), this.portrait.el, h('div', { class: 'tag' }, this.name, h('div', {}, this.who, this.note), this.help));
     this.el.prepend(sigil());
   }
   /** Animação e som do mago escolhido. Escolher outro no meio corta a anterior. */
@@ -70,6 +73,8 @@ export class SelectScreen {
   private readonly arenaName = h('b');
   private readonly hint = h('p', { class: 'hint', role: 'status' });
   private readonly go: HTMLButtonElement;
+  /** Teclas ou botões ao lado de cada magia. */
+  private labels: () => (string | Node)[] = () => [...SOLO_LABELS];
   private readonly spells = h('aside', { class: 'spells', hidden: true });
   private readonly more: HTMLButtonElement;
   private readonly assets: Assets;
@@ -117,14 +122,18 @@ export class SelectScreen {
     const newMap = this.state?.map !== s.map;
     this.state = s;
     if (this.seat === null || !s.mine.includes(this.seat)) this.seat = s.mine[0] ?? null;
-    this.sides.forEach((side, i) => side.update(s.seats[i as 0 | 1], s.mine.includes(i as 0 | 1), this.seat === i, s.mine.length > 1));
-    for (const [id, el] of this.cards) { el.classList.toggle('p0', s.seats[0]?.mage === id); el.classList.toggle('p1', s.seats[1]?.mage === id); el.setAttribute('aria-pressed', String(this.seat !== null && s.seats[this.seat]?.mage === id)); el.classList.toggle('locked', this.seat === null); }
+    this.sides.forEach((side, i) => { side.update(s.seats[i as Place], s.mine.includes(i as Place), this.seat === i && !s.duo, s.duo ? !s.duo.ready[i as Place] : s.mine.length > 1); side.help.replaceChildren(...(s.duo?.help[i as Place] ?? [])); });
+    for (const [id, el] of this.cards) { el.classList.toggle('c0', s.duo?.cursors[0] === id && !s.duo.ready[0]); el.classList.toggle('c1', s.duo?.cursors[1] === id && !s.duo.ready[1]); el.classList.toggle('p0', s.seats[0]?.mage === id); el.classList.toggle('p1', s.seats[1]?.mage === id); el.setAttribute('aria-pressed', String(this.seat !== null && s.seats[this.seat]?.mage === id)); el.classList.toggle('locked', this.seat === null); }
     for (const [id, el] of this.maps) { el.classList.toggle('on', s.map === id); el.toggleAttribute('disabled', !s.canMap); el.setAttribute('aria-pressed', String(s.map === id)); }
     if (newMap) { this.thumb(this.arena, s.map); this.arenaName.textContent = s.map === 'sorteio' ? 'Sorteio' : MAPS[s.map].name; }
     this.go.textContent = s.action; this.hint.textContent = s.hint;
     if (!this.spells.hidden) this.fillSpells();
     this.onColors(s.seats[0] ? MAGES[s.seats[0].mage].color : '#40386a', s.seats[1] ? MAGES[s.seats[1].mage].color : '#40386a');
   }
+
+  /** Confirmação pelo cursor de um jogador: o mago dele entra em cena. */
+  flash(seat: Place, id: MageId): void { this.sides[seat].flash(id); }
+  setLabels(f: () => (string | Node)[]): void { this.labels = f; if (!this.spells.hidden) this.fillSpells(); }
 
   /** As magias só aparecem para quem pede. */
   private toggleSpells(): void {
@@ -133,9 +142,9 @@ export class SelectScreen {
     if (!this.spells.hidden) this.fillSpells();
   }
   private fillSpells(): void {
-    const id = this.state.seats[this.seat ?? 0]?.mage ?? 'necromante', def = MAGES[id], row = MAGE_IDS.indexOf(id);
+    const id = this.state.seats[this.seat ?? 0]?.mage ?? 'necromante', def = MAGES[id], row = MAGE_IDS.indexOf(id), labels = this.labels();
     clear(this.spells); this.spells.style.setProperty('--c', def.magic);
-    this.spells.append(h('h2', {}, def.title), ...def.abilities.map((a, i) => h('div', {}, abilityIcon(this.assets, row, i), h('p', {}, h('b', {}, a.name), a.desc), h('kbd', {}, SOLO_LABELS[i]!))), h('button', { class: 'link', 'data-testid': 'close', onclick: () => { sfx('ui'); this.toggleSpells(); this.more.focus(); } }, 'Fechar'));
+    this.spells.append(h('h2', {}, def.title), ...def.abilities.map((a, i) => h('div', {}, abilityIcon(this.assets, row, i), h('p', {}, h('b', {}, a.name), a.desc), h('kbd', {}, labels[i] ?? ''))), h('button', { class: 'link', 'data-testid': 'close', onclick: () => { sfx('ui'); this.toggleSpells(); this.more.focus(); } }, 'Fechar'));
   }
 
   tick(dt: number): void { for (const s of this.sides) s.tick(dt); }

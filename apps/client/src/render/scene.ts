@@ -1,5 +1,5 @@
 import {
-  ALTAR_CHARGE, MAPS, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, MAPS, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { calm, settings } from '../settings.ts';
@@ -61,6 +61,8 @@ export class Scene {
   /** Quanto a barca do Roberson deita na curva. */
   private readonly heel: [number, number] = [0, 0];
   onEvent: (e: SimEvent) => void = () => undefined;
+  /** Quem mira com o controle não tem cursor: ganha uma marca no chão, na distância escolhida. */
+  readonly reticle: [boolean, boolean] = [false, false];
 
   constructor(canvas: HTMLCanvasElement, assets: Assets) {
     this.canvas = canvas; this.assets = assets;
@@ -244,7 +246,7 @@ export class Scene {
     const v = this.session!.viewer;
     this.warnings(g, s, time);
     // Mira do próprio jogador
-    if (s.phase === 'fight') s.mages.forEach((m, i) => { if ((v === null || v === i) && !m.dead) this.drawAim(g, m, v !== null); });
+    if (s.phase === 'fight') s.mages.forEach((m, i) => { if ((v === null || v === i) && !m.dead) this.drawAim(g, m, v !== null); if ((v === null || v === i) && !m.dead && this.reticle[i as 0 | 1]) this.drawReticle(g, m, i as 0 | 1); });
   }
   private tideAlpha = 1;
   private stage({ s, time }: Pick<RenderState, 's' | 'time'>): Stage { return { g: this.g, assets: this.assets, s, frac: time % 1, clock: this.clock, cam: this.cam, light: this.light }; }
@@ -254,6 +256,10 @@ export class Scene {
   }
 
   /** No chão, só para quem joga: um arco curto com uma ponta e, com mouse, os pontos até o alvo. */
+  private drawReticle(g: G, m: Mage, i: 0 | 1): void {
+    const a = (m.aim / AIM_STEPS) * Math.PI * 2, x = Math.round(m.x + Math.cos(a) * m.ad), y = Math.round(m.y + Math.sin(a) * m.ad);
+    for (const [c, k] of [['#07060d', 1], [i === 0 ? '#86ccff' : '#ff8fa8', 0]] as const) { g.fillStyle = c; for (const [dx, dy] of [[-9, 0], [6, 0], [0, -7], [0, 5]] as const) { const w = dx ? 4 : 2, hh = dx ? 2 : 3; g.fillRect(x + dx - (dx ? 0 : 1) - k, y + dy - (dx ? 1 : 0) - k, w + k * 2, hh + k * 2); } }
+  }
   private drawAim(g: G, m: Mage, dots: boolean): void {
     const a = (m.aim / 1024) * Math.PI * 2, at = (q: number, d: number): [number, number] => [m.x + Math.cos(q) * d, m.y + Math.sin(q) * d * 0.62];
     g.strokeStyle = mageColor(m.kind); g.globalAlpha = 0.6; g.lineWidth = 2;

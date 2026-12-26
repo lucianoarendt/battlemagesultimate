@@ -3,10 +3,12 @@ import type { MatchState } from '@bm/sim';
 
 const state = (p: Page): Promise<MatchState> => p.evaluate(() => (window as unknown as { bm: { inspect(): { s: MatchState } } }).bm.inspect().s);
 const fight = async (p: Page): Promise<void> => { await expect.poll(async () => (await state(p)).phase).toBe('fight'); };
+/** Os dois lados do teclado entram e a luta começa. */
+const duo = async (p: Page): Promise<void> => { await p.getByTestId('duo').click(); await p.keyboard.press('KeyK'); await p.getByTestId('join-go').click(); };
 
 test('dois no mesmo teclado: cada um mexe só no seu mago, e a pausa para a luta', async ({ page }) => {
   await page.goto('/?debug');
-  await page.getByTestId('duo').click(); await page.getByTestId('action').click();
+  await duo(page); await page.getByTestId('action').click();
   await fight(page);
   const a = await state(page);
   await page.keyboard.down('KeyD'); await page.keyboard.down('KeyK'); await page.waitForTimeout(500); await page.keyboard.up('KeyD'); await page.keyboard.up('KeyK');
@@ -70,7 +72,7 @@ test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio
   // Mexer no resto da tela não repete a entrada.
   await page.locator('[data-map=cripta]').click(); await page.locator('[data-level=facil]').click(); await page.waitForTimeout(2500);
   expect(await entries()).toEqual(['1', '1']);
-  await page.locator('[data-back]').click(); await page.getByTestId('duo').click();
+  await page.locator('[data-back]').click(); await duo(page);
   // O jogador 2 troca antes de o mago padrão dele entrar: só o novo aparece.
   await page.locator('[data-seat="1"]').click(); await page.locator('[data-mage=ignara]').click();
   await page.waitForTimeout(1500); expect((await entries())[0]).toBe('1');
@@ -82,7 +84,7 @@ test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio
 test('suprema: a barra cheia acende o botão, o close entra sem parar a luta e ela só sai uma vez', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
-  await page.getByTestId('duo').click(); await page.getByTestId('action').click();
+  await duo(page); await page.getByTestId('action').click();
   await fight(page);
   const ready = page.locator('.side.s0');
   await expect(ready).not.toHaveClass(/charged/);

@@ -20,6 +20,8 @@ export function unlockAudio(): void {
   }
   if (ac.state === 'suspended') void ac.resume();
 }
+/** Só apertaram botões de controle até aqui, e o navegador ainda não liberou o som. */
+export const audioBlocked = (): boolean => ac?.state === 'suspended';
 export function applyVolume(): void {
   if (!ac) return;
   sfxBus.gain.value = settings.muted ? 0 : settings.sound * 0.6;

@@ -13,6 +13,7 @@ async function boot(): Promise<void> {
   const app = new App(canvas, ui, assets);
   for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, unlockAudio);
   if (new URLSearchParams(location.search).has('debug') || sessionStorage.getItem('bm:debug')) { sessionStorage.setItem('bm:debug', '1'); Object.assign(window, { bm: app }); }
+  app.onGesture = unlockAudio;
   app.start(); // limpa o endereço: leia os parâmetros antes
   let last = performance.now();
   const loop = (now: number): void => {

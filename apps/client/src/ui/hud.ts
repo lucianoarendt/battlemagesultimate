@@ -17,6 +17,7 @@ export class Hud {
   readonly el: HTMLElement;
   private readonly sides: Side[] = [];
   private readonly bars: { seat: 0 | 1; slots: Slot[] }[] = [];
+  private readonly keys: Partial<Record<0 | 1, HTMLElement[]>> = {};
   private readonly clock: (v: string | number) => void;
   private readonly say = h('div', { class: 'announce', 'aria-live': 'polite' });
   private readonly note = h('div', { class: 'note', role: 'status' });
@@ -25,7 +26,7 @@ export class Hud {
   private readonly cutins: CutIns;
   private lastCount = 0; private sudden = false;
 
-  constructor(assets: Assets, s: MatchState, names: [string, string], keys: { seat: 0 | 1; labels: readonly string[] }[], onMenu: () => void) {
+  constructor(assets: Assets, s: MatchState, names: [string, string], keys: { seat: 0 | 1; labels: readonly (string | Node)[] }[], onMenu: () => void) {
     this.cutins = new CutIns(assets);
     const side = (i: 0 | 1): HTMLElement => {
       const hp = h('i', { class: 'fill' }), trail = h('i', { class: 'trail' }), mana = h('i', { class: 'fill' }), num = h('b'), charge = h('i', { class: 'fill' }), pips = [h('i'), h('i')];
@@ -39,9 +40,10 @@ export class Hud {
     const time = h('div', { class: 'clock' });
     this.clock = bind((v) => { time.textContent = v; time.classList.toggle('hot', v === '!!'); });
     const rows = keys.map(({ seat, labels }) => {
+      const caps: HTMLElement[] = []; this.keys[seat] = caps;
       const kind = s.mages[seat].kind, slots = MAGES[kind].abilities.map((a, k): Slot => {
-        const cd = h('i', { class: 'cd' }), left = h('b');
-        const el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, abilityIcon(assets, MAGE_IDS.indexOf(kind), k), cd, left, h('kbd', {}, labels[k]!));
+        const cd = h('i', { class: 'cd' }), left = h('b'), cap = h('kbd', {}, labels[k]!); caps.push(cap);
+        const el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, abilityIcon(assets, MAGE_IDS.indexOf(kind), k), cd, left, cap);
         return { el, cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { left.textContent = v; }), cls: bind((v) => { if (v === 'ready' && el.className.includes('cooling') && k > 0) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 300); } el.classList.toggle('cooling', v === 'cooling'); el.classList.toggle('poor', v === 'poor'); }) };
       });
       this.bars.push({ seat, slots });
@@ -55,6 +57,8 @@ export class Hud {
     this.say.replaceChildren(el);
     setTimeout(() => el.remove(), ms);
   }
+  /** O jogador trocou de aparelho: as teclas embaixo das habilidades acompanham. */
+  labels(seat: 0 | 1, labels: readonly (string | Node)[]): void { this.keys[seat]?.forEach((el, k) => el.replaceChildren(labels[k] ?? '')); }
   notice(text: string | null): void { this.note.textContent = text ?? ''; this.note.classList.toggle('on', !!text); }
 
   update(s: MatchState): void {
