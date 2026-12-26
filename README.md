@@ -44,6 +44,10 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 
 ![Animação de escolha de cada mago](docs/capturas/animacoes.png)
 
+Cada um se desenha em oito direções, e o cajado aponta para onde ele mira:
+
+![Os sete magos nas oito direções](docs/capturas/direcoes.png)
+
 Cada um tem ataque básico, três habilidades e uma suprema.
 
 | Arena | O que muda a luta |
@@ -84,7 +88,7 @@ BattleMages nasceu em 2017 como trabalho de uma disciplina do ensino médio. Em 
 - **`packages/sim`** tem as regras, puras e determinísticas. O servidor e o navegador rodam o mesmo código.
 - **`apps/server`** roda cada sala num Durable Object da Cloudflare e decide o que acontece. O navegador só envia botões e mira.
 - **`apps/client`** adianta o próprio mago enquanto a resposta não chega e corrige depois. Desenha num canvas 2D, sem motor de jogo.
-- **`tools/art`** desenha magos, arenas, ícones e fontes por código. Efeitos e música são sintetizados na hora: um tema só, calmo no menu e com tambores na luta. Ouça o [menu](docs/audio/tema-menu.m4a) e a [luta](docs/audio/tema-luta.m4a).
+- **`tools/art`** desenha magos, arenas, ícones e fontes por código. Efeitos e música são sintetizados na hora: um tema só, lento e sombrio, com tambores fundos na luta. Ouça o [menu](docs/audio/tema-menu.m4a) e a [luta](docs/audio/tema-luta.m4a).
 
 O caminho de um comando pela rede está em [docs/architecture.md](docs/architecture.md), e o porquê das escolhas em [docs/adr](docs/adr).
 

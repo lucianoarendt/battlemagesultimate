@@ -2,7 +2,7 @@
 import { MAGE_IDS } from '@bm/sim';
 import { MAGE_ART } from './mages/index.ts';
 import { FRAME, layer } from './parts.ts';
-import { DIRS, pose } from './pose.ts';
+import { pose } from './pose.ts';
 import { Img, hex } from './raster.ts';
 
 const W = FRAME * 3, img = new Img(MAGE_IDS.length * W, W + 200);
@@ -11,7 +11,7 @@ MAGE_IDS.forEach((id, i) => {
   const big = layer(3);
   MAGE_ART[id](big, 'down', pose('idle', 0));
   img.blit(big, i * W, 0);
-  DIRS.forEach((d, j) => {
+  (['down', 'side', 'up'] as const).forEach((d, j) => {
     const fr = layer();
     MAGE_ART[id](fr, d, pose('idle', 1));
     for (let y = 0; y < 82; y++) for (let x = 0; x < 48; x++) {

@@ -13,6 +13,10 @@ O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de
    - Se o efeito desejado não existe, crie um tipo genérico no motor, com teste. Nunca um `if` pelo id do mago.
 2. **Testes.** Em `packages/sim/test/abilities.test.ts`, um teste por habilidade que prove o que a descrição promete. O teste geral de mana e recarga já cobre o mago novo.
 3. **Desenho.** Crie `tools/art/mages/<id>.ts` com `(dst, dir, pose)` a partir de `amora.ts` e registre em `tools/art/mages/index.ts`. O corpo anime (rosto, olhos, cabelo, roupa, braços) vem de `tools/art/chibi.ts`; o mago põe cores, penteado, acessórios e cajado.
+   - **Oito direções, sempre.** `dir` tem cinco corpos: `down`, `front` (3/4 de frente), `side` (perfil), `rear` (3/4 de costas) e `up`; o cliente espelha os outros três. Desenhe cada um de verdade: `r.turned` é rosto virado, `r.diag` são os 3/4, `r.cx` desloca fecho, cinto e broche. Não gire nem achate o de lado.
+   - O cajado segue `r.ang`, `r.len` e `r.butt`, que já vêm da mira: `shaft(l, hx, hy, r.ang, cima * r.len, Math.min(r.butt, baixo), ...)`.
+   - **Pés no chão.** Roupa curta mostra pés ou botas em y = 0; roupa longa vai até y = 0. Nada termina no ar.
+   - Confira com `npx tsx tools/art/turns.ts <arquivo.png> <id> 1 3` (tamanho de jogo) e `... <id> 3 1`. Sem nenhum indicador, dá para dizer para onde ele mira? Repita com `strafe:2`, `cast:2` e `dash:1`.
    - As mesmas funções geram a arena (1 pixel por unidade) e o retrato grande (3 por unidade). Traço fino é `l.hair`.
    - `pose.anim === 'select'` é a animação de escolha: desenhe atrás do mago um efeito só dele.
    - `pose.anim === 'enter'` é a chegada, de lado: 0 a 3 correndo, 4 freando, 5 o pouso, de frente.

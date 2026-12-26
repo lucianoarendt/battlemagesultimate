@@ -39,6 +39,8 @@ Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos de
 
 `tools/art` desenha tudo com código. Cada mago é uma função `(direção, pose) → pixels`, em que a pose diz onde estão mãos, cajado, tronco e pernas naquele quadro. O resultado sai em folhas PNG e em `atlas.json`, e vai para o git: jogar não exige gerar a arte.
 
+Cada mago tem oito direções: cinco corpos desenhados (`DIRS`, em `pose.ts`) e três espelhados. Dentro de cada uma, braço e cajado param em três ângulos, o que dá 24 em volta. No cliente, `facing.ts` escolhe o corpo pela mira, com uma folga nas fronteiras para não tremer, e o passo (para a frente, para trás ou de lado) pelo movimento. `atlas.json` guarda onde fica a ponta de cada cajado: o tiro é desenhado saindo dali e em 0,14 s alcança a posição da simulação, que não muda. A folha de cada mago tem uns 300 a 470 KB e só é baixada quando ele é escolhido ou aparece.
+
 Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução.
 
 Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz três vezes maior, para menus, entrada e resultado. A fonte dos títulos (`display-font.ts`) também nasce aqui, de traços de pena unidos num contorno só.
@@ -49,7 +51,7 @@ Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz tr�
 
 ## Som
 
-O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem duas partes: `score.ts` é a partitura (melodia, acordes, respostas do coro e seções, em texto) e `song.ts` são os instrumentos que a tocam: flauta, coro, harpa, sinos, baixo e tambores. Menu e arenas tocam o mesmo tema com andamento, tom e percussão próprios, em `ARRANGEMENTS`. Vitória, derrota e confirmação da escolha citam o tema. As notas são agendadas alguns segundos à frente, então a volta não tem emenda, e a música para com a aba escondida. `npx tsx tools/listen.ts <pasta>` confere no áudio cada nota da melodia contra a partitura e mede pico, volume e estalos.
+O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem duas partes: `score.ts` é a partitura (melodia, acordes, respostas do coro e seções, em texto) e `song.ts` são os instrumentos que a tocam: flauta, coro, harpa, sinos, baixo e tambores. Menu e arenas tocam o mesmo tema com andamento, tom e percussão próprios, em `ARRANGEMENTS`. Vitória, derrota e confirmação da escolha citam o tema. O clima é lento e sombrio: fim de frase no modo frígio (o mi bemol), baixo preso no ré, coro grave, sinos fundos e tambores em meio tempo. As notas são agendadas alguns segundos à frente, então a volta não tem emenda, e a música para com a aba escondida. `npx tsx tools/listen.ts <pasta>` confere no áudio cada nota da melodia contra a partitura e mede pico, volume, estalos, peso dos graves e se a melodia sobrevive numa caixa pequena.
 
 ## Testes
 
@@ -58,5 +60,5 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 | `packages/sim/test` | Regras, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
 | `packages/protocol/test` | Mensagem malformada não passa |
 | `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
-| `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado |
+| `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado; direção do corpo, passo e mira interpolada; partitura |
 | `e2e` | Navegadores de verdade contra o servidor de verdade |

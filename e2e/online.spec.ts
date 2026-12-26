@@ -23,6 +23,12 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
   await a.page.keyboard.up('KeyD');
   // Parado, os dois navegadores têm de concordar sobre onde ele está.
   await expect.poll(async () => { const [p, q] = await Promise.all([a.state(), b.state()]); return Math.hypot(p.mages[0].x - q.mages[0].x, p.mages[0].y - q.mages[0].y); }).toBeLessThan(3);
+  // Para onde a Ana mira, o Beto vê: cima, esquerda e baixo.
+  for (const [dx, dy, want] of [[0, -200, 768], [-200, 0, 512], [0, 200, 256]] as const) {
+    await a.page.mouse.move(640 + dx * 1.6, 360 + dy * 1.6);
+    await expect.poll(async () => { const [p, q] = await Promise.all([a.state(), b.state()]); return Math.abs(p.mages[0].aim - q.mages[0].aim); }).toBeLessThan(6);
+    const off = Math.abs((await b.state()).mages[0].aim - want); expect(Math.min(off, 1024 - off)).toBeLessThan(160);
+  }
   await a.page.screenshot({ path: info.outputPath('ana.png') }); await b.page.screenshot({ path: info.outputPath('beto.png') });
 
   // A rede do Beto cai: a luta para dos dois lados e continua de onde estava.
