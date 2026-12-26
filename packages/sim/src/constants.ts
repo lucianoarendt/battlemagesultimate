@@ -16,6 +16,19 @@ export const ROUND_END = secs(3.2);
 /** Depois disso a arena passa a ferir os dois, para toda rodada acabar. */
 export const SUDDEN_DEATH = secs(80);
 
+/** Barra da suprema: enche jogando, nunca só esperando. */
+export const ULT = {
+  full: 100,
+  /** Por ponto de dano causado e sofrido em luta com o rival, e por segundo de luta. */
+  dealt: 0.45, taken: 0.15, second: 0.1,
+  /** O que sobra na barra de quem é interrompido no meio da conjuração. */
+  broken: 50,
+  /** Teto de dano direto de uma suprema: nenhuma derruba sozinha quem está inteiro. */
+  cap: 60,
+} as const;
+/** Repetições por volta de uma linha que serpenteia. */
+export const WEAVE_PERIOD = 6;
+
 export const Btn = { Up: 1, Down: 2, Left: 4, Right: 8, Basic: 16, Skill1: 32, Skill2: 64, Move: 128, Ult: 256 } as const;
 export const BTN_MASK = 511;
 export const SLOT_BTN = [Btn.Basic, Btn.Skill1, Btn.Skill2, Btn.Move, Btn.Ult] as const;

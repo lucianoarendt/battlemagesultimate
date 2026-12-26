@@ -4,6 +4,7 @@ import { MAGE_IDS, MAP_IDS } from '@bm/sim';
 import { buildDisplayFont } from './display-font.ts';
 import { buildFont } from './font.ts';
 import { FX } from './fx.ts';
+import { GIANTS } from './giants.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
 import { ICON, buildFavicon, buildIcons } from './icons.ts';
 import { MAGE_ART } from './mages/index.ts';
@@ -43,8 +44,8 @@ for (const id of MAGE_IDS) {
 }
 
 /** Empacota em prateleiras. */
-function pack(set: Record<string, PropSprite>, file: string): Record<string, { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number }> {
-  const W = 1024, meta: ReturnType<typeof pack> = {};
+function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<string, { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number }> {
+  const meta: ReturnType<typeof pack> = {};
   const items = Object.entries(set).sort((a, b) => b[1].frames[0]!.h - a[1].frames[0]!.h);
   let x = 0, y = 0, shelf = 0;
   for (const [name, s] of items) {
@@ -60,11 +61,12 @@ function pack(set: Record<string, PropSprite>, file: string): Record<string, { x
 }
 
 const props = pack(PROPS, 'props'), fx = pack(FX, 'fx');
+const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
 
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants }, null, 1)}\n`);
 console.log('arte pronta');

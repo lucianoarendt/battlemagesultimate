@@ -20,6 +20,10 @@ export interface Mage {
   /** Velocidade própria (importa no gelo) e empurrão. */
   vx: number; vy: number; kx: number; ky: number;
   hp: number; mana: number;
+  /** Carga da suprema, 0..100. Passa de uma rodada para a outra. */
+  uc: number;
+  /** Já usou a suprema nesta rodada (a barra só volta a encher na próxima) e quanto dano ela causou. */
+  us: boolean; ud: number;
   aim: number; ad: number;
   cd: number[];
   cast: { slot: number; t: number } | null;

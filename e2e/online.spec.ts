@@ -53,6 +53,8 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
   expect(ea.winner).toBe(eb.winner);
   expect(ea.score).toEqual(eb.score);
   expect(Math.max(...ea.score)).toBe(2);
+  // A barra da suprema é do servidor: quem lutou carregou, e os dois lados veem o mesmo valor.
+  expect(Math.max(...ea.mages.map((m) => m.uc + (m.us ? 100 : 0)))).toBeGreaterThan(5); expect(ea.mages.map((m) => m.uc)).toEqual(eb.mages.map((m) => m.uc));
   const [win, lose] = ea.winner === 0 ? [a, b] : [b, a];
   await expect(win.page.getByRole('heading', { name: 'Vitória!' })).toBeVisible();
   await expect(lose.page.getByRole('heading', { name: 'Derrota' })).toBeVisible();

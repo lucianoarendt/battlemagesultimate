@@ -37,7 +37,7 @@ class Side {
   }
   /** Animação e som do mago escolhido. Escolher outro no meio corta a anterior. */
   flash(mage: MageId): void {
-    this.cue.pick(mage); this.portrait.set(mage); this.portrait.enter(); this.assets.mage(mage); // já adianta a folha da arena
+    this.cue.pick(mage); this.portrait.set(mage); this.portrait.enter(); this.assets.mage(mage); this.assets.giant(mage); // já adianta a folha da arena
     this.el.style.setProperty('--c', MAGES[mage].color);
     enterSound(mage, this.i === 0 ? -1 : 1);
     this.el.classList.remove('burst'); void this.el.offsetWidth; this.el.classList.add('burst');

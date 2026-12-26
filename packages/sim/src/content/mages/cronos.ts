@@ -30,11 +30,16 @@ export const cronos: MageDef = {
       effects: [{ type: 'rewind', seconds: 2.5, healRatio: 0.5 }],
     },
     {
-      name: 'Meia-Noite', desc: 'O relógio bate doze: quem estiver por perto congela no tempo e envelhece.',
-      mana: 80, cooldown: 34, windup: 0.45, ai: { use: 'burst', range: 190 },
+      name: 'Meia-Noite', desc: 'Um relógio colossal se abre no chão: o ponteiro varre as doze horas e, na última badalada, o tempo se parte. Ecos dela atiram junto.',
+      mana: 0, cooldown: 0, windup: 1, ai: { use: 'burst', range: 215 },
       effects: [
-        { type: 'zone', id: 'midnight', at: 'self', radius: 215, delay: 0.35, duration: 0, damage: 14, status: [{ k: 'stun', t: 1.4 }] },
-        { type: 'projectile', id: 'clock_hand', speed: 400, radius: 9, damage: 8, life: 1.7, boomerang: true, pierce: true, count: 12, spread: 5.76 },
+        { type: 'zone', id: 'ult_clock', at: 'self', radius: 0, delay: 0, duration: 4.4, damage: 0, scene: true },
+        { type: 'zone', id: 'hour', at: 'self', radius: 11, length: 225, delay: 0.75, duration: 0, damage: 12, count: 12, turn: Math.PI / 6, wait: 0.15, stepDelay: 0.15 },
+        { type: 'zone', id: 'midnight', at: 'self', radius: 215, delay: 1.2, duration: 0, damage: 20, status: [{ k: 'stun', t: 1 }], wait: 2.5 },
+        {
+          type: 'summon', id: 'echo', count: 3, hp: 18, speed: 120, damage: 0, radius: 11, life: 5, every: 1.5, ai: 'decoy',
+          shoot: { type: 'projectile', id: 'echo_hand', speed: 230, radius: 8, damage: 5, life: 1.7 },
+        },
       ],
     },
   ],

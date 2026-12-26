@@ -1,5 +1,5 @@
-import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SUDDEN_DEATH, TICK_RATE, secs } from './constants.ts';
-import { MAGES, type MageId } from './content/mages/index.ts';
+import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SUDDEN_DEATH, TICK_RATE } from './constants.ts';
+import type { MageId } from './content/mages/index.ts';
 import { MAPS, type MapId } from './content/maps/index.ts';
 import './content/registry.ts';
 import type { Ctx } from './engine/ctx.ts';
@@ -15,10 +15,10 @@ import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent } from 
 
 export interface MatchConfig { map: MapId; mages: [MageId, MageId]; seed: number }
 
-function freshMage(kind: MageId, x: number, y: number, aim: number): Mage {
+function freshMage(kind: MageId, x: number, y: number, aim: number, uc = 0): Mage {
   return {
     kind, x, y, vx: 0, vy: 0, kx: 0, ky: 0, hp: MAX_HP, mana: MAX_MANA, aim, ad: 100,
-    cd: [0, 0, 0, 0, secs(MAGES[kind].abilities[4].cooldown * 0.4)],
+    uc, us: false, ud: 0, cd: [0, 0, 0, 0, 0],
     cast: null, dash: null, st: [], hist: [], dead: false, pc: 0, rv: 0, an: 'none', at: 0,
   };
 }
@@ -43,7 +43,7 @@ function startRound(s: MatchState): void {
   const flip = s.round % 2 === 0;
   const [a, b] = flip ? [map.spawns[1], map.spawns[0]] : [map.spawns[0], map.spawns[1]];
   const toward = radToAim(Math.atan2(b.y - a.y, b.x - a.x));
-  s.mages = [freshMage(s.mages[0].kind, a.x, a.y, toward), freshMage(s.mages[1].kind, b.x, b.y, (toward + 512) % 1024)];
+  s.mages = [freshMage(s.mages[0].kind, a.x, a.y, toward, s.mages[0].uc), freshMage(s.mages[1].kind, b.x, b.y, (toward + 512) % 1024, s.mages[1].uc)];
   s.obj = map.objects.map((o) => {
     const st = initialObject(o.k);
     if (st.t > 0) st.t += s.tick + COUNTDOWN;

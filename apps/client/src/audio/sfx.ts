@@ -39,6 +39,13 @@ const SFX = {
   altar: (p) => { for (const f of [147, 220, 294, 440]) tone({ f, d: 1.1, type: 'triangle', v: 0.13, attack: 0.08, pan: p }); },
   splash: (p) => noise({ f: 1500, to: 500, d: 0.18, v: 0.2, pan: p }),
   death: (p) => { tone({ f: 330, to: 55, d: 0.9, type: 'sawtooth', v: 0.2, pan: p }); noise({ f: 900, to: 80, d: 0.8, v: 0.4, pan: p }); },
+  ready: () => { for (const [f, at] of [[587, 0], [880, 0.09], [1175, 0.18]] as const) tone({ f, d: 0.7, type: 'sine', v: 0.16, at }); tone({ f: 147, d: 1.1, type: 'triangle', v: 0.22, attack: 0.05 }); noise({ f: 1200, to: 6000, d: 0.5, kind: 'bandpass', q: 3, v: 0.14 }); },
+  omen: () => { for (const f of [73, 77.8]) tone({ f, d: 1.3, type: 'triangle', v: 0.24, attack: 0.1 }); tone({ f: 622, to: 587, d: 0.9, type: 'sine', v: 0.1, at: 0.05, attack: 0.05 }); },
+  quake: (p) => { noise({ f: 420, to: 45, d: 1, v: 0.95, pan: p }); tone({ f: 76, to: 28, d: 0.9, type: 'sine', v: 0.7, pan: p }); for (let i = 0; i < 5; i++) noise({ f: 900 + i * 300, d: 0.06, kind: 'bandpass', q: 4, v: 0.3, at: 0.08 + i * 0.07, pan: p }); },
+  grab: (p) => { noise({ f: 200, to: 700, d: 0.3, v: 0.6, pan: p }); tone({ f: 60, to: 40, d: 0.5, type: 'sawtooth', v: 0.16, pan: p }); for (let i = 0; i < 4; i++) tone({ f: 500 - i * 70, d: 0.04, type: 'triangle', v: 0.16, at: 0.05 + i * 0.05, pan: p }); },
+  slash: (p) => { noise({ f: 5200, to: 700, d: 0.28, kind: 'bandpass', q: 2.4, v: 0.7, pan: p }); tone({ f: 2400, to: 900, d: 0.3, type: 'triangle', v: 0.08, pan: p }); },
+  judgment: (p) => { noise({ f: 8000, to: 120, d: 1.3, kind: 'bandpass', q: 0.4, v: 1, pan: p }); noise({ f: 300, to: 40, d: 1.6, v: 0.8, at: 0.05, pan: p }); tone({ f: 60, to: 26, d: 1.3, type: 'sine', v: 0.7, pan: p }); },
+  heartfall: (p) => { tone({ f: 110, to: 45, d: 0.7, type: 'sine', v: 0.6, pan: p }); noise({ f: 900, to: 120, d: 0.5, v: 0.5, pan: p }); [784, 988, 1175, 1568].forEach((f, i) => tone({ f, d: 0.7, type: 'sine', v: 0.13, at: 0.06 + i * 0.06, pan: p })); },
   count: () => tone({ f: 440, d: 0.12, v: 0.14 }),
   go: () => { tone({ f: 880, d: 0.35, v: 0.15 }); tone({ f: 1320, d: 0.35, type: 'triangle', v: 0.14 }); },
   win: () => { quote(0.2, ['D5', 0, 0.7], ['E5', 0.36, 0.4], ['A5', 0.54, 0.9], ['D5', 1.1, 1.6]); quote(0.09, ['D4', 1.1, 1.6], ['F4', 1.1, 1.6], ['A4', 1.1, 1.6]); },
@@ -70,6 +77,17 @@ const COME: Record<MageId, Play> = {
 };
 /** Som da entrada inteira. `side` é -1 para quem vem da esquerda e 1 da direita; o pouso soa mais perto do centro. */
 export function enterSound(mage: MageId, side: -1 | 1): void { if (!calm()) COME[mage](side * 0.7); later(calm() ? 0 : Math.max(0, LANDING[mage].land - 0.36), () => PICK[mage](side * 0.25)); }
+/** O grito de cada suprema: cresce durante a conjuração (1 s) e se abre quando ela sai. */
+const CRY: Record<MageId, Play> = {
+  ignara: () => { noise({ f: 200, to: 1100, d: 1, v: 0.5, at: 0 }); for (const [f, to] of [[92, 58], [139, 82], [185, 104]] as const) tone({ f, to, d: 1.5, type: 'sawtooth', v: 0.15, at: 0.95, attack: 0.08 }); noise({ f: 1700, to: 260, d: 1.7, kind: 'bandpass', q: 1.2, v: 0.75, at: 0.95 }); noise({ f: 700, to: 200, d: 1.8, v: 0.6, at: 1.3 }); },
+  nivea: () => { noise({ f: 500, to: 1900, d: 2.4, kind: 'bandpass', q: 5, v: 0.6 }); noise({ f: 1500, to: 600, d: 5, kind: 'bandpass', q: 4, v: 0.42, at: 1.4 }); for (let i = 0; i < 6; i++) tone({ f: 1319 + i * 260, d: 0.9, type: 'sine', v: 0.06, at: i * 0.13 }); tone({ f: 65, to: 49, d: 1.6, type: 'sawtooth', v: 0.14, at: 0.95, attack: 0.2 }); },
+  necromante: () => { for (const f of [73, 78, 110]) tone({ f, d: 2.6, type: 'triangle', v: 0.17, attack: 0.6 }); tone({ f: 210, to: 320, d: 0.9, type: 'sawtooth', v: 0.05, at: 1.15 }); noise({ f: 240, to: 90, d: 0.9, v: 0.8, at: 1 }); for (let i = 0; i < 4; i++) tone({ f: 330 + i * 60, to: 280 + i * 80, d: 1.4, type: 'sine', v: 0.06, at: 1.2 + i * 0.18, attack: 0.3 }); },
+  roberson: () => { for (let i = 0; i < 8; i++) noise({ f: 260 + i * 130, d: 0.1, kind: 'bandpass', q: 6, v: 0.6, at: i * 0.12 }); tone({ f: 58, to: 87, d: 1.9, type: 'sawtooth', v: 0.17, attack: 0.5 }); noise({ f: 180, to: 700, d: 1.4, v: 0.6, at: 0.8 }); },
+  voltaire: () => { tone({ f: 55, to: 41, d: 2.4, type: 'sine', v: 0.6, attack: 0.3 }); noise({ f: 160, to: 420, d: 1.8, v: 0.75 }); noise({ f: 3800, to: 200, d: 1.6, kind: 'bandpass', q: 0.5, v: 0.7, at: 1 }); for (let i = 0; i < 5; i++) tone({ f: 1900 - i * 210, to: 300, d: 0.05, type: 'sawtooth', v: 0.07, at: 0.3 + i * 0.13 }); },
+  cronos: () => { for (let i = 0; i < 10; i++) tone({ f: i % 2 ? 940 : 1250, d: 0.05, type: 'triangle', v: 0.17, at: i * 0.1 }); for (const [f, v] of [[98, 0.4], [196, 0.26], [294, 0.14], [466, 0.1]] as const) tone({ f, d: 3, type: 'sine', v, at: 1 }); },
+  amora: () => { [523, 659, 784, 988, 1175, 1568].forEach((f, i) => tone({ f, d: 0.5, type: 'triangle', v: 0.1, at: i * 0.13 })); for (const f of [392, 494, 587, 784]) tone({ f, d: 1.8, type: 'sine', v: 0.1, at: 1, attack: 0.05 }); },
+};
+export const ultSound = (mage: MageId): void => CRY[mage](0);
 export type SfxName = keyof typeof SFX;
 
 const last = new Map<SfxName, number>();

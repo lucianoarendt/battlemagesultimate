@@ -1,4 +1,4 @@
-import { SLOT_BTN, TICK_RATE, secs } from '../constants.ts';
+import { SLOT_BTN, TICK_RATE, WEAVE_PERIOD, secs } from '../constants.ts';
 import type { AbilityDef, Effect, ProjectileSpec, WallSpec, ZoneSpec } from '../content/types.ts';
 import { TAU, aimToRad, clamp, q } from '../math.ts';
 import { rand } from '../rng.ts';
@@ -36,14 +36,20 @@ function castZone(c: Ctx, sp: ZoneSpec, owner: number, m: Mage, angle: number): 
     const d = clamp(m.ad, 0, sp.range ?? 300);
     x += Math.cos(angle) * d; y += Math.sin(angle) * d;
   } else if (sp.at === 'enemy' && targetable(foe)) { x = foe.x; y = foe.y; }
+  else if (sp.at === 'arena') { x = c.map.w / 2; y = c.map.h / 2; }
   for (let i = 0; i < (sp.count ?? 1); i++) {
     let zx = x, zy = y;
-    if (sp.step) { zx += Math.cos(angle) * sp.step * (i + 1); zy += Math.sin(angle) * sp.step * (i + 1); }
-    if (sp.scatter) {
+    if (sp.step) {
+      const d = sp.step * (i + 1), off = (sp.weave ?? 0) * Math.sin((i / WEAVE_PERIOD) * TAU);
+      zx += Math.cos(angle) * d - Math.sin(angle) * off; zy += Math.sin(angle) * d + Math.cos(angle) * off;
+      if (sp.weave && (zx < 0 || zy < 0 || zx > c.map.w || zy > c.map.h)) continue; // passou da borda: não amontoa nela
+    }
+    if (sp.ring) { const a = angle + ((i + 0.5) / (sp.count ?? 1)) * TAU; zx += Math.cos(a) * sp.ring; zy += Math.sin(a) * sp.ring; }
+    if (sp.scatter && sp.at !== 'enemy') { // contra o rival, o espalhamento é sorteado quando o aviso aparece
       const r = Math.sqrt(rand(c.s)) * sp.scatter, a = rand(c.s) * TAU;
       zx += Math.cos(a) * r; zy += Math.sin(a) * r;
     }
-    addZone(c, sp, owner, clamp(zx, 0, c.map.w), clamp(zy, 0, c.map.h), angle, secs((sp.stepDelay ?? 0) * i));
+    addZone(c, sp, owner, clamp(zx, 0, c.map.w), clamp(zy, 0, c.map.h), angle + (sp.turn ?? 0) * i, secs((sp.wait ?? 0) + (sp.stepDelay ?? 0) * i));
   }
 }
 

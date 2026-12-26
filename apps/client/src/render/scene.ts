@@ -1,5 +1,5 @@
 import {
-  ALTAR_CHARGE, MAPS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, secs, spec,
+  ALTAR_CHARGE, MAPS, SUMMONS, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, hazardLevel, inBush, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { calm, settings } from '../settings.ts';
@@ -11,6 +11,7 @@ import { MAP_LOOKS, look } from './looks.ts';
 import { type Facing, type Gait, facing, gait } from './facing.ts';
 import { type Motion, STILL, chooseShot, drawMage, mageColor, mageTint, staffTip } from './mage-view.ts';
 import { Particles } from './particles.ts';
+import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ultParticles, ultSky, ultsOn } from './ult-view.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
 type G = CanvasRenderingContext2D;
@@ -38,6 +39,7 @@ export class Scene {
   private readonly low = document.createElement('canvas');
   private readonly g = this.low.getContext('2d')!;
   private readonly light = new Lighting();
+  private readonly gloom = new Gloom();
   private readonly canvas: HTMLCanvasElement;
   private readonly assets: Assets;
   private session: Session | null = null;
@@ -107,7 +109,7 @@ export class Scene {
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
     this.track(rs, dt);
     this.ps.update(dt);
-    this.weather(s.map, dt);
+    this.weather(s.map, dt); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
 
     const g = this.g, { cam } = this;
     g.imageSmoothingEnabled = false;
@@ -120,9 +122,9 @@ export class Scene {
     for (const f of this.fx.flashes) this.light.add(f.x, f.y, f.r, f.c, f.t / f.life);
     this.fx.flashes = this.fx.flashes.filter((f) => (f.t -= dt) > 0);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    this.light.apply(g, cam, MAP_LOOKS[s.map].ambient);
+    this.light.apply(g, cam, this.gloom.ambient(MAP_LOOKS[s.map].ambient));
     g.translate(-cam.ox, -cam.oy);
-    this.ps.draw(g, cam, true);
+    this.ps.draw(g, cam, true); ultFront(this.stage(rs));
     this.drawBars(g, rs);
     this.ps.drawLabels(g);
     this.present();
@@ -157,6 +159,8 @@ export class Scene {
     let x: number, y: number;
     if (v === null) { x = (s.mages[0].x + s.mages[1].x) / 2; y = (s.mages[0].y + s.mages[1].y) / 2; }
     else { const m = s.mages[v], a = (m.aim / 1024) * Math.PI * 2, d = Math.min(m.ad, 260) * 0.24; x = m.x + Math.cos(a) * d; y = m.y + Math.sin(a) * d; }
+    const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
+    if (foe && !foe.ghost) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     this.cam.follow(x, y, map.w, map.h, dt, settings.shake);
   }
 
@@ -172,7 +176,6 @@ export class Scene {
       if (this.moving[i]! > 60 && Math.random() < dt * 9) this.ps.burst(m.x, m.y, { n: 1, c: MAP_LOOKS[s.map].dust, speed: 14, life: 0.4, z: 1 });
       if (m.kind === 'roberson' && this.moving[i]! > 40) this.ps.burst(m.x, m.y + 2, { n: m.dash ? 5 : 1, c: ['#eafff6', '#8df5c8', '#4fd6a0'], speed: m.dash ? 80 : 16, up: m.dash ? 60 : 8, life: 0.55, z: 1, glow: true, spread: 16 }); // rastro da barca
       if (m.dash) this.ps.burst(m.x, m.y, { n: 3, c: ['#ffffff', c], speed: 30, life: 0.4, z: 10, glow: true, spread: 8 });
-      if (m.cast?.slot === 4) this.ps.burst(m.x, m.y, { n: 2, c: ['#ffffff', c], speed: 10, up: 90, life: 0.6, z: 1, glow: true, spread: 20 });
       if (hasStatus(m, 'burn') && Math.random() < dt * 24) this.ps.burst(m.x, m.y, { n: 1, c: look('fireball').c, speed: 12, up: 60, life: 0.5, z: 14, glow: true, spread: 8 });
       if (hasStatus(m, 'power') && Math.random() < dt * 20) this.ps.burst(m.x, m.y, { n: 1, c: ['#fff2c0', '#ffc04a'], speed: 8, up: 70, life: 0.6, z: 2, glow: true, spread: 12 });
       if (hasStatus(m, 'regen') && Math.random() < dt * 10) this.ps.burst(m.x, m.y, { n: 1, c: ['#7dff9a'], speed: 8, up: 50, life: 0.6, z: 4 });
@@ -183,10 +186,9 @@ export class Scene {
     for (const p of s.proj) if (Math.random() < dt * 45) this.ps.burst(p.x, p.y, { n: 1, c: look(p.s).c, speed: 12, life: 0.35, z: 18, glow: p.s !== 'wooden_arrow', spread: 3 });
     for (const z of s.zones) {
       const sp = spec(ZONES, z.s), on = z.t - secs(sp.delay);
-      if (on < 0 || sp.duration === 0) continue;
+      if (on < 0 || !sp.every || sp.at === 'arena') continue;
       const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * sp.radius, x = z.x + Math.cos(a) * r, y = z.y + Math.sin(a) * r * 0.88;
-      if (z.s === 'blizzard') for (let i = 0; i < 3; i++) this.ps.burst(z.x + (Math.random() - 0.5) * sp.radius * 1.9, z.y + (Math.random() - 0.5) * sp.radius * 1.5, { n: 1, c: ['#ffffff', '#d8f5fd'], speed: 190, angle: 2.6, arc: 0.4, life: 0.4, z: 20 + Math.random() * 40, drag: 0.2, size: Math.random() < 0.3 ? 3 : 2 });
-      else if (Math.random() < dt * sp.radius * 0.35) this.ps.burst(x, y, { n: 1, c: look(z.s).c, speed: 8, up: 40, life: 0.7, z: 2, glow: true });
+      if (Math.random() < dt * sp.radius * 0.35) this.ps.burst(x, y, { n: 1, c: look(z.s).c, speed: 8, up: 40, life: 0.7, z: 2, glow: true });
     }
     for (const sh of this.fx.shots) sh.t += dt;
     this.fx.shots = this.fx.shots.filter((x) => x.t < x.life);
@@ -238,12 +240,18 @@ export class Scene {
         if (k > 0) { g.strokeStyle = mageColor(s.mages[st.v > 0 ? 0 : 1].kind); g.lineWidth = 4; g.beginPath(); g.ellipse(o.x, o.y - 4, 28, 14, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke(); }
       }
     });
+    ultGround(this.stage({ s, time }));
     const v = this.session!.viewer;
-    for (const z of s.zones) drawZoneGround(g, z, z.t + (time % 1), v === null ? z.o >= 0 : z.o === v, light);
+    this.warnings(g, s, time);
     // Mira do próprio jogador
     if (s.phase === 'fight') s.mages.forEach((m, i) => { if ((v === null || v === i) && !m.dead) this.drawAim(g, m, v !== null); });
   }
   private tideAlpha = 1;
+  private stage({ s, time }: Pick<RenderState, 's' | 'time'>): Stage { return { g: this.g, assets: this.assets, s, frac: time % 1, clock: this.clock, cam: this.cam, light: this.light }; }
+  private warnings(g: G, s: RenderState['s'], time: number, pending = false): void {
+    const v = this.session!.viewer;
+    for (const z of s.zones) if (!pending || z.t <= secs(spec(ZONES, z.s).delay)) drawZoneGround(g, z, z.t + (time % 1), v === null ? z.o >= 0 : z.o === v, this.light);
+  }
 
   /** No chão, só para quem joga: um arco curto com uma ponta e, com mouse, os pontos até o alvo. */
   private drawAim(g: G, m: Mage, dots: boolean): void {
@@ -279,12 +287,14 @@ export class Scene {
     for (const w of s.walls) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
     for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + (time % 1)) });
     for (const sh of this.fx.shots) list.push({ y: sh.y + 2, draw: () => blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) });
+    list.push(...ultBodies(this.stage(rs)));
     for (const sm of s.sums) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });
+    const shots: Drawable[] = [];
     for (const p of s.proj) {
-      const lk = look(p.s), meta = FX[p.s];
+      const lk = look(p.s), meta = FX[lk.sprite ?? p.s];
       light.add(p.x, p.y - 18, p.s === 'static_orb' ? 110 : 58, lk.light, 0.9);
-      if (meta && cam.sees(p.x, p.y)) list.push({ y: p.y + 4, draw: () => {
+      if (meta && cam.sees(p.x, p.y)) shots.push({ y: p.y + 4, draw: () => {
         this.shadow(g, p.x, p.y, 6, 0.25);
         // Rotação em 32 passos: gira sem o sprite cintilar
         const rot = lk.spin ? 0 : (Math.round((Math.atan2(p.vy, p.vx) / Math.PI) * 16) / 16) * Math.PI;
@@ -292,8 +302,14 @@ export class Scene {
         blit(g, assets.fx, meta, this.clock * 14 + p.id, p.x + (b?.dx ?? 0) * k, p.y - 18 + (b?.dy ?? 0) * k, rot || 0.0001);
       } });
     }
-    list.sort((a, b) => a.y - b.y);
+    list.push(...shots); list.sort((a, b) => a.y - b.y);
     for (const d of list) d.draw();
+    // Com uma suprema no ar, avisos, magos e tiros voltam por cima: o espetáculo não esconde a luta.
+    const sky = ultSky(this.stage(rs));
+    if (!sky && !ultsOn(s).length && !s.zones.some((z) => BARE.has(z.s))) return;
+    this.warnings(g, s, time, true);
+    s.mages.forEach((m, i) => { if (!m.ghost) { this.drawOneMage(g, rs, i as 0 | 1, true); light.add(m.x, m.y - 24, 84, '#ffffff', 0.5 * this.gloom.level); } });
+    for (const d of shots) d.draw();
   }
 
   private shadow(g: G, x: number, y: number, r: number, k = 0.35): void {
@@ -301,11 +317,12 @@ export class Scene {
   }
 
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
+    if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
     this.shadow(g, sm.x, sm.y, 10);
-    if (sm.s === 'mirage') {
+    if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);
       const own = this.session!.viewer === sm.o, shot = chooseShot({ ...rs.s, phase: 'fight' }, 0, { ...o, dead: false, dash: null, st: [], an: 'none', aim }, rs.time + sm.id * 5, facing(aim), { ...STILL, moving: true });
-      drawMage(g, this.assets, o.kind, shot, sm.x, sm.y, own ? 0.55 : 1);
+      drawMage(g, this.assets, o.kind, shot, sm.x, sm.y, sm.s === 'echo' ? 0.7 : own ? 0.55 : 1, sm.s === 'echo' ? { color: '#d59bff', k: 0.45 } : null);
       return;
     }
     const age = secs(9) - sm.t, flip = Math.cos(sm.f) < 0;
@@ -314,7 +331,8 @@ export class Scene {
     g.restore();
   }
 
-  private drawOneMage(g: G, rs: RenderState, i: 0 | 1): void {
+  /** `again`: segunda passada, por cima de uma suprema, sem repetir sombra e luz. */
+  private drawOneMage(g: G, rs: RenderState, i: 0 | 1, again = false): void {
     const { s } = rs, m = s.mages[i], time = rs.mageTime[i], v = this.session!.viewer, { light } = this;
     const air = getStatus(m, 'air'), lift = air ? Math.sin((1 - air.t / secs(0.55)) * Math.PI) * 34 : 0;
     const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), this.motion(m, i));
@@ -324,8 +342,8 @@ export class Scene {
       for (let q = 3; q > 0; q--) drawMage(g, this.assets, m.kind, run, x + side * q * 22 * (1 - k), m.y, 0.4 - q * 0.09, { color: mageColor(m.kind), k: 0.8 });
       this.shadow(g, x, m.y, 15); drawMage(g, this.assets, m.kind, run, x, m.y, Math.min(1, k * 2)); return;
     }
-    this.shadow(g, m.x, m.y, 15 - lift * 0.15);
-    light.add(m.x, m.y - 24, m.cast ? 110 : 64, mageColor(m.kind), m.cast ? 0.9 : 0.35);
+    if (!again) this.shadow(g, m.x, m.y, 15 - lift * 0.15);
+    if (!again) light.add(m.x, m.y - 24, m.cast ? 110 : 64, mageColor(m.kind), m.cast ? 0.9 : 0.35);
     if (m.dash || shot.anim === 'dash') for (let k = 3; k > 0; k--) drawMage(g, this.assets, m.kind, shot, m.x - (m.dash?.dx ?? 0) * k * 13, m.y - (m.dash?.dy ?? 0) * k * 13, 0.32 - k * 0.07, { color: mageColor(m.kind), k: 0.7 });
     drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
     const shield = getStatus(m, 'shield');

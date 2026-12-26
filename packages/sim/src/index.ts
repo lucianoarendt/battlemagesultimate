@@ -1,3 +1,4 @@
+export * from './engine/charge.ts';
 export * from './constants.ts';
 export * from './math.ts';
 export * from './state.ts';
@@ -15,3 +16,4 @@ export { ALTAR_CHARGE, RUNES, hazardLevel, mechanic } from './engine/world.ts';
 export { CRYSTAL_HP } from './engine/targets.ts';
 export { terrainAt } from './engine/collision.ts';
 export { rand, randInt, randRange } from './rng.ts';
+export { hurtMage } from './engine/damage.ts';

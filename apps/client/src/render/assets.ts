@@ -6,12 +6,16 @@ export type AnimName = keyof typeof atlas.anims;
 export const ATLAS = atlas;
 export const PROPS = atlas.props as Record<string, SpriteMeta>;
 export const FX = atlas.fx as Record<string, SpriteMeta>;
+/** Criaturas das supremas, por mago. */
+export const GIANTS = atlas.giants as Record<MageId, Record<string, SpriteMeta>>;
 
 export interface Assets {
   /** Cartazes: os mesmos magos com o triplo da resolução. */
   big: Record<MageId, HTMLImageElement>;
   /** Folha da arena, com todas as direções. É grande: cada uma só é baixada quando o mago aparece. Nulo enquanto não chega. */
   mage(id: MageId): HTMLImageElement | null;
+  /** Criaturas da suprema dele. Também só baixa quando o mago aparece. */
+  giant(id: MageId): HTMLImageElement | null;
   ground: Record<MapId, HTMLImageElement>;
   tide: Partial<Record<MapId, HTMLImageElement>>;
   props: HTMLImageElement; fx: HTMLImageElement; icons: HTMLImageElement; water: HTMLImageElement; lava: HTMLImageElement;
@@ -24,10 +28,10 @@ async function image(name: string): Promise<HTMLImageElement> {
   return img;
 }
 
-function sheets(): Assets['mage'] {
+function sheets(prefix: string): Assets['mage'] {
   const got = new Map<MageId, HTMLImageElement | null>();
   return (id) => {
-    if (!got.has(id)) { got.set(id, null); image(`mage_${id}`).then((i) => got.set(id, i), () => got.delete(id)); } // falhou: tenta de novo no próximo quadro que precisar
+    if (!got.has(id)) { got.set(id, null); image(prefix + id).then((i) => got.set(id, i), () => got.delete(id)); } // falhou: tenta de novo no próximo quadro que precisar
     return got.get(id) ?? null;
   };
 }
@@ -42,7 +46,7 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
     all(MAGE_IDS, 'big_'), all(MAP_IDS, 'ground_'), all(tides, 'tide_'), get('props'), get('fx'), get('icons'), get('water'), get('lava'),
     document.fonts.load('10px BattleMages'), document.fonts.load('10px Runa'),
   ]);
-  return { mage: sheets(), big, ground, tide, props, fx, icons, water, lava };
+  return { mage: sheets('mage_'), giant: sheets('ult_'), big, ground, tide, props, fx, icons, water, lava };
 }
 
 /** Desenha um quadro de props/fx com o ponto de apoio em (x, y). */

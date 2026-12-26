@@ -5,22 +5,24 @@ import type { SfxName } from '../audio/sfx.ts';
 export interface Look {
   /** Do mais claro ao mais escuro: partículas gastam a lista. */ c: readonly string[];
   light: string;
+  /** Usa o desenho de outro projétil. */ sprite?: string;
   cast?: SfxName; hit?: SfxName;
   /** Projétil gira sozinho em vez de apontar para onde vai. */ spin?: boolean;
 }
 const SOUL = ['#ffffff', '#c4e4ff', '#6fb7ff', '#3f7fe0'], FIRE = ['#fff4c4', '#ffd76b', '#ff9a3d', '#e8622c', '#7a2417'], ICE = ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
-const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
+const VOLT = ['#ffffff', '#fffde0', '#ffe95e', '#d1a52a'], TIME = ['#fff7cf', '#ffdd7a', '#d59bff', '#6440a0'], WOOD = ['#b9efc6', '#5fc77b', '#22b14c', '#614f46'], BLOOD = ['#ffd9d0', '#ff5a5a', '#c8202a', '#5c151b'], LOVE = ['#ffffff', '#ffd0e2', '#ff7aa8', '#e0356e'], GRAVE = ['#d0ffe4', '#7cc8a4', '#3f8a74', '#12302e'], SHADOW = ['#8f6bd0', '#4a2f7a', '#241438', '#120a1c'];
 export const DEFAULT_LOOK: Look = { c: ['#ffffff', '#cccccc', '#777777'], light: '#ffffff' };
 export const LOOKS: Record<string, Look> = {
   soul_orb: { c: SOUL, light: '#5aa0ff', cast: 'soul', hit: 'hit' },
-  drain: { c: BLOOD, light: '#ff3a4a', cast: 'drain' }, shadow_pool: { c: SHADOW, light: '#4a2f7a' }, grave_hands: { c: ['#bff0d6', '#74b89c', '#3f7a68', '#24463f'], light: '#5fe0b0', cast: 'summon' },
+  drain: { c: BLOOD, light: '#ff3a4a', cast: 'drain' }, shadow_pool: { c: SHADOW, light: '#4a2f7a' }, giant_hand: { c: GRAVE, light: '#5fe0b0', cast: 'grab' }, scythe: { c: GRAVE, light: '#5fe0b0', cast: 'slash' },
   wooden_arrow: { c: ['#d89a70', '#b97a56', '#22b14c', '#5fc77b'], light: '#8fd08a', cast: 'arrow', hit: 'hit' },
-  roots: { c: WOOD, light: '#5fc77b', cast: 'roots' }, great_roots: { c: WOOD, light: '#5fc77b', cast: 'roots' },
-  fireball: { c: FIRE, light: '#ff8a3a', cast: 'fire', hit: 'boom' }, flame: { c: FIRE, light: '#ff7a2a', cast: 'fire' }, meteor: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, meteor_small: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, ember: { c: FIRE, light: '#ff6a1a' }, volcano_rock: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, barrel_boom: { c: FIRE, light: '#ffb04a', cast: 'boom' },
-  ice_shard: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, ice_splinter: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, frost_nova: { c: ICE, light: '#9fe8ff', cast: 'nova' }, frost_trail: { c: ICE, light: '#7fdcff' }, blizzard: { c: ICE, light: '#a8e8ff', cast: 'nova' },
+  roots: { c: WOOD, light: '#5fc77b', cast: 'roots' }, skull_tree: { c: WOOD, light: '#7dff8a', cast: 'quake' }, grave_roots: { c: WOOD, light: '#5fc77b', cast: 'roots' },
+  fireball: { c: FIRE, light: '#ff8a3a', cast: 'fire', hit: 'boom' }, flame: { c: FIRE, light: '#ff7a2a', cast: 'fire' }, meteor: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, dragon_fire: { c: FIRE, light: '#ff7a2a', cast: 'fire' }, ember: { c: FIRE, light: '#ff6a1a' }, volcano_rock: { c: FIRE, light: '#ff7a2a', cast: 'boom' }, barrel_boom: { c: FIRE, light: '#ffb04a', cast: 'boom' },
+  ice_shard: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, ice_splinter: { c: ICE, light: '#7fdcff', cast: 'ice', hit: 'ice' }, frost_nova: { c: ICE, light: '#9fe8ff', cast: 'nova' }, frost_trail: { c: ICE, light: '#7fdcff' }, ice_lance: { c: ICE, light: '#a8e8ff', cast: 'ice' }, colossus_slam: { c: ICE, light: '#a8e8ff', cast: 'quake' },
   spark: { c: VOLT, light: '#ffe95e', cast: 'zap', hit: 'zap' }, static_orb: { c: VOLT, light: '#d8c8ff', cast: 'zap', spin: true }, bolt: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, thunderclap: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, sky_strike: { c: VOLT, light: '#fff3a0', cast: 'thunder' },
+  judgment: { c: VOLT, light: '#fff3a0', cast: 'judgment' }, hour: { c: TIME, light: '#ffdd7a', cast: 'clock' }, echo_hand: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', spin: true, sprite: 'clock_hand' },
   clock_hand: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', spin: true }, time_bubble: { c: TIME, light: '#b07aff', cast: 'clock' }, midnight: { c: TIME, light: '#e0b0ff', cast: 'bell' },
-  love_heart: { c: LOVE, light: '#ff8ab4', cast: 'love', hit: 'love' }, kiss: { c: LOVE, light: '#ff6aa0', cast: 'kiss', hit: 'charm' }, ribbon: { c: LOVE, light: '#ff9cc4', cast: 'love' }, heart_rain: { c: LOVE, light: '#ff7aa8', cast: 'charm' },
+  love_heart: { c: LOVE, light: '#ff8ab4', cast: 'love', hit: 'love' }, kiss: { c: LOVE, light: '#ff6aa0', cast: 'kiss', hit: 'charm' }, ribbon: { c: LOVE, light: '#ff9cc4', cast: 'love' }, heart_rain: { c: LOVE, light: '#ff7aa8', cast: 'charm' }, giant_heart: { c: LOVE, light: '#ff7aa8', cast: 'heartfall' },
   altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
 };
 export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;

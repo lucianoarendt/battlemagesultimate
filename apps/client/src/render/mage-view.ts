@@ -31,7 +31,7 @@ export function chooseShot(s: MatchState, idx: 0 | 1, m: Mage, time: number, f: 
 
 export interface Tint { color: string; k: number }
 export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: MageId, shot: Shot, x: number, y: number, alpha = 1, tint: Tint | null = null, scale = 1, rot = 0): void {
-  const sheet = assets.mage(kind); if (!sheet) return; // ainda baixando
+  const sheet = assets.mage(kind); assets.giant(kind); if (!sheet) return; // ainda baixando
   const F = ATLAS.frame, at = ATLAS.anims[shot.anim].at + shot.frame;
   const i = shot.anim === 'victory' ? ATLAS.victoryAt + at : AIMED.has(shot.anim) ? (shot.dir * 3 + shot.off + 1) * ATLAS.perAim + at : ATLAS.turnedAt + shot.dir * ATLAS.perDir + at;
   const sx = (i % ATLAS.cols) * F, sy = Math.floor(i / ATLAS.cols) * F;

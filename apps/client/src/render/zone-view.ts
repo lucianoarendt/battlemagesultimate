@@ -2,6 +2,7 @@ import { ZONES, type Zone, secs, spec } from '@bm/sim';
 import { type Assets, FX, blit } from './assets.ts';
 import type { Lighting } from './lighting.ts';
 import { look } from './looks.ts';
+import { BARE } from './ult-view.ts';
 
 type G = CanvasRenderingContext2D;
 /** Elipse achatada: áreas no chão vistas de cima com leve inclinação. */
@@ -10,23 +11,26 @@ function oval(g: G, x: number, y: number, r: number): void { g.beginPath(); g.el
 /** Avisos e áreas no chão, por baixo dos personagens. `t` é o tick fracionário da área. */
 export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: Lighting): void {
   const sp = spec(ZONES, z.s), lk = look(z.s), c = lk.c, delay = secs(sp.delay), total = delay + secs(sp.duration);
-  if (t <= 0) return;
+  if (t <= 0 || sp.scene || sp.at === 'arena') return;
   const warn = mine ? c[1]! : '#ff4a4a';
   if (sp.length) {
     const ex = z.x + Math.cos(z.a) * sp.length, ey = z.y + Math.sin(z.a) * sp.length, k = Math.min(1, t / Math.max(1, delay));
-    g.globalAlpha = 0.25 + k * 0.4; g.strokeStyle = warn; g.lineWidth = 1 + (1 - k) * sp.radius; g.setLineDash([6, 4]); g.lineDashOffset = -t * 2;
+    g.strokeStyle = '#0a0610'; g.globalAlpha = 0.3; g.lineWidth = 3 + (1 - k) * sp.radius; g.beginPath(); g.moveTo(z.x, z.y - 14); g.lineTo(ex, ey - 14); g.stroke();
+    g.globalAlpha = 0.45 + k * 0.5; g.strokeStyle = warn; g.lineWidth = 1 + (1 - k) * sp.radius; g.setLineDash([6, 4]); g.lineDashOffset = -t * 2;
     g.beginPath(); g.moveTo(z.x, z.y - 14); g.lineTo(ex, ey - 14); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     return;
   }
   if (t < delay) {
     const k = t / delay;
     g.globalAlpha = 0.16 + k * 0.16; g.fillStyle = warn; oval(g, z.x, z.y, sp.radius * k); g.fill();
-    g.globalAlpha = 0.85; g.strokeStyle = warn; g.lineWidth = 2; g.setLineDash([7, 4]); g.lineDashOffset = -t * 1.5; oval(g, z.x, z.y, sp.radius); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    g.globalAlpha = 0.45; g.strokeStyle = '#0a0610'; g.lineWidth = 4; oval(g, z.x, z.y, sp.radius); g.stroke(); // borda escura: o aviso se lê no gelo, na lava e na neve
+    g.globalAlpha = 0.95; g.strokeStyle = warn; g.lineWidth = 2; g.setLineDash([7, 4]); g.lineDashOffset = -t * 1.5; oval(g, z.x, z.y, sp.radius); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     return;
   }
   const left = Math.min(1, (total - t) / 8), pulse = 0.5 + 0.5 * Math.sin(t * 0.35);
-  if (sp.duration === 0) return;
+  if (!sp.every) return; // o golpe já caiu; o que sobra é cenário
   light.add(z.x, z.y, sp.radius * 1.5, lk.light, 0.55 * left);
+  if (BARE.has(z.s)) { g.globalAlpha = 0.3 * left; g.fillStyle = '#5a1208'; oval(g, z.x, z.y, sp.radius); g.fill(); g.globalAlpha = 1; return; }
   g.save(); g.globalAlpha = 0.32 * left; g.fillStyle = c[c.length - 1]!; oval(g, z.x, z.y, sp.radius); g.fill();
   g.globalAlpha = (0.45 + pulse * 0.3) * left; g.strokeStyle = c[1]!; g.lineWidth = 2; oval(g, z.x, z.y, sp.radius - 1); g.stroke();
   if (z.s === 'time_bubble') {
@@ -45,14 +49,7 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
   const sp = spec(ZONES, z.s), delay = secs(sp.delay), on = t - delay;
   const total = secs(sp.duration);
   switch (z.s) {
-    case 'grave_hands':
-      if (on < 0) return;
-      for (let i = 0; i < 13; i++) {
-        const a = i * 2.4, r = sp.radius * Math.sqrt((i + 0.5) / 13) * 0.92, life = Math.min(on / 6, (total - on) / 6, 1);
-        if (life > 0) blit(g, assets.fx, FX['hands']!, life < 1 ? Math.floor(life * 2) : 2 + (Math.floor(t / 5 + i) % 2), z.x + Math.cos(a) * r, z.y + Math.sin(a) * r * 0.88);
-      }
-      break;
-    case 'meteor': case 'meteor_small': case 'volcano_rock': {
+    case 'meteor': case 'volcano_rock': {
       const fall = Math.min(12, delay * 0.7), left = -on;
       if (on < 0 && left < fall) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, z.s === 'meteor' ? 1.4 : 1);
       break;

@@ -11,12 +11,15 @@ export interface FxWorld { ps: Particles; cam: Camera; shots: OneShot[]; flashes
 const RUNE_FX = [{ c: ['#ffc4c4', '#ff6a78', '#c92a44'], text: 'VIDA' }, { c: ['#e0f2ff', '#69b0ff', '#2f6ae0'], text: 'MANA' }, { c: ['#fff2c0', '#ffc04a', '#d97e1c'], text: 'PODER' }] as const;
 const STATUS_TEXT: Partial<Record<string, [string, string]>> = { root: ['PRESO', '#8fd06a'], stun: ['CONGELADO', '#aef0ff'], charm: ['ENCANTADO', '#ff9cc4'], shield: ['ESCUDO', '#d8f5fd'], invis: ['SUMIU', '#d59bff'] };
 
+/** Clarões grandes: no máximo 2,7 por segundo, somando os dois magos, para não piscar na cara de ninguém. */
+const FLASH_GAP = 370; let lastFlash = -FLASH_GAP;
+
 /** Traduz o que a simulação contou em som, partículas e tremor. */
 export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
   const { ps, cam } = w, map = MAPS[s.map], ml = MAP_LOOKS[s.map];
   const pan = (x: number): number => ((x - cam.x) / cam.w - 0.5) * 1.4;
   const play = (n: SfxName | undefined, x: number): void => { if (n && cam.sees(x, cam.y + 10, 200)) sfx(n, pan(x)); };
-  const flash = (x: number, y: number, r: number, c: string, life = 0.25): void => { w.flashes.push({ x, y, r, c, t: life, life }); };
+  const flash = (x: number, y: number, r: number, c: string, life = 0.25): void => { if (r >= 90) { const now = performance.now(); if (now - lastFlash < FLASH_GAP) return; lastFlash = now; } w.flashes.push({ x, y, r, c, t: life, life }); };
   switch (e.k) {
     case 'shoot': {
       const l = look(e.s), [x, y] = w.muzzle(e.o, e.x, e.y) ?? [e.x, e.y - 18];
@@ -25,7 +28,7 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
     }
     case 'cast': {
       const m = s.mages[e.m as 0 | 1];
-      if (e.slot === 4) { const c = MAGES[m.kind].magic; ps.ring(m.x, m.y, 10, 90, c, 0.6, 4); ps.burst(m.x, m.y, { n: 30, c: ['#ffffff', c], speed: 40, up: 130, life: 0.8, glow: true, spread: 22, z: 2 }); ps.label(m.x, m.y - 14, MAGES[m.kind].abilities[4].name.toUpperCase(), c, true); cam.shake(0.3); }
+      if (e.slot === 4) { const c = MAGES[m.kind].magic; ps.ring(m.x, m.y, 10, 90, c, 0.6, 4); ps.burst(m.x, m.y, { n: 30, c: ['#ffffff', c], speed: 40, up: 130, life: 0.8, glow: true, spread: 22, z: 2 }); cam.shake(0.3); }
       break;
     }
     case 'impact': {
@@ -78,9 +81,10 @@ function zoneFx(e: Extract<SimEvent, { k: 'zone' }>, s: MatchState, w: FxWorld, 
   const { ps, cam } = w, l = look(e.s);
   if (e.s === 'zap') { const foe = s.mages.reduce((a, b) => (Math.hypot(a.x - e.x, a.y - e.y) < Math.hypot(b.x - e.x, b.y - e.y) ? a : b)); play('zap', e.x); ps.bolt(e.x, e.y - 18, foe.x, foe.y - 20, '#b0a4ff', 0.16, 1, 7); return; }
   const sp = ZONES.get(e.s);
-  if (!sp) return;
+  if (!sp || sp.scene || sp.at === 'arena') return;
   play(l.cast, e.x);
   const r = sp.radius;
+  if (e.s === 'hour') { const c = Math.cos(e.a), q = Math.sin(e.a); ps.bolt(e.x, e.y, e.x + c * sp.length!, e.y + q * sp.length!, '#ffdd7a', 0.3, 4, 0); for (let d = 30; d < sp.length!; d += 24) ps.burst(e.x + c * d, e.y + q * d, { n: 2, c: l.c, speed: 40, up: 50, life: 0.5, glow: true, z: 2 }); return; }
   if (sp.length) {
     const ex = e.x + Math.cos(e.a) * sp.length, ey = e.y + Math.sin(e.a) * sp.length;
     for (let i = 0; i < 3; i++) ps.bolt(e.x, e.y - 18, ex, ey - 18, l.c[1]!, 0.22 + i * 0.05, 4 - i, e.s === 'bolt' ? 10 : 3);
@@ -88,13 +92,21 @@ function zoneFx(e: Extract<SimEvent, { k: 'zone' }>, s: MatchState, w: FxWorld, 
     cam.shake(0.2);
     return;
   }
-  if (e.s === 'roots' || e.s === 'great_roots') { w.shots.push({ fx: e.s, x: e.x, y: e.y, t: 0, life: 0.75 }); ps.burst(e.x, e.y, { n: 16, c: ['#8a6b3c', '#5d4526', '#22b14c'], speed: 110, up: 130, g: 420, life: 0.6, z: 2, size: 3 }); cam.shake(0.16); return; }
+  if (e.s === 'grave_roots' || e.s === 'skull_tree') { const big = e.s === 'skull_tree'; ps.burst(e.x, e.y, { n: big ? 46 : 14, c: ['#a88a66', '#5e4634', '#3fae4c'], speed: big ? 240 : 100, up: big ? 240 : 140, g: 420, life: 0.8, z: 2, size: big ? 5 : 3 }); ps.ring(e.x, e.y, 6, r * 1.05, '#7dff8a', 0.4, big ? 6 : 3); cam.shake(big ? 0.5 : 0.08); return; }
+  if (e.s === 'roots') { w.shots.push({ fx: e.s, x: e.x, y: e.y, t: 0, life: 0.75 }); ps.burst(e.x, e.y, { n: 16, c: ['#8a6b3c', '#5d4526', '#22b14c'], speed: 110, up: 130, g: 420, life: 0.6, z: 2, size: 3 }); cam.shake(0.16); return; }
   if (e.s === 'sky_strike') { ps.bolt(e.x + 30, e.y - 260, e.x, e.y, '#ffe95e', 0.3, 4, 16); ps.bolt(e.x - 14, e.y - 260, e.x, e.y, '#fffde0', 0.2, 2, 20); ps.scorch(e.x, e.y, 16, '#1a1408'); }
-  if (['meteor', 'meteor_small', 'volcano_rock', 'barrel_boom'].includes(e.s)) {
+  if (['meteor', 'volcano_rock', 'barrel_boom'].includes(e.s)) {
     ps.burst(e.x, e.y, { n: 34, c: l.c, speed: r * 3.4, up: 150, g: 320, life: 0.7, glow: true, size: 3, z: 4 }); ps.burst(e.x, e.y, { n: 14, c: ['#6d5a58', '#46383a', '#2a2224'], speed: r * 1.6, up: 60, life: 1.1, size: 4, z: 8 });
-    ps.scorch(e.x, e.y, r * 0.6, '#160c0a', 7); cam.shake(e.s === 'meteor_small' ? 0.16 : 0.4);
+    ps.scorch(e.x, e.y, r * 0.6, '#160c0a', 7); cam.shake(0.4);
   }
-  if (sp.duration === 0) { ps.ring(e.x, e.y, 6, r * 1.05, l.c[1]!, 0.4, 5); ps.ring(e.x, e.y, 2, r * 0.7, '#ffffff', 0.3, 3); ps.burst(e.x, e.y, { n: Math.round(r / 4), c: l.c, speed: r * 2.4, up: 40, life: 0.5, glow: true, z: 6 }); flash(e.x, e.y, r * 2.2, l.light, 0.32); }
+  if (e.s === 'dragon_fire') { ps.burst(e.x, e.y, { n: 16, c: l.c, speed: 170, up: 120, g: 200, life: 0.7, glow: true, size: 4, z: 4 }); ps.scorch(e.x, e.y, r * 0.55, '#160c0a', 6); flash(e.x, e.y, r * 2, l.light, 0.4); cam.shake(0.14); return; }
+  if (!sp.every) { ps.ring(e.x, e.y, 6, r * 1.05, l.c[1]!, 0.4, 5); ps.ring(e.x, e.y, 2, r * 0.7, '#ffffff', 0.3, 3); ps.burst(e.x, e.y, { n: Math.round(r / 4), c: l.c, speed: r * 2.4, up: 40, life: 0.5, glow: true, z: 6 }); flash(e.x, e.y, r * 2.2, l.light, 0.32); }
   if (e.s === 'heart_rain') cam.shake(0.1);
+  if (e.s === 'giant_hand') cam.shake(0.25);
+  if (e.s === 'scythe') { const a = Math.random() * 6; for (let i = 0; i < 9; i++) { const q = a + i * 0.32; ps.burst(e.x + Math.cos(q) * r * 0.8, e.y + Math.sin(q) * r * 0.7, { n: 3, c: l.c, speed: 60, life: 0.4, glow: true, z: 14, size: 3 }); } cam.shake(0.2); }
+  if (e.s === 'ice_lance') ps.burst(e.x, e.y, { n: 12, c: l.c, speed: 130, up: 120, g: 420, life: 0.6, size: 3, z: 4 });
+  if (e.s === 'colossus_slam') { ps.burst(e.x, e.y, { n: 50, c: l.c, speed: 300, up: 170, g: 380, life: 0.9, size: 4, z: 4 }); ps.ring(e.x, e.y, 20, r * 1.5, '#ffffff', 0.6, 7); cam.shake(0.65); }
+  if (e.s === 'judgment') { for (let i = 0; i < 6; i++) ps.bolt(e.x + (i - 2.5) * 26, e.y - 330, e.x + (i - 2.5) * 12, e.y, i % 2 ? '#fffde0' : '#ffe95e', 0.5 + i * 0.03, 9 - i, 24); ps.burst(e.x, e.y, { n: 60, c: l.c, speed: 320, up: 200, g: 260, life: 0.8, glow: true, size: 3, z: 4 }); ps.scorch(e.x, e.y, r * 0.7, '#1a1408', 8); flash(e.x, e.y, 460, l.light, 0.5); cam.shake(0.8); }
+  if (e.s === 'giant_heart') { ps.burst(e.x, e.y, { n: 80, c: l.c, speed: 300, up: 220, g: 260, life: 1.1, glow: true, size: 5, z: 6 }); for (let i = 1; i < 4; i++) ps.ring(e.x, e.y, 10, r * (0.6 + i * 0.3), i % 2 ? '#ff7aa8' : '#ffffff', 0.4 + i * 0.12, 6); flash(e.x, e.y, 340, l.light, 0.5); cam.shake(0.6); }
   if (e.s === 'midnight') { for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ps.bolt(e.x + Math.cos(a) * r * 0.8, e.y + Math.sin(a) * r * 0.7, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.88, '#ffdd7a', 0.7, 2, 0); } cam.shake(0.45); }
 }

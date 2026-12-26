@@ -121,7 +121,7 @@ export class OnlineSession implements Session {
     const auth = this.latest!, me = this.viewer, foe = me === 0 ? 1 : 0;
     this.err.x *= 0.86; this.err.y *= 0.86;
     const s = lerpState(this.prev!, this.pred!, t);
-    const mine = { ...s.mages[me], x: s.mages[me].x + this.err.x, y: s.mages[me].y + this.err.y, hp: auth.mages[me].hp, dead: auth.mages[me].dead };
+    const mine = { ...s.mages[me], x: s.mages[me].x + this.err.x, y: s.mages[me].y + this.err.y, hp: auth.mages[me].hp, dead: auth.mages[me].dead, uc: s.mages[me].us ? s.mages[me].uc : auth.mages[me].uc };
     if (auth.phase !== 'fight') Object.assign(mine, { x: auth.mages[me].x, y: auth.mages[me].y, at: auth.mages[me].at, an: auth.mages[me].an });
     const [his, hisTime] = this.foeAt(this.serverTick(now) - FOE_DELAY, foe);
     const mages: MatchState['mages'] = me === 0 ? [mine, his] : [his, mine];

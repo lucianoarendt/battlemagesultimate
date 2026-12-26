@@ -7,12 +7,12 @@ export const voltaire: MageDef = {
   abilities: [
     {
       name: 'Faísca', desc: 'Muito rápida e ricocheteia nas paredes.',
-      mana: 11, cooldown: 0.38, windup: 0.06, ai: { use: 'poke', range: 420 },
+      mana: 11, cooldown: 0.36, windup: 0.06, ai: { use: 'poke', range: 420 },
       effects: [{ type: 'projectile', id: 'spark', speed: 470, radius: 6, damage: 7, life: 1.3, bounce: 2 }],
     },
     {
       name: 'Relâmpago', desc: 'Linha mira por um instante, depois o raio cai de uma vez.',
-      mana: 40, cooldown: 7, windup: 0.1, ai: { use: 'poke', range: 420 },
+      mana: 38, cooldown: 6.5, windup: 0.1, ai: { use: 'poke', range: 420 },
       effects: [{ type: 'zone', id: 'bolt', at: 'self', radius: 13, length: 460, delay: 0.38, duration: 0, damage: 21, status: [{ k: 'stun', t: 0.35 }] }],
     },
     {
@@ -30,9 +30,13 @@ export const voltaire: MageDef = {
       ],
     },
     {
-      name: 'Olho da Tempestade', desc: 'Sete raios caçam o rival, um atrás do outro.',
-      mana: 80, cooldown: 32, windup: 0.4, ai: { use: 'area', range: 700 },
-      effects: [{ type: 'zone', id: 'sky_strike', at: 'enemy', radius: 40, delay: 0.55, duration: 0, damage: 13, status: [{ k: 'slow', t: 0.5, v: 0.3 }], count: 7, stepDelay: 0.42 }],
+      name: 'Avatar da Tempestade', desc: 'O céu se fecha e o avatar acorda: oito raios caçam o rival e um último golpe cai de uma vez sobre ele.',
+      mana: 0, cooldown: 0, windup: 1, ai: { use: 'area', range: 700 },
+      effects: [
+        { type: 'zone', id: 'ult_avatar', at: 'self', radius: 0, delay: 0, duration: 5.6, damage: 0, scene: true },
+        { type: 'zone', id: 'sky_strike', at: 'enemy', radius: 42, delay: 0.56, duration: 0, damage: 9, status: [{ k: 'slow', t: 0.4, v: 0.25 }], count: 8, wait: 0.3, stepDelay: 0.42 },
+        { type: 'zone', id: 'judgment', at: 'enemy', radius: 108, delay: 1.35, duration: 0, damage: 28, knockback: 200, status: [{ k: 'stun', t: 0.4 }], wait: 3.8 },
+      ],
     },
   ],
 };

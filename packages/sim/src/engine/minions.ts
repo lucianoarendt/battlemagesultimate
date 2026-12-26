@@ -5,6 +5,7 @@ import type { Summon } from '../state.ts';
 import { moveBody, touchesMage } from './collision.ts';
 import { type Ctx, other, targetable } from './ctx.ts';
 import { hurtMage } from './damage.ts';
+import { addZone, shootProjectile } from './spawn.ts';
 import { applyStatus, hasStatus } from './status.ts';
 
 /** Invocações e muralhas: tudo que tem vida própria e não é mago. */
@@ -36,16 +37,19 @@ function stepSummon(c: Ctx, sm: Summon): boolean {
   } else if (visible) sm.f = q(Math.atan2(foe.y - sm.y, foe.x - sm.x));
   else return true;
   if (sm.cd > 0 && sp.ai === 'chase' && sm.t > secs(sp.life) - secs(0.7)) return true; // ainda saindo do chão
-  const reach = sp.ai === 'chase' && visible && dist2(foe.x, foe.y, sm.x, sm.y) < 26 ** 2;
+  if (sp.shoot && visible && sm.t % secs(sp.every) === 0) shootProjectile(c, sp.shoot, sm.o, sm.x, sm.y, Math.atan2(foe.y - sm.y, foe.x - sm.x));
+  const reach = sp.ai === 'chase' && visible && dist2(foe.x, foe.y, sm.x, sm.y) < (sp.strike ? 64 : 26) ** 2;
   if (!reach) {
     const ox = sm.x, oy = sm.y;
     moveBody(c.s, c.map, sm, (Math.cos(sm.f) * sp.speed) / TICK_RATE, (Math.sin(sm.f) * sp.speed) / TICK_RATE, 9, sm.o);
     for (const o of c.s.sums) if (o !== sm && dist2(o.x, o.y, sm.x, sm.y) < 18 ** 2) { sm.x += Math.sign(sm.x - o.x || sm.id - o.id) * 0.8; sm.y += Math.sign(sm.y - o.y || 1) * 0.5; }
     if (sp.ai === 'decoy' && dist2(ox, oy, sm.x, sm.y) < 1) sm.f = q((sm.f + 2.1) % TAU);
     sm.x = q(sm.x); sm.y = q(sm.y);
+  } else if (sp.strike) {
+    if (sm.cd <= 0) { sm.cd = secs(sp.every); addZone(c, sp.strike, sm.o, foe.x, foe.y, sm.f); }
   } else if (sm.cd <= 0 && touchesMage(foe, sm.x, sm.y, 18)) {
     sm.cd = secs(sp.every);
-    hurtMage(c, i, sp.damage, { x: foe.x, y: foe.y, src: sm.o });
+    hurtMage(c, i, sp.damage, { x: foe.x, y: foe.y, src: sm.o, s: sm.s });
   }
   return true;
 }

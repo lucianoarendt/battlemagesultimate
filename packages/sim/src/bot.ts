@@ -3,7 +3,9 @@ import { MAGES } from './content/mages/index.ts';
 import { MAPS } from './content/maps/index.ts';
 import { PROJECTILES, ZONES, spec } from './content/registry.ts';
 import type { MapDef } from './content/load-map.ts';
+import { ultReady } from './engine/charge.ts';
 import { hitSolid, terrainAt } from './engine/collision.ts';
+import { hasStatus } from './engine/status.ts';
 import { hazardLevel } from './engine/world.ts';
 import { dist, dist2, radToAim } from './math.ts';
 import { rand } from './rng.ts';
@@ -67,9 +69,19 @@ function clearShot(map: MapDef, ax: number, ay: number, bx: number, by: number):
 function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, skill: number): number {
   const m = s.mages[me], foe = s.mages[me === 0 ? 1 : 0], ab = MAGES[m.kind].abilities;
   const clear = clearShot(map, m.x, m.y, foe.x, foe.y);
+  // Sem saída a pé de um golpe grande que está para cair: gasta a mobilidade.
+  if (m.cd[3] === 0 && m.mana >= ab[3].mana && rand(bot) < skill && trapped(s, me)) {
+    let best = -1, bs = Infinity;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2, x = m.x + Math.cos(a) * 170, y = m.y + Math.sin(a) * 170, v = dangerAt(s, me, x, y, m.x, m.y) + (hitSolid(map, x, y, 12) || terrainAt(map, x, y) === 'lava' ? 3 : 0) + rand(bot) * 0.1;
+      if (v < bs) { bs = v; best = a; }
+    }
+    if (bs < 1) { bot.aim = radToAim(best); return SLOT_BTN[3]; }
+  }
   for (const slot of [4, 1, 2, 3]) {
     const a = ab[slot]!;
     if (m.cd[slot]! > 0 || m.mana < a.mana || rand(bot) > skill) continue;
+    if (slot === 4 && !worthIt(bot, s, me)) continue;
     const close = d < a.ai.range;
     const use =
       a.ai.use === 'area' ? close
@@ -85,6 +97,25 @@ function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, 
     }
   }
   return clear && d < ab[0].ai.range ? SLOT_BTN[0] : 0;
+}
+
+/** Guarda a suprema para quando ela rende: rival preso, conjurando ou ferido, ou a própria vida por um fio. */
+function worthIt(bot: Bot, s: MatchState, me: 0 | 1): boolean {
+  const m = s.mages[me], foe = s.mages[me === 0 ? 1 : 0];
+  if (!ultReady(m) || foe.hp < 12) return false;
+  const open = foe.cast !== null || foe.cd[3]! > 0 || (['stun', 'root', 'slow', 'charm'] as const).some((k) => hasStatus(foe, k));
+  return rand(bot) < (open || m.hp < 45 ? 0.6 : 0.08);
+}
+
+/** Debaixo de um aviso inimigo que cai em menos tempo do que leva para sair andando. */
+function trapped(s: MatchState, me: 0 | 1): boolean {
+  const m = s.mages[me];
+  return s.zones.some((z) => {
+    const sp = spec(ZONES, z.s), left = (secs(sp.delay) - z.t) / 30;
+    if (z.o === me || sp.scene || sp.at === 'arena' || z.t < 0 || left < 0.05 || left > 0.45 || sp.damage < 14 || sp.length) return false;
+    const out = sp.radius + 6 - dist(m.x, m.y, z.x, z.y);
+    return out > left * 130;
+  });
 }
 
 function threatened(s: MatchState, me: 0 | 1): boolean {
@@ -130,11 +161,11 @@ function dangerAt(s: MatchState, me: 0 | 1, x: number, y: number, mx: number, my
   }
   for (const z of s.zones) {
     const sp = spec(ZONES, z.s);
-    if (z.o === me || z.t < 0 || z.t > secs(sp.delay + sp.duration)) continue;
+    if (z.o === me || z.t < 0 || z.t > secs(sp.delay + (sp.every ? sp.duration : 0))) continue;
     if (sp.length) {
       const px = x - z.x, py = y - z.y, along = px * Math.cos(z.a) + py * Math.sin(z.a);
       if (along > -10 && along < sp.length && Math.abs(-px * Math.sin(z.a) + py * Math.cos(z.a)) < sp.radius + 16) danger += 1;
-    } else if (dist2(x, y, z.x, z.y) < (sp.radius + 12) ** 2) danger += 0.8;
+    } else if (dist2(x, y, z.x, z.y) < (sp.radius + 12) ** 2) danger += sp.damage >= 14 ? 1.3 : 0.8;
   }
   return danger;
 }

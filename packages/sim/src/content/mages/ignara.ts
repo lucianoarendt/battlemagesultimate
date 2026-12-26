@@ -8,16 +8,16 @@ export const ignara: MageDef = {
     {
       name: 'Bola de Fogo', desc: 'Explode ao tocar e queima.',
       mana: 14, cooldown: 0.52, windup: 0.1, ai: { use: 'poke', range: 400 },
-      effects: [{ type: 'projectile', id: 'fireball', speed: 345, radius: 10, damage: 9, life: 1.4, explode: { radius: 42, damage: 4 }, status: [{ k: 'burn', t: 1.2, v: 2 }] }],
+      effects: [{ type: 'projectile', id: 'fireball', speed: 345, radius: 10, damage: 9, life: 1.5, explode: { radius: 42, damage: 4 }, status: [{ k: 'burn', t: 1.2, v: 2 }] }],
     },
     {
       name: 'Meteoro', desc: 'Uma rocha em brasa cai onde você apontar.',
-      mana: 45, cooldown: 8, windup: 0.2, ai: { use: 'area', range: 340 },
+      mana: 42, cooldown: 7.5, windup: 0.2, ai: { use: 'area', range: 340 },
       effects: [{ type: 'zone', id: 'meteor', at: 'aim', range: 350, radius: 60, delay: 0.8, duration: 0, damage: 25, knockback: 240, status: [{ k: 'burn', t: 2, v: 3 }] }],
     },
     {
       name: 'Sopro de Dragão', desc: 'Leque curto de chamas.',
-      mana: 40, cooldown: 7, windup: 0.15, ai: { use: 'burst', range: 130 },
+      mana: 38, cooldown: 6.5, windup: 0.15, ai: { use: 'burst', range: 130 },
       effects: [{ type: 'projectile', id: 'flame', speed: 290, radius: 11, damage: 7, life: 0.55, count: 7, spread: 1.05, status: [{ k: 'burn', t: 2, v: 3 }] }],
     },
     {
@@ -29,9 +29,12 @@ export const ignara: MageDef = {
       }],
     },
     {
-      name: 'Chuva de Meteoros', desc: 'O céu desaba sobre uma área enorme.',
-      mana: 80, cooldown: 34, windup: 0.5, ai: { use: 'area', range: 320 },
-      effects: [{ type: 'zone', id: 'meteor_small', at: 'aim', range: 340, radius: 46, delay: 0.75, duration: 0, damage: 13, knockback: 120, status: [{ k: 'burn', t: 1.5, v: 3 }], count: 13, scatter: 135, stepDelay: 0.15 }],
+      name: 'Dragão da Forja', desc: 'Um dragão de fogo atravessa a arena serpenteando na direção da mira e deixa o chão em chamas. Saia do caminho dele.',
+      mana: 0, cooldown: 0, windup: 1, ai: { use: 'area', range: 480 },
+      effects: [
+        { type: 'zone', id: 'ult_dragon', at: 'self', radius: 0, delay: 0, duration: 3.5, damage: 0, scene: true },
+        { type: 'zone', id: 'dragon_fire', at: 'self', radius: 74, delay: 0.6, duration: 3, every: 0.5, damage: 22, tick: 3, knockback: 150, status: [{ k: 'burn', t: 1.2, v: 3 }], count: 18, step: 60, weave: 50, stepDelay: 0.1 },
+      ],
     },
   ],
 };

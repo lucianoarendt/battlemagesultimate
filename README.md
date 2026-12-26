@@ -50,6 +50,21 @@ Cada um se desenha em oito direções, e o cajado aponta para onde ele mira:
 
 Cada um tem ataque básico, três habilidades e uma suprema.
 
+### Supremas
+
+A suprema não tem recarga: ela se conquista. A barra embaixo da vida começa vazia e enche com o dano que você causa, um pouco com o que você sofre e quase nada com o tempo, então fugir não carrega. O que você juntou passa para a rodada seguinte. Dá para soltar no máximo uma por rodada, e o mais comum é uma por partida, às vezes nenhuma.
+
+Barra cheia brilha e toca um sino, na sua tela e na do rival. A conjuração leva 1 segundo: se te congelarem ou encantarem nesse tempo, a suprema falha e metade da barra se perde. Todo golpe aparece antes no chão, e nenhuma suprema derruba sozinha quem está com a vida cheia.
+
+| | |
+|---|---|
+| ![Um dragão de fogo atravessa a arena e deixa um rastro em chamas](docs/capturas/supremas/ignara.gif) **Dragão da Forja**, de Ignara | ![Um colosso de gelo no meio da nevasca](docs/capturas/supremas/nivea.gif) **Colosso da Nevasca**, de Nívea |
+| ![Um portão solta mãos gigantes e um ceifador](docs/capturas/supremas/necromante.gif) **Portão dos Mortos**, do Necromante | ![Uma árvore-caveira abre raízes em três anéis](docs/capturas/supremas/roberson.gif) **Floresta Amaldiçoada**, de Roberson |
+| ![Um gigante de nuvens lança raios](docs/capturas/supremas/voltaire.gif) **Avatar da Tempestade**, de Voltaire | ![Um relógio colossal varre o chão e racha](docs/capturas/supremas/cronos.gif) **Meia-Noite**, de Crona |
+| ![Um cupido gigante faz chover corações](docs/capturas/supremas/amora.gif) **Cupido Colossal**, de Amora | |
+
+### Arenas
+
 | Arena | O que muda a luta |
 |---|---|
 | **Floresta** | Cogumelos que arremessam e arbustos para se esconder |

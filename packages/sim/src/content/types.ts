@@ -21,16 +21,29 @@ export interface ProjectileSpec {
 
 export interface ZoneSpec {
   type: 'zone'; id: string;
-  at: 'self' | 'aim' | 'enemy';
+  /** `arena`: centro do mapa. */
+  at: 'self' | 'aim' | 'enemy' | 'arena';
   range?: number;
   radius: number;
   /** Com `length`, a área é uma faixa que sai do mago na direção da mira. */
   length?: number;
   delay: number; duration: number; every?: number;
-  damage: number; heal?: number; lifesteal?: number; /** Empurra para longe do centro; negativo puxa. */ knockback?: number;
+  damage: number; /** Dano das batidas depois da primeira, se for outro. */ tick?: number; heal?: number; lifesteal?: number; /** Empurra para longe do centro; negativo puxa. */ knockback?: number;
   status?: StatusSpec[];
   /** Repetições: em linha (`step`), espalhadas (`scatter`), com atraso crescente (`stepDelay`). */
   count?: number; step?: number; scatter?: number; stepDelay?: number;
+  /** Espera antes de a série inteira começar. */
+  wait?: number;
+  /** Com `step`: a linha serpenteia, desviando até tanto para os lados, com `WEAVE_PERIOD` repetições por volta. */
+  weave?: number;
+  /** Repetições em volta do ponto, a esta distância. */
+  ring?: number;
+  /** Com `length`: cada repetição gira tanto (radianos) em relação à anterior. */
+  turn?: number;
+  /** Vento na direção da mira, em px por segundo, empurrando o rival o tempo todo. */
+  wind?: number;
+  /** Só marca lugar e tempo, para o cliente desenhar por cima. Não fere ninguém. */
+  scene?: boolean;
   follow?: boolean;
   /** Multiplica a velocidade de projéteis inimigos dentro da área. */
   projectileSlow?: number;
@@ -52,6 +65,10 @@ export interface SummonSpec {
   type: 'summon'; id: string;
   count: number; hp: number; speed: number; damage: number; radius: number; life: number; every: number;
   ai: 'chase' | 'decoy';
+  /** Em vez de ferir ao encostar, marca o golpe no chão, com aviso. */
+  strike?: ZoneSpec;
+  /** Atira no rival a cada `every` segundos. */
+  shoot?: ProjectileSpec;
 }
 export interface StatusEffect { type: 'status'; status: StatusSpec }
 export interface HealEffect { type: 'heal'; amount: number }
@@ -62,6 +79,7 @@ export type Effect =
 
 export interface AbilityDef {
   name: string; desc: string;
+  /** A suprema não usa nenhum dos dois: sai da barra de carga (ver engine/charge.ts). */
   mana: number; cooldown: number;
   /** Preparação antes do efeito, em segundos. O mago anda devagar durante ela. */
   windup: number;

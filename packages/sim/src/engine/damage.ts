@@ -1,5 +1,7 @@
-import { MAX_HP, secs } from '../constants.ts';
+import { MAX_HP, ULT, secs } from '../constants.ts';
+import { ULT_EFFECTS } from '../content/registry.ts';
 import { q } from '../math.ts';
+import { gainCharge } from './charge.ts';
 import type { Ctx } from './ctx.ts';
 import { getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
@@ -7,6 +9,10 @@ export interface HitInfo {
   x: number; y: number;
   /** Índice do mago que causou, ou -1. */
   src: number;
+  /** Efeito que causou, para o teto de dano das supremas. */
+  s?: string;
+  /** Quem ganha carga por este dano, quando não há `src` (queimadura). */
+  credit?: number;
   /** Dano contínuo: não interrompe animação. */
   soft?: boolean;
   /** Ignora escudo e invulnerabilidade (morte súbita). */
@@ -29,9 +35,14 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
     c.ev.push({ k: 'block', m: idx, x: hit.x, y: hit.y });
     if (shield.v <= 0) removeStatus(m, 'shield');
   }
+  const ult = src && hit.s !== undefined && ULT_EFFECTS.has(hit.s);
+  if (ult) dmg = Math.min(dmg, ULT.cap - src.ud);
   dmg = q(Math.min(dmg, m.hp));
   if (dmg <= 0) return 0;
   m.hp = q(m.hp - dmg);
+  if (ult) src.ud = q(src.ud + dmg);
+  const by = src ? hit.src : hit.credit;
+  if ((by === 0 || by === 1) && by !== idx) { gainCharge(c.s.mages[by], dmg * ULT.dealt); gainCharge(m, dmg * ULT.taken); }
   m.rv = c.s.tick + secs(0.6);
   c.ev.push({ k: 'hit', m: idx, x: q(hit.x), y: q(hit.y), dmg });
   if (!hit.soft) {

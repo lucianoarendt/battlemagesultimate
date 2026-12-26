@@ -10,6 +10,7 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/gif.ts`: regrava a luta animada do README. `?demo` no endereço mostra dois bots lutando.
 - `npx tsx tools/art/turns.ts <arquivo.png> [magos] [resolução] [ampliação] [anim:quadro]`: os magos nas oito direções.
 - `npx tsx tools/entrances.ts`: regrava os GIFs das entradas em `docs/capturas/entradas` (com o dev de pé).
+- `npx tsx tools/ults.ts [pasta] [magos]`: regrava os GIFs das supremas em `docs/capturas/supremas`. Com `FOLHA=1`, uma folha de quadros por mago e arena, para conferir.
 - `npx tsx tools/listen.ts <pasta>`: confere a música com a partitura, mede e grava WAV e espectrograma.
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção, animações, celular e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
 
@@ -31,6 +32,7 @@ Para entender o fluxo de um tick online, leia `docs/architecture.md`. O porquê 
 3. Magos e mapas são dados. Se um mago novo pede `if (id === ...)` no motor, falta um efeito em `content/types.ts`.
 4. O estado da partida é JSON puro. Mudou o formato dele ou de uma mensagem, suba `PROTOCOL_VERSION`.
 5. PNG, fonte e `atlas.json` são gerados. Edite `tools/art`, nunca o arquivo final.
-6. O servidor não conta a um jogador onde está um rival escondido (`viewFor`).
+6. A suprema vem da barra de carga (`engine/charge.ts`), não de mana ou recarga. Todo golpe dela avisa antes, e ela não derruba sozinha quem está inteiro.
+7. O servidor não conta a um jogador onde está um rival escondido (`viewFor`).
 
 Para conteúdo novo, use as skills `adicionar-mago` e `adicionar-mapa`.

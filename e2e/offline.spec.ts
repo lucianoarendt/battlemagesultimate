@@ -78,3 +78,19 @@ test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio
   await page.getByTestId('action').click(); await fight(page);
   expect((await state(page)).mages[1].kind).toBe('ignara'); expect(errors).toEqual([]);
 });
+
+test('suprema: a barra cheia acende o botão, o close entra sem parar a luta e ela só sai uma vez', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?debug');
+  await page.getByTestId('duo').click(); await page.getByTestId('action').click();
+  await fight(page);
+  const ready = page.locator('.side.s0');
+  await expect(ready).not.toHaveClass(/charged/);
+  await page.evaluate(() => { (window as unknown as { bm: { session: { state: MatchState } } }).bm.session.state.mages[0].uc = 100; });
+  await expect(ready).toHaveClass(/charged/);
+  const a = await state(page); await page.keyboard.press('KeyT', { delay: 90 });
+  await expect(page.locator('.cutin.s0')).toBeVisible(); expect((await state(page)).ft).toBeGreaterThan(a.ft); // a luta segue
+  await expect.poll(async () => (await state(page)).mages[0].us).toBe(true); await expect(ready).not.toHaveClass(/charged/);
+  await expect(page.locator('.cutin')).toHaveCount(0); expect((await state(page)).zones.length).toBeGreaterThan(0);
+  expect((await state(page)).mages[0].uc).toBe(0); expect(errors).toEqual([]);
+});

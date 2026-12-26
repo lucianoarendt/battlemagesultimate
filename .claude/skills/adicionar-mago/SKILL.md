@@ -10,6 +10,7 @@ O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de
 1. **Dados.** Crie `packages/sim/src/content/mages/<id>.ts` a partir de `nivea.ts` e registre em `mages/index.ts`. Exatamente 5 habilidades, nesta ordem: básico, habilidade 1, habilidade 2, mobilidade, suprema.
    - Combine os efeitos de `content/types.ts`. Ids de efeito são únicos no jogo todo.
    - Preencha `ai` em cada habilidade; é só isso que o bot precisa.
+   - A suprema tem `mana: 0, cooldown: 0, windup: 1`: quem controla é a barra de carga. Comece por uma zona `scene` e dê a toda área que fere `delay` de 0,5 s ou mais. `test/ult.test.ts` cobra aviso, teto de dano e saída.
    - Se o efeito desejado não existe, crie um tipo genérico no motor, com teste. Nunca um `if` pelo id do mago.
 2. **Testes.** Em `packages/sim/test/abilities.test.ts`, um teste por habilidade que prove o que a descrição promete. O teste geral de mana e recarga já cobre o mago novo.
 3. **Desenho.** Crie `tools/art/mages/<id>.ts` com `(dst, dir, pose)` a partir de `amora.ts` e registre em `tools/art/mages/index.ts`. O corpo anime (rosto, olhos, cabelo, roupa, braços) vem de `tools/art/chibi.ts`; o mago põe cores, penteado, acessórios e cajado.
@@ -26,8 +27,9 @@ O compilador guia boa parte: `MageId` sai das chaves de `MAGES`, e as tabelas de
 5. **Entrada.** Em `apps/client/src/ui/entrance.ts`, dê a ele uma linha em `LANDING` (quando pousa) e uma cena em `SCENES`: como ele vem da borda da tela. É função do tempo, sem estado, e só desenha para um lado; o outro é espelhado. O total deve caber em 2 s. Veja com `npx tsx tools/entrances.ts`.
    O som do caminho entra em `COME` e o do pouso em `PICK`, em `apps/client/src/audio/sfx.ts`.
 6. **Efeitos.** Projétil novo precisa de sprite em `tools/art/fx.ts` com o mesmo id do efeito. Cores, luz e sons entram em `apps/client/src/render/looks.ts`.
+   **Suprema.** As criaturas vão em `tools/art/giants.ts` e a cena em `apps/client/src/render/ult-view.ts` (`SCENES` e `GLOOM`), sempre como função do estado. O som da conjuração entra em `CRY`, de `sfx.ts`, e a altura dos olhos no close em `EYES`, de `ui/cutin.ts`. Confira nas quatro arenas com `FOLHA=1 npx tsx tools/ults.ts <pasta> <id>`.
 7. **Gere e olhe.** `npm run art`, `npm run dev`, e use as cinco habilidades no treino.
-8. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 40% e 60%. É só um indício: bot não joga como gente.
+8. **Equilíbrio.** `npm run bench` mostra o desempenho do bot com cada mago. Fique entre 45% e 55%. É só um indício: bot não joga como gente.
 9. Status novo pede texto em `event-fx.ts` e tom em `mage-view.ts`.
 10. Atualize a lista de magos do `README.md` e regere as capturas com `tools/shots.ts`.
 11. Suba `PROTOCOL_VERSION`, para clientes antigos pedirem recarga, e rode `npm run check`.

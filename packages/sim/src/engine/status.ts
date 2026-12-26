@@ -3,6 +3,7 @@ import type { StatusKind, StatusSpec } from '../content/types.ts';
 import { q } from '../math.ts';
 import type { Mage, Status } from '../state.ts';
 import type { Ctx } from './ctx.ts';
+import { breakCast } from './charge.ts';
 import { hurtMage } from './damage.ts';
 
 const CHILL_FREEZE = 4;
@@ -35,7 +36,7 @@ export function applyStatus(c: Ctx, idx: number, spec: StatusSpec): void {
     m.st.push({ k: spec.k, t, v });
     c.ev.push({ k: 'status', m: idx, s: spec.k });
   }
-  if (spec.k === 'stun' || spec.k === 'charm') m.cast = null;
+  if (spec.k === 'stun' || spec.k === 'charm') breakCast(m);
 }
 
 export function tickStatuses(c: Ctx, idx: number): void {
@@ -43,7 +44,7 @@ export function tickStatuses(c: Ctx, idx: number): void {
   if (m.st.length === 0) return;
   for (const s of m.st) s.t--;
   const burn = getStatus(m, 'burn');
-  if (burn && c.s.tick % BURN_EVERY === 0) hurtMage(c, idx, q((burn.v * BURN_EVERY) / TICK_RATE), { x: m.x, y: m.y, src: -1, soft: true });
+  if (burn && c.s.tick % BURN_EVERY === 0) hurtMage(c, idx, q((burn.v * BURN_EVERY) / TICK_RATE), { x: m.x, y: m.y, src: -1, credit: idx === 0 ? 1 : 0, soft: true });
   const regen = getStatus(m, 'regen');
   if (regen) m.hp = q(Math.min(100, m.hp + regen.v / TICK_RATE));
   m.st = m.st.filter((s) => s.t > 0);

@@ -7,7 +7,7 @@ export const amora: MageDef = {
   abilities: [
     {
       name: 'Coraçãozinho', desc: 'Voa devagar e faz uma curva leve atrás do rival.',
-      mana: 13, cooldown: 0.56, windup: 0.1, ai: { use: 'poke', range: 400 },
+      mana: 14, cooldown: 0.6, windup: 0.1, ai: { use: 'poke', range: 400 },
       effects: [{ type: 'projectile', id: 'love_heart', speed: 335, radius: 8, damage: 7, life: 1.45, homing: 1 }],
     },
     {
@@ -29,9 +29,13 @@ export const amora: MageDef = {
       ],
     },
     {
-      name: 'Chuva de Corações', desc: 'Corações enormes caem onde ela mira. Cada um que acerta também cura a Amora.',
-      mana: 80, cooldown: 33, windup: 0.4, ai: { use: 'area', range: 340 },
-      effects: [{ type: 'zone', id: 'heart_rain', at: 'aim', range: 340, radius: 46, delay: 0.55, duration: 0, damage: 10, lifesteal: 0.4, count: 13, scatter: 115, stepDelay: 0.17, status: [{ k: 'slow', t: 0.8, v: 0.3 }] }],
+      name: 'Cupido Colossal', desc: 'Chovem corações atrás do rival e, no fim, o Cupido larga um coração gigante. Os que acertam curam a Amora; o gigante encanta.',
+      mana: 0, cooldown: 0, windup: 1, ai: { use: 'area', range: 330 },
+      effects: [
+        { type: 'zone', id: 'ult_cupid', at: 'self', radius: 0, delay: 0, duration: 4.8, damage: 0, scene: true },
+        { type: 'zone', id: 'heart_rain', at: 'enemy', radius: 44, delay: 0.75, duration: 0, damage: 7, lifesteal: 0.2, status: [{ k: 'slow', t: 0.6, v: 0.25 }], count: 12, scatter: 100, wait: 0.2, stepDelay: 0.17 },
+        { type: 'zone', id: 'giant_heart', at: 'enemy', radius: 128, delay: 1.15, duration: 0, damage: 20, lifesteal: 0.2, status: [{ k: 'charm', t: 0.9, v: 0.6 }], wait: 2.5 },
+      ],
     },
   ],
 };

@@ -106,7 +106,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
     if (!isFoe(p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
-    const dealt = hurtMage(c, i, sp.damage, { x: p.x, y: p.y, src: p.o });
+    const dealt = hurtMage(c, i, sp.damage, { x: p.x, y: p.y, src: p.o, s: p.s });
     sp.status?.forEach((s) => applyStatus(c, i, s));
     if (sp.knockback) knock(c, i, p.x - p.vx, p.y - p.vy, sp.knockback);
     if (sp.lifesteal && p.o >= 0) healMage(c, p.o, dealt * sp.lifesteal);
@@ -130,7 +130,7 @@ function finish(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
   hurtSurroundings(c, p.x, p.y, radius, damage, p.o, true);
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
-    if (isFoe(p.o, i) && targetable(m) && touchesMage(m, p.x, p.y, radius)) hurtMage(c, i, damage, { x: m.x, y: m.y, src: p.o });
+    if (isFoe(p.o, i) && targetable(m) && touchesMage(m, p.x, p.y, radius)) hurtMage(c, i, damage, { x: m.x, y: m.y, src: p.o, s: p.s });
   }
 }
 
@@ -138,7 +138,7 @@ function auraPulse(c: Ctx, p: Projectile, aura: NonNullable<ProjectileSpec['aura
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
     if (!isFoe(p.o, i) || !targetable(m) || !touchesMage(m, p.x, p.y, aura.radius)) continue;
-    hurtMage(c, i, aura.damage, { x: m.x, y: m.y, src: p.o, soft: true });
+    hurtMage(c, i, aura.damage, { x: m.x, y: m.y, src: p.o, s: p.s, soft: true });
     c.ev.push({ k: 'zone', s: 'zap', x: p.x, y: p.y, a: q(Math.atan2(m.y - 16 - p.y, m.x - p.x)) });
   }
   hurtSurroundings(c, p.x, p.y, aura.radius * 0.6, aura.damage, p.o, false);

@@ -12,13 +12,13 @@ export const necromante: MageDef = {
     },
     {
       name: 'Erguer Esqueletos', desc: 'Dois esqueletos perseguem o rival por 9 segundos.',
-      mana: 45, cooldown: 11, windup: 0.35, ai: { use: 'burst', range: 420 },
+      mana: 45, cooldown: 13, windup: 0.35, ai: { use: 'burst', range: 420 },
       effects: [{ type: 'summon', id: 'skeleton', count: 2, hp: 24, speed: 112, damage: 6, radius: 10, life: 9, every: 0.9, ai: 'chase' }],
     },
     {
       name: 'Dreno Vital', desc: 'Raio carmesim em linha: fere e devolve vida ao Necromante.',
       mana: 40, cooldown: 7, windup: 0.15, ai: { use: 'poke', range: 240 },
-      effects: [{ type: 'zone', id: 'drain', at: 'self', radius: 15, length: 270, delay: 0.25, duration: 0, damage: 17, lifesteal: 0.8, status: [{ k: 'slow', t: 1, v: 0.3 }] }],
+      effects: [{ type: 'zone', id: 'drain', at: 'self', radius: 15, length: 270, delay: 0.25, duration: 0, damage: 17, lifesteal: 0.5, status: [{ k: 'slow', t: 1, v: 0.3 }] }],
     },
     {
       name: 'Passo Sombrio', desc: 'Some e reaparece adiante. A sombra deixada para trás atrasa quem pisa.',
@@ -29,11 +29,15 @@ export const necromante: MageDef = {
       ],
     },
     {
-      name: 'Marcha dos Condenados', desc: 'Mãos rompem o chão, prendem e ferem; três esqueletos sobem com elas.',
-      mana: 80, cooldown: 32, windup: 0.45, ai: { use: 'area', range: 300 },
+      name: 'Portão dos Mortos', desc: 'O portão se abre: mãos colossais agarram o chão sob o rival, uma após a outra, e o Ceifador sai para caçá-lo.',
+      mana: 0, cooldown: 0, windup: 1, ai: { use: 'area', range: 420 },
       effects: [
-        { type: 'zone', id: 'grave_hands', at: 'aim', range: 320, radius: 98, delay: 0.55, duration: 3.6, every: 0.45, damage: 5, status: [{ k: 'slow', t: 0.6, v: 0.55 }] },
-        { type: 'summon', id: 'skeleton', count: 3, hp: 24, speed: 112, damage: 6, radius: 10, life: 9, every: 0.9, ai: 'chase' },
+        { type: 'zone', id: 'ult_gate', at: 'self', radius: 0, delay: 0, duration: 4.6, damage: 0, scene: true },
+        { type: 'zone', id: 'giant_hand', at: 'enemy', radius: 56, delay: 0.75, duration: 0.7, damage: 12, status: [{ k: 'slow', t: 0.5, v: 0.25 }], count: 4, wait: 0.35, stepDelay: 0.85 },
+        {
+          type: 'summon', id: 'reaper', count: 1, hp: 60, speed: 104, damage: 0, radius: 16, life: 8, every: 1.7, ai: 'chase',
+          strike: { type: 'zone', id: 'scythe', at: 'self', radius: 52, delay: 0.6, duration: 0.3, damage: 12, lifesteal: 0.3 },
+        },
       ],
     },
   ],

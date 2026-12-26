@@ -10,18 +10,22 @@ export const WALLS = new Map<string, WallSpec>();
 export const DASHES = new Map<string, DashSpec>();
 export const SUMMONS = new Map<string, SummonSpec>();
 
-function register(e: Effect): void {
+/** Efeitos de supremas: somados, respeitam o teto de dano por uso. */
+export const ULT_EFFECTS = new Set<string>();
+
+function register(e: Effect, ult = false): void {
+  if (ult && 'id' in e) ULT_EFFECTS.add(e.id);
   switch (e.type) {
     case 'projectile': PROJECTILES.set(e.id, e); break;
     case 'zone': ZONES.set(e.id, e); break;
     case 'wall': WALLS.set(e.id, e); break;
     case 'dash': DASHES.set(e.id, e); if (e.trail) register(e.trail); break;
-    case 'summon': SUMMONS.set(e.id, e); break;
+    case 'summon': SUMMONS.set(e.id, e); if (e.strike) register(e.strike, ult); if (e.shoot) register(e.shoot, ult); break;
     default: break;
   }
 }
-WORLD_SPECS.forEach(register);
-for (const mage of Object.values(MAGES)) for (const ab of mage.abilities) ab.effects.forEach(register);
+WORLD_SPECS.forEach((e) => register(e));
+for (const mage of Object.values(MAGES)) mage.abilities.forEach((ab, slot) => ab.effects.forEach((e) => register(e, slot === 4)));
 for (const map of Object.values(MAPS)) for (const m of map.mechanics) if (m.type === 'meteors') register(m.zone);
 
 export function spec<T>(index: Map<string, T>, id: string): T {

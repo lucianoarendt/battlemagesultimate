@@ -35,6 +35,19 @@ A margem com que as entradas chegam antes do tick se ajusta sozinha: o servidor 
 
 Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos declarados em `content/types.ts`: projétil, área, muro, investida, teleporte, invocação, estado, cura e volta no tempo. Um mapa é uma grade ASCII e uma lista de mecânicas. O bot usa a dica `ai` de cada habilidade, então joga com qualquer mago.
 
+## Suprema
+
+A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. Três campos do mago guardam tudo: `uc` (carga, de 0 a 100, que passa de uma rodada para a outra), `us` (já usou nesta rodada) e `ud` (dano que a suprema atual já deu).
+
+- **Encher:** 0,45 ponto por ponto de dano causado, 0,15 por ponto sofrido e 0,1 por segundo de luta. Dano do cenário não conta para ninguém. Depois de usada, a barra só volta a encher na rodada seguinte.
+- **Soltar:** 1 s de conjuração, à vista de todos. Atordoamento ou encanto nesse tempo cancela e deixa no máximo 50 na barra.
+- **Teto:** as áreas, invocações e tiros de uma suprema somam no máximo 60 de dano direto (`ULT_EFFECTS` diz quais são). A queimadura do dragão fica fora da conta e é pequena.
+- **Aviso:** toda área de suprema que fere tem pelo menos 0,5 s de aviso no chão. `test/ult.test.ts` cobra isso, o teto e a sobrevivência de um alvo parado nas quatro arenas.
+
+Uma zona com `scene: true` não fere: só marca onde e quando o espetáculo começou. `render/ult-view.ts` desenha tudo a partir dela e das zonas de dano, então quem reconecta no meio vê o quadro certo. Depois das criaturas, os avisos pendentes, os magos e os tiros são desenhados de novo por cima, para nada da luta sumir. Clarões grandes saem no máximo 2,7 vezes por segundo, somando os dois lados. Quem pede menos movimento recebe menos neve, sem tremor, e o close (`ui/cutin.ts`) aparece sem deslizar.
+
+As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<mago>.png`, de 7 a 25 KB), baixada junto com a dele.
+
 ## Desenho
 
 `tools/art` desenha tudo com código. Cada mago é uma função `(direção, pose) → pixels`, em que a pose diz onde estão mãos, cajado, tronco e pernas naquele quadro. O resultado sai em folhas PNG e em `atlas.json`, e vai para o git: jogar não exige gerar a arte.
@@ -57,7 +70,7 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 
 | Onde | O que prova |
 |---|---|
-| `packages/sim/test` | Regras, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
+| `packages/sim/test` | Regras, carga e jogo limpo das supremas, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
 | `packages/protocol/test` | Mensagem malformada não passa |
 | `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
 | `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado; direção do corpo, passo e mira interpolada; partitura |

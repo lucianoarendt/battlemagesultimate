@@ -3,7 +3,7 @@ import type { MageDef } from '../types.ts';
 export const nivea: MageDef = {
   id: 'nivea', name: 'Nívea', title: 'A Última Geada',
   lore: 'Fala baixo e anda devagar. Quem corre dela escorrega.',
-  color: '#8fd3ea', magic: '#aef0ff', speed: 156, manaRegen: 16, prefer: 270,
+  color: '#8fd3ea', magic: '#aef0ff', speed: 156, manaRegen: 17, prefer: 270,
   abilities: [
     {
       name: 'Lasca de Gelo', desc: 'Cada acerto esfria; o quarto congela o rival.',
@@ -12,7 +12,7 @@ export const nivea: MageDef = {
     },
     {
       name: 'Nova Glacial', desc: 'Onda de frio ao redor que congela por um momento.',
-      mana: 45, cooldown: 10, windup: 0.25, ai: { use: 'burst', range: 95 },
+      mana: 42, cooldown: 9, windup: 0.25, ai: { use: 'burst', range: 95 },
       effects: [{ type: 'zone', id: 'frost_nova', at: 'self', radius: 104, delay: 0.1, duration: 0, damage: 13, status: [{ k: 'stun', t: 0.8 }, { k: 'slow', t: 2, v: 0.35 }] }],
     },
     {
@@ -32,9 +32,13 @@ export const nivea: MageDef = {
       }],
     },
     {
-      name: 'Nevasca', desc: 'Tempestade que cobre meia arena, esfriando quem fica dentro.',
-      mana: 80, cooldown: 33, windup: 0.4, ai: { use: 'area', range: 330 },
-      effects: [{ type: 'zone', id: 'blizzard', at: 'aim', range: 340, radius: 140, delay: 0.5, duration: 4.5, every: 0.6, damage: 4, status: [{ k: 'slow', t: 0.8, v: 0.4 }, { k: 'chill', t: 2.5, v: 1 }] }],
+      name: 'Colosso da Nevasca', desc: 'A nevasca toma a arena inteira: o vento empurra, lanças de gelo caem perto do rival e um colosso golpeia o chão duas vezes onde ela mirou.',
+      mana: 0, cooldown: 0, windup: 1, ai: { use: 'area', range: 330 },
+      effects: [
+        { type: 'zone', id: 'ult_storm', at: 'arena', radius: 760, delay: 0.5, duration: 6, every: 0.6, damage: 0, wind: 40, status: [{ k: 'slow', t: 0.8, v: 0.22 }] },
+        { type: 'zone', id: 'colossus_slam', at: 'aim', range: 330, radius: 112, delay: 1.2, duration: 1, damage: 22, knockback: 180, status: [{ k: 'chill', t: 3, v: 2 }], count: 2, stepDelay: 2.7 },
+        { type: 'zone', id: 'ice_lance', at: 'enemy', radius: 40, delay: 0.75, duration: 0.9, damage: 11, status: [{ k: 'chill', t: 2.5, v: 1 }], count: 13, scatter: 85, wait: 0.9, stepDelay: 0.38 },
+      ],
     },
   ],
 };
