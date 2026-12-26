@@ -1,6 +1,7 @@
 import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, clamp, cooldownScale, dungeonOf, maxHp, secs, ultReady } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
+import type { Tale } from '../story/tales.ts';
 import { CutIns } from './cutin.ts';
 import { h } from './dom.ts';
 import { relicIcon } from './relic-icon.ts';
@@ -45,15 +46,16 @@ export class StoryHud {
   private readonly player: string;
   private readonly set: Record<'room' | 'frag' | 'relics' | 'soul' | 'boss' | 'bosshp' | 'half' | 'left' | 'duo', Set>;
 
-  /** `souls`: o que as almas desta dungeon dizem a cada relíquia. */
-  constructor(assets: Assets, s: MatchState, name: string, souls: readonly string[], onMenu: () => void) {
+  /** Dona da relíquia mais próxima, e a súplica dela. */ private plea = '';
+
+  constructor(assets: Assets, s: MatchState, name: string, private readonly tale: Pick<Tale, 'souls' | 'pleas'>, onMenu: () => void) {
     this.cutins = new CutIns(assets); this.player = name;
     const room = h('strong'), left = h('span'), frag = h('b'), relics = h('div', { class: 'reliquias' });
     this.seats = [seatOf(assets, s.mages[0].kind, this.swaps[0]), seatOf(assets, s.mages[1].kind, this.swaps[1])];
     const bfill = h('i', { class: 'fill' }), btrail = h('i', { class: 'trail' }), bname = h('strong'), btitle = h('span'), boss = h('div', { class: 'chefe', hidden: true }, bname, h('div', { class: 'bar hp' }, btrail, bfill, h('i', { class: 'meio' })), btitle);
     const gift = this.gift;
     this.set = {
-      soul: bind((v) => { const r = RELICS[v]; gift.className = `oferta ${v ? 'on' : ''} ${r?.rare ? 'rara' : ''}`; if (r) gift.replaceChildren(relicIcon(v), h('b', {}, r.name), h('span', {}, r.desc), h('em', {}, 'Fique ao lado da alma para aceitar')); else if (v) gift.replaceChildren(h('b', {}, souls[Math.min(Number(v), souls.length - 1)]!), h('span', {}, 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.')); }),
+      soul: bind((v) => { const r = RELICS[v]; gift.className = `oferta ${v ? 'on' : ''} ${r?.rare ? 'rara' : ''}`; if (r) gift.replaceChildren(relicIcon(v), h('b', {}, r.name), h('span', {}, r.desc), ...(this.plea ? [h('q', {}, this.plea)] : []), h('em', {}, 'Fique ao lado da alma para aceitar')); else if (v) gift.replaceChildren(h('b', {}, tale.souls[Math.min(Number(v), tale.souls.length - 1)]!), h('span', {}, 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.')); }),
       room: bind((v) => { room.textContent = v; }), left: bind((v) => { left.textContent = v; }), frag: bind((v) => { frag.textContent = v; }),
       relics: bind((v) => relics.replaceChildren(...v.split(',').filter(Boolean).map((id) => relicIcon(id)))),
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
@@ -77,7 +79,8 @@ export class StoryHud {
     const m = s.mages[st.lead], r = st.at >= 0 ? def.rooms[st.at]! : null;
     if (r) { const n = s.sums.filter((x) => x.e).length; set.room(r.name); set.left(st.offer ? 'As almas esperam' : !r.waves.length || FOES[r.waves[0]?.[0]?.foe ?? '']?.boss || st.at === def.rooms.length - 1 ? '' : n ? `${n} de pé · onda ${st.wave} de ${r.waves.length}` : st.wave < r.waves.length || st.given.includes(st.at) || st.rooms[st.at] === 2 ? '' : r.altars ? 'Acenda os altares' : r.plates ? 'Segure todas as placas' : ''); } else { set.room(def.name); set.left(''); }
     const near = st.offer?.filter((o) => o.v >= 0 && Math.hypot(o.x - m.x, o.y - m.y) < 64).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
-    set.soul(near?.id ?? (st.offer && st.offer[0]!.v >= -SOUL_BOW ? Math.max(0, st.given.length - 1) : '')); this.el.classList.toggle('ofertando', !!st.offer);
+    const nth = def.rooms.slice(0, Math.max(0, st.at)).filter((x) => x.relic).length, pleas = near && this.tale.pleas?.[st.offer!.indexOf(near)]; this.plea = pleas?.[nth % pleas.length] ?? '';
+    set.soul(near?.id ?? (st.offer && st.offer[0]!.v >= -SOUL_BOW ? nth : '')); this.el.classList.toggle('ofertando', !!st.offer);
     set.frag(st.frag); set.relics(st.relics.join(','));
     const all = s.sums.filter((x) => x.e && (FOES[x.s]!.boss || FOES[x.s]!.big)), boss = all.find((x) => FOES[x.s]!.boss) ?? all[0]; set.boss(boss?.s ?? '');
     if (boss?.e) { set.bosshp(clamp((boss.hp / FOES[boss.s]!.hp) * 100, 0, 100)); set.half(boss.e.phase > 1 ? '1' : '0'); }

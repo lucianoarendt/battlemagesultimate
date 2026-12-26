@@ -7,8 +7,8 @@ import { eyes, mageCard } from './mage-card.ts';
 import { SOULS, vine } from './vinhas.ts';
 
 /** Folhas das cenas da Floresta: as da chegada, e as que podem vir baixando durante o jogo. */
-export const DUSK = ['cena_mata_ceu', 'cena_mata_longe', 'cena_mata_perto', 'cena_tocos_ceu', 'cena_tocos', 'foes', 'posters'] as const;
-export const MILL = ['cena_fabrica', 'cena_rio_ceu', 'cena_rio'] as const;
+export const DUSK = ['cena_mata_ceu', 'cena_mata_longe', 'cena_mata_perto', 'cena_tocos_ceu', 'cena_tocos', 'cena_rio_ceu', 'cena_rio', 'foes', 'posters'] as const;
+export const MILL = ['cena_fabrica'] as const;
 
 const SAP = ['#e8ffb0', '#9be878', '#22b14c'];
 function woods(s: Cine, x: number): void { s.layer('mata_ceu', x * 0.2); s.layer('mata_longe', x * 0.55); s.layer('mata_perto', x); }
@@ -25,15 +25,17 @@ function mill(s: Cine, x: number, light: string, k: number): void {
 /** A última árvore: cai girando pela base. */
 function tree(s: Cine, x: number, y: number, a: number): void { s.g.save(); s.g.translate(x, y); s.g.rotate(a); s.sprite('props', PROPS['tall_floresta'], 0, 0, 0, { k: 3, tint: '#141018', tk: 0.35 }); s.g.restore(); }
 
+/** Quando cada árvore toca o chão. */
+const FALLS = [1.1, 2, 2.8, 3.5, 4.3] as const;
 const arrival: Shot[] = [
   {
     secs: 7.8, fadeIn: 1.4, cues: [[0.3, () => sfx('leaves')], [2.4, () => sfx('leaves')], [5, () => sfx('memory')]],
-    lines: [[0.9, 'Tudo o que vive, um dia, chega à margem do rio.', 3.7], [3.9, 'E o barqueiro faz a todos a mesma pergunta: o que ficou por fazer?', 7.6]],
+    lines: [[0.9, 'Esta mata já era velha quando a cripta foi cavada.', 3.8], [4, 'Tudo o que morre aqui atravessa o rio. Sempre com o mesmo barqueiro.', 7.6]],
     draw(s, t) { const k = ease(span(t, 0, 7.8)); zoom(s, s.W / 2, s.H / 2, mixn(1.02, 1.16, k), () => { woods(s, 20 + k * 100); rays(s, t, '#fff6c0', 1); }); for (let i = 0; i < 26; i++) { const q = (t * 0.05 + rnd(i)) % 1; s.dot(rnd(i + 30) * s.W + Math.sin(t + i) * 20, q * s.H, 2, '#fff6c0', Math.sin(q * 3.14) * 0.8); } },
   },
   {
     secs: 9.1, fadeOut: 0.12, cues: [[0.5, () => sfx('slash')], [1.7, () => sfx('slash')], [2.9, () => sfx('slash')], [4.1, () => sfx('roots')], [5.6, () => { sfx('quake'); sfx('thud'); }]],
-    lines: [[0.4, '— Quantas hoje?', 2], [2.1, '— Quatrocentas. A caldeira quer seiscentas.', 4.6], [5.8, 'Cada queda é um silêncio a mais. E todos eles descem o rio.', 9]],
+    lines: [[0.4, '— Quantas hoje?', 2], [2.1, '— Quatrocentas. A caldeira quer seiscentas.', 4.6], [5.9, 'E ninguém pergunta para onde vão as almas delas.', 9]],
     draw(s, t) {
       const x = s.W * 0.62, y = s.H - 62, fall = ease(span(t, 4.1, 5.6)) ** 1.6; felled(s, 40 + t * 6);
       tree(s, x, y, fall * 1.52); const chop = t < 4.1 ? (t + 0.7) % 1.2 : 1;
@@ -41,6 +43,38 @@ const arrival: Shot[] = [
       s.foe('mercante_walk', 0, s.W * 0.2, y + 18, { k: 2, tint: '#1a0f12', tk: 0.35 }); s.foe('cavaleiro_walk', 0, s.W * 0.09, y + 14, { k: 2, tint: '#1a0f12', tk: 0.35 });
       if (chop < 0.35 && t < 4.1) for (let i = 0; i < 9; i++) s.dot(x - 16 - rnd(i) * 60 * chop * 3, y - 26 - rnd(i + 9) * 70 * chop * 2, 4, '#f0c080', 1 - chop * 2.5);
       if (t > 5.6) { if (t < 5.7) s.shake(1); const q = span(t, 5.6, 6.8); for (let i = 0; i < 40; i++) s.dot(x + 30 + rnd(i) * 230, y - q * 70 * rnd(i + 40), 9 * (1 - q), i % 2 ? '#7a5638' : '#a88050', 1 - q); s.souls(t, Math.round(50 * span(t, 5.8, 7)), x, s.W, y, 210, SOULS); }
+    },
+  },
+  { // cada queda faz menos barulho que a anterior; a última é muda
+    secs: 5.8, fadeIn: 0.25, fadeOut: 0.5, cues: [[FALLS[0], () => { sfx('quake'); sfx('thud'); sfx('leaves'); }], [FALLS[1], () => { sfx('thud'); sfx('leaves'); }], [FALLS[2], () => sfx('thud')], [FALLS[3], () => sfx('leaves')]],
+    lines: [[1.5, 'Cada queda é um silêncio a mais.', 5.5]],
+    draw(s, t) {
+      const gone = FALLS.filter((at) => t >= at).length, hush = clamp01(FALLS.reduce((a, at) => a + span(t, at, at + 0.7), 0) / FALLS.length);
+      zoom(s, s.W / 2, s.H * 0.56, mixn(1.02, 1.12, t / 5.8), () => {
+        felled(s, 120 + t * 5);
+        FALLS.forEach((at, i) => {
+          const x = s.W * [0.72, 0.3, 0.9, 0.12, 0.52][i]!, y = s.H - [66, 74, 78, 58, 50][i]!, a = ease(span(t, at - 0.9, at)) ** 1.8, side = i % 2 ? -1 : 1; tree(s, x, y, a * 1.52 * side);
+          const q = span(t, at, at + 1); if (q > 0 && q < 1) for (let n = 0; n < 24; n++) s.dot(x + side * (30 + rnd(n) * 200), y - q * 60 * rnd(n + 40), 9 * (1 - q), n % 2 ? '#7a5638' : '#a88050', 1 - q);
+          if (t > at) { const up = t - at, k = ease(span(up, 0.1, 1.3)); s.glow(x + side * 90, y - 20 - k * 60, 60, '#6fe0b0', 0.7 * k); s.sprite('props', PROPS['alma_carvalho'], t * 4 % 4, x + side * 90 + Math.sin(t * 2 + i) * 4, y - k * 40, { k: 1.7, alpha: 0.85 * k }); }
+        });
+      });
+      s.g.save(); s.g.globalAlpha = hush * 0.55; s.g.fillStyle = '#0a1420'; s.g.fillRect(-40, -40, s.W + 80, s.H + 80); s.g.restore(); // a cor vai embora junto com o som
+      const last = FALLS[gone - 1]; if (last !== undefined && gone < 5 && t - last < 0.05) s.shake(1.1 - gone * 0.25);
+    },
+  },
+  { // todos descem o rio, e na margem não há barca
+    secs: 6.6, fadeIn: 0.6, fadeOut: 0.6, cues: [[0.3, () => sfx('splash')], [2.4, () => sfx('memory')]],
+    lines: [[0.8, 'E todos eles descem o rio.', 5]],
+    draw(s, t) {
+      river(s, 20 + ease(t / 6.6) * 90); const who = ['alma_cervo', 'alma_carvalho', 'alma_raposa'] as const;
+      for (let i = 0; i < 21; i++) { // três fileiras: as do fundo, menores, saem primeiro
+        const row = Math.floor(i / 7), n = i % 7, k = 0.75 + row * 0.42, stop = s.W * (0.97 - n * 0.085) - row * 22, go = ease(clamp01((t + 1.4 - n * 0.35 - row * 0.25) / 4.6)), x = mixn(-60 - n * 46, stop, go), y = s.H * 0.67 + row * 30 + Math.sin(t * 2.2 + i) * 2.5 + rnd(i) * 8, drift = 1 - go;
+        s.glow(x, y - 16 * k, 34 * k, '#6fe0b0', 0.55);
+        for (let e = 1; e < 5; e++) s.dot(x - e * 11 * k * (0.4 + drift), y + 2, 9 * k - e, '#6fe0b0', 0.3 - e * 0.06); // rastro na água
+        s.g.save(); s.g.globalAlpha = 0.16; s.g.translate(x, y); s.g.scale(1, -0.5); s.sprite('props', PROPS[who[(i + row) % 3]!], (t * 4 + i) % 4, 0, 0, { k, alpha: 0.16 }); s.g.restore(); // reflexo
+        s.sprite('props', PROPS[who[(i + row) % 3]!], (t * 4 + i) % 4, x, y, { k, alpha: 0.9 });
+      }
+      s.souls(t, 36, 0, s.W, s.H, s.H * 0.7, SOULS);
     },
   },
   {

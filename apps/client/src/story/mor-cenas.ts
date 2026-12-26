@@ -18,21 +18,35 @@ function shadow(s: Cine, x: number, y: number, r: number): void { const { g } = 
 function hookLine(s: Cine, x0: number, y0: number, x1: number, y1: number, sag: number): void { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 14); for (let i = 0; i <= n; i++) { const q = i / n; s.sprite('posters', POSTERS['mor_elo'], i, mixn(x0, x1, q), mixn(y0, y1, q) + Math.sin(q * 3.14) * sag); } s.sprite('posters', POSTERS['mor_gancho'], 0, x1, y1); }
 /** Peça que chega voando e trava com um pequeno coice. */
 function fly(t: number, at: number, from: V, spin = 0): Loose { const k = clamp01((t - at + 0.55) / 0.55), back = 1 - k ** 2.6, hit = Math.max(0, 1 - Math.abs(t - at - 0.07) / 0.12); return { x: from[0] * back, y: from[1] * back + (t > at ? hit * 5 : 0), a: spin * back, hide: t < at - 0.55 }; }
+/** Peça que só existe depois do encaixe, com um coice. */
+function snap(t: number, at: number): Loose { return { x: 0, y: t > at ? Math.max(0, 1 - Math.abs(t - at - 0.07) / 0.12) * 6 : 0, hide: t < at }; }
 /** Peça que se solta: cai com peso, quica uma vez e fica no chão. */
 function drop(t: number, at: number, floor: number, dx: number, spin: number): Loose { const k = t - at; if (k <= 0) return { x: 0, y: 0 }; const land = Math.sqrt(floor / 420), hop = k - land, y = k < land ? 420 * k * k : hop < 0.36 ? floor - Math.sin((hop / 0.36) * Math.PI) * 14 : floor; return { x: dx * Math.min(1, k / (land + 0.3)), y, a: spin * Math.min(1, k / (land + 0.12)) }; }
 
-const HITS = { pernas: 0.9, tronco: 1.75, guincho: 2.6, serra: 3.3, cabeca: 4.1 } as const, LIT = [4.9, 5.2, 5.5] as const, YANK = [4.7, 5.1, 5.5], SLAM = 1.35;
+const HITS = { pernas: 1.9, tronco: 2.7, guincho: 3.9, serra: 5, cabeca: 6 } as const, LIT = [6.8, 7.1, 7.4] as const, YANK = [5.2, 5.6, 6], SLAM = 2;
+/** As três máquinas que viram o chefe: onde pousam, quando saltam, de que peça são e onde ela encaixa. */
+const PARTS = [{ id: 'fornalha_idle', q: 0.5, limb: 'tronco', dx: 0, dy: -60 }, { id: 'guindaste_idle', q: 0.17, limb: 'guincho', dx: -42, dy: -120 }, { id: 'serra_idle', q: 0.83, limb: 'serra', dx: 46, dy: -110 }] as const;
+/** A máquina cai do alto, espera a vez, salta para o corpo e, no clarão do encaixe, já é a peça. */
+function machine(s: Cine, t: number, i: number, x: number, y: number): void {
+  const m = PARTS[i]!, at = HITS[m.limb], land = 0.2 + i * 0.22; if (t >= at) return;
+  const fall = clamp01((t - land + 0.35) / 0.35), up = i ? 0 : ease(span(t, 1.05, 1.6)), k = ease(span(t, at - 0.6, at)), hop = Math.sin(k * 3.14) * (i ? 90 : 0), buzz = t > at - 1 ? Math.sin(t * 60) * 1.6 : 0;
+  const px = mixn(s.W * m.q, x + m.dx, k) + buzz, py = mixn(y + 6 - up * 150, y + 40 + m.dy, k) - hop - (1 - fall ** 2) * s.H;
+  if (up && k < 0.6) hookLine(s, px, -80, px, py - 96, 0);
+  s.g.save(); s.g.translate(px, py); s.g.rotate(k * (i === 1 ? 0.9 : i === 2 ? -0.9 : 0)); s.foe(m.id, 0, 0, 0, { k: mixn(1.6, 1.25, k), flip: i === 2, tint: '#0c070c', tk: 0.12 }); s.g.restore();
+  sparks(s, s.W * m.q, y, t - land, 24); steam(s, s.W * m.q, y, t - land, 12);
+}
 
 /** O chefe se forma: o gancho leva o Roberson, a barriga o engole, as peças se encaixam e a máquina acorda. */
 const awakening: Shot[] = [
   { // as máquinas caídas ainda respiram; o gancho desce
-    secs: 6.3, fadeOut: 0.05, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('chain')], [2.85, () => { sfx('grab'); sfx('thud'); }], [3.5, () => sfx('chain')], ...YANK.map((at) => [at, () => { sfx('chain'); sfx('thud'); }] as const)],
-    lines: [[0.4, '— A caldeira está morrendo de fome.', 2.6], [3, '— Este carrega todas as mortes do mundo. Vai queimar para sempre.', 6.2]],
+    secs: 7, fadeOut: 0.05, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('chain')], [2.85, () => { sfx('grab'); sfx('thud'); }], [3.5, () => sfx('chain')], ...YANK.map((at) => [at, () => { sfx('chain'); sfx('thud'); }] as const)],
+    lines: [[0.4, '— A caldeira está morrendo de fome.', 2.6], [3, '— Este carrega todas as mortes do mundo. Vai queimar para sempre.', 6.9]],
     draw(s, t) {
       const y = s.H - 46, grab = 2.85, lift = ease(span(t, 3.4, 4.5)), sway = Math.sin(t * 3.4) * (1 - span(t, 2.2, 2.8)) * 26;
-      zoom(s, s.W * 0.4, s.H * 0.6, mixn(1, 1.16, ease(span(t, 0, 3))), () => {
-        yard(s, 60, 0.45); s.glow(s.W * 0.82, y - 40, 170, '#ff6a1a', 0.35 + 0.15 * Math.sin(t * 7));
-        for (const [i, [id, q, a]] of ([['guindaste_idle', 0.72, 0.5], ['fornalha_idle', 0.84, -0.18], ['serra_idle', 0.95, 0.42]] as const).entries()) { const j = Math.sin(t * 40 + i * 2) * (Math.sin(t * 2.2 + i * 2) > 0.4 ? 1.6 : 0); s.g.save(); const up = Math.max(0, t - YANK[i]!); if (up) hookLine(s, s.W * q, -70 - up * up * 900, s.W * q, y - 150 - up * up * 900, 0); s.g.translate(s.W * q + j, y + 12 - up * up * 900); s.g.rotate(a); s.foe(id, 0, 0, 0, { k: 1.5, flip: true, tint: '#0c070c', tk: 0.62 }); s.g.restore(); if (t < YANK[i]!) steam(s, s.W * q, y - 50, (t * 0.7 + i * 0.4) % 1.3, 7); }
+      const turn = ease(span(t, 4.1, 5)); // a câmera vira para as máquinas
+      zoom(s, s.W * mixn(0.5, 0.66, turn), s.H * 0.6, mixn(1.1, 1.3, turn), () => {
+        yard(s, 60, 0.35); s.glow(s.W * 0.82, y - 40, 170, '#ff6a1a', 0.35 + 0.15 * Math.sin(t * 7));
+        for (const [i, [id, q, a]] of ([['guindaste_idle', 0.72, 0.5], ['fornalha_idle', 0.84, -0.18], ['serra_idle', 0.95, 0.42]] as const).entries()) { const j = Math.sin(t * 40 + i * 2) * (Math.sin(t * 2.2 + i * 2) > 0.4 ? 1.6 : 0); s.g.save(); const up = Math.max(0, t - YANK[i]!); if (up) hookLine(s, s.W * q, -70 - up * up * 900, s.W * q, y - 150 - up * up * 900, 0); s.g.translate(s.W * q + j, y + 12 - up * up * 900); s.g.rotate(a); s.foe(id, 0, 0, 0, { k: 1.5, flip: true, tint: '#0c070c', tk: mixn(0.45, 0.1, turn) }); s.g.restore(); if (t < YANK[i]!) steam(s, s.W * q, y - 50, (t * 0.7 + i * 0.4) % 1.3, 7); }
         const nx = mixn(s.W * 0.15, s.W * 0.27, ease(span(t, 3.2, 4))), run = t > 3.2 && t < 4; s.mage('necromante', run ? 'walk' : 'idle', t * (run ? 14 : 5), nx, y + 10, { dir: 2, k: 2 });
         const rx = s.W * 0.4 + lift * 190, ry = y + 8 - lift * 330 - (t > grab ? Math.sin(span(t, grab, 3.3) * 3.14) * 7 : 0), held = t > grab;
         const down = span(t, 1.6, grab), hx = held ? rx : s.W * 0.4 + sway + (1 - ease(down)) * 90, hy = held ? ry - 78 : mixn(-60, ry - 78, ease(down) ** 1.3);
@@ -44,28 +58,35 @@ const awakening: Shot[] = [
     },
   },
   { // a barriga engole o barqueiro
-    secs: 3.4, fadeIn: 0.02, fadeOut: 0.06, cues: [[0.1, () => sfx('fire')], [SLAM, () => { sfx('gate'); sfx('thud'); }], [2.1, () => sfx('memory')]],
+    secs: 5, fadeIn: 0.02, fadeOut: 0.06, cues: [[0.1, () => { sfx('fire'); sfx('chain'); }], [SLAM, () => { sfx('gate'); sfx('thud'); }], [2.9, () => sfx('memory')], [3.6, () => sfx('block')]],
     draw(s, t) {
-      const x = s.W / 2 - 10, y = s.H / 2 + 184, inside = ease(span(t, 0.15, 1.05)), shut = t < SLAM ? 1 : 1 - span(t, SLAM, SLAM + 0.09), quake = t > SLAM ? Math.max(0, 1 - (t - SLAM) / 0.4) : 0;
-      zoom(s, s.W / 2, s.H / 2, mixn(1.25, 1.55, ease(span(t, 0, 3.4))), () => {
-        yard(s, 90, 0.7); s.glow(x + 12, y - 184, 260, '#ff6a1a', 0.55 + 0.45 * shut);
+      const x = s.W / 2 - 10, y = s.H / 2 + 184, inside = span(t, 0.15, 1.6) ** 1.5, shut = t < SLAM ? 1 : 1 - span(t, SLAM, SLAM + 0.09), quake = t > SLAM ? Math.max(0, 1 - (t - SLAM) / 0.4) : 0;
+      zoom(s, s.W / 2, s.H / 2, mixn(1.25, 1.55, ease(span(t, 0, 5))), () => {
+        yard(s, 90, 0.55); s.glow(x + 12, y - 184, 260, '#ff6a1a', 0.55 + 0.45 * shut);
         const pose: Pose = { ...REST, t, open: shut, heat: mixn(1.45, 1, span(t, SLAM, 2.6)), bob: -quake * 4 + Math.sin(t * 60) * quake * 3, loose: { cabeca: { x: 0, y: 0, hide: true }, serra: { x: 0, y: 0, hide: true }, guincho: { x: 0, y: 0, hide: true } } };
         s.mor(pose, x, y, { k: 2 });
-        if (t < 1.05) s.mage('roberson', 'idle', t * 12, mixn(-60, x + 12, inside), mixn(s.H * 0.35, y - 160, inside) - Math.sin(inside * 3.14) * 46, { dir: 2, k: mixn(3, 0.9, inside) });
-        if (t > 2) { const k = ease(span(t, 2, 2.5)); s.glow(x + 12, y - 186, 80, '#7dff8a', 0.45 * k); for (const d of [-15, 15]) { s.dot(x + 12 + d, y - 190, 17 * k, '#0d2a16'); s.dot(x + 12 + d, y - 190, 12 * k, '#2fbf5a'); s.dot(x + 12 + d, y - 190, 6 * k, '#e6fff0'); } } // dois olhos verdes atrás da grade
+        const rx = mixn(s.W * 0.2, x + 12, inside), ry = mixn(s.H * 0.5, y - 150, inside), size = mixn(2.4, 1.1, inside);
+        if (t < 1.6) { hookLine(s, rx - 40 * (1 - inside), -120, rx, ry - 34 * size, 0); s.g.save(); s.g.translate(rx, ry - 30 * size); s.g.rotate(Math.sin(t * 12) * 0.16); s.mage('roberson', 'idle', t * 14, 0, 30 * size, { dir: 2, k: size }); s.g.restore(); } // o gancho o baixa para dentro
+        else { // preso atrás da grade, ainda tenta sair
+          const push = t > 3.5 && t < 4.2 ? Math.sin(t * 34) * 2.5 : 0, k = ease(span(t, 2.8, 3.4)), cx = x + 12;
+          s.glow(cx, y - 180, 90, '#7dff8a', 0.7 * k); s.mage('roberson', 'idle', t * 8, cx + push, y - 150, { dir: 2, k: 1.1, tint: '#1a0906', tk: 0.5 * span(t, SLAM, 2.4) * (1 - k) });
+          if (t > SLAM) for (let b = -2; b <= 2; b++) { s.g.fillStyle = '#14101c'; s.g.fillRect(cx + b * 16 - 3, y - 226, 7, 84); s.g.fillStyle = '#8d93a8'; s.g.fillRect(cx + b * 16 - 1, y - 226, 3, 84); }
+          if (push) sparks(s, cx, y - 190, (t * 3) % 0.8, 10, 90);
+        }
       });
       if (t > SLAM && t < SLAM + 0.05) s.shake(1); sparks(s, s.W / 2, s.H / 2, t - SLAM, 50, 330); embers(s, t, 30);
     },
   },
   { // uma peça por batida
-    secs: 6.4, fadeIn: 0.05, fadeOut: 0.05,
-    cues: [[0.3, () => sfx('chain')], ...Object.values(HITS).map((at) => [at, () => { sfx('thud'); sfx('block'); }] as const), [3.6, () => sfx('slash')], ...LIT.map((at) => [at, () => sfx('ready')] as const), [5.8, () => sfx('fire')]],
+    secs: 8.4, fadeIn: 0.03, fadeOut: 0.05,
+    cues: [...PARTS.map((_, i) => [0.2 + i * 0.22, () => { sfx('thud'); sfx('quake'); }] as const), [1.05, () => sfx('chain')], ...Object.values(HITS).map((at) => [at, () => { sfx('thud'); sfx('block'); }] as const), [5.3, () => sfx('slash')], ...LIT.map((at) => [at, () => sfx('ready')] as const), [7.7, () => sfx('fire')]],
     draw(s, t) {
-      const x = s.W / 2 - 6, y = s.H - 40, last = Object.values(HITS).filter((a) => t >= a).at(-1) ?? -9, kick = Math.max(0, 1 - (t - last) / 0.3), wake = span(t, 5.5, 6.3), walk = t < HITS.pernas;
-      const loose: Partial<Record<Limb, Loose>> = { pernas: { x: mixn(-s.W * 0.6, 0, span(t, 0, HITS.pernas)), y: 0 }, tronco: fly(t, HITS.tronco, [0, -s.H]), guincho: fly(t, HITS.guincho, [-s.W * 0.7, -90], -1.6), serra: fly(t, HITS.serra, [s.W * 0.7, -120], 2.4), cabeca: fly(t, HITS.cabeca, [0, -s.H * 0.8], 0.5) };
+      const x = s.W / 2 - 6, y = s.H - 40, last = Object.values(HITS).filter((a) => t >= a).at(-1) ?? -9, kick = Math.max(0, 1 - (t - last) / 0.3), wake = span(t, 7.4, 8.2), walk = t < HITS.pernas;
+      const loose: Partial<Record<Limb, Loose>> = { pernas: { x: mixn(-s.W * 0.7, 0, span(t, 0.7, HITS.pernas)), y: 0, hide: t < 0.7 }, tronco: snap(t, HITS.tronco), guincho: snap(t, HITS.guincho), serra: snap(t, HITS.serra), cabeca: fly(t, HITS.cabeca, [0, -s.H * 0.8], 0.5) };
       const pose: Pose = { ...REST, t, bob: kick * 9 - wake * 5, lean: kick * 0.05 - wake * 0.06, feet: walk ? stride(t * 2, 22, 18) : REST.feet, loose, spin: t > HITS.serra ? (t - HITS.serra) ** 2 * 8 : t * 9, heat: t < HITS.tronco ? 0.9 : mixn(0.55, 1.4, wake), eyes: [t > LIT[1] ? 2 : 0, t > LIT[0] ? 2 : 0, t > LIT[2] ? 2 : 0], nod: 0.3 * (1 - span(t, LIT[0], LIT[2])) * (t > HITS.cabeca ? 1 : 0), saw: [84 + kick * 4, -46], crane: [-88, -80 + kick * 8], jaw: wake * 0.4 };
-      zoom(s, x + 6, s.H - 176, mixn(1.08, 1.42, ease(span(t, 4.2, 6.2))), () => {
-        yard(s, 60 + t * 3, 0.55); s.glow(x, y - 110, 230, '#ff6a1a', 0.35 + kick * 0.6 + wake * 0.5); shadow(s, x, y + 4, 96 * span(t, 0.3, 0.9)); s.mor(pose, x, y, { tint: '#0a0508', tk: mixn(0.62, 0, span(t, 3.4, 5.9)) });
+      zoom(s, x + 6, s.H - 176, mixn(1.08, 1.42, ease(span(t, 6.1, 8))), () => {
+        yard(s, 60 + t * 3, 0.4); s.glow(x, y - 110, 230, '#ff6a1a', 0.35 + kick * 0.6 + wake * 0.5); shadow(s, x, y + 4, 96 * span(t, 1, 1.9)); if (t < HITS.tronco) machine(s, t, 0, x, y); s.mor(pose, x, y, { tint: '#0a0508', tk: mixn(0.2, 0, span(t, 6.8, 7.8)) }); machine(s, t, 1, x, y); machine(s, t, 2, x, y);
+        for (const m of PARTS) { const k = 1 - span(t, HITS[m.limb], HITS[m.limb] + 0.35); if (t >= HITS[m.limb] && k > 0) { s.glow(x + m.dx, y + m.dy, 130 + 80 * (1 - k), '#ffe0a0', 2.4 * k); s.glow(x + m.dx, y + m.dy, 60, '#ffffff', 3 * k); } }
         for (const [id, dx, dy] of [['tronco', 0, -60], ['guincho', -42, -138], ['serra', 46, -136], ['cabeca', 14, -150]] as const) { const k = t - HITS[id]; sparks(s, x + dx, y + dy, k, 40); steam(s, x + dx, y + dy, k, 14, dx < 0 ? -0.6 : dx > 20 ? 0.6 : 0); }
         steam(s, x - 60, y, t - HITS.pernas, 14, -0.7); steam(s, x + 60, y, t - HITS.pernas, 14, 0.7);
       });

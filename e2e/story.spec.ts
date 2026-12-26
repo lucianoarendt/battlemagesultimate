@@ -59,10 +59,28 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
 async function forest(page: Page, at: string, col: number, row: number): Promise<string[]> {
   const rooms = DUNGEONS.floresta.rooms, map = MAPS[dungeonMap('floresta')], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
   const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: pick('cage', 'letter', 'sprout'), frag: 0, uc: 0, duo: true };
-  await page.addInitScript((s) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1], run: { plan: 2, dungeon: 'floresta', save: s } })); }, save);
+  await page.addInitScript((s) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1], seen: ['floresta:chefe', 'floresta:metade'], run: { plan: 2, dungeon: 'floresta', save: s } })); }, save);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(true);
   return errors;
 }
+
+test('floresta: cada alma diz a sua última súplica', async ({ page }, info) => {
+  const errors = await forest(page, 'beira', 27, 26), at = DUNGEONS.floresta.rooms.findIndex((r) => r.id === 'beira');
+  await page.evaluate((i) => { const s = (window as unknown as Debug).bm.session!.state, st = s.story!; s.sums = []; s.zones = []; st.rooms[i] = 1; st.at = i; st.wave = 9; }, at);
+  const gift = page.locator('.oferta'); await expect(gift).toContainText('O que ficou por fazer?', { timeout: 10_000 }); await expect.poll(async () => (await state(page))!.story!.offer![0]!.v).toBe(0);
+  for (const [i, plea] of ['última coisa seja dada', 'tentei cair devagar', 'tem medo de água'].entries()) {
+    await page.evaluate((n) => { const s = (window as unknown as Debug).bm.session!.state, o = s.story!.offer![n]!; Object.assign(s.mages[0], { x: o.x, y: o.y + 54 }); }, i);
+    await expect(gift).toContainText(plea); await page.screenshot({ path: info.outputPath(`suplica-${i}.png`) });
+  }
+  expect(errors).toEqual([]);
+});
+
+test('floresta: quem já terminou revê todas as cenas pelo mapa', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2] })); });
+  const errors = await open(page); await page.locator('[data-chapter="2"]').click(); await page.getByTestId('story-scenes').click();
+  for (let i = 0; i < 6; i++) { await page.getByTestId('skip').click({ timeout: 30_000 }); await page.waitForTimeout(500); }
+  await expect(page.locator('.mapa')).toBeVisible(); expect(errors).toEqual([]);
+});
 
 test('floresta: a troca é um toque, e a barca leva os dois', async ({ page }, info) => {
   const errors = await forest(page, 'ilha', 26, 38);

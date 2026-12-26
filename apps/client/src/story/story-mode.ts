@@ -11,7 +11,7 @@ import { type Ticking, waiting } from '../ui/menus.ts';
 import { StoryHud } from '../ui/story-hud.ts';
 import { chapterEnd, chapterMap, fallen, letterPanel } from '../ui/story-screens.ts';
 import { PLAN, progress, saveProgress } from './progress.ts';
-import { type Moment, TALES, type Tale } from './tales.ts';
+import { MOMENTS, type Moment, TALES, type Tale } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -51,28 +51,41 @@ export class StoryMode {
 
   map(): void {
     this.stop(); this.host.leave();
-    this.host.show(chapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, replay: () => this.map(), back: () => this.host.menu(), changed: (p) => saveProgress(p) }));
+    this.host.show(chapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, scenes: (dungeon) => { this.dungeon = dungeon; void this.reel(); }, replay: () => this.map(), back: () => this.host.menu(), changed: (p) => saveProgress(p) }));
+  }
+  /** Todas as cenas do capítulo em sequência, para quem já o terminou. */
+  private async reel(): Promise<void> {
+    if (!await this.fetch()) return;
+    await this.host.assets.ready([...this.tale.later]);
+    this.host.show(h('section', { class: 'screen' })); playMusic(MAPS[dungeonMap(this.dungeon)].music);
+    const next = (left: readonly Moment[]): void => { const [id, ...rest] = left; if (id) this.play(id, () => next(rest)); else { playMusic(0); this.map(); } };
+    next(MOMENTS);
   }
   private async enter(fresh: boolean): Promise<void> {
+    if (!await this.fetch()) return;
+    void this.host.assets.ready(this.tale.later);
+    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run;
+    this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
+    if (run) { this.start(run.save); return; }
+    const old = new Set(MOMENTS.map((id) => this.known(id))); // capítulo do começo: as cenas também
+    saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) });
+    playMusic(MAPS[dungeonMap(this.dungeon)].music);
+    this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => { this.start(); });
+  }
+  /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
+  private async fetch(): Promise<boolean> {
     const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket, who = [def.hero, ...(def.ally ? [def.ally] : [])], { tale } = this;
     this.host.show(waiting(tale.entering, () => this.map()));
     for (const m of who) { assets.mage(m); assets.giant(m); }
     await assets.ready([...tale.first, 'foes', 'relics', `ground_${dungeonMap(this.dungeon)}`]);
     while (who.some((m) => !assets.mage(m))) await new Promise((r) => setTimeout(r, 40));
-    if (ticket !== this.ticket) return;
-    void assets.ready(tale.later);
-    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run;
-    this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
-    if (run) { this.start(run.save); return; }
-    saveProgress({ run: null });
-    playMusic(MAPS[dungeonMap(this.dungeon)].music);
-    this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => { this.start(); });
+    return ticket === this.ticket;
   }
 
   private start(save?: StorySave): void {
     this.queue = []; this.panel = null;
     const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: progress.boons, ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
-    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale.souls, () => this.host.pause());
+    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
     if (this.dungeon === 'cripta' && (!save || !save.lit.length)) this.hint(12, ...this.host.basics());
   }
@@ -89,7 +102,7 @@ export class StoryMode {
   private hint(secs: number, ...what: (Node | string)[]): void { this.hintFor = secs; this.hud?.hint(...what); }
   private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
 
-  private known(id: Moment): string { return this.dungeon === 'cripta' ? (id === 'metade' ? 'memoria' : id) : `${this.dungeon}:${id}`; }
+  private known(id: Moment): string { return this.tale.cut + (this.dungeon === 'cripta' && id === 'metade' ? 'memoria' : id); }
   /** Toca uma cena com o jogo parado e segue dali. */
   private play(id: Moment, then: () => void): void {
     const shots = this.tale.scenes[id]; if (!shots) { then(); return; }

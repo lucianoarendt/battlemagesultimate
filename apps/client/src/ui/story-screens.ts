@@ -10,7 +10,7 @@ import { sigil } from './sigil.ts';
 
 const btn = (label: string, id: string, on: () => void, cls = 'link'): HTMLButtonElement => h('button', { class: cls, 'data-testid': id, onclick: () => { sfx('ui'); on(); } }, label);
 
-export interface MapHandlers { play(dungeon: DungeonId, fresh: boolean): void; replay(): void; back(): void; changed(p: Progress): void }
+export interface MapHandlers { play(dungeon: DungeonId, fresh: boolean): void; /** Rever as cenas do capítulo. */ scenes(dungeon: DungeonId): void; replay(): void; back(): void; changed(p: Progress): void }
 /** O mapa da história: os oito capítulos, as melhorias e o código que leva o progresso para outro lugar. */
 export function chapterMap(assets: Assets, get: () => Progress, on: MapHandlers): HTMLElement {
   const p = get(), can = (n: number): boolean => !!CHAPTERS[n - 1]?.dungeon && (n === 1 || p.done.includes(n - 1) || p.done.includes(n)), next = CHAPTERS.find((c) => p.run && c.dungeon === p.run.dungeon) ?? CHAPTERS.find((c) => can(c.n) && !p.done.includes(c.n)) ?? CHAPTERS[0]!;
@@ -33,7 +33,7 @@ export function chapterMap(assets: Assets, get: () => Progress, on: MapHandlers)
   const carry = h('div', { class: 'levar', hidden: true }, copy, code, use, said), open = btn('Levar o progresso para outro lugar', 'carry', () => { carry.hidden = !carry.hidden; });
   const start = h('div', { class: 'ir' }), go = (): void => {
     const run = p.run && p.run.dungeon === chosen.dungeon, id = chosen.dungeon as DungeonId;
-    start.replaceChildren(...[btn(run ? 'Continuar da fogueira' : p.done.includes(chosen.n) ? 'Jogar de novo' : 'Começar', 'story-go', () => on.play(id, !run), 'main'), run ? btn('Recomeçar o capítulo', 'story-new', () => on.play(id, true)) : null, open, carry].filter((x) => x !== null));
+    start.replaceChildren(...[btn(run ? 'Continuar da fogueira' : p.done.includes(chosen.n) ? 'Jogar de novo' : 'Começar', 'story-go', () => on.play(id, !run), 'main'), run ? btn('Recomeçar o capítulo', 'story-new', () => on.play(id, true)) : null, p.done.includes(chosen.n) ? btn('Rever as cenas', 'story-scenes', () => on.scenes(id)) : null, open, carry].filter((x) => x !== null));
   };
   go();
   const el = h('section', { class: 'screen mapa' },
