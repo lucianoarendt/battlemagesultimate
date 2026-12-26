@@ -20,7 +20,7 @@ export const SUDDEN_DEATH = secs(80);
 export const ULT = {
   full: 100,
   /** Por ponto de dano causado e sofrido em luta com o rival, e por segundo de luta. */
-  dealt: 0.45, taken: 0.15, second: 0.1,
+  dealt: 0.5625, taken: 0.1875, second: 0.1,
   /** O que sobra na barra de quem é interrompido no meio da conjuração. */
   broken: 50,
   /** Teto de dano direto de uma suprema: nenhuma derruba sozinha quem está inteiro. */

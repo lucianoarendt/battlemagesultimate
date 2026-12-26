@@ -41,7 +41,7 @@ Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos de
 
 ## Suprema
 
-A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. Três campos do mago guardam tudo: `uc` (carga, de 0 a 100, que passa de uma rodada para a outra), `us` (já usou nesta rodada) e `ud` (dano que a suprema atual já deu).
+A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. Três campos do mago guardam tudo: `uc` (carga, de 0 a 100, que passa de uma rodada para a outra), `us` (já usou nesta rodada) e `ud` (dano que a suprema atual já deu). Cada ponto de dano causado vale 0,5625 de carga, cada ponto sofrido 0,1875 e cada segundo de luta 0,1. Com isso, em 4.900 partidas entre bots difíceis (`npm run bench -- 700`), a primeira suprema sai aos 29,6 s de luta (mediana), há 1,7 por partida somando os dois magos e cada mago vence de 46% a 55%.
 
 - **Encher:** 0,45 ponto por ponto de dano causado, 0,15 por ponto sofrido e 0,1 por segundo de luta. Dano do cenário não conta para ninguém. Depois de usada, a barra só volta a encher na rodada seguinte.
 - **Soltar:** 1 s de conjuração, à vista de todos. Atordoamento ou encanto nesse tempo cancela e deixa no máximo 50 na barra.
