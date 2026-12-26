@@ -69,7 +69,7 @@ export function grimFace(dst: Img, r: Rig, p: Pose, f: GrimFace): void {
   const halo = big ? 1.7 : 1.4; part(dst, (l) => {
     for (const [x, o] of eyes) {
       const hidden = f.only && o < 0;
-      if (!dead) { l.disc(x + o * 0.3, ey, halo + p.glow * 0.8, [iris[0], iris[1], iris[2], Math.round(40 + p.glow * 40)]); if (p.glow > 0.3 || p.anim === 'enter') for (let i = 0; i < 6; i++) l.set(x + o * (2 + i * 0.8), ey - 0.8 - i * 0.45, [iris[0], iris[1], iris[2], 170 - i * 26]); }
+      if (!dead) { if (p.glow > 0.5 && !hidden) l.disc(x + o * 0.3, ey, halo, [iris[0], iris[1], iris[2], 46]); if (!hidden && (p.glow > 0.5 || p.anim === 'enter')) for (let i = 0; i < 6; i++) l.set(x + o * (2 + i * 0.8), ey - 0.8 - i * 0.45, [iris[0], iris[1], iris[2], 170 - i * 26]); }
       if (hidden) continue;
       if (blink || pain) { l.line(x - o * 1.8, ey + 0.8, x + o * 2, ey + (pain ? 0.2 : 0.4), f.brow); if (big && pain) l.hair(x - o * 1.6, ey + 0.9, x + o * 1.6, ey + 1.6, f.brow); continue; }
       if (big) {
@@ -81,9 +81,9 @@ export function grimFace(dst: Img, r: Rig, p: Pose, f: GrimFace): void {
     }
     if (f.scar && big) l.hair(cx + 4.4, ey - 3, cx + 2.6, ey + 4.4, f.scar);
     if (f.mouth === 'none') return;
-    const mx = cx + (r.side ? 3.4 : 0), my = cy + 5.7, dark = mix(f.skin[0]!, INK, 0.65);
+    const mx = cx + (r.side ? 3.4 : 0.2), my = cy + 5.5, dark = mix(f.skin[0]!, INK, 0.65);
     if (roar || pain) { l.fill(mx - 2, my - 0.9, mx + 2, my + 1.2, (x, y) => (Math.abs(x - mx) < 2 - Math.max(0, y - my) * 0.8 ? (y < my - 0.2 ? hex('#efe6dc') : dark) : null)); }
-    else { l.hair(mx - 1.9, my, mx + 1.1, my, dark); if (f.mouth === 'smirk') l.hair(mx + 1.1, my, mx + 2.4, my - 1, dark); else if (big) l.hair(mx - 1, my + 1.3, mx + 0.6, my + 1.3, f.skin[1]!); }
+    else { l.hair(mx - 1.6, my, mx + 1.6, my, dark); if (f.mouth === 'smirk') l.hair(mx + 1.6, my, mx + 2.7, my - 1.1, dark); else if (big) l.hair(mx - 1, my + 1.3, mx + 0.6, my + 1.3, f.skin[1]!); }
   }, null);
 }
 /** Mechas duras: [x na raiz, y na raiz, x na ponta, y na ponta, grossura], medidas a partir da cabeça. */
