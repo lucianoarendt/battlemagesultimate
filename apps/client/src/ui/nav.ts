@@ -9,7 +9,7 @@ export function installNav(ui: HTMLElement, active: () => boolean): void {
     byKeyboard = true;
     const top = layer(ui), here = document.activeElement as HTMLElement | null;
     if (!top || !active()) return;
-    if (e.code === 'Escape') { top.querySelector<HTMLElement>('[data-back]')?.click(); return; }
+    if (e.code === 'Escape') { e.preventDefault(); top.querySelector<HTMLElement>('[data-back]')?.click(); return; }
     const dir = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as const)[e.code as 'ArrowUp'];
     if (!dir || (here instanceof HTMLInputElement && (here.type === 'range' ? dir[0] : dir[0] && here.value))) return;
     e.preventDefault();

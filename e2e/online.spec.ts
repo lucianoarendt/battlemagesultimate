@@ -1,13 +1,25 @@
+import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { Player } from './player.ts';
 
 const over = (s: { phase: string }): boolean => s.phase === 'matchEnd';
 
+/** Falhou no meio? Anexa a entrada vista pelos dois navegadores, pelo fio e pelo servidor. */
+const playing: Player[] = [];
+const open = async (...args: Parameters<typeof Player.open>): Promise<Player> => { const p = await Player.open(...args); playing.push(p); return p; };
+// eslint-disable-next-line no-empty-pattern -- o Playwright exige o primeiro parâmetro desestruturado
+test.afterEach(async ({}, info) => {
+  for (const [i, p] of playing.splice(0).entries()) if (info.status !== info.expectedStatus && !p.page.isClosed()) {
+    const body = await p.report().catch((e: unknown) => `sem relatório: ${String(e)}`);
+    writeFileSync(info.outputPath(`entrada-${i}.json`), body); console.log(`entrada do jogador ${i}, em ${info.outputPath(`entrada-${i}.json`)}`);
+  }
+});
+
 test('partida inteira entre dois navegadores, com queda e volta', async ({ browser }, info) => {
-  const a = await Player.open(browser, 11);
+  const a = await open(browser, 11);
   await a.page.locator('#nome').fill('Ana');
   const code = await a.create();
-  const b = await Player.open(browser, 22);
+  const b = await open(browser, 22);
   await b.page.locator('#nome').fill('Beto');
   await b.page.getByTestId('friend').click();
   await b.page.locator('#codigo').fill(code.toLowerCase());
@@ -65,8 +77,8 @@ test('partida inteira entre dois navegadores, com queda e volta', async ({ brows
 });
 
 test('revanche na mesma sala: a segunda partida começa do zero e também acaba', async ({ browser }) => {
-  const a = await Player.open(browser, 33), code = await a.create();
-  const b = await Player.open(browser, 44, `/?sala=${code}`);
+  const a = await open(browser, 33), code = await a.create();
+  const b = await open(browser, 44, `/?sala=${code}`);
   await expect(b.page.getByTestId('code')).toHaveText(code);
   await a.choose('ignara'); await b.choose('cronos');
   for (const partida of [1, 2]) {
@@ -86,8 +98,8 @@ test('revanche na mesma sala: a segunda partida começa do zero e também acaba'
 });
 
 test('quem cai e não volta perde; o outro volta para a sala', async ({ browser }) => {
-  const a = await Player.open(browser, 1), code = await a.create();
-  const b = await Player.open(browser, 2, `/?sala=${code}`);
+  const a = await open(browser, 1), code = await a.create();
+  const b = await open(browser, 2, `/?sala=${code}`);
   await expect(b.page.getByTestId('code')).toHaveText(code);
   await a.choose('voltaire'); await b.choose('nivea');
   await a.fighting();
@@ -100,7 +112,7 @@ test('quem cai e não volta perde; o outro volta para a sala', async ({ browser 
 });
 
 test('partida rápida junta dois; sala cheia e código errado avisam', async ({ browser }) => {
-  const [a, b] = await Promise.all([Player.open(browser, 3), Player.open(browser, 4)]);
+  const [a, b] = await Promise.all([open(browser, 3), open(browser, 4)]);
   await a.page.getByTestId('quick').click(); await expect(a.page.getByText('Procurando rival…')).toBeVisible();
   await b.page.getByTestId('quick').click();
   await expect(a.page.getByTestId('code')).toBeVisible(); await expect(b.page.getByTestId('code')).toBeVisible();
@@ -108,7 +120,7 @@ test('partida rápida junta dois; sala cheia e código errado avisam', async ({ 
   await expect(b.page.getByTestId('code')).toHaveText(code);
   await a.choose('ignara'); await b.choose('cronos');
   await Promise.all([a.fighting(), b.fighting()]);
-  const c = await Player.open(browser, 5, `/?sala=${code}`);
+  const c = await open(browser, 5, `/?sala=${code}`);
   await expect(c.page.getByRole('alert')).toHaveText('Essa sala já tem dois magos.');
   await c.page.locator('#codigo').fill('ZZZZ9'); await c.page.getByTestId('join').click();
   await expect(c.page.getByRole('alert')).toHaveText('Sala não encontrada. Confira o código.');

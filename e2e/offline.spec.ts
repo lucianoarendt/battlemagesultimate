@@ -94,3 +94,14 @@ test('suprema: a barra cheia acende o botão, o close entra sem parar a luta e e
   await expect(page.locator('.cutin')).toHaveCount(0); expect((await state(page)).zones.length).toBeGreaterThan(0);
   expect((await state(page)).mages[0].uc).toBe(0); expect(errors).toEqual([]);
 });
+
+test('perder o foco ou abrir o menu com a tecla apertada não prende o mago; Esc abre e fecha o menu', async ({ page }) => {
+  await page.goto('/?debug'); await page.getByTestId('training').click(); await page.locator('[data-level=facil]').click(); await page.getByTestId('action').click();
+  await fight(page);
+  const x = async (): Promise<number> => (await state(page)).mages[0].x, k = page.keyboard;
+  await k.down('KeyD'); await page.evaluate(() => { window.dispatchEvent(new Event('blur')); }); await page.waitForTimeout(150);
+  const a = await x(); await k.down('KeyD'); await expect.poll(x).toBeGreaterThan(a + 20); await k.up('KeyD'); // o segundo down é a repetição do teclado
+  await k.press('Escape'); await expect(page.getByTestId('back')).toBeVisible();
+  const b = await x(); await k.down('KeyA'); await k.press('Escape'); await expect(page.getByTestId('back')).toHaveCount(0);
+  await expect.poll(x).toBeLessThan(b - 20); await k.up('KeyA');
+});

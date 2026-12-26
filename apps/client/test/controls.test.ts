@@ -1,6 +1,6 @@
 import { Btn, createMatch } from '@bm/sim';
-import { describe, expect, it } from 'vitest';
-import { DUO_KEYS, SOLO_KEYS, keyboardAim } from '../src/input/controls.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Controls, DUO_KEYS, SOLO_KEYS, keyboardAim } from '../src/input/controls.ts';
 
 const [me, foe] = createMatch({ map: 'floresta', mages: ['necromante', 'roberson'], seed: 1 }).mages;
 const at = (dx: number, dy: number, extra = {}): Parameters<typeof keyboardAim>[2] => ({ me: { ...me, x: 500, y: 400 }, foe: { ...foe, x: 500 + dx, y: 400 + dy, ...extra } });
@@ -18,4 +18,26 @@ it('dois no teclado não dividem tecla, e cada um tem as nove ações', () => {
   const [a, b] = DUO_KEYS.map((k) => Object.keys(k)) as [string[], string[]];
   expect(a.filter((k) => b.includes(k))).toEqual([]);
   for (const map of [...DUO_KEYS, SOLO_KEYS]) expect(Object.values(map).reduce((s, x) => s | x, 0)).toBe(511);
+});
+
+describe('teclas seguradas', () => {
+  let win: EventTarget, c: Controls;
+  beforeEach(() => { win = new EventTarget(); vi.stubGlobal('addEventListener', win.addEventListener.bind(win)); vi.stubGlobal('HTMLInputElement', function Input() { /* nenhum campo de texto em foco */ }); c = new Controls(new EventTarget() as HTMLElement); c.enabled = true; });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const key = (type: 'keydown' | 'keyup', code: string, repeat = false): void => { win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, repeat })); };
+  const walking = (): number => c.solo(at(300, 0)).b;
+
+  it('perder o foco solta tudo, e a repetição da tecla ainda apertada volta a andar', () => {
+    key('keydown', 'KeyD'); expect(walking()).toBe(Btn.Right);
+    win.dispatchEvent(new Event('blur')); expect(walking()).toBe(0);
+    key('keydown', 'KeyD', true); expect(walking()).toBe(Btn.Right);
+    key('keyup', 'KeyD'); expect(walking()).toBe(0);
+  });
+  it('tecla apertada antes de a luta abrir, ou no menu de pausa, vale assim que ele fecha', () => {
+    c.enabled = false; key('keydown', 'KeyD'); expect(walking()).toBe(0);
+    c.enabled = true; expect(walking()).toBe(Btn.Right);
+  });
+  it('toque dado e solto com o menu aberto não vira golpe depois', () => {
+    c.enabled = false; key('keydown', 'KeyQ'); key('keyup', 'KeyQ'); c.enabled = true; expect(walking()).toBe(0);
+  });
 });

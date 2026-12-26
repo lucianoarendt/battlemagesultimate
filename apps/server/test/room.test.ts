@@ -38,6 +38,13 @@ describe('sala', () => {
     r.room.handle(1, { t: 'pick', mage: 'nivea', ready: true }); expect(r.st.ticking).toBe(true);
     expect(r.last(0, 'start')?.mages).toEqual(['ignara', 'nivea']);
   });
+  it('quem para de mandar sinal para de andar, e volta a andar quando volta a falar', () => {
+    const r = setup(); r.begin(); r.ticks(TICK_RATE * 4);
+    const x = () => r.last(1, 's')!.s.mages[0].x, tick = () => r.last(1, 's')!.s.tick, say = () => r.room.handle(0, { t: 'i', n: tick() + 2, b: Btn.Right, a: 0, d: 100 });
+    const x0 = x(); say(); r.ticks(TICK_RATE); expect(x()).toBeGreaterThan(x0 + 30);
+    r.ticks(TICK_RATE * 2); const stopped = x(); r.ticks(TICK_RATE); expect(x()).toBe(stopped); // aba escondida: o navegador não desenha nem envia
+    say(); r.ticks(TICK_RATE / 2); expect(x()).toBeGreaterThan(stopped);
+  });
   it('só o anfitrião escolhe o mapa', () => {
     const r = setup(); r.enter('A'); r.enter('B');
     r.room.handle(1, { t: 'map', map: 'gelo' }); expect(r.room.rec.map).toBe('floresta');

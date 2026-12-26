@@ -38,10 +38,13 @@ export class Controls {
 
   constructor(canvas: HTMLElement) {
     addEventListener('keydown', (e) => {
-      if (!this.enabled || e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement) return;
+      // Anota mesmo com o menu aberto e mesmo na repetição do teclado: quem voltou do menu ou de outra janela sem soltar a tecla continua andando.
+      this.held.add(e.code);
+      if (!this.enabled) return;
       if (e.code in SOLO_KEYS || e.code in DUO_KEYS[1]) e.preventDefault();
       if (e.repeat) return;
-      this.held.add(e.code); this.tapped.add(e.code);
+      this.tapped.add(e.code);
       if (e.code in CAST_FGH && e.code !== 'Space') this.mouseAims = false;
     });
     addEventListener('keyup', (e) => this.held.delete(e.code));

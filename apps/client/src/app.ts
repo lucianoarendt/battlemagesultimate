@@ -64,7 +64,7 @@ export class App {
     addEventListener('keydown', (e) => {
       if (!e.repeat) this.versus?.skip();
       if (e.target instanceof HTMLInputElement) return;
-      if (e.code === 'Escape' && this.hud) this.togglePause();
+      if (e.code === 'Escape' && !e.defaultPrevented && this.hud) this.togglePause();
       if (e.code === 'KeyN') { saveSettings({ muted: !settings.muted }); applyVolume(); }
     });
   }

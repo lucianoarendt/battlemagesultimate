@@ -21,6 +21,10 @@ packages/sim  <-  packages/protocol  <-  apps/server
 
 A margem com que as entradas chegam antes do tick se ajusta sozinha: o servidor devolve em `lead` com quanta folga chegou a última.
 
+O cliente repete a entrada atual a cada 0,4 s, então uma mensagem perdida se corrige sozinha. Se ele passa 1,5 s calado (aba escondida, página travada), o servidor solta os botões dele. No navegador, `controls.ts` anota as teclas mesmo com o menu aberto e aceita a repetição do teclado, para quem volta de outra janela com a tecla apertada continuar andando.
+
+Quando um teste online falha, `e2e` anexa um `entrada-N.json` por jogador: teclas, foco e quadros no navegador, as mensagens que passaram e o mago no servidor.
+
 ## Vida de uma sala
 
 `lobby` → `match` → `over`, e de `over` direto para `match` na revanche.
