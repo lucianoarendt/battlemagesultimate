@@ -120,14 +120,14 @@ export class Cine {
     t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, tmp.width, tmp.height); g.drawImage(tmp, 0, 0, this.W, this.H, 0, 0, this.W, this.H);
   }
   /** Mago em tamanho de jogo, de lado (`dir` 2) ou de costas. */
-  mage(kind: MageId, anim: 'idle' | 'walk', f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number } = {}): void {
+  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number } = {}): void {
     const img = this.assets.mage(kind), F = ATLAS.frame; if (!img) return;
-    const a = ATLAS.anims[anim], aimed = ATLAS.aimed.includes(anim), dir = o.dir ?? 2, i = (aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + (Math.floor(f) % a.n);
+    const a = ATLAS.anims[anim], aimed = ATLAS.aimed.includes(anim), dir = o.dir ?? 2, i = (anim === 'victory' ? ATLAS.victoryAt : aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + (Math.floor(f) % a.n);
     this.stamp(img, (i % ATLAS.cols) * F, Math.floor(i / ATLAS.cols) * F, F, F, ATLAS.footX, ATLAS.footY, x, y, o);
   }
-  /** Cartaz parado, pela cintura para cima ou inteiro. */
-  poster(kind: MageId, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void {
-    const { big } = ATLAS, C = ATLAS.frame * big.scale, i = big.anims.idle.at + (Math.floor(f) % big.anims.idle.n);
+  /** Cartaz, pela cintura para cima ou inteiro. Parado (`idle`), ou no quadro `f` de outro gesto do cartaz. */
+  poster(kind: MageId, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { anim?: keyof typeof ATLAS.big.anims } = {}): void {
+    const { big } = ATLAS, C = ATLAS.frame * big.scale, a = big.anims[o.anim ?? 'idle'], i = a.at + (Math.floor(f) % a.n);
     this.stamp(this.assets.big[kind], (i % big.cols) * C, Math.floor(i / big.cols) * C, C, C, ATLAS.footX * big.scale, ATLAS.footY * big.scale, x, y, o);
   }
   private readonly tmp = document.createElement('canvas');
@@ -140,7 +140,7 @@ export class Cine {
     g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(Math.round(x), Math.round(y)); const k = o.k ?? 1; g.scale(o.flip ? -k : k, k); g.drawImage(src, sx, sy, w, hh, -ax, -ay, w, hh); g.restore();
   }
   /** Luz em degraus, com cara de pixel. */
-  glow(x: number, y: number, r: number, c: string, k = 1): void { const { g } = this; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let i = 1; i <= 6; i++) { g.globalAlpha = k * 0.11; g.beginPath(); g.arc(x, y, (r * i) / 6, 0, 7); g.fill(); } g.restore(); }
+  glow(x: number, y: number, r: number, c: string, k = 1): void { if (r <= 0) return; const { g } = this; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c; for (let i = 1; i <= 6; i++) { g.globalAlpha = k * 0.11; g.beginPath(); g.arc(x, y, (r * i) / 6, 0, 7); g.fill(); } g.restore(); }
   dot(x: number, y: number, s: number, c: string, a = 1): void { const { g } = this, was = g.globalAlpha; g.globalAlpha = was * clamp01(a); g.fillStyle = c; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.ceil(s), Math.ceil(s)); g.globalAlpha = was; }
   /** Almas que sobem de uma faixa, em laço. */
   souls(t: number, n: number, x0: number, x1: number, y: number, up: number, c: readonly string[] = ['#ffffff', '#c4e4ff', '#6fb7ff']): void { for (let i = 0; i < n; i++) { const q = (t * (0.16 + rnd(i) * 0.2) + rnd(i + 40)) % 1; this.dot(mixn(x0, x1, rnd(i + 90)) + Math.sin(t * 1.4 + i) * 9, y - q * up, 2 + rnd(i + 7) * 3 * (1 - q), c[i % c.length]!, Math.sin(q * Math.PI)); } }

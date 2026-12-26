@@ -17,7 +17,7 @@ import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
 import { AIMED_ANIMS, ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, TURNED_ANIMS, pose } from './pose.ts';
 import { PROPS, type PropSprite } from './props.ts';
 import { Img } from './raster.ts';
-import { SCENES, WINDOWS } from './scenes.ts';
+import { SCENES, STACKS, WINDOWS } from './scenes.ts';
 import { RELIC_IDS, RELIC_PROPS, SOUL_PROPS, relicSheet } from './souls.ts';
 import { FOE_SHOTS, TOMB_PROPS } from './tomb.ts';
 import { BEAST_PROPS, WOOD_PROPS, WOOD_SHOTS, bakeForest } from './woods.ts';
@@ -79,5 +79,5 @@ relicSheet().save(`${OUT}/relics.png`);
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, windows: WINDOWS, relics: RELIC_IDS }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
 console.log('arte pronta');

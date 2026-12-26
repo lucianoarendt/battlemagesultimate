@@ -159,6 +159,36 @@ function forge(): Img {
   return l;
 }
 
+/** As chaminés da Companhia até perder de vista, e uma serra branca no fim delas. A fumaça que corre é da cena. */
+export const STACKS: [number, number][] = [];
+function stacks(): Img {
+  const l = layer(), far = ramp('#241c2c', '#33283a', '#4a3a4a'), mid = ramp('#17121c', '#261d2a', '#3c2e3c', '#5a4650'), near = ramp('#0b080f', '#15101a', '#251c28', '#3a2c38'), lit = hex('#ff9a3d'), none: RGBA = [0, 0, 0, 0];
+  ridge(l, 262, 120, 90, 33, ramp('#6a7890', '#9aaac0', '#ccd8e6', '#f2f8ff')); l.fill(0, 0, 470, SCENE_H - 1, (x, y) => (y > 288 + Math.max(0, x - 330) * 0.62 + Math.sin(x / 7) * 1.5 ? tone(far, 0.4, x, y, 0.5) : null));
+  for (const [x, s] of [[60, 0.55], [180, 0.5], [300, 0.46], [400, 0.36]] as const) factory(l, x, 300, s, far, lit, none, 3 + x);
+  for (const [x, s] of [[20, 1], [190, 0.9], [350, 0.74]] as const) factory(l, x, 336, s, mid, lit, none, 5 + x);
+  factory(l, 105, 384, 1.45, near, lit, none, 9); factory(l, 330, 392, 1.1, near, lit, none, 13);
+  const n = noise(14); l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 352 + (n(x / 40, 2) - 0.5) * 12 ? null : tone(near, 0.5 - (y - 350) / 90, x, y, 0.5)));
+  for (const [x, b, s] of [[20, 336, 1], [190, 336, 0.9], [350, 336, 0.74], [105, 384, 1.45], [330, 392, 1.1], [60, 300, 0.55], [300, 300, 0.46], [400, 300, 0.36]] as const) for (const [dx, h] of [[-38, 96], [-22, 82], [6, 118], [24, 104], [46, 74]] as const) STACKS.push([Math.round(x + dx * s), Math.round(b - h * s)]);
+  return l;
+}
+/** As Ruínas de Gelo: um templo quebrado diante de um lago que nunca derreteu. */
+function ruins(): Img {
+  const l = layer(), n = noise(66), snow = ramp('#5a7aa0', '#8aaac8', '#bcd4e8', '#e6f2fc', '#ffffff'), st = ramp('#1c2c48', '#304a6c', '#547698', '#86a8c4', '#c4dcec'), ice = ramp('#0c2440', '#1c4468', '#3a7498', '#7cb8d0', '#d4f2fc');
+  ridge(l, 236, 130, 100, 41, snow); ridge(l, 262, 60, 60, 12, ramp('#46688e', '#7090b2', '#a6c0d8', '#dcecf8'));
+  l.poly([[250, 150], [380, 100], [510, 150]], (x, y) => tone(st, 0.8 - (x - 250) / 420 - (y - 100) / 160, x, y, 0.4)); l.rect(244, 150, 272, 11, st[3]!); l.rect(244, 150, 272, 3, snow[4]!);
+  for (const [x, h, w] of [[264, 108, 9], [310, 108, 9], [356, 108, 9], [404, 108, 9], [450, 72, 9], [496, 108, 9], [150, 60, 11], [196, 34, 11], [566, 84, 11], [628, 46, 12]] as const) {
+    l.fill(x - w, 268 - h, x + w, 268, (px, py) => (py < 268 - h + (h < 100 ? n(px / 3, x) * 14 : 0) ? null : tone(st, 0.85 - (px - x + w) / (w * 2.6) - ((px + 400) % 5 === 0 ? 0.14 : 0), px, py, 0.3))); l.rect(x - w - 3, 262, w * 2 + 6, 7, st[3]!); if (h > 100) l.rect(x - w - 3, 268 - h, w * 2 + 6, 6, st[4]!); else l.ball(x, 268 - h + 6, w, 4, snow);
+  }
+  l.fill(330, 176, 430, 262, (x, y) => (Math.hypot(x - 380, Math.min(0, y - 214)) > 26 ? null : tone(ramp('#081428', '#10284a', '#1c4470'), 0.8 - (y - 176) / 120, x, y, 0.4)));
+  l.fill(0, 0, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 264 + (n(x / 34, 4) - 0.5) * 8 || y > 292 ? null : tone(snow, 0.9 - (y - 262) / 50 + (n(x / 9, y / 4) - 0.5) * 0.2, x, y, 0.4)));
+  l.fill(0, 284, SCENE_W - 1, SCENE_H - 1, (x, y) => (y < 286 + (n(x / 26, 7) - 0.5) * 8 ? null : tone(ice, 0.8 - (y - 286) / 210 + 0.12 * Math.max(0, 1 - Math.abs(x - 380) / 200) + (n(x / 70 + y / 40, y / 22) - 0.5) * 0.35, x, y, 0.35)));
+  // gelo, não água: reflexos retos das colunas, riscos de vento e montes de neve parados em cima
+  for (const x of [264, 310, 356, 404, 496, 150, 566]) for (let y = 292; y < 344; y++) for (let q = -8; q <= 8; q++) if ((x + q + y) % 2 === 0) l.set(x + q, y, ice[1]!);
+  const rnd = seeded(19); for (let i = 0; i < 70; i++) { const x = rnd() * SCENE_W, y = 298 + rnd() * 98, w = 12 + rnd() * 46; l.line(x, y, x + w, y - w * 0.22, ice[i % 3 ? 3 : 4]!); }
+  for (let i = 0; i < 16; i++) { const k = 0.6 + rnd() * 1.6; l.ball(rnd() * SCENE_W, 300 + i * 6, 22 * k, 3 * k, snow); }
+  return l;
+}
+
 export const SCENES: Record<string, () => Img> = {
   noite_ceu: () => sky(ramp('#070718', '#0f1030', '#1c1d4c', '#33306a', '#5a4680'), { x: 560, y: 92, r: 40, c: ramp('#8f93b8', '#c0c4e0', '#e6e8f8', '#ffffff'), halo: hex('#8a90e0') }, hex('#23224a'), 3, true),
   noite_longe: nightFar, noite_perto: nightNear, noite_frente: nightFore,
@@ -167,6 +197,8 @@ export const SCENES: Record<string, () => Img> = {
   mata_ceu: () => sky(ramp('#3a7a80', '#6aa890', '#b0cc90', '#f0e0a0', '#fff0c0'), { x: 420, y: 150, r: 26, c: ramp('#fff0b0', '#ffffff'), halo: hex('#fff6d0') }, hex('#a8c8a0'), 18, false),
   tocos_ceu: () => sky(ramp('#3a2a3a', '#6a3c40', '#a8603e', '#e09a50', '#ffd080'), { x: 520, y: 214, r: 30, c: ramp('#ffc46a', '#fff0b0'), halo: hex('#ffd080') }, hex('#5a4040'), 26, false),
   rio_ceu: () => sky(ramp('#1c3054', '#3a5a78', '#7a8a8a', '#d8a878', '#ffe0a0'), { x: 470, y: 196, r: 26, c: ramp('#ffe6a0', '#ffffff'), halo: hex('#ffe6a0') }, hex('#5a6a80'), 34, false),
-  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, vila: village, vila_lava: lava, forja: forge,
+  mata_longe: woodsFar, mata_perto: woodsNear, tocos: stumps, fabrica: yard, chamines: stacks, gelo: ruins, vila: village, vila_lava: lava, forja: forge,
+  fuligem_ceu: () => sky(ramp('#3a3440', '#5a4a50', '#8a6a5c', '#c08a60', '#e8b880'), { x: 640, y: 170, r: 22, c: ramp('#e8b880', '#ffe0b0'), halo: hex('#ffd0a0') }, hex('#4a4048'), 51, false),
+  gelo_ceu: () => sky(ramp('#1c3460', '#3a6494', '#78a8c8', '#b8dcec', '#e8f8ff'), { x: 380, y: 120, r: 24, c: ramp('#e8f8ff', '#ffffff'), halo: hex('#ffffff') }, hex('#a8c8dc'), 57, false),
   vila_ceu: () => sky(ramp('#0c0a1a', '#221632', '#4a2440', '#8a3a3a', '#d8683a'), { x: 652, y: 118, r: 15, c: ramp('#ff9a3d', '#ffd76b'), halo: hex('#ff8a3a') }, hex('#3a2434'), 44, true), rio: river,
 };

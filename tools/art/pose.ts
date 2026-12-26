@@ -27,6 +27,7 @@ export interface Pose {
   /** Brilho da magia 0..1. */ glow: number;
   /** Queda 0..1. */ fall: number;
   /** Pescoço. */ nod: number;
+  /** O sorriso falha: boca caída e testa franzida. Só nos cartazes. */ sad?: boolean;
   /** Mira, em radianos a partir da frente e para a direita da tela; nulo segura o cajado em pé. */ aim: number | null;
 }
 

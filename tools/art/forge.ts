@@ -1,6 +1,9 @@
 import { MAPS, type MapId, TILE } from '@bm/sim';
 import { gear } from './company.ts';
 import { type Act, BRASS, COAT, INK, IRON, LEATHER, N, RUST, SKIN, WOOD, legs, piece, polar, rig, set } from './foes.ts';
+import { drawIgnara } from './mages/ignara.ts';
+import { FOOT_X, FOOT_Y, FRAME } from './parts.ts';
+import { pose } from './pose.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, mix, noise, ramp, seeded, tone } from './raster.ts';
 
@@ -129,7 +132,28 @@ const SMALL = { ferreiro, fole, escoria, vagonete, capataz, lasca: (l: Img, a: A
 export const FORGE_SPRITES: Record<string, PropSprite> = {};
 for (const [id, draw] of Object.entries(SMALL)) for (const a of ['walk', 'wind', 'hit'] as const) FORGE_SPRITES[`${id}_${a}`] = set(id === 'lasca' ? 44 : 96, id === 'lasca' ? 36 : 76, id === 'lasca' ? 22 : 42, id === 'lasca' ? 30 : 68, N[a], (l, f) => draw(l, a, f));
 Object.assign(FORGE_SPRITES, BIG_PARTS(1));
-export const FORGE_POSTERS: Record<string, PropSprite> = { ...BIG_PARTS(2), ferreiro: set(88, 72, 40, 64, 6, (l, f) => ferreiro(l, 'walk', f), 3), capataz: set(88, 72, 36, 64, 1, (l) => capataz(l, 'walk', 1), 3) };
+/** Mãos em close. A dele vem da esquerda, de ferro e couro; a dela vem da direita, apontando (0) ou aberta (1). */
+const GLOVE = ramp('#121118', '#24232e', '#3b3a48', '#5a5a6c'), ROBE = ramp('#2a0a10', '#541420', '#8a2030', '#b8384a'), CREAM = ramp('#b9824a', '#f0c98e', '#fff0cf', '#ffffff'), HAND = ramp('#8a4a34', '#d08d66', '#f3bd93', '#ffe2c4');
+function gauntlet(l: Img): void {
+  piece(l, (q) => { q.poly([[-124, -17], [-62, -13], [-52, -17], [-55, -6], [-49, 2], [-56, 9], [-52, 19], [-64, 15], [-124, 21]], (_, y) => ROBE[y < -8 ? 3 : y < 4 ? 2 : 1]!); q.line(-122, 6, -62, 5, ROBE[0]!); q.line(-122, -5, -64, -4, ROBE[1]!); });
+  piece(l, (q) => q.limb(-20, -5, -2, -9, 4.2, 3.4, GLOVE)); piece(l, (q) => { q.limb(-2, -9, 7, -5, 3.2, 2, IRON); }); // polegar
+  piece(l, (q) => { q.limb(-56, 1, -34, 2, 9, 8.5, GLOVE); q.ball(-22, 3, 15, 9.4, GLOVE); });
+  piece(l, (q) => { q.poly([[-58, -11], [-34, -9], [-30, 3], [-36, 12], [-58, 13]], (x, y) => IRON[Math.max(0, Math.min(4, 3 - Math.round((y + 8) / 7) + (x > -36 ? 1 : 0)))]!); for (const y of [-6, 8]) q.disc(-52, y, 1.6, BRASS[2]!); });
+  for (const [i, len] of [[3, 17], [2, 22], [1, 24], [0, 21]] as const) { const y = 9 - i * 3.4, x = -11; piece(l, (q) => q.limb(x, y, x + len * 0.55, y + 2.4, 3.6, 3.2, GLOVE)); piece(l, (q) => { q.limb(x + len * 0.55, y + 2.4, x + len, y - 0.4, 3.2, 1.5, IRON); q.disc(x + len * 0.55, y + 2, 2, BRASS[1]!); }); }
+}
+function littleHand(l: Img, f: number): void {
+  piece(l, (q) => { q.poly([[124, -20], [50, -12], [46, -2], [50, 10], [124, 20]], (_, y) => CREAM[y < -6 ? 3 : y < 7 ? 2 : 1]!); q.line(120, 3, 60, 3, CREAM[1]!); }, EDGE); piece(l, (q) => q.limb(48, -11, 48, 10, 3.6, 3.6, BRASS), EDGE);
+  piece(l, (q) => { q.limb(46, 0, 34, 0, 6.6, 6.4, HAND); q.ball(28, 0, 10.4, 8.8, HAND); }, EDGE);
+  if (f === 0) { for (const y of [5, 1.6]) piece(l, (q) => q.ball(20, y, 5.4, 3.4, HAND), EDGE); piece(l, (q) => q.limb(22, -4.4, 3, -3, 3.4, 2.7, HAND), EDGE); piece(l, (q) => q.limb(27, -6, 17, -9.6, 3, 2.6, HAND), EDGE); }
+  else { for (const [y, x] of [[7, 9], [3, 5], [-1.2, 4], [-5, 8]] as const) piece(l, (q) => q.limb(22, y * 0.8, x, y * 1.1, 3.2, 2.7, HAND), EDGE); piece(l, (q) => q.limb(28, -6, 20, -14, 3.2, 2.6, HAND), EDGE); }
+}
+/** Pingentes de gelo no beiral das ruínas: a gota é da cena. */
+function icicles(l: Img): void {
+  const ice = ramp('#2a5a80', '#5a9cc4', '#a4dcf0', '#e4f8ff', '#ffffff');
+  for (const [x, w, h] of [[-46, 7, 34], [-32, 5, 22], [-17, 8, 46], [0, 10, 74], [18, 7, 40], [31, 5, 25], [45, 8, 50]] as const) piece(l, (q) => { q.fill(x - w, 0, x + w, h, (a, b) => { const t = b / h, r = w * (1 - t) ** 0.8 * (0.9 + 0.1 * Math.sin(b * 0.9)), d = (a - x) / Math.max(0.6, r); return Math.abs(d) > 1 ? null : ice[Math.max(0, Math.min(4, Math.round(2.6 - d * 1.7)))]!; }); }, hex('#1a3a58'));
+  piece(l, (q) => q.fill(-60, -12, 60, 3, (x, y) => ice[y < -8 ? 4 : y < -3 ? 3 : (x + 60) % 9 < 5 ? 2 : 1]!), hex('#1a3a58'));
+}
+export const FORGE_POSTERS: Record<string, PropSprite> = { ignara_so: set(FRAME, FRAME, FOOT_X, FOOT_Y, 2, (l, f) => drawIgnara(l, 'down', { ...pose('idle', f ? 4 : 0), sad: true }), 3), sincelo: set(124, 92, 62, 14, 1, icicles, 3), mao_dele: set(140, 48, 124, 24, 1, (l) => gauntlet(l), 3), mao_dela: set(130, 48, 4, 24, 2, littleHand, 3), ...BIG_PARTS(2), ferreiro: set(88, 72, 40, 64, 6, (l, f) => ferreiro(l, 'walk', f), 3), capataz: set(88, 72, 36, 64, 1, (l) => capataz(l, 'walk', 1), 3) };
 
 // ---- as chamas da vila: pequenas, com braços de fogo e um martelo cada uma
 type Kid = 'vela' | 'lareira' | 'brasa';

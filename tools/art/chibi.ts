@@ -100,7 +100,7 @@ export function face(dst: Img, r: Rig, p: Pose, f: FaceLook): void {
     for (const [x, far, out] of eyes) {
       if (f.only && out < 0) continue;
       eye(l, x, ey, m, f, far, out);
-      const by = ey - 4.6 * (f.wide ?? 1) - (big ? 0.8 : 0) - (p.glow > 0.7 ? 0.6 : 0), tilt = m === 'hurt' ? 1 : (f.wide ?? 1) < 0.9 ? -0.7 : 0.3;
+      const by = ey - 4.6 * (f.wide ?? 1) - (big ? 0.8 : 0) - (p.glow > 0.7 ? 0.6 : 0), tilt = m === 'hurt' || p.sad ? 1 : (f.wide ?? 1) < 0.9 ? -0.7 : 0.3;
       if (big) l.hair(x - 1.8, by + (out < 0 ? tilt : -tilt), x + 1.8, by + (out < 0 ? -tilt : tilt), f.brow);
     }
     const blush = f.blush;
@@ -111,6 +111,7 @@ export function face(dst: Img, r: Rig, p: Pose, f: FaceLook): void {
     const mx = cx + (r.side ? 7 : r.turned ? 3.4 : 0), my = cy + 6.2, c = f.mouth ?? hex('#7a2b33'), loud = p.glow > 0.7 || m === 'happy' || m === 'hurt';
     if (big) {
       if (loud) { l.fill(mx - 1.7, my - 0.6, mx + 1.7, my + 1.9, (x, y) => (((x - mx) / 1.6) ** 2 + ((y - my + 0.5) / 2.2) ** 2 <= 1 && y > my - 0.5 ? (y > my + 0.8 ? hex('#e8788a') : c) : null)); }
+      else if (p.sad) for (let t = -1; t <= 1; t += 0.05) l.disc(mx + t * 1.3, my + 0.7 - 0.8 * (1 - t * t), 0.25, c);
       else if (f.rest === 'cat') for (const s of [-1, 1]) for (let t = 0; t <= 1; t += 0.05) l.disc(mx + s * t * 1.7, my + Math.sin(t * Math.PI) * 0.75, 0.24, c);
       else for (let t = -1; t <= 1; t += 0.05) l.disc(mx + t * 1.5, my + (f.rest === 'flat' ? 0 : 0.8 * (1 - t * t)), 0.25, c);
     } else if (loud) { l.rect(mx - 1, my, 2, 2, c); } else if (f.rest === 'flat') l.line(mx - 1, my, mx + 0.5, my, c); else l.stamp(Math.round(mx) - 2, Math.round(my) - 1, ['M..M', '.MM.'], { M: c });

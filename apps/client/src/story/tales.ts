@@ -62,7 +62,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na clareira', fallen: 'O rio viu você chegar. E devolveu.',
   },
   vulcao: {
-    cut: 'vulcao:',
+    cut: 'vulcao2:',
     entering: 'Subindo o vulcão…', first: ASH, later: FORGE, scenes: VULCAO, boss: { name: 'A Bigorna', music: 6 },
     givers: { offer: 'Cada chama forja uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da chama para aceitar', wait: 'As chamas esperam' },
     rescue: 'A Ignara põe o ferro em brasa. Estoure um tonel perto dele, e ele racha.',
