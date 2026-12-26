@@ -59,7 +59,7 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
 async function enter(page: Page, dungeon: 'floresta' | 'vulcao' | 'ruinas', at: string, col: number, row: number, solto = true): Promise<string[]> {
   const rooms = DUNGEONS[dungeon].rooms, map = MAPS[dungeonMap(dungeon)], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
   const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: solto ? pick('cage', 'letter', 'sprout') : pick('letter', 'sprout'), frag: 0, uc: 0, duo: true };
-  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3].slice(0, { floresta: 1, vulcao: 2, ruinas: 3 }[d]), seen: ['chefe', 'metade'].map((m) => ({ floresta: 'floresta:', vulcao: 'vulcao2:', ruinas: 'gelo1:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
+  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3].slice(0, { floresta: 1, vulcao: 2, ruinas: 3 }[d]), seen: ['chefe', 'metade'].map((m) => ({ floresta: 'floresta:', vulcao: 'vulcao2:', ruinas: 'gelo2:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(true);
   return errors;
 }

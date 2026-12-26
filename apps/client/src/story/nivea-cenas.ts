@@ -87,19 +87,38 @@ const rescue: Shot[] = [
   },
 ];
 
-const STOP = 2.6, TURN = 6.6;
+const STOP = 2.6;
+/** A beira do buraco por onde ele sumiu. `rage` conta desde que ela responde; antes disso é negativo. */
+function brink(s: Cine, t: number, close: number, rage: number): void {
+  const x = s.W * 0.52, y = s.H - 70, blow = rage > 0 ? ease(span(rage, 0, 1.2)) : 0, up = rage > 0.5;
+  look(s, x + 20, mixn(s.H * 0.62, y - 40, close), mixn(1.1, 1.9, close) - blow * 0.6, () => {
+    ruins(s, 126); shade(s, 0.35 + blow * 0.15); poly(s, [[x - 62, y + 4], [x + 40, y - 2], [x + 62, y + 12], [x + 22, y + 24], [x - 70, y + 20]], '#061226'); for (let i = 0; i < 3; i++) ripple(s, x - 6, y + 12, (t - i * 0.9) / 1.6, 46);
+    for (let i = 0; i < 9; i++) { const q = span(t, i * 0.24, 1 + i * 0.24); if (q > 0 && q < 1) s.dot(x - 10 + (rnd(i) - 0.5) * 34, y + 14 - q * 5, 6 * (1 - q) + 2, '#a8e4ff', 0.9); } // as últimas bolhas
+    cracks(s, x + 66, y + 8, blow, 190, 13, 0.3); shadow(s, x + 72, y + 10, 24); s.glow(x + 72, y - 30, 160 * blow, '#bff2ff', blow); s.mage('nivea', up ? 'ult' : 'idle', up ? Math.min(7, (rage - 0.5) * 9) : t < STOP ? t * 3 : 0, x + 72, y + 8, { dir: 2, flip: true, k: 1.8, mad: rage > -1 });
+  });
+}
+/** Quando cada quadro do rosto entra: sorri, pisca, perde o sorriso, a pálpebra desce, a testa franze. */
+const FACE = [[0, 0], [0.9, 1], [1.05, 2], [2.3, 3], [3.1, 4]] as const;
 const alone: Shot[] = [
   SHIP_SHOTS.taken,
   { // a neve para no ar
-    secs: 9.6, fadeIn: 0.05, fadeOut: 0.12, cues: [[0.2, () => sfx('splash')], [TURN, () => { sfx('ice'); sfx('nova'); }], [TURN + 0.7, () => { sfx('judgment'); sfx('quake'); }]],
+    secs: 3.4, fadeIn: 0.05, fadeOut: 0.05, cues: [[0.2, () => sfx('splash')]],
+    draw(s, t) { brink(s, t, ease(span(t, 1.6, 3.4)) * 0.6, -9); flakes(s, Math.min(t, STOP), 150, { soot: 0.5, size: 1.1 }); },
+  },
+  { // o rosto dela
+    secs: 4.7, fadeIn: 0.05, fadeOut: 0.05, cues: [[1.05, () => sfx('tick')], [2.3, () => sfx('ice')], [3.1, () => { sfx('ice'); sfx('crystal'); }]],
     draw(s, t) {
-      const x = s.W * 0.52, y = s.H - 70, still = t < STOP ? t : t < TURN ? STOP : STOP, rage = t - TURN, close = ease(span(t, 3.4, 5.8)), blow = rage > 0 ? ease(span(rage, 0, 1.2)) : 0;
-      look(s, x + 20, mixn(s.H * 0.62, y - 40, close), mixn(1.1, 1.9, close) - blow * 0.6, () => {
-        ruins(s, 126); shade(s, 0.35 + blow * 0.15); poly(s, [[x - 62, y + 4], [x + 40, y - 2], [x + 62, y + 12], [x + 22, y + 24], [x - 70, y + 20]], '#061226'); for (let i = 0; i < 3; i++) ripple(s, x - 6, y + 12, (t - i * 0.9) / 1.6, 46);
-        for (let i = 0; i < 9; i++) { const q = span(t, i * 0.24, 1 + i * 0.24); if (q > 0 && q < 1) s.dot(x - 10 + (rnd(i) - 0.5) * 34, y + 14 - q * 5, 6 * (1 - q) + 2, '#a8e4ff', 0.9); } // as últimas bolhas
-        cracks(s, x + 66, y + 8, blow, 190, 13, 0.3); shadow(s, x + 72, y + 10, 24); s.glow(x + 72, y - 30, 160 * blow, '#bff2ff', blow); s.mage('nivea', rage > 0.5 ? 'ult' : 'idle', rage > 0.5 ? Math.min(7, (rage - 0.5) * 9) : t < STOP ? t * 3 : 0, x + 72, y + 8, { dir: 2, flip: true, k: 1.8 });
-      });
-      if (rage < 0) flakes(s, still, 150, { soot: 0.5, size: 1.1 }); else { flakes(s, STOP + rage ** 2 * 5, 260, { wind: 420, size: 1 + blow * 0.5 }); for (let i = 0; i < 40; i++) { const q = (rage * (1.2 + rnd(i)) + rnd(i + 3)) % 1; s.g.save(); s.g.globalAlpha = 0.35 * blow; s.g.fillStyle = '#ffffff'; s.g.fillRect(q * (s.W + 260) - 200, rnd(i + 8) * s.H, 70 + rnd(i) * 130, 2); s.g.restore(); } s.shake(0.45 * blow); }
+      const f = FACE.findLast(([at]) => t >= at)![1], cold = ease(span(t, 2.3, 4)), k = mixn(2.5, 3.5, ease(t / 4.7)), x = s.W * 0.5 + 8 * k, y = s.H * 0.5 + 92 * k;
+      ruins(s, 126); shade(s, 0.5 + cold * 0.2); s.glow(x - 20, s.H * 0.5, 230, '#7fdcff', 0.3 + cold * 0.7); flakes(s, STOP, 60, { soot: 0.5, size: 1.6 }); // parada no ar
+      s.sprite('posters', POSTERS['nivea_rosto'], f, x + (t > 3.1 && t < 3.25 ? Math.sin(t * 90) * 2 : 0), y, { k, flip: true, ...(cold > 0.02 ? { tint: '#8fd4f0', tk: cold * 0.16 } : {}) });
+      for (let i = 0; i < 3; i++) steam(s, x - 42 * k, s.H * 0.62, span(t, 3.3 + i * 0.12, 4.6 + i * 0.12) * 1.3 + (t < 3.3 + i * 0.12 ? 9 : 0), 4); // o fôlego, que sai gelado
+    },
+  },
+  { // e a nevasca
+    secs: 3.7, fadeIn: 0.05, fadeOut: 0.12, cues: [[0.5, () => { sfx('ice'); sfx('nova'); }], [1.2, () => { sfx('judgment'); sfx('quake'); }]],
+    draw(s, t) {
+      const rage = t - 0.5, blow = rage > 0 ? ease(span(rage, 0, 1.2)) : 0; brink(s, 9, 1, Math.max(-0.9, rage));
+      if (rage < 0) flakes(s, STOP, 150, { soot: 0.5, size: 1.1 }); else { flakes(s, STOP + rage ** 2 * 5, 260, { wind: 420, size: 1 + blow * 0.5 }); for (let i = 0; i < 40; i++) { const q = (rage * (1.2 + rnd(i)) + rnd(i + 3)) % 1; s.g.save(); s.g.globalAlpha = 0.35 * blow; s.g.fillStyle = '#ffffff'; s.g.fillRect(q * (s.W + 260) - 200, rnd(i + 8) * s.H, 70 + rnd(i) * 130, 2); s.g.restore(); } s.shake(0.45 * blow); }
       s.flash(rage > 0.7 ? 0.7 * (1 - span(rage, 0.7, 1.2)) : 0, '#d8f5fd');
     },
   },

@@ -123,8 +123,8 @@ export class Cine {
     t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, tmp.width, tmp.height); g.drawImage(tmp, 0, 0, this.W, this.H, 0, 0, this.W, this.H);
   }
   /** Mago em tamanho de jogo, de lado (`dir` 2) ou de costas. */
-  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number } = {}): void {
-    const img = this.assets.mage(kind), F = ATLAS.frame; if (!img) return;
+  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number; mad?: boolean } = {}): void {
+    const img = (o.mad && kind === 'nivea' && this.assets.mage('nivea_brava')) || this.assets.mage(kind), F = ATLAS.frame; if (!img) return;
     const a = ATLAS.anims[anim], aimed = ATLAS.aimed.includes(anim), dir = o.dir ?? 2, i = (anim === 'victory' ? ATLAS.victoryAt : aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + (Math.floor(f) % a.n);
     this.stamp(img, (i % ATLAS.cols) * F, Math.floor(i / ATLAS.cols) * F, F, F, ATLAS.footX, ATLAS.footY, x, y, o);
   }

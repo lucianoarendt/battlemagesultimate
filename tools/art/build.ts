@@ -1,6 +1,6 @@
 // Gera toda a arte do jogo em apps/client/public/art. Uso: npm run art
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { DUNGEON_IDS, MAGE_IDS, MAP_IDS, dungeonMap } from '@bm/sim';
+import { DUNGEON_IDS, MAGE_IDS, MAP_IDS, type MageId, dungeonMap } from '@bm/sim';
 import { buildDisplayFont } from './display-font.ts';
 import { bakeDungeon } from './dungeon-ground.ts';
 import { buildFont } from './font.ts';
@@ -32,15 +32,18 @@ const COLS = 28, perAim = total(AIMED_ANIMS), perDir = total(TURNED_ANIMS), turn
 const tips: Record<string, [number, number][]> = {};
 const BIG = 3, BIG_COLS = 7, bigTotal = BIG_ANIMS.reduce((a, k) => a + ANIMS[k], 0);
 
-for (const id of MAGE_IDS) {
+/** A Nívea sozinha no lago, de testa franzida: a mesma folha da arena, sem as pontas de cajado nem o retrato. */
+const MOODS: readonly (readonly [MageId, string, number])[] = [['nivea', 'nivea_brava', 1]];
+for (const [id, name, mad] of [...MAGE_IDS.map((m) => [m, m, 0] as const), ...MOODS]) {
   const sheet = new Img(COLS * FRAME, Math.ceil((victoryAt + ANIMS.victory) / COLS) * FRAME);
   let i = 0;
-  const put = (dir: (typeof DIRS)[number], a: Anim, f: number, aim: number | null): void => { const fr = layer(); MAGE_ART[id](fr, dir, pose(a, f, aim)); sheet.blit(fr, (i % COLS) * FRAME, Math.floor(i / COLS) * FRAME); i++; };
+  const put = (dir: (typeof DIRS)[number], a: Anim, f: number, aim: number | null): void => { const fr = layer(); MAGE_ART[id](fr, dir, { ...pose(a, f, aim), mad }); sheet.blit(fr, (i % COLS) * FRAME, Math.floor(i / COLS) * FRAME); i++; };
   const tip: [number, number][] = tips[id] = [];
   for (const dir of DIRS) for (const off of AIM_OFFSETS) for (const a of AIMED_ANIMS) for (let f = 0; f < ANIMS[a]; f++) { put(dir, a, f, YAW[dir] + off * AIM_STEP); if (a === 'cast' && f === 2) { const [x, y] = along(lastTip, 0, 6); tip.push([Math.round(x), Math.round(y)]); } }
   for (const dir of DIRS) for (const a of TURNED_ANIMS) for (let f = 0; f < ANIMS[a]; f++) put(dir, a, f, a === 'hurt' ? YAW[dir] : null);
   for (let f = 0; f < ANIMS.victory; f++) put('down', 'victory', f, null);
-  sheet.save(`${OUT}/mage_${id}.png`);
+  sheet.save(`${OUT}/mage_${name}.png`);
+  if (mad) continue;
   // Retrato grande, de frente: as mesmas funções em resolução tripla
   const big = new Img(BIG_COLS * FRAME, Math.ceil(bigTotal / BIG_COLS) * FRAME, BIG);
   let b = 0;

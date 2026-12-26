@@ -1,5 +1,8 @@
 import { MAPS, type MapId, TILE } from '@bm/sim';
 import { gear, saw } from './company.ts';
+import { drawNivea } from './mages/nivea.ts';
+import { FOOT_X, FOOT_Y, FRAME } from './parts.ts';
+import { pose } from './pose.ts';
 import { type Act, BRASS, COAT, INK, IRON, LEATHER, N, SKIN, WOOD, legs, piece, polar, rig, set } from './foes.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, mix, noise, ramp, seeded, tone } from './raster.ts';
@@ -283,6 +286,7 @@ function hollow(l: Img): void {
 }
 export const ICE_POSTERS: Record<string, PropSprite> = {
   ...SHIP_PARTS(2),
+  /** O rosto dela de lado: sorrindo, piscando, sem o sorriso, a pálpebra descendo, brava. */ nivea_rosto: set(FRAME, FRAME, FOOT_X, FOOT_Y, 5, (l, f) => drawNivea(l, 'side', { ...pose('idle', f === 1 ? 4 : 0, Math.PI / 2), bob: 0, nod: 0, mad: [0, 0, 0.35, 0.7, 1][f]! }), 3),
   mulher: set(52, 60, 24, 54, 8, mulher, 3), palma: set(160, 52, 112, 26, 4, palm, 3), vazio: set(208, 104, 104, 70, 1, (l) => hollow(l), 2),
   cadeira: set(36, 58, 18, 50, 2, (l, f) => chair(l, 0, f === 1), 3), guardado: set(30, 44, 15, 40, 3, (l, f) => figure(l, -1, -2, 0.95, [-0.8, 0.6, -1.4][f]!), 3), bloco_gelo: set(56, 60, 28, 52, 4, (l, f) => block(l, 21, 42, things[f]!), 3),
   redoma: { ...set(90, 112, 45, 98, 1, (l) => { const pts = [[-33, 2], [-36, -62], [-22, -88], [4, -94], [28, -80], [35, -48], [32, 2]] as const; l.poly(pts, (x, y) => ((x + y * 0.4 + 400) % 31 < 3 ? hex('#ffffff', 170) : hex(x > 22 ? '#3f86b8' : '#9fdcf4', x > 26 || x < -30 ? 170 : 74))); pts.forEach((a, i) => l.line(a[0]!, a[1]!, pts[(i + 1) % pts.length]![0]!, pts[(i + 1) % pts.length]![1]!, PALE[4]!, 2)); }, 3) },

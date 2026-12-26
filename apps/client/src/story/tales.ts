@@ -98,7 +98,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na vila', fallen: 'Ele sempre teve as mãos frias. Isso não prova nada.',
   },
   ruinas: {
-    cut: 'gelo1:',
+    cut: 'gelo2:',
     entering: 'Atravessando a neve…', first: SHORE, later: FROST, scenes: RUINAS, boss: { name: 'O Quebra-Gelo', music: 6 },
     givers: { offer: 'O lago ergue três lembranças. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado do bloco para levar emprestado', wait: 'As lembranças esperam' },
     rescue: 'A Nívea faz chão onde só há água.',

@@ -28,6 +28,7 @@ export interface Pose {
   /** Queda 0..1. */ fall: number;
   /** Pescoço. */ nod: number;
   /** O sorriso falha: boca caída e testa franzida. Só nos cartazes. */ sad?: boolean;
+  /** A serena se fecha: 0 sorri, 0.35 perde o sorriso, 1 está brava. */ mad?: number;
   /** Mira, em radianos a partir da frente e para a direita da tela; nulo segura o cajado em pé. */ aim: number | null;
 }
 

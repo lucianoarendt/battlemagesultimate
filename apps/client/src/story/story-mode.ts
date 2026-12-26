@@ -77,6 +77,7 @@ export class StoryMode {
     const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket, who = [def.hero, ...(def.ally ? [def.ally] : []), ...(def.escort ? [def.escort] : [])], { tale } = this;
     this.host.show(waiting(tale.entering, () => this.map()));
     for (const m of who) { assets.mage(m); assets.giant(m); }
+    if (def.ally === 'nivea') assets.mage('nivea_brava');
     await assets.ready([...tale.first, 'foes', 'relics', `ground_${dungeonMap(this.dungeon)}`]);
     while (who.some((m) => !assets.mage(m))) await new Promise((r) => setTimeout(r, 40));
     return ticket === this.ticket;

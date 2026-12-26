@@ -477,7 +477,7 @@ export class Scene {
   private drawOneMage(g: G, rs: RenderState, i: 0 | 1, again = false): void {
     const { s } = rs, m = s.mages[i], time = rs.mageTime[i], v = this.session!.viewer, { light } = this;
     const air = getStatus(m, 'air'), lift = air ? Math.sin((1 - air.t / secs(0.55)) * Math.PI) * 34 : 0;
-    const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), this.motion(m, i));
+    const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), this.motion(m, i)); if (s.story?.sunk) shot.mad = true;
     const hidden = hasStatus(m, 'invis') || (v !== null && i === v && inBush(s, i));
     if (this.coming !== null) {
       const k = 1 - (1 - this.coming / ARRIVE) ** 3, side = i === 0 ? -1 : 1, x = m.x + side * 230 * (1 - k), run = { anim: 'dash', frame: Math.floor(this.clock * 14) % 4, dir: 2, off: 0, flip: side > 0 } as const;

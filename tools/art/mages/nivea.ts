@@ -18,7 +18,7 @@ function flake(l: Img, x: number, y: number, r: number, a: number, c: RGBA): voi
 }
 
 export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
-  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy, k } = r, drag = p.sway * 1.1 - (side ? p.lean * 0.7 : 0), hem = side ? 9.4 : 11.5;
+  const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy, k } = r, drag = p.sway * 1.1 - (side ? p.lean * 0.7 : 0), hem = side ? 9.4 : 11.5, small = dst.s === 1;
   const staff = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
     part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (17) * r.len, Math.min(r.butt, Math.max(3, -hy)), SILVER); });
@@ -53,7 +53,10 @@ export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
   ear(-1); ear(1);
   if (r.turned) part(dst, (l) => l.ball(headX - (side ? 3.4 : 1.8), headY, 10.6, 11.4, ROBE), EDGE);
   if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#1d2a66'), hex('#2a55b8'), hex('#4aa8f0'), hex('#c4f6ff')], brow: HAIR[0]!, blush: hex('#f5a3b8'), lashes: true, mouth: hex('#a04a5e'), soft: true, calm: true });
-  part(dst, (l) => { if (!back) { fringe(l, r, HAIR, side ? [[-1, -3.2, 5.5, 2.8], [3, 2.6, -1.2, 3], [6, 8.6, -0.8, 2.6]] : r.turned ? [[-6, -7.5, 6, 3], [-1, -3, 0, 3.4], [3, 3, -1.6, 3.2], [6, 9, -0.5, 2.6]] : [[-7, -9.5, 7, 2.8], [7, 9.5, 7, 2.8], [-4, -6.5, -0.5, 3.2], [4, 6.5, -0.5, 3.2], [-1.4, -2, -1.8, 2.8], [1.4, 2, -1.8, 2.8]], drag * 0.3); } }, EDGE);
+  part(dst, (l) => { if (!back) { fringe(l, r, HAIR, side ? [[-1, -3.2, 5.5, 2.8], [2.4, 1.4, small && !p.mad ? 0.2 : -1.2, 2.8], [6, 8.6, small && !p.mad ? -1.6 : -0.8, small && !p.mad ? 1.9 : 2.6]] : r.turned ? [[-6, -7.5, 6, 3], [-1, -3, 0, 3.4], [3, 3, -1.6, 3.2], [6, 9, -0.5, 2.6]] : [[-7, -9.5, 7, 2.8], [7, 9.5, 7, 2.8], [-4, -6.5, -0.5, 3.2], [4, 6.5, -0.5, 3.2], [-1.4, -2, -1.8, 2.8], [1.4, 2, -1.8, 2.8]], drag * 0.3); } }, EDGE);
+  if (!back && !small && p.mad === 1) part(dst, (l) => { // a testa franzida aparece por cima da franja
+    for (const [x, o] of side ? [[headX + 5.8, 1]] as const : r.turned ? [[headX + 0.5, 1], [headX + 7.7, -1]] as const : [[headX - 4.8, 1], [headX + 4.8, -1]] as const) l.limb(x - o * 3, headY - 3.7, x + o * 2.9, headY - 1, 0.5, 0.85, [EDGE, EDGE]);
+  }, null);
   part(dst, (l) => cap(l, r, ROBE, { rx: 12, ry: 11.6, line: back ? 0 : -6, nape: false }), EDGE);
   if (!back) part(dst, (l) => { // aro de pele em volta do rosto
     if (side) { for (let i = 0; i <= 13; i++) { const a = Math.PI * (0.62 + (i / 13) * 1.06); l.ball(headX + 2.4 + Math.cos(a) * 8.6, headY + 0.2 + Math.sin(a) * 9.8, 2, 2, FUR); } return; }

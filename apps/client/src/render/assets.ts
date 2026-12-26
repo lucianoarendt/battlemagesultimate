@@ -16,7 +16,7 @@ export interface Assets {
   /** Cartazes: os mesmos magos com o triplo da resolução. */
   big: Record<MageId, HTMLImageElement>;
   /** Folha da arena, com todas as direções. É grande: cada uma só é baixada quando o mago aparece. Nulo enquanto não chega. */
-  mage(id: MageId): HTMLImageElement | null;
+  mage(id: MageId | 'nivea_brava'): HTMLImageElement | null;
   /** Criaturas da suprema dele. Também só baixa quando o mago aparece. */
   giant(id: MageId): HTMLImageElement | null;
   /** Folhas da história, baixadas no primeiro uso. Nulo enquanto não chegam. */

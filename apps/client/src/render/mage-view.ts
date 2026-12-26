@@ -5,7 +5,7 @@ import type { Facing, Gait } from './facing.ts';
 const tmp = document.createElement('canvas');
 tmp.width = tmp.height = ATLAS.frame;
 const tg = tmp.getContext('2d')!;
-export interface Shot extends Facing { anim: AnimName; frame: number }
+export interface Shot extends Facing { anim: AnimName; frame: number; /** A Nívea de testa franzida, enquanto o Necromante está no fundo do lago. */ mad?: boolean }
 /** O que a cena sabe do movimento, para as pernas acompanharem. */
 export interface Motion { moving: boolean; gait: Gait; reverse: boolean }
 export const STILL: Motion = { moving: false, gait: 'walk', reverse: false };
@@ -35,7 +35,7 @@ export function drain(t: CanvasRenderingContext2D, img: CanvasImageSource, sx: n
   t.save(); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = Math.min(1, k); t.filter = 'grayscale(1) brightness(0.8)'; t.drawImage(img, sx, sy, w, h, 0, 0, w, h); t.restore();
 }
 export function drawMage(g: CanvasRenderingContext2D, assets: Assets, kind: MageId, shot: Shot, x: number, y: number, alpha = 1, tint: Tint | null = null, scale = 1, rot = 0): void {
-  const sheet = assets.mage(kind); assets.giant(kind); if (!sheet) return; // ainda baixando
+  const sheet = (shot.mad && kind === 'nivea' && assets.mage('nivea_brava')) || assets.mage(kind); assets.giant(kind); if (!sheet) return; // ainda baixando
   const F = ATLAS.frame, at = ATLAS.anims[shot.anim].at + shot.frame;
   const i = shot.anim === 'victory' ? ATLAS.victoryAt + at : AIMED.has(shot.anim) ? (shot.dir * 3 + shot.off + 1) * ATLAS.perAim + at : ATLAS.turnedAt + shot.dir * ATLAS.perDir + at;
   const sx = (i % ATLAS.cols) * F, sy = Math.floor(i / ATLAS.cols) * F;
