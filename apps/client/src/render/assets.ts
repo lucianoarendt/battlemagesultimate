@@ -8,6 +8,8 @@ export const PROPS = atlas.props as Record<string, SpriteMeta>;
 export const FX = atlas.fx as Record<string, SpriteMeta>;
 
 export interface Assets {
+  /** Cartazes: os mesmos magos com o triplo da resolução. */
+  big: Record<MageId, HTMLImageElement>;
   mages: Record<MageId, HTMLImageElement>;
   ground: Record<MapId, HTMLImageElement>;
   tide: Partial<Record<MapId, HTMLImageElement>>;
@@ -27,11 +29,11 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
   const all = async <K extends string>(keys: K[], prefix: string): Promise<Record<K, HTMLImageElement>> =>
     Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await get(prefix + k)] as const))) as Record<K, HTMLImageElement>;
   const tides = MAP_IDS.filter((id) => MAPS[id].mechanics.some((m) => m.type === 'tide'));
-  const [mages, ground, tide, props, fx, icons, water, lava] = await Promise.all([
-    all(MAGE_IDS, 'mage_'), all(MAP_IDS, 'ground_'), all(tides, 'tide_'), get('props'), get('fx'), get('icons'), get('water'), get('lava'),
-    document.fonts.load('10px BattleMages'),
+  const [mages, big, ground, tide, props, fx, icons, water, lava] = await Promise.all([
+    all(MAGE_IDS, 'mage_'), all(MAGE_IDS, 'big_'), all(MAP_IDS, 'ground_'), all(tides, 'tide_'), get('props'), get('fx'), get('icons'), get('water'), get('lava'),
+    document.fonts.load('10px BattleMages'), document.fonts.load('10px Runa'),
   ]);
-  return { mages, ground, tide, props, fx, icons, water, lava };
+  return { mages, big, ground, tide, props, fx, icons, water, lava };
 }
 
 /** Desenha um quadro de props/fx com o ponto de apoio em (x, y). */

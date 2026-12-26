@@ -28,7 +28,7 @@ export class Player {
   }
 
   async create(): Promise<string> {
-    await this.page.getByTestId('create').click();
+    await this.page.getByTestId('friend').click(); await this.page.getByTestId('create').click();
     const code = this.page.getByTestId('code');
     await expect(code).toHaveText(/^[A-Z2-9]{5}$/);
     return (await code.textContent())!;

@@ -49,7 +49,7 @@ function skull(dst: Img, r: Rig, p: Pose, grow: number): void {
     l.fill(x - 11, y - 11, x + 11, y + 7, (a, b) => {
       const u = (a - x) / 10.4, v = (b - y + 1) / (b < y - 1 ? 9.6 : 7.4), w = v > 0.45 ? 1 + (v - 0.45) * 0.2 : 1;
       if ((u / w) ** 2 + v * v > 1) return null;
-      return v < -0.45 && u < 0.1 && u > -0.65 ? BONE[3]! : u > 0.62 || v > 0.78 ? BONE[1]! : BONE[2]!;
+      return ((u + 0.32) / 0.4) ** 2 + ((v + 0.58) / 0.26) ** 2 < 1 ? BONE[3]! : (u + 0.26) ** 2 + (v + 0.16) ** 2 > 1.05 ? BONE[1]! : BONE[2]!;
     });
     if (back) { l.hair(x - 2, y - 8, x + 1, y - 3, BONE[0]!); l.hair(x + 1, y - 3, x - 1, y, BONE[0]!); return; }
     const dark = hex('#15101c'), eyes: readonly [number, number][] = side ? [[x + 1, 3.2], [x + 7.4, 2]] : [[x - 4.4, 3.3], [x + 4.4, 3.3]];

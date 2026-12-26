@@ -19,6 +19,8 @@ export class Hud {
   private readonly clock: (v: string | number) => void;
   private readonly say = h('div', { class: 'announce', 'aria-live': 'polite' });
   private readonly note = h('div', { class: 'note', role: 'status' });
+  /** A entrada "VS" cobre o começo da contagem. */
+  hushed = false;
   private lastCount = 0; private sudden = false;
 
   constructor(assets: Assets, s: MatchState, names: [string, string], keys: { seat: 0 | 1; labels: readonly string[] }[], onMenu: () => void) {
@@ -34,13 +36,13 @@ export class Hud {
     const rows = keys.map(({ seat, labels }) => {
       const kind = s.mages[seat].kind, slots = MAGES[kind].abilities.map((a, k): Slot => {
         const cd = h('i', { class: 'cd' }), left = h('b');
-        const el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, abilityIcon(assets, MAGE_IDS.indexOf(kind), k), cd, left, h('kbd', {}, labels[k]!), h('small', {}, String(a.mana)));
+        const el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, abilityIcon(assets, MAGE_IDS.indexOf(kind), k), cd, left, h('kbd', {}, labels[k]!));
         return { el, cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { left.textContent = v; }), cls: bind((v) => { if (v === 'ready' && el.className.includes('cooling') && k > 0) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 300); } el.classList.toggle('cooling', v === 'cooling'); el.classList.toggle('poor', v === 'poor'); }) };
       });
       this.bars.push({ seat, slots });
       return h('div', { class: `abilities seat${seat}` }, ...slots.map((x) => x.el));
     });
-    this.el = h('div', { class: `hud ${keys.length > 1 ? 'duo' : ''}` }, h('div', { class: 'top' }, side(0), time, side(1)), h('button', { class: 'btn gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.say, this.note, ...rows);
+    this.el = h('div', { class: `hud ${keys.length > 1 ? 'duo' : ''}` }, h('div', { class: 'top' }, side(0), time, side(1)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.say, this.note, ...rows);
   }
 
   announce(text: string, cls = '', ms = 1200): void {
@@ -54,7 +56,7 @@ export class Hud {
     s.mages.forEach((m, i) => { const u = this.sides[i]!; u.hp(clamp(m.hp, 0, 100)); u.mana(Math.round(clamp(m.mana / 2, 0, 100))); u.pips(s.score[i as 0 | 1]); u.low(m.hp > 0 && m.hp <= 25 ? '1' : '0'); });
     const left = Math.ceil((SUDDEN_DEATH - s.ft) / TICK_RATE);
     this.clock(left > 0 ? left : '!!');
-    if (left <= 0 && !this.sudden && s.phase === 'fight') { this.sudden = true; this.announce('MORTE SÚBITA', 'bad', 1800); sfx('bell'); }
+    if (left <= 0 && !this.sudden && s.phase === 'fight') { this.sudden = true; this.announce('Morte súbita', 'bad', 1800); sfx('bell'); }
     if (left > 0) this.sudden = false;
     for (const { seat, slots } of this.bars) {
       const m = s.mages[seat];
@@ -65,7 +67,7 @@ export class Hud {
     }
     if (s.phase === 'countdown') {
       const n = Math.ceil(s.pt / TICK_RATE);
-      if (n !== this.lastCount && n > 0 && n <= 3) { this.lastCount = n; if (n === 3) this.announce(`RODADA ${s.round}`, '', 950); else this.announce(String(n), 'count', 950); sfx('count'); }
+      if (n !== this.lastCount && n > 0 && n <= 3) { this.lastCount = n; if (this.hushed) return; if (n === 3) this.announce(`Rodada ${s.round}`, '', 950); else this.announce(String(n), 'count', 950); sfx('count'); }
     } else this.lastCount = 0;
   }
 }

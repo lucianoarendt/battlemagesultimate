@@ -10,3 +10,6 @@ export function saveSettings(patch: Partial<Settings>): void {
   Object.assign(settings, patch);
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* navegação privada: vale só nesta visita */ }
 }
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+/** A pessoa pediu ao sistema menos movimento. */
+export const calm = (): boolean => still.matches;

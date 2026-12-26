@@ -7,8 +7,8 @@ import { h } from './ui/dom.ts';
 const ui = document.querySelector<HTMLDivElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
 
 async function boot(): Promise<void> {
-  const bar = h('i'), load = h('section', { class: 'screen center' }, h('div', { class: 'panel' }, h('p', {}, 'Acendendo os cajados…'), h('div', { class: 'bar mana', style: 'width:240px;height:14px' }, bar)));
-  bar.className = 'fill'; ui.append(load);
+  const bar = h('i'), load = h('section', { class: 'screen center waiting' }, h('p', {}, 'Acendendo os cajados…'), h('div', { class: 'load' }, bar));
+  ui.append(load);
   const assets = await loadAssets((p) => { bar.style.width = `${p * 100}%`; });
   const app = new App(canvas, ui, assets);
   for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, unlockAudio);
@@ -22,4 +22,4 @@ async function boot(): Promise<void> {
   };
   requestAnimationFrame(loop);
 }
-boot().catch((e: unknown) => { console.error(e); ui.replaceChildren(h('section', { class: 'screen center' }, h('div', { class: 'panel' }, h('p', { role: 'alert' }, 'O jogo não carregou. Recarregue a página.')))); });
+boot().catch((e: unknown) => { console.error(e); ui.replaceChildren(h('section', { class: 'screen center waiting' }, h('p', { role: 'alert' }, 'O jogo não carregou. Recarregue a página.'))); });

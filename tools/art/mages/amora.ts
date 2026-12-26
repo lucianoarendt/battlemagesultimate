@@ -67,6 +67,6 @@ export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
 function shower(dst: Img, p: Pose): void {
   const t = Math.min(1, (p.f - 3) / 4), beat = 1 + 0.06 * Math.sin(p.f * 1.6);
   aura(dst, 0, -30, 36, ROSE, 0.6 * t);
-  part(dst, (l) => heart(l, 0, -32, 27 * t * beat + 2, [hex('#e83a7a', 144), hex('#ff6c9c', 160), hex('#ffb0c8', 160), hex('#ffd8e4', 192)]), null);
+  part(dst, (l) => heart(l, 0, -32, 27 * t * beat + 2, [hex('#e83a7a', 144), hex('#ff6c9c', 160), hex('#ff8cb2', 160)]), null);
   for (let i = 0; i < 10; i++) part(dst, (l) => heart(l, ((i * 41) % 86) - 43, -4 - ((i * 23 + p.f * 6) % 74), 1.8 + (i % 3), LOVE), EDGE);
 }

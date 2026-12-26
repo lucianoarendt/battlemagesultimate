@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import { ACCENTED, GLYPHS, glyphCells } from './glyphs.ts';
-import { Img, type RGBA, hex, mix } from './raster.ts';
 
 const PX = 100, UP = 7;
 
@@ -26,26 +25,4 @@ export function buildFont(file: string): void {
   ];
   const font = new opentype.Font({ familyName: 'BattleMages', styleName: 'Regular', unitsPerEm: 1000, ascender: 1000, descender: -200, glyphs });
   writeFileSync(file, Buffer.from(font.toArrayBuffer()));
-}
-
-/** Letreiro do título: letras grandes com degradê, brilho e contorno duplo. */
-export function buildLogo(file: string): void {
-  const K = 6, words = ['BATTLE', 'MAGES'], widths = words.map((w) => [...w].reduce((a, c) => a + (glyphCells(c).width + 1) * K, -K));
-  const W = Math.max(...widths) + 40, img = new Img(W, 130);
-  const inks: [RGBA, RGBA][] = [[hex('#ffe9b0'), hex('#c8433a')], [hex('#dff1ff'), hex('#3f7fe0')]];
-  words.forEach((word, wi) => {
-    const l = new Img(W, 130);
-    let x = Math.round((W - widths[wi]!) / 2); const y0 = 12 + wi * 56;
-    for (const ch of word) {
-      const { cells, width } = glyphCells(ch), on = new Set(cells.map((c) => `${c.x},${c.y}`)), [hi, lo] = inks[wi]!;
-      for (const c of cells) for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) {
-        const t = (c.y * K + j) / (7 * K), top = j === 0 && !on.has(`${c.x},${c.y - 1}`), bot = j >= K - 2 && !on.has(`${c.x},${c.y + 1}`);
-        l.set(x + c.x * K + i, y0 + c.y * K + j, top ? hex('#ffffff') : bot ? mix(lo, hex('#10060c'), 0.55) : mix(hi, lo, Math.round(t * 6) / 6));
-      }
-      x += (width + 1) * K;
-    }
-    l.outline(hex('#1a0a12')); l.outline(hex('#1a0a12')); l.outline(hex('#5c151b'));
-    img.blit(l);
-  });
-  img.save(file);
 }

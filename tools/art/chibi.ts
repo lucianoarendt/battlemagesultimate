@@ -161,6 +161,6 @@ export function heart(l: Img, x: number, y: number, r: number, c: Ramp): void {
   l.fill(x - r * 1.2, y - r * 1.1, x + r * 1.2, y + r * 1.2, (px, py) => {
     const u = (px - x) / r, v = -(py - y) / r + 0.15, q = u * u + v * v - 0.62;
     if (q ** 3 * 1.6 - u * u * v ** 3 > 0) return null;
-    return u < -0.25 && v > 0.2 && u > -0.65 && v < 0.65 ? c[c.length - 1]! : v < -0.35 || u > 0.55 ? c[0]! : c[1]!;
+    return ((u + 0.46) / 0.15) ** 2 + ((v - 0.5) / 0.24) ** 2 < 1 + (l.s < 2 ? 0.6 : 0) ? c[c.length - 1]! : v < -0.35 || u > 0.55 ? c[0]! : c[1]!;
   });
 }

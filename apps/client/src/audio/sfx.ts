@@ -1,3 +1,4 @@
+import type { MageId } from '@bm/sim';
 import { audioTime, noise, tone } from './synth.ts';
 
 type Play = (pan: number) => void;
@@ -36,8 +37,22 @@ const SFX = {
   go: () => { tone({ f: 880, d: 0.35, v: 0.15 }); tone({ f: 1320, d: 0.35, type: 'triangle', v: 0.14 }); },
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ f, d: 0.22, v: 0.12, at: i * 0.11 })),
   lose: () => [392, 349, 311, 262].forEach((f, i) => tone({ f, d: 0.3, type: 'triangle', v: 0.18, at: i * 0.17 })),
-  ui: () => tone({ f: 620, to: 780, d: 0.05, v: 0.07 }),
+  ui: () => { tone({ f: 740, to: 988, d: 0.12, type: 'sine', v: 0.09 }); tone({ f: 1976, d: 0.2, type: 'sine', v: 0.02, at: 0.03 }); },
+  seal: () => { tone({ f: 73, to: 55, d: 0.9, type: 'sine', v: 0.4 }); for (const [i, f] of [294, 440, 587, 880].entries()) tone({ f, d: 1.1, type: 'sine', v: 0.09, at: i * 0.05, attack: 0.02 }); noise({ f: 500, to: 4000, d: 0.5, kind: 'bandpass', q: 2, v: 0.12 }); },
+  versus: () => { tone({ f: 49, to: 37, d: 1.6, type: 'sine', v: 0.6 }); noise({ f: 300, to: 3200, d: 0.4, kind: 'bandpass', q: 1.5, v: 0.4 }); noise({ f: 2200, to: 120, d: 1.1, v: 0.5, at: 0.38 }); for (const f of [147, 220, 311]) tone({ f, d: 1.5, type: 'triangle', v: 0.1, at: 0.4, attack: 0.03 }); },
 } satisfies Record<string, Play>;
+
+/** Som da animação de escolha, no mesmo tempo dos quadros dela: um começo baixo e o efeito perto de 0,4 s. */
+const PICK: Record<MageId, Play> = {
+  necromante: (p) => { tone({ f: 82, to: 62, d: 1.2, type: 'sine', v: 0.4, pan: p }); for (let i = 0; i < 4; i++) tone({ f: 330 + i * 87, to: 520 + i * 120, d: 0.7, type: 'sine', v: 0.09, at: 0.25 + i * 0.13, attack: 0.15, pan: p }); noise({ f: 500, to: 1600, d: 0.9, kind: 'bandpass', q: 6, v: 0.3, at: 0.2, pan: p }); },
+  roberson: (p) => { for (let i = 0; i < 5; i++) tone({ f: 520 + i * 140, d: 0.05, type: 'triangle', v: 0.16, at: i * 0.06, pan: p }); noise({ f: 220, to: 1100, d: 0.8, v: 0.45, at: 0.35, pan: p }); for (let i = 0; i < 6; i++) noise({ f: 1400 + i * 260, d: 0.07, kind: 'bandpass', q: 5, v: 0.4, at: 0.42 + i * 0.09, pan: p }); tone({ f: 98, to: 147, d: 0.9, type: 'triangle', v: 0.2, at: 0.35, attack: 0.1, pan: p }); },
+  ignara: (p) => { noise({ f: 300, to: 900, d: 0.4, v: 0.35, pan: p }); noise({ f: 1500, to: 180, d: 0.9, v: 0.65, at: 0.36, pan: p }); tone({ f: 130, to: 55, d: 0.8, type: 'sawtooth', v: 0.12, at: 0.36, pan: p }); for (const f of [330, 494, 659]) tone({ f, d: 0.8, type: 'triangle', v: 0.09, at: 0.4, pan: p }); },
+  nivea: (p) => { for (let i = 0; i < 9; i++) tone({ f: [1319, 1568, 1976, 2349, 2637][i % 5]! * (i > 4 ? 1.5 : 1), d: 0.6, type: 'sine', v: 0.07, at: i * 0.07, pan: p }); noise({ f: 5200, to: 1400, d: 0.7, kind: 'bandpass', q: 1.5, v: 0.26, at: 0.38, pan: p }); },
+  voltaire: (p) => { for (let i = 0; i < 5; i++) tone({ f: 1600 - i * 190, to: 240, d: 0.06, type: 'sawtooth', v: 0.09, at: i * 0.07, pan: p }); noise({ f: 6500, to: 250, d: 0.5, kind: 'bandpass', q: 0.6, v: 0.7, at: 0.38, pan: p }); tone({ f: 70, to: 38, d: 0.8, type: 'sawtooth', v: 0.2, at: 0.4, pan: p }); },
+  cronos: (p) => { for (let i = 0; i < 4; i++) tone({ f: i % 2 ? 940 : 1250, d: 0.05, type: 'triangle', v: 0.2, at: i * 0.11, pan: p }); for (const [f, v] of [[220, 0.3], [440, 0.15], [663, 0.1], [932, 0.06]] as const) tone({ f, d: 1.5, type: 'sine', v, at: 0.44, pan: p }); },
+  amora: (p) => { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone({ f, d: 0.35, type: 'sine', v: 0.13, at: i * 0.08, pan: p })); for (const f of [392, 494, 587, 740]) tone({ f, d: 1, type: 'triangle', v: 0.07, at: 0.42, attack: 0.04, pan: p }); tone({ f: 700, to: 1700, d: 0.1, type: 'sine', v: 0.18, at: 0.44, pan: p }); },
+};
+export const pickSound = (mage: MageId, pan: number): void => PICK[mage](pan);
 export type SfxName = keyof typeof SFX;
 
 const last = new Map<SfxName, number>();

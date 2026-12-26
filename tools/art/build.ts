@@ -1,7 +1,8 @@
 // Gera toda a arte do jogo em apps/client/public/art. Uso: npm run art
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { MAGE_IDS, MAP_IDS } from '@bm/sim';
-import { buildFont, buildLogo } from './font.ts';
+import { buildDisplayFont } from './display-font.ts';
+import { buildFont } from './font.ts';
 import { FX } from './fx.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
 import { ICON, buildFavicon, buildIcons } from './icons.ts';
@@ -58,7 +59,7 @@ const props = pack(PROPS, 'props'), fx = pack(FX, 'fx');
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
 
-buildFont(`${OUT}/battlemages.ttf`); buildLogo(`${OUT}/logo.png`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
+buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
 writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, perDir, icon: ICON, dirs: DIRS, anims: table(anims), big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx }, null, 1)}\n`);
