@@ -16,6 +16,11 @@
       { "name": "QUEUE", "class_name": "QueueObject" }
     ]
   },
+  // Por endereço e por minuto. namespace_id só precisa ser único na conta.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "8701", "simple": { "limit": 20, "period": 60 } },
+    { "name": "CONNECT_LIMIT", "namespace_id": "8702", "simple": { "limit": 60, "period": 60 } }
+  ],
   // Classes SQLite: as únicas aceitas no plano gratuito.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject", "QueueObject"] }]
 }

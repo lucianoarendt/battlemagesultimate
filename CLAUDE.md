@@ -7,6 +7,7 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npm run check`: tipos, lint e testes, uns 10 s. Rode antes de cada commit.
 - `npm run e2e`: navegadores de verdade em partidas inteiras, uns 2 min. Rode ao mexer em sala, rede ou telas. Um só: `npx playwright test -g "revanche"`.
 - `npm run art`: regenera sprites, chão, fonte e ícones. Rode depois de mexer em `tools/art` ou na grade de um mapa.
+- `npx tsx tools/gif.ts`: regrava a luta animada do README.
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
 
 ## Mapa

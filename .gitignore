@@ -2,7 +2,10 @@ node_modules/
 dist/
 .reference/
 .wrangler/
-.dev.vars
+.dev.vars*
+.env*
+.worktrees/
+.claude/settings.local.json
 test-results/
 playwright-report/
 *.log

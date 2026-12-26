@@ -1,20 +1,53 @@
 # BattleMages
 
-Duelo de magos 1v1, online, no navegador. É a terceira vida do jogo: nasceu num trabalho do ensino médio, voltou na faculdade e agora foi refeito do zero.
+**Duelo de magos 1v1, online, no navegador.** Escolha um mago, mande o link para um amigo e vença duas rodadas.
 
-![Menu](docs/capturas/menu.png)
+> **In English:** a 1v1 wizard duel that runs in the browser, with online rooms, bots and two players on one keyboard. The server runs the match, the client predicts it, and all art and sound are made by code in this repo. Run it with `npm install` and `npm run dev`. The game, the docs and the commits are in Brazilian Portuguese.
 
-## Jogar neste computador
+![Uma luta entre dois bots](docs/capturas/luta.gif)
 
-Precisa do [Node](https://nodejs.org) 22 ou mais novo.
+## Jogar no seu computador
+
+Precisa do [Node](https://nodejs.org) 22.19 ou mais novo e do Git. Não precisa de conta em lugar nenhum.
 
 ```
-npm install && npm run dev
+git clone https://github.com/lucianoarendt/battlemagesultimate.git
+cd battlemagesultimate
+npm install
+npm run dev
 ```
 
-O jogo abre em http://localhost:5173. No PowerShell antigo do Windows, que não aceita `&&`, rode os dois comandos separados.
+O jogo abre em http://localhost:5173. Se a porta estiver ocupada, defina `BM_PORT` (jogo) ou `BM_API_PORT` (servidor de salas) antes do último comando.
 
 Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela anônima.
+
+## O que tem
+
+| Mago | |
+|---|---|
+| **Necromante**, o Primeiro Mago | Ergue esqueletos e rouba vida |
+| **Roberson**, o Corcunda da Canoa | Flechas, raízes que prendem e uma canoa que atropela |
+| **Ignara**, a Forja Viva | Fogo que explode, queima e fica no chão |
+| **Nívea**, a Última Geada | Esfria o rival até congelar |
+| **Voltaire**, o Para-Raios | Faíscas que ricocheteiam e raios que caçam |
+| **Crona**, a Relojoeira do Vazio | Atrasa o rival e volta no tempo |
+
+Cada um tem ataque básico, três habilidades e uma suprema.
+
+| Arena | O que muda a luta |
+|---|---|
+| **Floresta** | Cogumelos que arremessam e arbustos para se esconder |
+| **Cripta** | Altares que soltam almas e espinhos ritmados |
+| **Vulcão** | Maré de lava e pedras que caem |
+| **Ruínas de Gelo** | Chão que escorrega e espelhos que devolvem magias |
+
+Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão poder.
+
+**Modos:** sala por código ou link, partida rápida, treino contra bot em três níveis e dois no mesmo teclado. Se a internet de alguém cair no meio da luta, ela espera até 25 segundos.
+
+| ![Escolha de mago](docs/capturas/selecao.png) | ![Arena da Cripta](docs/capturas/arena-cripta.png) |
+|---|---|
+| ![Arena do Vulcão](docs/capturas/arena-vulcao.png) | ![Ruínas de Gelo](docs/capturas/arena-gelo.png) |
 
 ## Controles
 
@@ -29,32 +62,48 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 
 `N` liga e desliga o som, `Esc` abre o menu. No celular, deitado, aparecem direcionais na tela.
 
-## O que tem
+## A história
 
-- **Seis magos**, cada um com ataque básico, três habilidades e uma suprema: Necromante, Roberson, Ignara, Nívea, Voltaire e Crona.
-- **Quatro arenas**, cada uma com seu perigo:
-  - Floresta: cogumelos.
-  - Cripta: altares e espinhos ritmados.
-  - Vulcão: maré de lava e pedras que caem.
-  - Ruínas de Gelo: chão que escorrega e espelhos que devolvem magias.
-- **Coisas para usar**: barris explodem, cristais devolvem mana, arbustos escondem, portais ligam os lados e runas dão poder.
-- **Modos**: sala por código ou link, partida rápida, treino contra bot e dois no mesmo teclado.
-- Melhor de três. Se a internet de alguém cair, a luta espera até 25 segundos.
+BattleMages nasceu em 2017 como trabalho de uma disciplina do ensino médio. Em 2023 voltou, refeito em Java, para uma disciplina de orientação a objetos na faculdade: [battlemagesserver](https://github.com/lucianoarendt/battlemagesserver). Esta é a terceira vida do jogo, escrita do zero com a ajuda do Claude Code. O Necromante e o Roberson estão nele desde o começo.
+
+## Como funciona
+
+- **`packages/sim`** tem as regras, puras e determinísticas. O servidor e o navegador rodam o mesmo código.
+- **`apps/server`** roda cada sala num Durable Object da Cloudflare e decide o que acontece. O navegador só envia botões e mira.
+- **`apps/client`** adianta o próprio mago enquanto a resposta não chega e corrige depois. Desenha num canvas 2D, sem motor de jogo.
+- **`tools/art`** desenha magos, arenas, ícones e fonte por código. Os sons são sintetizados na hora.
+
+O caminho de um comando pela rede está em [docs/architecture.md](docs/architecture.md), e o porquê das escolhas em [docs/adr](docs/adr).
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Jogo e servidor, recarregando ao salvar |
+| `npm run check` | Tipos, lint e testes |
+| `npm run e2e` | Partidas inteiras com navegadores de verdade. Usa o Edge, ou o Chrome com `E2E_CHANNEL=chrome` |
+| `npm run art` | Gera de novo as imagens e a fonte |
+| `npm run deploy` | Publica na Cloudflare |
 
 ## Publicar na Cloudflare
 
-O plano gratuito basta para jogar com os amigos; as contas estão em [docs/adr/0001](docs/adr/0001-cloudflare-durable-objects.md). Quando quiser colocar no ar:
+O plano gratuito deve bastar para jogar com os amigos; as contas estão em [docs/adr/0001](docs/adr/0001-cloudflare-durable-objects.md).
 
 1. Crie uma conta gratuita em cloudflare.com.
 2. Entre com ela neste computador: `npx wrangler login`.
-3. Publique: `npm run deploy`.
+3. Publique: `npm run deploy`. O endereço do jogo aparece no fim.
 
-O comando mostra o endereço do jogo no fim. Para tirar do ar: `npx wrangler delete -c apps/server/wrangler.jsonc`.
+Para tirar do ar: `npx wrangler delete -c apps/server/wrangler.jsonc`.
 
-Isso ainda não foi testado: até agora o jogo só rodou localmente.
+## Estado e limites
 
-## Mexer no jogo
+- O jogo está completo e roda localmente. **Ainda não foi publicado**, então os passos acima e o consumo do plano gratuito não foram postos à prova.
+- O online foi testado com navegadores no mesmo computador e com atraso simulado. Falta testar entre duas internets.
+- O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows.
+- Se o servidor reiniciar no meio da luta, os dois voltam para a sala.
+- Quem tem o código entra na sala. Não há contas, placar nem ranking.
+- Cada endereço de internet abre até 20 salas por minuto. Isso segura abuso simples, não um ataque distribuído.
 
-`npm run check` confere tipos, lint e testes. `npm run e2e` joga partidas inteiras com navegadores de verdade; usa o Edge, ou o Chrome com `E2E_CHANNEL=chrome`.
+## Contribuir e licença
 
-O mapa do código está em [CLAUDE.md](CLAUDE.md) e o funcionamento em [docs/architecture.md](docs/architecture.md). No Claude Code, peça "adicione um mago" ou "adicione um mapa".
+Veja [CONTRIBUTING.md](CONTRIBUTING.md). O mapa do código para o Claude Code está em [CLAUDE.md](CLAUDE.md).
+
+Código, arte e som sob a licença [MIT](LICENSE). Tudo o que o jogo entrega ao navegador é feito neste repositório; as dependências são só ferramentas de desenvolvimento.
