@@ -3,7 +3,7 @@ import { dedinho, plump } from './clasp.ts';
 import { gear } from './company.ts';
 import { BRASS, INK, IRON, LEATHER, SKIN, WOOD, piece, polar, set } from './foes.ts';
 import { MAGE_ART } from './mages/index.ts';
-import { FOOT_X, FOOT_Y, layer as frame } from './parts.ts';
+import { FOOT_X, FOOT_Y, FRAME, layer as frame } from './parts.ts';
 import { type Anim, type Dir, type Pose, pose } from './pose.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type Ramp, hex, noise, ramp, seeded, tone } from './raster.ts';
@@ -106,8 +106,8 @@ export const CREW: readonly Look[] = [{ coat: LEATHER, legs: SLATE, hat: 'bone',
 const NIGHT = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4'), BOOT = ramp('#0e0d18', '#1f1c2e', '#36314c', '#5a5478');
 /** Um mago em tamanho de cartaz, na pose que a cena pede. Cada item é o gesto de base com o que muda nele. */
 export type Act = Partial<Pose> & { from?: Anim };
-export function mage(id: MageId, dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite {
-  return { ax: 34 * 3, ay: 80 * 3, frames: list.map(({ from = 'idle', f = 0, ...a }, i) => { const l = frame(3); MAGE_ART[id](l, dir, { ...pose(from, f), ...(from === 'idle' && { bob: 0, up: 0, nod: 0 }), ...a }); over?.(l, i); const cut = new Img(76, 88, 3); cut.blit(l, (34 - FOOT_X) * 3, (80 - FOOT_Y) * 3); return cut; }) };
+export function mage(id: MageId, dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void, /** Pontos a mais na frente, para o cajado esticado. */ room = 0): PropSprite {
+  return { ax: 34 * 3, ay: 80 * 3, frames: list.map(({ from = 'idle', f = 0, ...a }, i) => { const l = room ? new Img(FRAME + room, FRAME, 3).at(FOOT_X, FOOT_Y) : frame(3); l.dith = 0; MAGE_ART[id](l, dir, { ...pose(from, f), ...(from === 'idle' && { bob: 0, up: 0, nod: 0 }), acting: true, ...a }); over?.(l, i); const cut = new Img(76 + room, 88, 3); cut.blit(l, (34 - FOOT_X) * 3, (80 - FOOT_Y) * 3); return cut; }) };
 }
 export const crona = (dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite => mage('cronos', dir, list.map((a) => ({ bare: true, ...a })), over);
 export const steps = (o: Act = {}): Act[] => Array.from({ length: 8 }, (_, f) => ({ from: 'walk', f, ...o }));

@@ -28,8 +28,6 @@ const necro = (dir: Parameters<typeof mage>[1], list: readonly Act[], over?: (l:
 function cutLegs(l: Img, y: number, half = 99): void { for (let j = Math.round((l.oy + y) * l.s); j < l.h; j++) l.d.fill(0, (j * l.w + Math.max(0, Math.round((l.ox - half) * l.s))) * 4, (j * l.w + Math.min(l.w, Math.round((l.ox + half) * l.s))) * 4); }
 /** O braço livre dela, quando a pose do jogo não o leva aonde a cena pede: do ombro à mão. */
 function hers(l: Img, from: V, to: V, bend = 3): void { piece(l, (q) => { const mx = (from[0] + to[0]) / 2 - bend * 0.4, my = (from[1] + to[1]) / 2 + bend; q.limb(...from, mx, my, 2.5, 2.4, LACE); q.limb(mx, my, ...to, 2.4, 2.6, LACE); }, PLUMB); piece(l, (q) => { q.ball(to[0] + Math.sign(to[0] - from[0]) * 2.6, to[1] - 0.4, 2.2, 2.1, CHILD); }, PLUMB); }
-/** O mesmo para ele, com a luva. */
-function his(l: Img, from: V, to: V, bend = 4): void { piece(l, (q) => { const mx = (from[0] + to[0]) / 2 - bend * 0.7, my = (from[1] + to[1]) / 2 + bend; q.limb(...from, mx, my, 3.4, 3, COAT); q.limb(mx, my, ...to, 3, 2.5, GLOVE); q.ball(...to, 2.8, 2.6, GLOVE); }); }
 /** Sentada de frente num banco alto: o vestido cobre o colo, e os pés não alcançam o chão. `swing` balança as pernas. */
 function perched(l: Img, swing: number, hands: boolean): void {
   cutLegs(l, -14.6, 9.4); for (const s of [-1, 1]) { const k = s * swing, fx = s * 3.4 + k * 0.8, fy = -1.6 - Math.abs(k) * 0.7; piece(l, (q) => { q.limb(s * 3.2, -10, fx, fy - 2, 2.1, 1.9, CHILD); q.limb(fx, fy - 2.6, fx, fy, 2.3, 2.2, LACE); q.ball(fx + 0.4, fy + 1, 2.9, 1.8, PINK); }, PLUMB); }
@@ -116,15 +114,15 @@ export const PARK_POSTERS: Record<string, PropSprite> = {
   amora_dorme: set(84, 40, 28, 30, 3, napping, 3),
   // ---- o Necromante
   /** Com o maço nas mãos: 0 e 1 segura, 2 olha, 3 leva ao rosto, 4 cheira, 5 o aperta no casaco. */
-  necro_maco: necro('front', [{ up: 6, reach: -8, bare: 'uma', nod: 1 }, { up: 6.6, reach: -8, bare: 'uma', nod: 1, f: 2 }, { up: 6, reach: -8, bare: 'uma', nod: 3 }, { up: 11, reach: -10, bare: 'uma', nod: 2 }, { up: 13, reach: -11, bare: 'uma', nod: 2.4 }, { up: 8, reach: -13, bare: 'uma', nod: 1.6 }], (l, f) => { const [x, y] = [[3, -20], [3, -20.6], [3, -20], [3, -26], [3, -29], [0, -22]][f]!; bundle(l, x!, y!, 0.78); his(l, [-9, -34], [x! - 7.4, y! + 1.6], 5); for (const s of [-1, 1]) piece(l, (q) => { for (const k of [-1, 1]) q.limb(x! + s * 8.4, y! + k * 1.4 + 1, x! + s * 5, y! + k * 1.6 + 0.8, 1.3, 1.1, GLOVE); }); }),
+  necro_maco: necro('front', [{ up: 6, reach: -8, hand: [-3.4, -18.4], nod: 1 }, { up: 6.6, reach: -8, hand: [-3.4, -19], nod: 1, f: 2 }, { up: 6, reach: -8, hand: [-3.4, -18.4], nod: 3 }, { up: 11, reach: -10, hand: [-3.4, -24.4], nod: 2 }, { up: 13, reach: -11, hand: [-3.4, -27.4], nod: 2.4 }, { up: 8, reach: -13, hand: [-6.4, -20.4], nod: 1.6 }], (l, f) => { const [x, y] = [[3, -20], [3, -20.6], [3, -20], [3, -26], [3, -29], [0, -22]][f]!; bundle(l, x!, y!, 0.78); for (const s of [-1, 1]) piece(l, (q) => { for (const k of [-1, 1]) q.limb(x! + s * 8.4, y! + k * 1.4 + 1, x! + s * 5, y! + k * 1.6 + 0.8, 1.3, 1.1, GLOVE); }); }),
   /** Procura nos bolsos: 0 apalpa o peito, 1 o lado, 2 abre as mãos vazias, 3 põe a mão em cima do peito e guarda. */
-  necro_bolso: necro('front', [{ up: 7, reach: -13, free: 1, nod: 2 }, { up: -1, reach: -4, free: 7, nod: 2.6 }, { up: 4, reach: 3, free: 12, nod: 1 }, { up: 8, reach: -14, nod: 0.6 }]),
+  necro_bolso: necro('front', [{ up: 8, reach: -22, free: 1, nod: 2 }, { up: -1, reach: -4, free: 7, nod: 2.6 }, { up: 4, reach: 3, free: 12, nod: 1 }, { up: 9, reach: -24, nod: 0.6 }]),
   /** De lado, sem o cajado: 0 e 1 respira, 2 olha para baixo, 3 estende a mão, 4 abaixado, 5 abaixado com a mão no chão, 6 olha para cima, 7 as mãos soltas, sem saber onde pôr. */
-  necro_livre: necro('side', [{}, { bob: 1, f: 2 }, { nod: 3 }, { up: 6, reach: 8, lean: 2 }, { bob: 4, lean: 5, nod: 3, up: -4, reach: 6 }, { bob: 8, lean: 8, nod: 3, up: -16, reach: 9 }, { nod: -2.4 }, { up: 9, reach: 6, bare: 'uma', nod: 1 }], (l, f) => { if (f === 7) his(l, [5, -33], [17, -34], 2); }),
+  necro_livre: necro('side', [{}, { bob: 1, f: 2 }, { nod: 3 }, { up: 6, reach: 8, lean: 2 }, { bob: 4, lean: 5, nod: 3, up: -4, reach: 6 }, { bob: 8, lean: 8, nod: 3, up: -16, reach: 9 }, { nod: -2.4 }, { up: 5, reach: 3, nod: 1, hand: [12, -24] }]),
   necro_passo: necro('side', steps()), /** De frente e sem o cajado: 0 e 1 respira, 2 olha para baixo, 3 mostra a mão, 4 inclina a cabeça. */ necro_so: necro('front', [{}, { bob: 1, f: 2 }, { nod: 3 }, { free: 13, nod: 1 }, { nod: 1.4, lean: -1 }]),
   /** De costas, sem o cajado: 0 e 1. */ necro_costas: necro('up', [{}, { bob: 1, f: 2 }]), necro_vai: necro('up', steps()),
   /** No banco: 0 e 1 respira, 2 olha para baixo, 3 olha para longe, 4 estende a mão para a fita, 5 a mão mexe na fita, 6 recolhe. */
-  necro_banco: necro('front', [{}, { bob: 3.6, f: 2 }, { nod: 3 }, { nod: -1.4 }, { up: 10, reach: 6, nod: 1 }, { up: 12, reach: 8, nod: 1.6 }, { up: 4, reach: 0, nod: 2 }].map((a) => ({ bob: 3, ...a })), seated),
+  necro_banco: necro('front', [{}, { bob: 3.6, f: 2 }, { nod: 3 }, { nod: -1.4 }, { up: 10, reach: 6, nod: 1 }, { up: 12, reach: 8, nod: 1.6 }, { up: 4, reach: 0, nod: 2 }].map((a) => ({ bob: 3, up: 1, reach: -4, hand: [-12.6, -21] as const, ...a })), seated),
   // ---- a Crona
   /** Depois do balcão: 0 e 1 com o rosto leve e vazio, 2 olha para a própria mão, 3 de cabeça inclinada. */
   crona_vazia: crona('front', [{}, { bob: 1, f: 2 }, { free: 9, nod: 2 }, { nod: -1, lean: 1 }]),

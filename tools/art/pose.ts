@@ -30,6 +30,8 @@ export interface Pose {
   /** O sorriso falha: boca caída e testa franzida. Só nos cartazes. */ sad?: boolean;
   /** A serena se fecha: 0 sorri, 0.35 perde o sorriso, 1 está brava. */ mad?: number;
   /** Sem o cajado: as duas mãos ficam livres para a cena. Com 'uma', o braço livre fica por conta de quem desenha a cena. */ bare?: boolean | 'uma';
+  /** Pose de cinemática, vista de perto: o braço do cajado também nasce embaixo da ombreira, e a mão sem cajado se solta. */ acting?: boolean;
+  /** Onde a mão livre está, em pontos a partir do pé. */ hand?: readonly [x: number, y: number];
   /** Mão livre sem faísca, para segurar alguma coisa. */ still?: boolean;
   /** Mira, em radianos a partir da frente e para a direita da tela; nulo segura o cajado em pé. */ aim: number | null;
 }

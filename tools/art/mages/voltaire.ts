@@ -1,4 +1,4 @@
-import { type Dir, INK, type Img, type Pose, along, aura, cape, coat, grimFace, grimRig, hex, longLegs, part, pauldron, ramp, shaft, spikes, strongArm } from './kit.ts';
+import { actingArm, gripHand, type Dir, INK, type Img, type Pose, along, aura, cape, coat, grimFace, grimRig, hex, longLegs, part, pauldron, ramp, shaft, spikes, strongArm } from './kit.ts';
 
 const COAT = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4');
 const CAPE = ramp('#070a1c', '#0f1536', '#1b2454', '#2f3e80');
@@ -21,7 +21,7 @@ function arc(l: Img, x0: number, y0: number, x1: number, y1: number, f: number, 
 }
 
 export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
-  const r = grimRig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, gust = 2.4 + Math.sin(p.ph) * 1.4, drag = p.sway - (side ? p.lean * 0.7 : 0) - gust;
+  const r = grimRig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, near = !!p.acting && !side, gust = 2.4 + Math.sin(p.ph) * 1.4, drag = p.sway - (side ? p.lean * 0.7 : 0) - gust;
   const rod = (): void => {
     let tip = { x: 0, y: 0, ang: 0 };
     part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (17 - p.up * 0.3) * r.len, Math.min(r.butt, Math.max(3, -hy)), COPPER, 2); });
@@ -51,6 +51,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   });
   if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: -5, w1: 16 }));
   if (!side && !back) free();
+  if (near) actingArm(dst, r, p, COAT, STEEL);
   for (const s of side ? [] : [-1, 1]) pauldron(dst, r, s, STEEL, GOLD, 1.1);
   part(dst, (l) => { for (const s of [-1, 1]) l.poly([[r.lx + s, r.shY + 3], [r.lx + s * 8, r.shY - 5], [r.lx + s * 6.5, r.shY + 3]], s < 0 ? CAPE[3]! : CAPE[1]!); });
 
@@ -68,8 +69,8 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   part(dst, (l) => { l.limb(bx - 6, by - 3.4, bx + 6, by - 3.4, 1.1, 1.1, COPPER); if (!back) for (const s of side ? [4] : r.turned ? [-0.6, 4.4] : [-2.8, 2.8]) { l.disc(bx + s, by - 3.8, 2.3, GOLD[1]!); l.disc(bx + s, by - 3.8, 1.4, p.glow > 0.4 ? HOT : ARC); } });
   if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => { arc(l, tx, ty + 2, tx - 8, ty - 7, p.f + 1); arc(l, bx + 8, by, bx + 17, by - 8, p.f + 2); }, null);
   if (!back && !p.bare) rod();
-  strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang });
-  if (side) pauldron(dst, r, 1, STEEL, GOLD, 1.1);
+  if (!near) strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang }); else if (!back && !p.bare) gripHand(dst, r, STEEL);
+  if (side) pauldron(dst, r, 1, STEEL, GOLD, 1.1, p.acting);
 }
 
 /** Seleção: o raio cai no cajado e a eletricidade corre em volta. */
