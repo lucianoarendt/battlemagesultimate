@@ -91,6 +91,13 @@ export class Controls {
     if (this.using !== 'keys' && !this.pads.pad(this.using)) this.use('keys');
   }
 
+  /** Para onde se quer andar fora da luta, no Santuário: setas, WASD, direcional ou analógico. Vetor de tamanho até 1. */
+  stroll(): [number, number] {
+    let x = 0, y = 0;
+    for (const [code, bit] of Object.entries({ ...MOVE_WASD, ...MOVE_ARROWS })) if (this.held.has(code)) { x += bit === Btn.Right ? 1 : bit === Btn.Left ? -1 : 0; y += bit === Btn.Down ? 1 : bit === Btn.Up ? -1 : 0; }
+    for (const p of this.pads.list) { if (!p.ready) continue; const [dx, dy] = this.pads.lean(p.index); x += dx; y += dy; }
+    const d = Math.hypot(x, y); return d > 1 ? [x / d, y / d] : [x, y];
+  }
   private read(map: Keymap): number {
     let b = 0;
     for (const [code, bit] of Object.entries(map)) if (this.held.has(code) || this.tapped.has(code)) { b |= bit; this.tapped.delete(code); }

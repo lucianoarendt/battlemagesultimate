@@ -101,7 +101,7 @@ Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Ne
 
 **A Torre dos Raios:** a Companhia queima as perguntas de uma cidade e devolve respostas prontas em vidros acesos. O cobre avisa em âmbar e depois dá choque, o gelo da Nívea corta a corrente, e a Faísca do Voltaire religa relés e elevadores. Lâmpadas com perguntas de criança trazem as relíquias. No fim, o Dínamo engole os tiros e os devolve, a luz se apaga, e no escuro ele só enxerga o que brilha.
 
-Os fragmentos de alma compram melhorias que valem só na história.
+Os fragmentos de alma compram melhorias que valem só na história. Elas são livros do Santuário, uma biblioteca em que se anda com o Necromante. Cada capítulo vencido abre mais uma estante, e em cada viagem cabem três livros das estantes.
 
 ![A chegada à Cripta](docs/capturas/historia/abertura.jpg)
 ![As almas oferecem três relíquias](docs/capturas/historia/almas.jpg)

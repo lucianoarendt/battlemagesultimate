@@ -54,9 +54,13 @@ export class Nav {
     let best: HTMLElement | null = null, cost = Infinity;
     for (const el of top.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')) {
       if (el === here || !visible(el) || (dy && 'side' in el.dataset)) continue; // [data-side]: coluna alta, só se chega pelos lados
+      if (dx && el.closest('[data-grupo]') !== here.closest('[data-grupo]')) continue; // de lado, uma fileira só leva a ela mesma
       const c = distance(from, el.getBoundingClientRect(), dx, dy);
       if (c < cost) { cost = c; best = el; }
     }
+    // [data-grupo]: quem entra numa fileira cai no item escolhido dela, e não no mais perto. Assim, passar por ela não muda a escolha.
+    const group = best?.closest('[data-grupo]'), kept = group && !group.contains(here) ? group.querySelector<HTMLElement>('[aria-current=true]') : null;
+    if (best && kept) { const a = kept.getBoundingClientRect(), b = best.getBoundingClientRect(); if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2) best = kept; }
     best?.focus();
   }
   ok(): void {

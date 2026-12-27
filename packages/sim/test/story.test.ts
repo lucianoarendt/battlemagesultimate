@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, type StorySave, TILE, SOUL_FULL, SOUL_RISE, STORY, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
+import { hurtMage } from '../src/engine/damage.ts';
 import { idle, run, tap } from './helpers.ts';
 import { playThrough } from './autopilot.ts';
 
@@ -136,6 +137,17 @@ describe('relíquias, melhorias e desbloqueio', () => {
     expect(maxHp(s)).toBe(130); expect(s.mages[0].hp).toBe(130);
     expect(maxHp(createMatch({ map: 'floresta', mages: ['necromante', 'roberson'], seed: 1 }))).toBe(100);
     for (const b of Object.values(BOONS)) expect(b.costs).toHaveLength(3);
+  });
+  it('os livros das estantes fazem o que dizem', () => {
+    const uc = (n: number): number => fresh({ boons: { sono: n } }).mages[0].uc; expect(uc(3) / uc(1)).toBeCloseTo(3);
+    const walk = (boons: Record<string, number>): number => { const s = fresh({ boons }), x = s.mages[0].x; run(s, 20, () => [{ ...idle[0], b: Btn.Right }, idle[1]]); return s.mages[0].x - x; };
+    expect(walk({ remada: 3 }) / walk({})).toBeCloseTo(1.12, 1);
+    const books = Object.values(BOONS).filter((b) => b.shelf > 0); expect(books).toHaveLength(15); for (const b of books) for (const n of [1, 2, 3]) expect(b.at(n)).toMatch(/\d/);
+  });
+  it('Passo Seguro protege só depois do golpe, e por pouco tempo', () => {
+    const s = fresh({ boons: { passo: 3 } }), m = s.mages[0], c = { s, ev: [] } as unknown as Parameters<typeof hurtMage>[0], hit = { x: 0, y: 0, src: -1 };
+    expect(hurtMage(c, 0, 5, hit)).toBeGreaterThan(0); expect(hurtMage(c, 0, 5, hit)).toBe(0); const hp = m.hp;
+    s.tick += 0.6 * 30 + 1; expect(hurtMage(c, 0, 5, hit)).toBeGreaterThan(0); expect(m.hp).toBeLessThan(hp);
   });
   it('a dungeon não aparece entre as arenas nem passa pela rede', () => {
     expect(MAP_IDS).not.toContain('masmorra_cripta'); for (const id of ['masmorra_cripta', 'masmorra_floresta', 'masmorra_vulcao', 'masmorra_gelo', 'masmorra_torre']) expect(isMapId(id)).toBe(false);

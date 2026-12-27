@@ -72,4 +72,5 @@ export interface DungeonDef {
   rooms: RoomDef[]; doors: DoorDef[];
 }
 export interface RelicDef { id: string; name: string; desc: string; rare?: boolean; /** Só aparece para quem já tem esta magia. */ slot?: number; mage?: MageId; /** Só faz sentido com dois magos. */ duo?: boolean }
-export interface BoonDef { id: string; name: string; desc: string; costs: readonly number[] }
+/** Um livro do Santuário. Os da mesa (`shelf` 0) valem sempre; os das estantes abrem com o capítulo `shelf` vencido, e só alguns vão na viagem. */
+export interface BoonDef { id: string; name: string; /** O que cada nível dá. */ desc: string; /** O total no nível `n`, para mostrar o que muda. */ at: (n: number) => string; costs: readonly number[]; shelf: number }

@@ -89,6 +89,7 @@ export interface StoryState {
   /** O oitavo raio já caiu. */ eighth?: boolean;
   /** Acertos do Voltaire, para a relíquia O Oitavo. */ hits?: number;
   /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
+  /** Tick até o qual nada fere cada mago, depois de um golpe. */ safe?: [number, number];
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
   /** Ticks desde que a suprema foi usada. */ spent: number;
   save: StorySave;

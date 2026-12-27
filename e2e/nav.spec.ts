@@ -50,7 +50,7 @@ test('andar pelos botões segue o desenho em todas as telas e tamanhos', async (
   await page.locator('#codigo').fill(''); const pad = await new FakePad(page, 0, 'ps4').plug(); await pad.tap('select'); await page.locator('#codigo').focus(); await pad.tap('south'); await expect(page.locator('.osk')).toBeVisible(); bad.push(...await sweep(page, 'teclado na tela')); await pad.tap('east'); await expect(page.locator('.osk')).toHaveCount(0);
   await on('options').click(); bad.push(...await sweep(page, 'ajustes')); await on('pads').click(); await expect(page.locator('.padscreen')).toBeVisible(); bad.push(...await sweep(page, 'controle'));
   await on('wizard').click(); await expect(on('ask')).toBeVisible(); bad.push(...await sweep(page, 'assistente')); await on('ask').page().getByText('Agora não').click(); if (await on('padback').count()) await on('padback').click();
-  await on('back').click(); await on('story').click(); await on('carry').click(); bad.push(...await sweep(page, 'história')); await page.locator('.mapa .back, .mapa [data-back]').first().click();
+  await on('back').click(); await on('story').click(); bad.push(...await sweep(page, 'história', true)); await on('carry').click(); bad.push(...await sweep(page, 'levar o progresso')); await on('carry-close').click(); await page.locator('.mapa .back, .mapa [data-back]').first().click();
   await on('duo').click(); await expect(page.locator('.join')).toBeVisible(); // aqui as setas são de cada jogador, não do foco
   await page.locator('.join [data-back]').click();
   await on('friend').click(); await on('create').click(); await expect(on('code')).toBeVisible(); bad.push(...await sweep(page, 'sala')); await page.goto('/?debug'); await on('quick').waitFor();

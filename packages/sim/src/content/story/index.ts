@@ -10,7 +10,7 @@ import type { DungeonDef } from './types.ts';
 export * from './types.ts';
 export { FOES } from './foes.ts';
 export { MOLTEN_WALL } from './bigorna.ts';
-export { BOONS, RELICS, STORY } from './relics.ts';
+export { BOONS, CARRY, RELICS, STORY } from './relics.ts';
 
 export const DUNGEONS = { cripta, floresta, vulcao, ruinas, torre } satisfies Record<string, DungeonDef>;
 export type DungeonId = keyof typeof DUNGEONS;

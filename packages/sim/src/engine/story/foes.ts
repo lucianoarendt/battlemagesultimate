@@ -16,7 +16,7 @@ import { hurtSurroundings } from '../targets.ts';
 import { brush, conduct, giveBack, ride } from './current.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
 import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
-import { burnScale, chargeScale, handled, harvests, powerScale } from './gifts.ts';
+import { burnScale, chargeScale, handled, harvests, hurry, powerScale, preyScale } from './gifts.ts';
 
 /** Dano na história enche a barra mais devagar: há muito mais em que bater. */
 const CHARGE = 0.3;
@@ -76,7 +76,7 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (b.status?.some((s) => s.k === 'burn')) heat(sm);
   const cold = !!b.status?.some((s) => s.k === 'chill' || s.k === 'stun'), broken = b.src >= 0 && b.dmg > 0 ? shatter(c, sm) : 1;
   const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1);
-  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm))), b.dmg * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * (1 + statusValue(src, 'power')) : 1)));
+  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm))), b.dmg * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
   if (dmg > 0 && (held || dull || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
@@ -233,5 +233,6 @@ function fall(c: Ctx, sm: Summon): void {
   c.ev.push({ k: 'foedeath', s: sm.s, x: sm.x, y: sm.y });
   const { splits } = foeDef(sm); if (splits && iron(sm) === 'cold') for (const d of [-14, 14]) { const b = { x: sm.x, y: sm.y }; moveBody(c.s, c.map, b, d, 6, 9, FOE); spawnFoe(c, splits, b.x, b.y); }
   c.s.story!.frag += foeDef(sm).coin ?? 0;
+  const early = hurry(c.s); if (early) for (const m of c.s.mages) m.cd = m.cd.map((t) => Math.max(0, t - early));
   if (harvests(c.s)) { const i = c.s.story!.lead, m = c.s.mages[i]; healMage(c, i, 2); if (!m.dead) m.mana = q(Math.min(200, m.mana + 20)); }
 }

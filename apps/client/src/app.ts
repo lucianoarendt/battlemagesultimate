@@ -54,6 +54,8 @@ export class App {
   private readonly nav: Nav;
   /** Tela em que cada aparelho fala por si, em vez de mover um foco só. */
   private raw: Raw | null = null;
+  /** No Santuário: as setas andam com o mago, e o resto confirma ou volta. */
+  private roaming = false;
   private join: JoinScreen | null = null;
   private setup: PadWizard | PadScreen | null = null;
   /** Controles que a pessoa preferiu não configurar agora. */
@@ -90,7 +92,8 @@ export class App {
     this.controls = new Controls(canvas);
     this.story = new StoryMode({
       assets, solo: this.controls.solo, show: (el, moving) => { this.screen(el); this.moving = moving ?? null; }, over: (el) => this.overlayStory(el), arena: (s, hud) => this.enterStory(s, hud),
-      crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: () => this.labelsFor(0), basics: () => this.basics(), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
+      crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: () => this.labelsFor(0), basics: () => this.basics(),
+      roam: (act) => { this.roaming = true; this.raw = (_, a) => act(a); (document.activeElement as HTMLElement | null)?.blur(); }, stroll: () => this.controls.stroll(), okLabel: () => this.okLabel(), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
@@ -110,7 +113,7 @@ export class App {
       if (e.target instanceof HTMLInputElement) return;
       if (this.story.watching && !this.setup) { if (!e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); this.story.press(); } return; }
       if (this.raw && !this.overlay && !this.controls.enabled) {
-        const k = KEY_ACTS[e.code] ?? (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement) ? this.anyKeys() : null);
+        const k = KEY_ACTS[e.code] ?? (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement) ? this.anyKeys() : null) ?? (this.roaming && ['Enter', 'KeyE'].includes(e.code) ? ['left', 'ok'] as [Token, UiAct] : null);
         if (k) { e.preventDefault(); if (!e.repeat || !['ok', 'back', 'start'].includes(k[1])) this.raw(k[0], k[1]); }
       }
       if (e.code === 'Escape' && !e.defaultPrevented && this.hud) this.togglePause();
@@ -135,7 +138,7 @@ export class App {
 
   // ---- telas
   private screen(...els: HTMLElement[]): void {
-    clear(this.ui); this.raw = null; this.join = null; this.setup = null; this.lost = null; this.controls.pads.captive = null; this.select = null; this.hud = null; this.res = null; this.pausePanel = null; this.moving = null; this.versus = null;
+    clear(this.ui); this.raw = null; this.roaming = false; this.join = null; this.setup = null; this.lost = null; this.controls.pads.captive = null; this.select = null; this.hud = null; this.res = null; this.pausePanel = null; this.moving = null; this.versus = null;
     this.pad?.dispose(); this.pad = null; this.controls.enabled = false;
     this.ui.append(...els); if (els[0]) focusMain(els[0]);
   }
@@ -185,6 +188,10 @@ export class App {
     const { pads, using } = this.controls, p = pads.pad(using === 'keys' ? null : using);
     return p?.ready ? glyph(p, Select) : hasTouch() ? '⇄' : 'Tab';
   }
+  private okLabel(): string | Node {
+    const { pads, using } = this.controls, p = pads.pad(using === 'keys' ? null : using);
+    return p?.ready ? glyph(p, p.profile.swap ? 1 : 0) : hasTouch() ? 'Toque' : 'Enter';
+  }
   /** Dois magos em campo, ou só um de novo. */
   private crew(on: boolean): void { const c = this.controls; c.crew = on; if (!on) { c.guest = null; c.mine.clear(); } this.seatGuest(); }
   private seatGuest(): void {
@@ -218,6 +225,7 @@ export class App {
   }
   /** Os botões desenhados na tela acompanham o último aparelho. */
   private relabel(): void {
+    this.story.relabel();
     if (this.hud && this.session instanceof StorySession) {
       for (const seat of [0, 1] as const) { this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = this.storyPad(seat) !== null; }
       (this.hud as StoryHud).swapLabel(this.swapLabel()); return;

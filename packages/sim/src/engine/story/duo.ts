@@ -1,4 +1,4 @@
-import { BODY_R, SLOT_BTN, StoryBtn, TILE, secs } from '../../constants.ts';
+import { BODY_R, MAX_MANA, SLOT_BTN, StoryBtn, TILE, secs } from '../../constants.ts';
 import { DUNGEONS } from '../../content/story/index.ts';
 import type { DungeonDef } from '../../content/story/types.ts';
 import { dist2, q } from '../../math.ts';
@@ -8,7 +8,7 @@ import { type Ctx, mageDef, other } from '../ctx.ts';
 import { applyStatus } from '../status.ts';
 import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
-import { keepsFaith, maxHp, wakes } from './gifts.ts';
+import { keepsFaith, maxHp, swapMana, wakes } from './gifts.ts';
 import { LOST_AFTER, partnerInput } from './partner.ts';
 
 /** Dois magos em campo: quem controla quem, quedas e voltas, e a barca. */
@@ -36,6 +36,7 @@ function trade(c: Ctx, st: StoryState): void {
   const to = other(st.lead), m = c.s.mages[to];
   if (!canTrade(st, m.dead, !!m.ghost) || c.s.mages[st.lead].ghost) return;
   st.lead = to; st.lost = 0;
+  m.mana = q(Math.min(MAX_MANA, m.mana + swapMana(c.s)));
   if (keepsFaith(c.s)) applyStatus(c, to, { k: 'power', t: 4, v: 0.45 });
   beat(c, 'swap', to);
 }

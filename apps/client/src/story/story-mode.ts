@@ -3,14 +3,18 @@ import { playMusic } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { InputSource } from '../game/session.ts';
 import { StorySession } from '../game/story-session.ts';
+import type { UiAct } from '../input/pads.ts';
 import type { Assets } from '../render/assets.ts';
 import { settings } from '../settings.ts';
+import { ChapterMap, HALL_STOP } from '../ui/chapter-map.ts';
 import { Cine } from '../ui/cine.ts';
 import { h } from '../ui/dom.ts';
+import { shelfPanel } from '../ui/estante.ts';
 import { type Ticking, waiting } from '../ui/menus.ts';
+import { HALL_SHEETS, Santuario } from '../ui/santuario.ts';
 import { StoryHud } from '../ui/story-hud.ts';
-import { chapterEnd, chapterMap, fallen, letterPanel } from '../ui/story-screens.ts';
-import { PLAN, progress, saveProgress } from './progress.ts';
+import { chapterEnd, fallen, letterPanel } from '../ui/story-screens.ts';
+import { PLAN, packed, progress, saveProgress } from './progress.ts';
 import { MOMENTS, type Moment, TALES, type Tale } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
@@ -24,6 +28,9 @@ export interface Host {
   /** Liga ou desliga os comandos de luta. */ control(on: boolean): void;
   /** O nome do botão de cada magia no aparelho em uso. */ labels(): (string | Node)[];
   /** Como se anda, mira e ataca no aparelho em uso. */ basics(): (string | Node)[];
+  /** A pessoa anda com o mago fora da luta: confirmar e voltar vão para `act`. */ roam(act: (a: UiAct) => void): void;
+  /** Para onde ela empurra. */ stroll(): [number, number];
+  /** O botão de confirmar no aparelho em uso. */ okLabel(): string | Node;
   leave(): void; menu(): void; pause(): void;
 }
 
@@ -34,6 +41,7 @@ export class StoryMode {
   private hud: StoryHud | null = null;
   private cine: Cine | null = null;
   private panel: HTMLElement | null = null;
+  private hall: Santuario | null = null;
   private queue: { t: number; run: () => void }[] = [];
   private dungeon: DungeonId = 'cripta';
   /** Fragmentos desta dungeon que já estão no bolso. */
@@ -47,11 +55,26 @@ export class StoryMode {
   get watching(): boolean { return !!this.cine; }
   press(): void { this.cine?.press(); }
   /** Sai de tudo. Chamado sempre que outra parte do jogo assume a tela. */
-  stop(): void { this.ticket++; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.queue = []; }
+  stop(): void { this.ticket++; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.hall = null; this.queue = []; }
+  /** A pessoa trocou de aparelho. */
+  relabel(): void { this.hall?.relabel(); }
 
-  map(): void {
+  map(at?: number): void {
     this.stop(); this.host.leave();
-    this.host.show(chapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, scenes: (dungeon) => { this.dungeon = dungeon; void this.reel(); }, replay: () => this.map(), back: () => this.host.menu(), changed: (p) => saveProgress(p) }));
+    const m = new ChapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, scenes: (dungeon) => { this.dungeon = dungeon; void this.reel(); }, hall: () => void this.sanctuary(), replay: () => this.map(), back: () => this.host.menu(), save: (p) => saveProgress(p) }, at);
+    this.host.show(m.el, m);
+  }
+  /** A biblioteca. Entra-se pela porta, e dela se volta ao mapa. */
+  private async sanctuary(): Promise<void> {
+    this.stop(); this.host.leave(); const { host } = this, { ticket } = this, { assets } = host;
+    if (HALL_SHEETS.some((n) => !assets.extra(n)) || !assets.mage('necromante')) { host.show(waiting('Abrindo o Santuário…', () => this.map(HALL_STOP))); await assets.ready(HALL_SHEETS); while (!assets.mage('necromante')) await new Promise((r) => setTimeout(r, 40)); }
+    if (ticket !== this.ticket) return;
+    const hall = new Santuario({ assets, get: () => progress, save: (p) => saveProgress(p), stroll: () => host.stroll(), okLabel: () => host.okLabel(), leave: () => this.map(HALL_STOP), read: (shelf) => {
+      hall.reading = true;
+      const panel = shelfPanel(shelf, () => progress, { changed: (p) => { saveProgress(p); hall.refresh(); }, close: () => { panel.remove(); this.panel = null; hall.reading = false; } });
+      this.panel = panel; host.over(panel);
+    } });
+    this.hall = hall; host.show(hall.el, hall); host.roam((a) => hall.act(a));
   }
   /** Todas as cenas do capítulo em sequência, para quem já o terminou. */
   private async reel(): Promise<void> {
@@ -85,7 +108,7 @@ export class StoryMode {
 
   private start(save?: StorySave): void {
     this.queue = []; this.panel = null;
-    const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: progress.boons, ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
+    const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: packed(progress), ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
     const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
     if (this.dungeon === 'cripta' && (!save || !save.lit.length)) this.hint(12, ...this.host.basics());
@@ -164,7 +187,7 @@ export class StoryMode {
     const st = s.state.story!, room = st.at >= 0 ? dungeonOf(st).rooms[st.at]!.name : dungeonOf(st).name;
     const more = Math.max(0, st.frag - this.banked); // o que se juntou fica, para a próxima tentativa sair mais forte
     this.earned += more; if (more) saveProgress({ frag: progress.frag + more });
-    this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), map: () => this.map() }));
+    this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), hall: () => void this.sanctuary(), map: () => this.map() }));
   }
   private win(): void {
     const s = this.session; if (!s) return;
@@ -173,7 +196,7 @@ export class StoryMode {
     this.play('fim', () => {
       const next = CHAPTERS.find((c) => c.n === def.chapter + 1);
       this.host.leave(); playMusic(0);
-      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { map: () => this.map(), menu: () => this.host.menu() });
+      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { hall: () => void this.sanctuary(), map: () => this.map(), menu: () => this.host.menu() });
       this.stop(); this.host.show(end.el, end); sfx('win');
     });
   }
