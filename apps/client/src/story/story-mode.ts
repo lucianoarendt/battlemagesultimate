@@ -51,6 +51,7 @@ export class StoryMode {
   private get tale(): Tale { return TALES[this.dungeon]; }
   /** O aviso de quase cair já foi dado nesta tentativa. */ private warned = false;
   /** Já se disse, nesta tentativa, o que fazer quando o Ursão se curva. */ private bent = false;
+  /** O passo da casa das engrenagens que a dica mostra agora. */ private step = '';
   private hintFor = 0; private ticket = 0;
   constructor(host: Host) { this.host = host; }
 
@@ -111,7 +112,7 @@ export class StoryMode {
   }
 
   private start(save?: StorySave): void {
-    this.queue = []; this.panel = null; this.warned = false; this.bent = false;
+    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = '';
     const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: packed(progress), ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
     const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
@@ -124,7 +125,7 @@ export class StoryMode {
     for (const q of this.queue) q.t -= dt;
     const due = this.queue.filter((q) => q.t <= 0); this.queue = this.queue.filter((q) => q.t > 0);
     for (const q of due) q.run();
-    this.warn();
+    this.warn(); this.gears();
     if (this.hintFor > 0 && (this.hintFor -= dt) <= 0) this.hud?.hint();
   }
   private later(t: number, run: () => void): void { this.queue.push({ t, run }); }
@@ -140,6 +141,26 @@ export class StoryMode {
     const s = this.session, low = this.tale.cries?.low; if (!s || !low || this.warned) return;
     const [hero, ally] = s.state.mages; if (!s.state.story!.duo || s.state.story!.at < 0 || hero.dead || ally.dead || ally.kind !== dungeonOf(s.state.story!).ally || hero.hp > maxHp(s.state) * 0.25) return;
     this.warned = true; this.talk([low]);
+  }
+  /** Na casa das engrenagens, a dica acompanha quem joga: um passo por vez, até as duas placas descerem. */
+  private gears(): void {
+    const s = this.session?.state, st = s?.story; if (!s || !st || this.dungeon !== 'relogio') return;
+    const r = dungeonOf(st).rooms[st.at], here = r?.id === 'engrenagens' && st.wave >= r.waves.length && !st.offer && !s.sums.some((x) => x.e && x.hp > 0) && !st.given.includes(st.at);
+    const [a, b, w, hh] = r?.rect ?? [0, 0, 0, 0], mine = (k: string): number[] => MAPS[s.map].objects.flatMap((o, i) => (o.k === k && o.x > a * TILE && o.x < (a + w) * TILE && o.y > b * TILE && o.y < (b + hh) * TILE ? [i] : []));
+    const left = here ? mine('plate').filter((i) => !s.obj[i]!.v).length : 0, bones = s.sums.filter((x) => x.s === 'skeleton' && x.hp > 0).length, crona = s.mages[st.lead].kind === 'cronos';
+    const step = !left ? '' : mine('gear').some((i) => s.obj[i]!.v) ? (bones ? 'passam' : 'faltam') : bones < left ? (crona ? 'volte' : 'chame') : crona ? 'bolha' : 'troque';
+    if (step === this.step) return;
+    this.step = step; if (!step) { this.hint(0.01); return; }
+    const key = (slot: number): Node => h('kbd', {}, this.host.labels()[slot] ?? ''), swap = h('kbd', {}, this.host.swapLabel());
+    const tips: Record<string, (Node | string)[]> = {
+      chame: ['Chame os esqueletos do Necromante com ', key(1), '. Só eles cabem entre as engrenagens.'],
+      volte: ['Troque para o Necromante com ', swap, ' e chame os esqueletos. Só eles cabem entre as engrenagens.'],
+      troque: ['Os esqueletos estão prontos. Agora troque para a Crona com ', swap, '.'],
+      bolha: ['Lance a Bolha do Tempo com ', key(2), ' em cima das engrenagens para elas pararem.'],
+      passam: ['As engrenagens pararam, e os esqueletos vão sozinhos até as placas.'],
+      faltam: ['As engrenagens pararam, mas falta quem passe entre elas. Chame os esqueletos do Necromante e lance a Bolha de novo.'],
+    };
+    this.hint(600, ...tips[step]!); if (step === 'chame') this.hud?.glow(1); if (step === 'bolha') this.hud?.glow(2);
   }
   private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
 

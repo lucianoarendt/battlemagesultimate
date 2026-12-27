@@ -166,8 +166,19 @@ export const CLOCK_PROPS: Record<string, PropSprite> = {
   toco_ponte: strip(60, 64, 30, 50, 2, (l, f) => { for (const s of [-1, 1]) piece(l, (q) => { q.limb(s * 20, 0, s * 20, f ? -30 : -17, 4, 3.4, WOOD); if (!f) q.poly([[s * 20 - 4, -16], [s * 20 + 4, -18], [s * 20 + 1, -25], [s * 20 - 1, -20]], WOOD[3]!); q.rect(s * 20 - 5, -8, 10, 3, BRASS[2]!); }); if (f) piece(l, (q) => { q.lock(-20, -27, 0, -19, 20, -27, 1.4, WOOD, 0); }); else for (let i = 0; i < 4; i++) l.poly([[-11 + i * 6, -2 - (i % 2) * 3], [-7 + i * 6, -4], [-8 + i * 6, 1]], WOOD[2 + (i % 2)]!); l.ring(0, -6, 8, 2, f ? GOLD[3]! : VIOLET[2]!, 0.6); l.line(0, -6, 0, -10, f ? GOLD[3]! : VIOLET[3]!); l.line(0, -6, 4, -5, f ? GOLD[3]! : VIOLET[3]!); }),
   /** A roldana da ponte da saída: 0 a 3 girando, 4 parada para sempre. */
   roldana: strip(64, 84, 32, 70, 5, (l, f) => { for (const s of [-1, 1]) piece(l, (q) => { q.limb(s * 18, 0, s * 5, -52, 3.6, 3, WOOD); }); piece(l, (q) => gear(q, 0, -44, 15, f > 3 ? GOLD : BRASS, f * 0.22, 10)); piece(l, (q) => { q.ball(0, -44, 5, 5, IRON); q.limb(13, -40, 15, -4, 1.3, 1.3, LEATHER); }); l.rect(-12, -10, 25, 4, WOOD[1]!); if (f > 3) { l.ring(0, -44, 19, 1.4, VIOLET[3]!); } }),
-  /** Os dentes da engrenagem mestra, deitados na passagem. */
-  dentes: strip(48, 88, 24, 74, 4, (l, f) => { const q0 = (f / 4) * 11; piece(l, (q) => { q.rect(-17, -56, 35, 56, IRON[1]!); for (let i = -1; i < 7; i++) { const y = -60 + i * 11 + q0; if (y < -58 || y > -8) continue; q.rect(-17, y, 35, 6, IRON[3]!); q.rect(-17, y, 35, 2, IRON[4]!); q.rect(-17, y + 5, 35, 1, IRON[0]!); } q.rect(-17, -60, 35, 5, BRASS[2]!); q.rect(-17, -5, 35, 5, BRASS[1]!); }); }),
+  /** A base da engrenagem mestra, que fecha a passagem inteira: girando, e parada pela Bolha, com a fresta acesa. */
+  mestra: strip(180, 80, 90, 68, 2, (l, f) => {
+    piece(l, (q) => { q.rect(-84, -12, 168, 12, IRON[1]!); q.rect(-84, -12, 168, 2, IRON[3]!); for (const x of [-82, 77]) q.rect(x, -64, 5, 54, IRON[2]!); });
+    l.poly([[-20, 0], [-13, -20], [0, -34], [13, -20], [20, 0]], hex('#120c14'));
+    if (f) { l.poly([[-14, 0], [-9, -17], [0, -26], [9, -17], [14, 0]], hex('#5a3a90')); l.poly([[-8, -8], [0, -18], [8, -8]], VIOLET[3]!); l.rect(-2, -8, 5, 7, VIOLET[3]!); }
+  }),
+  /** Uma das duas rodas em pé: 0 a 7 girando; 8 e 9 paradas, a da esquerda e a da direita, com os dentes encaixados. */
+  roda_mestra: strip(96, 100, 48, 94, 10, (l, f) => {
+    const still = f > 7, a = (still ? (f - 8) * 2 : f) * (Math.PI / 24), skin = still ? ramp('#2c2440', '#54457c', '#8a78bc', '#c0b0e8', '#efe6ff') : BRASS, dark = hex('#120c14');
+    piece(l, (q) => gear(q, 0, -46, 37, skin, a, 12));
+    for (let k = 0; k < 6; k++) { const [x, y] = polar(0, -46, a + (k / 6) * Math.PI * 2, 22); l.disc(x, y, 6, skin[0]!); l.disc(x, y + 1, 4.6, dark); }
+    l.ring(0, -46, 32, 1, skin[skin.length - 1]!); l.disc(0, -46, 9, skin[1]!); l.disc(0, -46, 6, IRON[3]!); l.disc(-1, -47, 2.5, IRON[4]!);
+  }),
   /** Uma tábua da escada, com o minuto riscado nela. */
   degrau: strip(36, 40, 18, 18, 1, (l) => { l.rect(-16, -16, 32, 32, WOOD[2]!); for (let i = 0; i < 4; i++) { l.rect(-16, -16 + i * 8, 32, 1, WOOD[3]!); l.rect(-16, -9 + i * 8, 32, 1, WOOD[0]!); } for (const x of [-15, 12]) l.rect(x, -16, 3, 32, BRASS[1]!); for (const y of [-11, 5]) for (const x of [-14, 13]) l.set(x, y, BRASS[3]!); l.rect(-16, 16, 32, 4, WOOD[0]!); }),
   /** A Crona amarrada: o lugar onde ela serve o chá, com o laço que desce do teto. A corda é do jogo. */

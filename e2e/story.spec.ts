@@ -273,6 +273,16 @@ test('relógio: a barra do Cronômetro enche uma vez, o pêndulo quebra, e as du
   expect([...parts]).toEqual([1, 2, 3]); expect(exit).toBe(true); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(6); expect(errors).toEqual([]);
 });
 
+test('relógio: na casa das engrenagens, a dica leva passo a passo até as placas descerem', async ({ page }, info) => {
+  const errors = await enter(page, 'relogio', 'engrenagens', 83, 37), at = DUNGEONS.relogio.rooms.findIndex((r) => r.id === 'engrenagens'), gear = MAPS[dungeonMap('relogio')].objects.filter((o) => o.k === 'gear')[2]!, hud = page.locator('.historia');
+  await expect.poll(async () => (await state(page))!.story!.at, { timeout: 15_000 }).toBe(at);
+  await page.evaluate(([x, y]) => { const s = (window as unknown as Debug).bm.session!.state; s.sums = []; s.zones = []; s.story!.wave = 9; s.mages.forEach((m, k) => Object.assign(m, { x: x! + k * 40 - 20, y: y! + 100, hp: 100, mana: 200 })); }, [gear.x, gear.y]);
+  await expect(hud).toContainText('Chame os esqueletos do Necromante'); await page.mouse.move(640, 170); await page.keyboard.press('q');
+  await expect(hud).toContainText('troque para a Crona'); await page.keyboard.press('Tab'); await expect(hud).toContainText('Lance a Bolha do Tempo'); await page.screenshot({ path: info.outputPath('engrenagens.png') });
+  await page.evaluate(() => { const m = (window as unknown as Debug).bm.session!.state.mages[1]; m.cd = [0, 0, 0, 0, 0]; m.mana = 200; }); await page.keyboard.press('e');
+  await expect.poll(async () => !!(await state(page))!.story!.offer, { timeout: 15_000 }).toBe(true); expect(errors).toEqual([]);
+});
+
 test('relógio: quem já terminou revê as cenas pelo mapa', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); });
   const errors = await open(page); await page.locator('[data-chapter="6"]').click(); await page.getByTestId('story-scenes').click();

@@ -209,7 +209,7 @@ export const TALES: Record<DungeonId, Tale> = {
       pendulo: 'O pêndulo cruza a sala de cinco em cinco segundos. Ele também acerta os autômatos.',
       noite: 'Aqui todo eco é deles. O que você lançar agora volta contra você no próximo turno.',
       escada: 'O Retrocesso da Crona reergue a ponte, mas a sirene a derruba outra vez.',
-      engrenagens: 'A Bolha da Crona para a engrenagem, e os esqueletos do Necromante passam pela fresta para pisar nas placas.',
+      engrenagens: 'As duas placas que abrem a porta estão atrás das engrenagens. Primeiro, vença a sala.',
     },
     clear: {
       pendulo: 'Dois caminhos depois da fogueira: ao norte, a escada dos minutos. A leste, o turno da noite, mais duro e com uma relíquia rara.',
