@@ -12,10 +12,10 @@ async function open(p: Page, what: object = OLD): Promise<string[]> {
 
 test('mapa: um lugar escolhido por vez, e os botões falam dele', async ({ page }, info) => {
   const errors = await open(page), one = async (n: number, title: string): Promise<void> => { await expect(page.locator('.capitulo.atual')).toHaveCount(1); await expect(page.locator('.capitulo.atual')).toHaveAttribute('data-chapter', String(n)); await expect(page.locator('.mapa h1')).toHaveText(title); };
-  await one(5, 'A Torre dos Raios'); await page.waitForTimeout(2200); await page.screenshot({ path: info.outputPath('mapa.png') });
+  await one(6, 'O Relógio Partido'); await expect(page.getByTestId('story-go')).toHaveText('Começar'); await page.locator('[data-chapter="6"]').focus(); await page.keyboard.press('ArrowLeft'); await one(5, 'A Torre dos Raios'); await page.waitForTimeout(2200); await page.screenshot({ path: info.outputPath('mapa.png') });
   await page.getByTestId('story-scenes').focus(); await page.keyboard.press('ArrowDown'); await expect(page.locator('[data-chapter="5"]')).toBeFocused(); await one(5, 'A Torre dos Raios'); // chegar à trilha não muda a escolha
   await page.keyboard.press('ArrowLeft'); await one(4, 'As Ruínas de Gelo'); await expect(page.getByTestId('story-go')).toHaveText('Jogar de novo');
-  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await one(6, 'O Relógio Partido'); await expect(page.getByTestId('story-go')).toHaveCount(0);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight'); await one(7, 'O Parque Encantado'); await expect(page.getByTestId('story-go')).toHaveCount(0);
   await page.getByTestId('story-locked').focus(); await page.keyboard.press('Enter'); await expect(page.locator('.mapa')).toBeVisible(); expect(errors).toEqual([]);
 });
 

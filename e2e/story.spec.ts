@@ -59,10 +59,10 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
 });
 
 /** Entra num capítulo com o mago dele já salvo, no lugar pedido. `solto: false` deixa a jaula por abrir. */
-async function enter(page: Page, dungeon: 'floresta' | 'vulcao' | 'ruinas' | 'torre', at: string, col: number, row: number, solto = true): Promise<string[]> {
+async function enter(page: Page, dungeon: 'floresta' | 'vulcao' | 'ruinas' | 'torre' | 'relogio', at: string, col: number, row: number, solto = true): Promise<string[]> {
   const rooms = DUNGEONS[dungeon].rooms, map = MAPS[dungeonMap(dungeon)], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
   const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: solto ? pick('cage', 'letter', 'sprout') : pick('letter', 'sprout'), frag: 0, uc: 0, duo: true };
-  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4].slice(0, { floresta: 1, vulcao: 2, ruinas: 3, torre: 4 }[d]), seen: ['chefe', 'metade'].map((m) => ({ floresta: 'floresta4:', vulcao: 'vulcao4:', ruinas: 'gelo4:', torre: 'torre4:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
+  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5].slice(0, { floresta: 1, vulcao: 2, ruinas: 3, torre: 4, relogio: 5 }[d]), seen: ['chefe', 'metade', 'sirene', 'cartao'].map((m) => ({ floresta: 'floresta4:', vulcao: 'vulcao4:', ruinas: 'gelo4:', torre: 'torre4:', relogio: 'relogio1:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(true);
   return errors;
 }
@@ -235,4 +235,46 @@ test('torre: quem já terminou revê as sete cenas pelo mapa', async ({ page }) 
   const errors = await open(page); await page.locator('[data-chapter="5"]').click(); await page.getByTestId('story-scenes').click();
   for (let i = 0; i < 7; i++) { await page.getByTestId('skip').click({ timeout: 30_000 }); await page.waitForTimeout(500); }
   await expect(page.locator('.mapa')).toBeVisible(); expect(errors).toEqual([]);
+});
+
+test('relógio: a sirene põe um eco na sala, a Crona entra no lugar do Voltaire, e três relógios se abrem', async ({ page }, info) => {
+  const errors = await enter(page, 'relogio', 'pendulo', 73, 97, false), at = DUNGEONS.relogio.rooms.findIndex((r) => r.id === 'pendulo');
+  await expect(page.locator('.magos .mate')).toContainText('Voltaire');
+  const cine = page.getByTestId('skip'), skip = async (): Promise<void> => { if (await cine.isVisible()) await cine.click({ timeout: 1000 }).catch(() => undefined); };
+  await expect.poll(async () => { await skip(); return !(await cine.isVisible()) && (await state(page))!.story!.at; }, { timeout: 15_000 }).toBe(at);
+  await expect(page.locator('.turno')).toBeVisible(); await page.mouse.move(900, 300); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+  await page.evaluate(() => { const s = (window as unknown as Debug).bm.session!.state, t = s.story!.turn!; for (const m of s.mages) m.hp = 100; t.t = t.len - 40; });
+  await expect(page.locator('.turno')).toHaveClass(/acaba/); await expect.poll(async () => (await state(page))!.sums.some((x) => x.tp !== undefined), { timeout: 10_000 }).toBe(true); await page.screenshot({ path: info.outputPath('eco.png') });
+  await page.evaluate((i) => { const s = (window as unknown as Debug).bm.session!.state, st = s.story!; s.sums = []; s.zones = []; st.rooms[i] = 1; st.at = i; st.wave = 9; }, at);
+  await expect.poll(async () => { await skip(); return (await state(page))!.mages[1].kind; }, { timeout: 30_000 }).toBe('cronos');
+  await expect(page.locator('.magos .mate')).toContainText('Crona');
+  await expect.poll(async () => { await skip(); return page.locator('.oferta.on').isVisible(); }, { timeout: 30_000 }).toBe(true);
+  await expect.poll(async () => (await state(page))!.story!.offer?.[0]?.v).toBe(0);
+  await page.evaluate(() => { const s = (window as unknown as Debug).bm.session!.state, o = s.story!.offer![0]!; Object.assign(s.mages[0], { x: o.x, y: o.y + 54 }); });
+  await expect(page.locator('.oferta')).toContainText('Fique ao lado do relógio'); await page.screenshot({ path: info.outputPath('relogios.png') }); expect(errors).toEqual([]);
+});
+
+test('relógio: a barra do Cronômetro enche uma vez, o pêndulo quebra, e as duas alavancas libertam a Crona no x1', async ({ page }, info) => {
+  const errors = await enter(page, 'relogio', 'mostrador', 51, 20); await expect(page.locator('.chefe')).toContainText('O Cronômetro', { timeout: 30_000 });
+  const cine = page.getByTestId('skip'), parts = new Set<number>(), levers = MAPS[dungeonMap('relogio')].objects.filter((o) => o.k === 'lever' && o.y < 25 * TILE).map(({ x, y }) => ({ x, y: y + 8 })); let exit = false;
+  await expect.poll(async () => {
+    if (await cine.isVisible()) { await cine.click({ timeout: 1000 }).catch(() => undefined); return false; }
+    const clock = (await state(page))?.story?.clock;
+    if (clock && !parts.has(clock.part)) { parts.add(clock.part); await page.waitForTimeout(700); await page.screenshot({ path: info.outputPath(`cronometro-${clock.part}.png`) }); }
+    if (clock?.exit && !exit) { exit = true; await page.waitForTimeout(500); await page.screenshot({ path: info.outputPath('sair.png') }); }
+    if (parts.size) await page.evaluate(() => {
+      const s = (window as unknown as Debug).bm.session?.state, b = s?.sums.find((x) => x.s === 'cronometro'); if (!s || !b?.e) return;
+      for (const m of s.mages) if (!m.dead) { m.hp = 100; m.mana = 200; }
+      b.hp = Math.min(b.hp, (s.story!.clock?.part ?? 1) < 3 ? 1 + b.hp / 2 : 1); Object.assign(s.mages[s.story!.lead]!, { x: b.x - 90, y: b.y + 70 });
+    });
+    if (exit) await page.evaluate((at) => { const s = (window as unknown as Debug).bm.session?.state; if (s) Object.assign(s.mages[s.story!.lead]!, at[s.story!.lead]); }, levers).then(() => page.waitForTimeout(250)).then(() => page.keyboard.press('Tab')); // cada alavanca quer um mago
+    await page.mouse.move(760, 250); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); return page.getByTestId('to-map').isVisible();
+  }, { timeout: 110_000 }).toBe(true);
+  expect([...parts]).toEqual([1, 2, 3]); expect(exit).toBe(true); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(6); expect(errors).toEqual([]);
+});
+
+test('relógio: quem já terminou revê as cenas pelo mapa', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); });
+  const errors = await open(page); await page.locator('[data-chapter="6"]').click(); await page.getByTestId('story-scenes').click();
+  await expect.poll(async () => { const s = page.getByTestId('skip'); if (await s.isVisible()) await s.click({ timeout: 1000 }).catch(() => undefined); return page.locator('.mapa').isVisible(); }, { timeout: 60_000, intervals: [500] }).toBe(true); expect(errors).toEqual([]);
 });

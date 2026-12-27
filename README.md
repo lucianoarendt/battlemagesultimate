@@ -99,7 +99,9 @@ Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Ne
 
 **As Ruínas de Gelo:** as pessoas guardavam no lago a lembrança de quem perderam, e a Companhia serra o gelo para esfriar as suas máquinas. O gelo fino racha debaixo de quem para, o fogo da Ignara abre passagem e buracos, e a Nívea, depois de salva, põe chão onde há água. O próprio lago ergue as relíquias. No fim, o Quebra-Gelo leva o Necromante para o fundo, e a Nívea luta sozinha até o inverno voltar.
 
-**A Torre dos Raios:** a Companhia queima as perguntas de uma cidade e devolve respostas prontas em vidros acesos. O cobre avisa em âmbar e depois dá choque, o gelo da Nívea corta a corrente, e a Faísca do Voltaire religa relés e elevadores. Lâmpadas com perguntas de criança trazem as relíquias. No fim, o Dínamo engole os tiros e os devolve, a luz se apaga, e no escuro ele só enxerga o que brilha.
+**A Torre dos Raios:** a Companhia queima as perguntas de uma cidade e devolve respostas prontas em vidros acesos. O cobre avisa em âmbar e depois dá choque, o gelo da Nívea corta a corrente, e a Faísca do Voltaire religa relés e elevadores.
+
+**O Relógio Partido:** uma sirene devolve a cidade ao começo do mesmo dia, mas não devolve quem vive nela. O seu eco repete o que você fez no turno que passou, um carimbo o faz trabalhar para a Companhia, o Retrocesso da Crona reergue pontes, e a Bolha segura o que a sirene levaria. Lâmpadas com perguntas de criança trazem as relíquias. No fim, o Dínamo engole os tiros e os devolve, a luz se apaga, e no escuro ele só enxerga o que brilha.
 
 Os fragmentos de alma compram melhorias que valem só na história. Elas são livros do Santuário, uma biblioteca em que se anda com o Necromante. Cada capítulo vencido abre mais uma estante, e em cada viagem cabem três livros das estantes.
 

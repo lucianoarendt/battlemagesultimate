@@ -182,7 +182,7 @@ export class StoryMode {
     if (b === 'held') hud.announce(tale.bridge, 'lugar', 1700);
     if (b === 'rewound') hud.announce('Ele voltou o relógio', 'bad', 1900);
     if (b === 'present') this.once('metade', () => { this.hint(14, tale.half); if (tale.cries) this.talk([tale.cries.late], 7); });
-    if (b === 'exit') this.hint(30, 'Um mago em cada alavanca de SAIR.');
+    if (b === 'exit') this.hint(30, 'Um mago em cada alavanca de SAIR: puxe uma, troque de mago com ', h('kbd', {}, this.host.swapLabel()), ' e puxe a outra.');
     if (b === 'eighth') this.once('oitavo', () => { this.hint(0.01); hud.announce('O oitavo raio', 'memoria', 2200); });
     if (b === 'lift') hud.announce('O elevador subiu', 'lugar', 1700);
     if (b === 'overload') hud.announce('Sobrecarga!', 'memoria', 1500);
