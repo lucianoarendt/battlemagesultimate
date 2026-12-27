@@ -17,6 +17,8 @@ export interface ProjectileSpec {
   boomerang?: { out: number; damage: number };
   /** No primeiro ricochete, vira duas. */
   splits?: boolean;
+  /** Carimba quem atinge: ver engine/story/siren.ts. */
+  stamps?: boolean;
   /** Frio: põe chão sobre a água por onde voa, com esta largura. */
   freezes?: number;
   /** Fere ao redor enquanto voa. */
@@ -62,6 +64,8 @@ export interface ZoneSpec {
   plants?: boolean;
   /** Salta de quem foi atingido para mais tantos inimigos. */
   leaps?: number;
+  /** Carimba quem atinge. */
+  stamps?: boolean;
   /** Som: não fere quem tem uma parede ou um pilar no caminho. */
   echo?: boolean;
   /** Com `length`: ao acabar, vira esta muralha ao longo da faixa. */
@@ -92,8 +96,8 @@ export interface BlinkSpec { type: 'blink'; id: string; distance: number }
 export interface SummonSpec {
   type: 'summon'; id: string;
   count: number; hp: number; speed: number; damage: number; radius: number; life: number; every: number;
-  /** `double`: luta como a dona, repete o básico dela e pode trocar de lugar com ela (engine/futures.ts). */
-  ai: 'chase' | 'decoy' | 'double';
+  /** `tape`: refaz um turno gravado (engine/story/siren.ts). `double`: luta como a dona, repete o básico dela e pode trocar de lugar com ela (engine/futures.ts). */
+  ai: 'chase' | 'decoy' | 'double' | 'tape';
   /** Em vez de ferir ao encostar, marca o golpe no chão, com aviso. */
   strike?: ZoneSpec;
   /** Atira no rival a cada `every` segundos; `double` só atira junto com a dona. */
@@ -134,7 +138,9 @@ export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mu
   /** Gelo fino, gelo podre, água funda que só o frio cobre, parede de gelo sujo e toco de gelo que vira coluna. */
   | 'sheet' | 'rotten' | 'water' | 'rime' | 'column'
   /** Trilho de cobre, poça, a bobina de onde vem a corrente, o relé do Voltaire e a urna do Necromante. */
-  | 'wire' | 'puddle' | 'source' | 'relay' | 'urn';
+  | 'wire' | 'puddle' | 'source' | 'relay' | 'urn'
+  /** Corneta da sirene, alavanca, grade que ela abre, ponte quebrada, roldana da ponte da saída e engrenagem que fecha a passagem. */
+  | 'horn' | 'lever' | 'grate' | 'stump' | 'pulley' | 'gear';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

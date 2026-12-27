@@ -1,4 +1,4 @@
-import { FOES, type Summon, clamp, plating, secs } from '@bm/sim';
+import { FOES, type Summon, clamp, plating, secs, stopped } from '@bm/sim';
 import { FOES as SPRITES } from './assets.ts';
 
 /** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
@@ -18,6 +18,7 @@ export function foeShot(sm: Summon, time: number): FoeShot {
     if (act && BOSS_ACTS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : delayed(act, e.after) ? 0 : 1 + (e.after < secs(act.after) * 0.45 ? 1 : 0) };
     return { sprite: `${id}_idle`, frame: Math.floor(step * (e.go ? 6 : 3)) % 4 };
   }
+  if (stopped(sm)) return { sprite: `${sm.s}_parado`, frame: Math.floor(step * 2) % 2 }; // sem corda, com as costas abertas
   if (act) {
     const ready = { sprite: `${sm.s}_wind`, frame: 1 }, rest = secs(act.after), left = e.after - rest;
     if (e.wind > 0) return e.wind < secs(act.windup) * 0.5 ? ready : { ...ready, frame: 0 };

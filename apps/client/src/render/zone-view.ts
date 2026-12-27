@@ -59,7 +59,7 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
   if (BARE.has(z.s)) { g.globalAlpha = 0.3 * left; g.fillStyle = '#5a1208'; oval(g, z.x, z.y, sp.radius); g.fill(); g.globalAlpha = 1; return; }
   g.save(); g.globalAlpha = 0.32 * left; g.fillStyle = c[c.length - 1]!; oval(g, z.x, z.y, sp.radius); g.fill();
   g.globalAlpha = (0.45 + pulse * 0.3) * left; g.strokeStyle = c[1]!; g.lineWidth = 2; oval(g, z.x, z.y, sp.radius - 1); g.stroke();
-  if (z.s === 'time_bubble') {
+  if (z.s === 'time_bubble' || z.s === 'time_bubble_deep') {
     g.globalAlpha = 0.6 * left; g.lineWidth = 1; g.strokeStyle = '#ffdd7a';
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.beginPath(); g.moveTo(z.x + Math.cos(a) * sp.radius * 0.82, z.y + Math.sin(a) * sp.radius * 0.72); g.lineTo(z.x + Math.cos(a) * sp.radius * 0.94, z.y + Math.sin(a) * sp.radius * 0.83); g.stroke(); }
     for (const [v, len] of [[0.05, 0.7], [0.012, 0.45]] as const) { const a = t * v; g.beginPath(); g.moveTo(z.x, z.y); g.lineTo(z.x + Math.cos(a) * sp.radius * len, z.y + Math.sin(a) * sp.radius * len * 0.88); g.stroke(); }
@@ -75,6 +75,20 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
   const sp = spec(ZONES, z.s), delay = secs(sp.delay), on = t - delay;
   const total = secs(sp.duration);
   switch (z.s) {
+    case 'minute_rim': case 'minute_axis': case 'hour_crack': { // o ponteiro passa pelo chão, do eixo à ponta
+      const back = z.s === 'minute_rim' ? 96 : 0, life = z.s === 'hour_crack' ? 9 : 5; if (on < 0 || on > life) break; const k = 1 - on / life, w = z.s === 'hour_crack' ? 13 : 7;
+      g.save(); g.translate(Math.round(z.x), Math.round(z.y)); g.rotate(z.a); g.globalAlpha = k;
+      for (const [q, c] of [[1.5, '#2a1a10'], [1, '#e8c070'], [0.4, '#fff7cf']] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(-back, -w * q); g.lineTo(sp.length! - 26, -w * q); g.lineTo(sp.length! + 10, 0); g.lineTo(sp.length! - 26, w * q); g.lineTo(-back, w * q); g.fill(); }
+      if (z.s === 'hour_crack') { g.strokeStyle = '#1a1010'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo((sp.length! * i) / 12, ((i * 37 + z.id * 13) % 19) - 9); g.stroke(); }
+      g.restore(); break;
+    }
+    case 'clock_swing': case 'pendulo_sala': { // a lente cruza a sala de uma ponta à outra, com a haste subindo para o escuro
+      const q = (t - delay + 9) / 18; if (q < 0 || q > 1) break; const e = 0.5 - Math.cos(q * Math.PI) / 2, x = z.x + Math.cos(z.a) * sp.length! * e, y = z.y + Math.sin(z.a) * sp.length! * e, lift = 26 + (2 * e - 1) ** 2 * 90;
+      g.globalAlpha = 0.35; g.fillStyle = '#0a0610'; g.beginPath(); g.ellipse(x, y, 36, 14, 0, 0, 7); g.fill(); g.globalAlpha = Math.min(1, q * 6, (1 - q) * 6); g.strokeStyle = '#2a1a10'; g.lineWidth = 9; const px = z.x + Math.cos(z.a) * sp.length! / 2, py = z.y - 460; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y - lift); g.stroke(); g.strokeStyle = '#e8b84a'; g.lineWidth = 5; g.stroke();
+      for (let i = 3; i >= 0; i--) { const b = 0.5 - Math.cos(Math.max(0, q - i * 0.035) * Math.PI) / 2; g.globalAlpha = (i ? 0.2 : 1) * Math.min(1, q * 6, (1 - q) * 6); blit(g, assets.fx, FX['pendulo_disco']!, 0, z.x + Math.cos(z.a) * sp.length! * b, z.y + Math.sin(z.a) * sp.length! * b - 26 - (2 * b - 1) ** 2 * 90, 0, 0.82); } g.globalAlpha = 1; break;
+    }
+    case 'pocket_watch': { if (on >= 0) break; const k = t / delay, hop = t < 10 ? (1 - t / 10) * 150 : 0, late = -on < 24; blit(g, assets.fx, FX['relogio_bolso']!, Math.floor(k * 11.9), z.x + (late ? Math.sin(t * 2.6) * 2 : 0), z.y - 8 - hop, 0, 1 + (late ? Math.abs(Math.sin(t * 0.5)) * 0.12 : 0)); break; }
+    case 'stamp_mark': { const left = -on; if (left > 7 || on > 6) break; g.globalAlpha = on > 0 ? 1 - on / 7 : 1; blit(g, assets.fx, FX['carimbo']!, 0, z.x, z.y - Math.max(0, left) * 22, 0, 1.1); g.globalAlpha = 1; break; }
     case 'fence': { const k = Math.min(1, t / (delay * 0.4)), out = Math.min(1, (delay + total - t) / 6); g.globalAlpha = Math.max(0, out); for (const d of [0, sp.length!]) blit(g, assets.fx, FX['estaca']!, on >= 0 ? 1 : 0, z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d - (1 - k) * 70, 0, 0.9); g.globalAlpha = 1; break; }
     case 'dyn_rod': { const left = -on; if (on >= 0 || left > 9) break; blit(g, assets.fx, FX['estaca']!, 0, z.x, z.y - left * 26, 0, 1); break; }
     case 'drone_mark': case 'sky_bolt': { if (on >= 0) break; g.globalAlpha = 0.1 + 0.12 * (t / delay); g.fillStyle = z.s === 'sky_bolt' ? '#c8f4ff' : '#ffe08a'; g.beginPath(); g.moveTo(z.x - 5, z.y - 210); g.lineTo(z.x + 5, z.y - 210); g.lineTo(z.x + sp.radius, z.y); g.lineTo(z.x - sp.radius, z.y); g.fill(); g.globalAlpha = 1; break; } // o facho de luz que marca

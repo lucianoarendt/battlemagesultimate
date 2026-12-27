@@ -8,7 +8,7 @@ import { type Ctx, mageDef, other, targetable } from './ctx.ts';
 import { hurtMage, knock } from './damage.ts';
 import { trySwap } from './futures.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
-import { cooldownScale, manaScale, paceScale } from './story/gifts.ts';
+import { cooldownScale, handled, manaScale, paceScale } from './story/gifts.ts';
 import { strikeFoes } from './story/foes.ts';
 import { applyStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
@@ -63,6 +63,7 @@ function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void
     if (slot === MOVE_SLOT) removeStatus(m, 'charm');
     m.mana = q(m.mana - ab.mana);
     m.cd[slot] = secs(ab.cooldown * cooldownScale(c.s, slot));
+    if (c.s.story?.spare && slot !== 0 && slot !== ULT_SLOT && handled(c.s, idx)) { c.s.story.spare--; m.cd[slot] = secs(0.4); }
     m.an = slot === 0 ? 'cast' : slot === 4 ? 'ult' : 'skill';
     m.at = c.s.tick;
     if (slot === ULT_SLOT) m.rv = Math.max(m.rv, c.s.tick + secs(ab.windup)); // ninguém carrega a suprema escondido

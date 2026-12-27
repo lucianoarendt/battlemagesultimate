@@ -1,4 +1,4 @@
-import { CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf } from '@bm/sim';
+import { CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
 import { playMusic } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { InputSource } from '../game/session.ts';
@@ -15,7 +15,7 @@ import { HALL_SHEETS, Santuario } from '../ui/santuario.ts';
 import { StoryHud } from '../ui/story-hud.ts';
 import { chapterEnd, fallen, letterPanel } from '../ui/story-screens.ts';
 import { PLAN, packed, progress, saveProgress } from './progress.ts';
-import { MOMENTS, type Moment, TALES, type Tale } from './tales.ts';
+import { MOMENTS, type Moment, type Said, TALES, type Tale } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -47,6 +47,7 @@ export class StoryMode {
   /** Fragmentos desta dungeon que já estão no bolso. */
   private banked = 0; private earned = 0; private falls = 0; private spent = 0;
   private get tale(): Tale { return TALES[this.dungeon]; }
+  /** O aviso de quase cair já foi dado nesta tentativa. */ private warned = false;
   private hintFor = 0; private ticket = 0;
   constructor(host: Host) { this.host = host; }
 
@@ -107,7 +108,7 @@ export class StoryMode {
   }
 
   private start(save?: StorySave): void {
-    this.queue = []; this.panel = null;
+    this.queue = []; this.panel = null; this.warned = false;
     const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: packed(progress), ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
     const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
@@ -120,10 +121,23 @@ export class StoryMode {
     for (const q of this.queue) q.t -= dt;
     const due = this.queue.filter((q) => q.t <= 0); this.queue = this.queue.filter((q) => q.t > 0);
     for (const q of due) q.run();
+    this.warn();
     if (this.hintFor > 0 && (this.hintFor -= dt) <= 0) this.hud?.hint();
   }
   private later(t: number, run: () => void): void { this.queue.push({ t, run }); }
   private hint(secs: number, ...what: (Node | string)[]): void { this.hintFor = secs; this.hud?.hint(...what); }
+  /** Uma conversa pelo caminho: cada fala fica o tempo de ser lida. */
+  private talk(lines: readonly Said[] | undefined, wait = 0): void {
+    if (!lines?.length) return; let t = wait;
+    for (const [who, text] of lines) { this.later(t, () => this.hud?.talk(who, text)); t += 1.6 + text.length * 0.055; }
+    this.later(t, () => this.hud?.talk());
+  }
+  /** O mago salvo avisa uma vez quando o herói está quase caindo. */
+  private warn(): void {
+    const s = this.session, low = this.tale.cries?.low; if (!s || !low || this.warned) return;
+    const [hero, ally] = s.state.mages; if (!s.state.story!.duo || s.state.story!.at < 0 || hero.dead || ally.dead || ally.kind !== dungeonOf(s.state.story!).ally || hero.hp > maxHp(s.state) * 0.25) return;
+    this.warned = true; this.talk([low]);
+  }
   private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
 
   private known(id: Moment): string { return this.tale.cut + (this.dungeon === 'cripta' && id === 'metade' ? 'memoria' : id); }
@@ -150,9 +164,11 @@ export class StoryMode {
       if (v > 0) hud.announce(r.name, 'lugar', 1900);
       if (r.rescue) this.once('encontro', () => undefined);
       const tip = tale.enter[r.id]; if (tip) this.later(2.2, () => this.hint(9, tip));
+      if (r.id === 'escritorio') this.once('cartao', () => undefined);
+      this.talk(tale.talks?.enter[r.id], 1.6);
     }
     if (b === 'clear' && v === 0) this.later(0.4, () => { hud.announce('A porta se abriu', 'lugar', 1600); });
-    if (b === 'clear') { const tip = tale.clear[def.rooms[v]!.id]; if (tip) this.later(def.rooms[v]!.rescue ? 13 : 1.4, () => this.hint(9, tip)); }
+    if (b === 'clear') { const tip = tale.clear[def.rooms[v]!.id]; if (tip) this.later(def.rooms[v]!.rescue ? 13 : 1.4, () => this.hint(9, tip)); this.talk(tale.talks?.clear[def.rooms[v]!.id], 2); }
     if (b === 'learn' && v !== 4) this.remember(v);
     if (b === 'altar') this.hint(0.01);
     if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
@@ -160,6 +176,13 @@ export class StoryMode {
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
     if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter, () => this.close())));
     if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); });
+    if (b === 'siren' && v === 1 && !progress.seen.includes(this.known('sirene'))) this.once('sirene', () => this.hint(11, 'A sirene devolve as coisas ao lugar. O seu eco repete o que você fez no turno que passou.'));
+    if (b === 'stamp') this.hint(6, `Carimbado: o seu eco vai trabalhar para a Companhia.${st.at === def.rooms.length - 1 ? '' : ' Derrube o apontador para apagar o carimbo.'}`);
+    if (b === 'rebuild') hud.announce('A ponte voltou, até a sirene', 'lugar', 1600);
+    if (b === 'held') hud.announce(tale.bridge, 'lugar', 1700);
+    if (b === 'rewound') hud.announce('Ele voltou o relógio', 'bad', 1900);
+    if (b === 'present') this.once('metade', () => { this.hint(14, tale.half); if (tale.cries) this.talk([tale.cries.late], 7); });
+    if (b === 'exit') this.hint(30, 'Um mago em cada alavanca de SAIR.');
     if (b === 'eighth') this.once('oitavo', () => { this.hint(0.01); hud.announce('O oitavo raio', 'memoria', 2200); });
     if (b === 'lift') hud.announce('O elevador subiu', 'lugar', 1700);
     if (b === 'overload') hud.announce('Sobrecarga!', 'memoria', 1500);

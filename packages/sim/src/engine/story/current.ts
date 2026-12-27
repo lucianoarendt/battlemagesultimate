@@ -252,7 +252,7 @@ function eighth(c: Ctx, sm: Summon): void {
   beat(c, 'eighth');
 }
 /** As duas viradas são dos dois: quem estava caído se levanta para elas. */
-function raise(c: Ctx): void {
+export function raise(c: Ctx): void {
   for (const i of [0, 1] as const) { const m = c.s.mages[i]; if (!m.dead) continue; Object.assign(m, { dead: false, an: 'none', hp: q(maxHp(c.s) * 0.5) }); c.s.story!.down[i] = 0; beside(c, i, i === 0 ? 1 : 0); }
 }
 /** Uma magia brilha: no escuro, é ela que diz ao Dínamo onde olhar. */

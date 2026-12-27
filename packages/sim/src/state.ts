@@ -42,10 +42,10 @@ export interface Mage {
   /** O servidor esconde a posição real: não serve de alvo na predição. */
   ghost?: boolean;
 }
-export interface Projectile { id: number; s: string; o: number; x: number; y: number; vx: number; vy: number; t: number; b: number; h: number[]; back?: boolean; /** Cópia que atirou, para onde o tiro volta. */ m?: number }
+export interface Projectile { id: number; s: string; o: number; x: number; y: number; vx: number; vy: number; t: number; b: number; h: number[]; back?: boolean; /** Cópia que atirou, para onde o tiro volta. */ m?: number; /** Já feriu na ida. */ w?: boolean }
 export interface Zone { id: number; s: string; o: number; x: number; y: number; a: number; t: number }
 export interface Wall { id: number; s: string; o: number; x: number; y: number; hp: number; t: number }
-export interface Summon { id: number; s: string; o: number; x: number; y: number; hp: number; t: number; cd: number; f: number; /** Só inimigos da história. */ e?: Foe }
+export interface Summon { id: number; s: string; o: number; x: number; y: number; hp: number; t: number; cd: number; f: number; /** Só inimigos da história. */ e?: Foe; /** Só ecos: qual gravação do turno anterior ele refaz. */ tp?: number }
 /** Corpo e cabeça de um inimigo. Tempos em ticks. */
 export interface Foe {
   /** Golpe em curso (índice em `attacks`), ou -1. */ act: number;
@@ -57,6 +57,7 @@ export interface Foe {
   /** Está andando (animação). */ go: boolean;
   /** Já acertou alguém nesta investida. */ hit?: boolean;
   /** Só o ferro: ticks que ainda passa em brasa, e quantas vezes já rachou. */ hot?: number; cracks?: number;
+  /** Posto a que a sirene o devolve, e quanto de corda ainda tem, em ticks. */ post?: { x: number; y: number }; coil?: number;
   /** Molhado, e congelado inteiro: ticks que faltam. */ wet?: number; ice?: number;
   /** Quanto já engoliu, e para que lado corre no trilho. */ fill?: number; spin?: number;
   /** Chefe preso (encalhado ou sobrecarregado): ticks que faltam, espera até poder encalhar no frio de novo, e quantas vezes já encalhou. */ stuck?: number; cool?: number; strands?: number;
@@ -88,6 +89,9 @@ export interface StoryState {
   /** Para-raios fincados, na ordem em que caíram, e o tick em que cada um entrou. */ rods?: { x: number; y: number; t: number }[];
   /** O oitavo raio já caiu. */ eighth?: boolean;
   /** Acertos do Voltaire, para a relíquia O Oitavo. */ hits?: number;
+  /** O turno da sala com sirene, e o fim da luta de uma sala que será repetida. */ turn?: Turn; tapes?: Tape[]; clock?: ClockState;
+  /** Último chão firme de cada mago, longe de ponte que se recolhe. */ firm?: [{ x: number; y: number }, { x: number; y: number }];
+  /** Salas em que Seis e Dez já salvou, e magias sem recarga que restam nesta luta. */ six?: number; spare?: number;
   /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
   /** Tick até o qual nada fere cada mago, depois de um golpe. */ safe?: [number, number];
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
@@ -95,10 +99,30 @@ export interface StoryState {
   save: StorySave;
   over: '' | 'morte' | 'vitoria';
 }
+/** Um turno gravado: por onde o mago andou (`p`: tick, x, y) e o que conjurou (`k`: tick, magia, mira, distância). */
+export interface Tape { m: 0 | 1; kind: MageId; p: number[]; k: number[] }
+/** O turno da sala: do último toque da sirene até o próximo. Tempos em ticks. */
+export interface Turn {
+  t: number; len: number; /** Quantas vezes já tocou. */ n: number;
+  /** A corneta caiu: o que está aberto fica aberto. */ off: boolean;
+  /** Gravando agora, e o que os ecos repetem. */ rec: [Tape, Tape]; play: Tape[];
+  /** Quem levou o carimbo. */ mark: [boolean, boolean];
+  /** Alavancas que alguém segurou neste turno, e as que o eco segura no turno inteiro. */ used: number[]; kept: number[];
+  /** Postos de quem já caiu: voltam inteiros e vazios. */ fallen: { s: string; x: number; y: number; f: number }[]; husks: { s: string; x: number; y: number; f: number }[];
+  /** Inimigos vencidos nesta sala. */ falls: number;
+}
+/** Um golpe do Cronômetro, com o lugar: `a` é o golpe, `h` a hora do mostrador, `r` o sorteio dele. */
+export interface Tick { t: number; a: number; h: number; r: number }
+export interface ClockState {
+  /** Golpes do turno de agora, do anterior e os que ele ainda vai dar (só no futuro). */ log: Tick[]; old: Tick[]; next: Tick[];
+  /** 1 o passado, 2 o futuro, 3 o presente. */ part: 1 | 2 | 3;
+  /** Parou: faltam as duas alavancas. */ exit: boolean;
+}
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
 export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free'
   | 'creak' | 'plunge' | 'dunk' | 'freeze' | 'thaw' | 'column' | 'statue' | 'shatter' | 'aground' | 'grip' | 'sink' | 'winter' | 'dive' | 'gale'
+  | 'siren' | 'blinkers' | 'stamp' | 'unstamp' | 'stolen' | 'lever' | 'wound' | 'spring' | 'rebuild' | 'fallen' | 'held' | 'gear' | 'rewound' | 'present' | 'exit'
   | 'shock' | 'arc' | 'relay' | 'urn' | 'lift' | 'swallow' | 'overfill' | 'overload' | 'blackout' | 'eighth' | 'link' | 'hum';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }

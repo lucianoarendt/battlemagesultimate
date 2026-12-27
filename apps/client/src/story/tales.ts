@@ -1,14 +1,17 @@
 import type { DungeonId } from '@bm/sim';
 import type { Shot } from '../ui/cine.ts';
+import type { Voice } from '../ui/voices.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
 import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
-/** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. */
-export const MOMENTS = ['abertura', 'encontro', 'resgate', 'chefe', 'metade', 'oitavo', 'fim'] as const;
+/** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. `sirene` e `cartao`: a primeira volta do dia e o escritório, no Relógio. */
+export const MOMENTS = ['abertura', 'sirene', 'encontro', 'resgate', 'cartao', 'chefe', 'metade', 'oitavo', 'fim'] as const;
 export type Moment = (typeof MOMENTS)[number];
+/** Uma fala dita durante o jogo, sem pausar. */
+export type Said = readonly [who: Voice, text: string];
 /** Tudo o que muda na tela de uma dungeon para outra: cenas, falas, dicas e música. As regras ficam na simulação. */
 export interface Tale {
   /** Prefixo com que as cenas vistas são lembradas. Troque quando refizer uma cena, para quem já viu a antiga ver a nova. */ cut: string;
@@ -22,6 +25,8 @@ export interface Tale {
   letter: { title: string; lines: readonly string[]; sign: string; /** A borda do papel chegou queimada. */ burnt?: boolean };
   /** Dicas por sala: ao entrar, ou quando ela é vencida. */
   enter: Record<string, string>; clear: Record<string, string>;
+  /** Conversas pelo caminho, por sala: ao entrar ou quando ela é vencida. */ talks?: { enter: Record<string, readonly Said[]>; clear: Record<string, readonly Said[]> };
+  /** O que o mago salvo diz com o herói quase caindo, e no meio da última parte do chefe. */ cries?: { low: Said; late: Said };
   /** Dicas dos momentos próprios da dungeon: depois do resgate e da metade do chefe, a ponte que cresce, e onde está quem o chefe tirou da luta. */
   rescue: string; half: string; bridge: string; away: string;
   /** Quem cai antes da fogueira levanta aqui. */ bed: string;
@@ -166,5 +171,57 @@ export const TALES: Record<DungeonId, Tale> = {
       bobinas: 'No topo, acenda o relé com o Voltaire e a urna com o Necromante, juntos: o Dínamo engole a sobrecarga e trava.',
     },
     bed: 'Levantar na praça', fallen: 'O vidro disse que você não voltaria.',
+  },
+  relogio: {
+    cut: 'relogio1:',
+    entering: 'Atravessando a rua das mesas…', first: ['foes', 'posters'], later: [], scenes: {}, boss: { name: 'O Cronômetro', music: 6 },
+    givers: { offer: 'A gaveta se abre, e três relógios saem dela. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do relógio para levá-lo', wait: 'Os relógios esperam' },
+    rescue: 'A Crona reergue o que caiu e freia o que não para.', half: 'Ela não vê mais o futuro. Desviem por conta própria.', bridge: 'A ponte ficou', away: '',
+    souls: ['A Companhia guarda na gaveta o relógio de quem entra, para ninguém conferir a hora de sair.'],
+    pleas: [
+      [ // o pai
+        '“Fiz a barba ontem à noite, e hoje ela já me chega ao peito.”', '“Comprei sapatos para o meu filho ontem, mas hoje ele veio ao portão descalço, porque eles não entraram.”',
+        '“Prometi levar o menino para nadar no sábado, e este sábado está demorando.”', '“A mais nova ainda não fala, mas hoje uma voz de criança me chamou de pai pelo portão.”',
+      ],
+      [ // a noiva
+        '“O casamento é no sábado, e o vestido que me serviu ontem hoje não fecha.”', '“Ontem a aliança dançava no meu dedo, e hoje ela não sai nem com sabão.”',
+        '“Acordei sabendo de cor os votos que eu só escrevi ontem.”', '“Ele me espera no portão com a mesma flor, e hoje ele estava mais velho que na nossa foto.”',
+      ],
+      [ // o aprendiz
+        '“Comecei na fábrica hoje, e as minhas mãos já sabem o serviço.”', '“Minha voz engrossou no meio do turno, e o contramestre riu.”',
+        '“Minha mãe disse que era só por um dia, até o meu pai melhorar.”', '“O velho da bancada ao lado não veio hoje, mas o casaco dele está no gancho.”',
+      ],
+    ],
+    letter: {
+      title: 'Uma carta, com cheiro de cranberry', lines: [
+        'Já deixei esta carta aqui nove vezes, porque toda vez que a sirene toca ela volta para a minha bolsa. Se você está lendo, é porque andou depressa, e eu estou orgulhosa.',
+        'Ela vai responder antes de você terminar de falar. Termina mesmo assim, que ela gosta de saber se acertou. E se ela te servir um chá, repara que ela mesma nunca toma o dela até o fim.',
+        'Fiz um bolo para a gente, mas ele também volta, e volta a ser farinha. Já bati a massa nove vezes, e o meu braço está doendo como se fossem nove mesmo. Você ainda demora muito?',
+      ], sign: 'Sem assinatura. Seis corações, e o último ficou pela metade, porque a sirene tocou.',
+    },
+    enter: {
+      linha: 'Uma alavanca sozinha não abre a porta. Segure uma até a sirene, e o seu eco vai segurá-la no turno seguinte.',
+      dormitorio: 'O apontador carimba quem ele alcança, e o eco de quem foi carimbado trabalha para a Companhia. Derrube o apontador para apagar o carimbo.',
+      rua2: 'A rua repete o que você fez nela da primeira vez.',
+      pendulo: 'O pêndulo cruza a sala de cinco em cinco segundos. Ele também acerta os autômatos.',
+      noite: 'Aqui todo eco é deles. O que você lançar agora volta contra você no próximo turno.',
+      escada: 'O Retrocesso da Crona reergue a ponte, mas a sirene a derruba outra vez.',
+      engrenagens: 'A Bolha da Crona para a engrenagem, e os esqueletos do Necromante passam pela fresta para pisar nas placas.',
+    },
+    clear: {
+      pendulo: 'Dois caminhos depois da fogueira: ao norte, a escada dos minutos. A leste, o turno da noite, mais duro e com uma relíquia rara.',
+      escada: 'Para a última ponte ficar, a Bolha precisa estar na roldana quando a sirene tocar.',
+    },
+    talks: {
+      enter: {
+        fogueira: [['crona', 'Eu fiquei olhando você dormir. Em mil anos, você só se virou duas vezes.'], ['necromante', 'Foram três.'], ['crona', 'A terceira eu pulei. Achei que você ia acordar, e não quis estar lá.']],
+      },
+      clear: {
+        escada: [['crona', 'O que ela come?'], ['necromante', 'Você olhou para aquela mesa mil vezes.'], ['crona', 'A mesa eu vi mil vezes, mas o jantar nunca chegou a ser servido.']],
+        engrenagens: [['crona', 'No primeiro dia, faltavam dez minutos para ele chegar em casa.'], ['necromante', 'E hoje?'], ['crona', 'Hoje seguram ele por mais de dezoito horas, e pagam por um dia.']],
+      },
+    },
+    cries: { low: ['crona', 'Em todos os futuros você se levanta daí. Ande logo.'], late: ['crona', 'Atrás de você! Eu acho!'] },
+    bed: 'Levantar na rua das mesas', fallen: 'A sirene tocou, e a rua põe a mesa de novo.',
   },
 };

@@ -1,5 +1,5 @@
 import { MAX_HP, ULT, secs } from '../../constants.ts';
-import { ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
+import { BUBBLE_DEEP, ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
 import { FOES } from '../../content/story/foes.ts';
 import type { Effect } from '../../content/types.ts';
 import type { MatchState, StorySave, StoryState, Summon } from '../../state.ts';
@@ -44,6 +44,16 @@ export const burnScale = (s: MatchState, src: number): number => (has(s.story, '
 export const freezeHold = (s: MatchState): number => (has(s.story, 'inverno_eterno') ? 2 : 1);
 export const boneBurst = (s: MatchState): typeof BONE_BURST | null => (has(s.story, 'ossos_instaveis') ? BONE_BURST : null);
 
+/** Quanto mais duram os escudos e as lentidões que o herói causa. */
+const lasts = (s: MatchState): number => 1 + 0.12 * level(s.story, 'minuto');
+export const slowScale = (s: MatchState, src: number): number => (src === 0 || src === 1 ? lasts(s) : 1);
+const lasting = (s: MatchState, e: Effect): Effect => (e.type === 'status' && e.status.k === 'shield' && lasts(s) > 1 ? { ...e, status: { ...e.status, t: e.status.t * lasts(s) } } : e);
+/** Vida que volta por segundo fora de luta, e quantas magias de cada luta não gastam recarga. */
+export const restful = (s: MatchState): number => 0.5 * level(s.story, 'dormir');
+export const spareCasts = (s: MatchState): number => level(s.story, 'reserva');
+/** Seis e Dez: uma vez por sala, só para a Crona. */
+export const turnsBack = (s: MatchState, i: number): boolean => has(s.story, 'seis_e_dez') && s.mages[i as 0 | 1].kind === 'cronos' && s.story!.at >= 0 && s.story!.six !== s.story!.at && s.mages[i as 0 | 1].hist.length > 0;
+
 /** Os efeitos de uma magia, já com as relíquias. */
 export function gifted(s: MatchState, effects: readonly Effect[]): readonly Effect[] {
   const st = s.story;
@@ -65,8 +75,9 @@ export function gifted(s: MatchState, effects: readonly Effect[]): readonly Effe
     if (e.type === 'dash' && e.id === 'glide' && has(st, 'patins_antigos')) return GLIDE_DEEP;
     if (e.type === 'projectile' && e.id === 'spark' && has(st, 'pergunta_partida')) return SPARK_DEEP;
     if (e.type === 'zone' && e.id === 'bolt' && has(st, 'linha_de_pipa')) return BOLT_DEEP;
+    if (e.type === 'zone' && e.id === 'time_bubble' && has(st, 'hora_de_almoco')) return lasting(s, BUBBLE_DEEP);
     if (e.type === 'dash' && e.id === 'canoe' && has(st, 'quilha_de_osso')) return KEEL_DEEP;
-    return e;
+    return lasting(s, e);
   });
   if (has(st, 'passo_faminto') && effects.some((e) => e.type === 'blink')) out.push({ type: 'heal', amount: 4 });
   return out;

@@ -1,6 +1,6 @@
 import { clamp } from '@bm/sim';
 
-const TARGET_H = 400, TARGET_W = 660;
+const TARGET_H = 400, TARGET_W = 660, WIDE_H = 480;
 
 /** Janela do mundo em pixels de arte. A escala é inteira, para o pixel nunca entortar. */
 export class Camera {
@@ -11,9 +11,13 @@ export class Camera {
   /** Mostra a arena inteira (dois jogadores na mesma tela). */
   fit: { w: number; h: number } | null = null;
 
+  /** Vista mais alta, para um chefe que não cabe na comum. Aceita meia escala. */
+  wide = false;
+
   resize(pw: number, ph: number): void {
     if (this.fit) { this.scale = Math.min(pw / this.fit.w, ph / this.fit.h); this.w = Math.ceil(pw / this.scale); this.h = Math.ceil(ph / this.scale); return; }
     this.scale = Math.max(1, Math.round(Math.min(ph / TARGET_H, pw / TARGET_W)));
+    if (this.wide) this.scale = Math.min(this.scale, Math.max(1, Math.floor((ph / WIDE_H) * 2) / 2));
     this.w = Math.ceil(pw / this.scale); this.h = Math.ceil(ph / this.scale);
   }
   shake(v: number): void { this.trauma = Math.min(1, this.trauma + v); }

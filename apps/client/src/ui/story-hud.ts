@@ -1,9 +1,10 @@
-import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, canSwap, clamp, cooldownScale, dungeonOf, maxHp, secs, swapSlot, ultReady } from '@bm/sim';
+import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, canSwap, clamp, cooldownScale, BLINK, dialAt, dungeonOf, maxHp, secs, swapSlot, ultReady } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import type { Tale } from '../story/tales.ts';
 import { CutIns } from './cutin.ts';
 import { h } from './dom.ts';
+import { type Voice, voiceColor, voiceMark } from './voices.ts';
 import { relicIcon } from './relic-icon.ts';
 import { abilityIcon, bust } from './portrait.ts';
 
@@ -42,6 +43,10 @@ export class StoryHud {
   private readonly say = h('div', { class: 'announce', 'aria-live': 'polite' });
   private readonly note = h('div', { class: 'note', role: 'status' });
   private readonly tip = h('div', { class: 'dica', role: 'status' });
+  /** Conversa que não para o jogo. */
+  private readonly chat = h('div', { class: 'conversa', role: 'status' });
+  /** O relógio do turno: de ENTRAR até SAIR. */
+  private readonly hand = h('i'); private readonly dial = h('div', { class: 'turno', hidden: true, role: 'img', 'aria-label': 'Relógio do turno' }, h('span', {}, 'Entrar'), h('b', {}, this.hand), h('span', {}, 'Sair'));
   /** O que a alma mais próxima tem nas mãos. */
   private readonly gift = h('div', { class: 'oferta', role: 'status' });
   private readonly seats: [Seat, Seat];
@@ -65,12 +70,14 @@ export class StoryHud {
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
       duo: bind((v) => { this.el.classList.toggle('dupla', v !== '0'); this.el.classList.toggle('duo', v === '2'); }),
     };
-    this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag))), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.tip, this.seats[0].bar, this.seats[1].bar);
+    this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar);
   }
   announce(text: string, cls = '', ms = 1200): void { const el = h('div', { class: cls }, text); this.say.replaceChildren(el); setTimeout(() => el.remove(), ms); }
   labels(seat: 0 | 1, labels: readonly (string | Node)[]): void { this.seats[seat].slots.forEach(({ cap }, k) => cap.replaceChildren(labels[k] ?? '')); }
   /** O botão de trocar de mago, no aparelho de cada pessoa. */
   swapLabel(one: string | Node): void { const other = typeof one === 'string' ? one : one.cloneNode(true); this.swaps[0].replaceChildren(one); this.swaps[1].replaceChildren(other); }
+  /** Quem fala, com a cor e o símbolo das cinemáticas; sem argumento, a conversa sai da tela. */
+  talk(who?: Voice, text = ''): void { this.chat.classList.toggle('on', !!who); if (!who) return; this.chat.style.setProperty('--voz', voiceColor(who)); this.chat.replaceChildren(voiceMark(who), text); }
   notice(text: string | null): void { this.note.textContent = text ?? ''; this.note.classList.toggle('on', !!text); }
   /** Uma dica curta, embaixo, perto dos botões. */
   hint(...what: (Node | string)[]): void { this.tip.replaceChildren(...what); this.tip.classList.toggle('on', what.length > 0); }
@@ -85,6 +92,8 @@ export class StoryHud {
     const near = st.offer?.filter((o) => o.v >= 0 && Math.hypot(o.x - m.x, o.y - m.y) < 64).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
     const nth = def.rooms.slice(0, Math.max(0, st.at)).filter((x) => x.relic).length, pleas = near && this.tale.pleas?.[st.offer!.indexOf(near)]; this.plea = pleas?.[nth % pleas.length] ?? '';
     set.soul(near?.id ?? (st.offer && st.offer[0]!.v >= -SOUL_BOW ? nth : '')); this.el.classList.toggle('ofertando', !!st.offer);
+    const at = dialAt(s), { dial } = this; dial.hidden = at === null;
+    if (at !== null) { this.hand.style.rotate = `${at * 360}deg`; dial.classList.toggle('acaba', st.turn!.len - st.turn!.t <= BLINK); }
     set.frag(st.frag); set.relics(st.relics.join(','));
     const all = s.sums.filter((x) => x.e && (FOES[x.s]!.boss || FOES[x.s]!.big)), boss = all.find((x) => FOES[x.s]!.boss) ?? all[0]; set.boss(boss?.s ?? '');
     if (boss?.e) { set.bosshp(clamp((boss.hp / FOES[boss.s]!.hp) * 100, 0, 100)); set.half(boss.e.phase > 1 ? '1' : '0'); }

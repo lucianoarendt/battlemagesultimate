@@ -26,6 +26,8 @@ const SFX = {
   drain: (p) => { tone({ f: 700, to: 150, d: 0.35, type: 'sawtooth', v: 0.14, pan: p }); tone({ f: 350, to: 75, d: 0.4, type: 'sine', v: 0.25, pan: p }); },
   blink: (p) => { tone({ f: 300, to: 1400, d: 0.14, type: 'sine', v: 0.2, pan: p }); noise({ f: 800, to: 5000, d: 0.16, kind: 'bandpass', v: 0.2, pan: p }); },
   nova: (p) => { noise({ f: 6000, to: 900, d: 0.45, kind: 'bandpass', v: 0.4, pan: p }); for (let i = 0; i < 4; i++) tone({ f: 1200 + i * 380, d: 0.2, type: 'sine', v: 0.08, at: i * 0.03, pan: p }); },
+  /** A sirene da fábrica: sobe, segura e morre. */
+  alarm: (p) => { for (const [f, v] of [[1, 0.13], [1.5, 0.07], [2.01, 0.05]] as const) { tone({ f: 130 * f, to: 370 * f, d: 0.75, type: 'sawtooth', v, attack: 0.2, pan: p }); tone({ f: 370 * f, to: 120 * f, d: 1.3, type: 'sawtooth', v: v * 0.85, at: 0.7, pan: p }); } noise({ f: 900, to: 1700, d: 1.5, kind: 'bandpass', q: 3, v: 0.2, pan: p }); },
   bell: (p) => { for (const [f, v] of [[196, 0.3], [392, 0.16], [588, 0.1], [831, 0.07]] as const) tone({ f, d: 1.6, type: 'sine', v, pan: p }); },
   /** O tique-taque freia, o sino cai uma oitava e sobra um zumbido. */
   timestop: () => { [0, 0.1, 0.24, 0.44].forEach((at, i) => tone({ f: 1250 - i * 210, d: 0.06, type: 'triangle', v: 0.26, at })); tone({ f: 392, to: 98, d: 0.9, type: 'sine', v: 0.4 }); noise({ f: 5200, to: 140, d: 0.7, kind: 'bandpass', q: 1.2, v: 0.4 }); for (const f of [98, 147]) tone({ f, d: 2, type: 'sine', v: 0.12, at: 0.3, attack: 0.4 }); },

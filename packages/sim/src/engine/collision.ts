@@ -9,7 +9,7 @@ import { FOES } from '../content/story/foes.ts';
 import { hostile } from './ctx.ts';
 
 /** Objetos do mapa que ocupam espaço enquanto inteiros, com o raio. */
-export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14 };
+export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17 };
 
 const ices = new WeakMap<MapDef, Int32Array>();
 /** O objeto de gelo ou água nesta célula, ou -1. */
@@ -78,6 +78,7 @@ export function moveBody(s: MatchState, map: MapDef, b: { x: number; y: number }
     }
     map.objects.forEach((o, oi) => {
       const or = SOLID_OBJ[o.k];
+      if (o.k === 'gear' && s.obj[oi]!.v && 's' in b && b.s === 'skeleton') return; // a fresta só deixa passar quem não tem carne
       if (or && (s.obj[oi]?.hp ?? 0) > 0) pushOut(b, o.x, o.y, r + or);
     });
     if (s.story && !afloat(b)) edgeOf(s, map, b, Math.min(r, 14));
@@ -99,7 +100,7 @@ function pushOut(b: { x: number; y: number }, ox: number, oy: number, min: numbe
 export function walled(s: MatchState, map: MapDef, fx: number, fy: number, dx: number, dy: number, distance: number): boolean {
   for (let d = 0; d <= distance; d += 8) {
     const x = fx + dx * d, y = fy + dy * d;
-    if (charAt(map, x, y) === '#' || map.objects.some((o, i) => (o.k === 'door' || o.k === 'gap' || o.k === 'rime' ? s.obj[i]!.hp > 0 : o.k === 'water' && s.obj[i]!.hp <= 0) && dist2(o.x, o.y, x, y) < 20 ** 2)) return true;
+    if (charAt(map, x, y) === '#' || map.objects.some((o, i) => (o.k === 'door' || o.k === 'gap' || o.k === 'rime' || o.k === 'grate' || o.k === 'gear' ? s.obj[i]!.hp > 0 : o.k === 'water' && s.obj[i]!.hp <= 0) && dist2(o.x, o.y, x, y) < 20 ** 2)) return true;
   }
   return false;
 }

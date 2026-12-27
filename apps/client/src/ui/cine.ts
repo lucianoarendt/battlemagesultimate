@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx.ts';
 import { ATLAS, type Assets, FOES, POSTERS, type SpriteMeta } from '../render/assets.ts';
 import { type AnvilPose, drawAnvil } from '../render/bigorna.ts';
 import { type Pose, type Sheet, drawMor } from '../render/mor.ts';
+import { type CroPose, drawChrono } from '../render/cronometro.ts';
 import { type DynPose, drawDynamo } from '../render/dinamo.ts';
 import { type ShipPose, drawShip } from '../render/quebra-gelo.ts';
 import { drain } from '../render/mage-view.ts';
@@ -128,6 +129,8 @@ export class Cine {
   ship(p: ShipPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawShip(c, sheet, p), x, y, o); }
   /** O Dínamo em pose, com as rodas em `y`. */
   dynamo(p: DynPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawDynamo(c, sheet, p), x, y, o); }
+  /** O Cronômetro em pose, com os pés em `y`. */
+  chrono(p: CroPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawChrono(c, sheet, p), x, y, o); }
   private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet): void {
     const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
     const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };

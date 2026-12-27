@@ -11,7 +11,7 @@ import { sigil } from './sigil.ts';
 const btn = (label: string, id: string, on: () => void, cls = 'link'): HTMLButtonElement => h('button', { class: cls, 'data-testid': id, onclick: () => { sfx('ui'); on(); } }, label);
 
 export function letterPanel({ title, lines, sign, burnt }: { title: string; lines: readonly string[]; sign: string; burnt?: boolean }, close: () => void): HTMLElement {
-  return h('section', { class: 'screen center shade' }, h('div', { class: burnt ? 'carta queimada' : 'carta' }, ...(burnt ? scorched() : []), h('h2', {}, title), ...lines.map((l) => h('p', {}, l)), h('em', {}, sign)), btn('Guardar', 'letter-close', close, 'main'));
+  return h('section', { class: 'screen center shade' }, h('div', { class: `carta ${burnt ? 'queimada' : ''} ${lines.join('').length > 420 ? 'longa' : ''}` }, ...(burnt ? scorched() : []), h('h2', {}, title), ...lines.map((l) => h('p', {}, l)), h('em', {}, sign)), btn('Guardar', 'letter-close', close, 'main'));
 }
 
 export function fallen(room: string, run: { /** Onde se levanta sem fogueira, e o que o jogo diz. */ bed: string; says: string; /** Fragmentos juntados nesta tentativa. */ frag: number; /** Já acendeu a fogueira. */ lit: boolean }, on: { retry(): void; hall(): void; map(): void }): HTMLElement {

@@ -6,7 +6,7 @@ const ROBERSON = 1;
 /** Células por onde dá para andar agora. Com Passo Sombrio, o abismo conta como passagem. */
 function flow(s: MatchState, to: P, dream = false): Int32Array {
   const map = MAPS[s.map], d = new Int32Array(map.cols * map.rows).fill(-1), shut = new Set<number>();
-  map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'grate' || o.k === 'gear' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   map.objects.forEach((o) => { if (o.k === 'source' || o.k === 'relay' || o.k === 'urn') shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   if (!dream) map.objects.forEach((o, i) => { const hp = s.obj[i]!.hp; if ((o.k === 'rime' || o.k === 'column' || o.k === 'mirror') ? hp > 0 : (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && hp <= 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   const start = Math.floor(to.y / TILE) * map.cols + Math.floor(to.x / TILE), list = [start]; d[start] = 0;
@@ -66,6 +66,7 @@ export class Autopilot {
   private puzzle(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
     const st = s.story!, m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0];
     if (!st.duo || st.away) return null;
+    if (dungeonOf(st).chapter === 6) return this.siren(s, foe);
     const lead = (want: 0 | 1): Input | null => (st.lead === want || mate.dead || mate.ghost ? null : { b: s.tick % 2 ? StoryBtn.Swap : 0, a: m.aim, d: 100 });
     const at = (to: P): Pick<Input, 'a' | 'd'> => ({ a: radToAim(Math.atan2(to.y - m.y, to.x - m.x)), d: Math.hypot(to.x - m.x, to.y - m.y) });
     if (foe) {
@@ -109,6 +110,34 @@ export class Autopilot {
     const m = s.mages[st.lead], i = here('relay').filter((k) => s.obj[k]!.v <= 0).sort((p, q) => Math.hypot(map.objects[p]!.x - m.x, map.objects[p]!.y - m.y) - Math.hypot(map.objects[q]!.x - m.x, map.objects[q]!.y - m.y))[0];
     return i === undefined ? null : lead(1) ?? this.shoot(s, map.objects[i]!, 330);
   }
+  /** O Relógio: segura a alavanca e deixa o eco segurar por ele, reergue a ponte, prende a roldana e freia a engrenagem. */
+  private siren(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
+    const st = s.story!, map = MAPS[s.map], t = st.turn, m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0], r = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
+    const lead = (want: 0 | 1): Input | null => (st.lead === want || mate.dead || mate.ghost || m.cast ? null : { b: s.tick % 2 ? StoryBtn.Swap : 0, a: m.aim, d: 100 });
+    const at = (to: P): Pick<Input, 'a' | 'd'> => ({ a: radToAim(Math.atan2(to.y - m.y, to.x - m.x)), d: Math.hypot(to.x - m.x, to.y - m.y) }), far = (to: P): number => Math.hypot(to.x - m.x, to.y - m.y);
+    if (!r || !t) return lead(0);
+    const [a, b, w, h] = r.rect, all = (k: string): number[] => map.objects.flatMap((o, i) => (o.k === k && o.x > a * TILE && o.x < (a + w) * TILE && o.y > b * TILE && o.y < (b + h) * TILE ? [i] : [])), mid = (q: readonly number[]): P => ({ x: (q[0]! + q[2]! / 2) * TILE, y: (q[1]! + q[3]! / 2) * TILE });
+    if (st.clock?.exit) { const left = all('lever').filter((i) => !s.obj[i]!.v), done = all('lever').find((i) => s.obj[i]!.v); this.goto = left[0] === undefined ? null : map.objects[left[0]]!; return done === undefined ? null : lead(s.obj[done]!.v === 1 ? 1 : 0); }
+    if (foe) return lead(0);
+    if (st.offer || t.off) return lead(0);
+    const won = st.wave >= r.waves.length, lever = all('lever')[0], stump = all('stump')[0], pulley = all('pulley')[0], gears = all('gear');
+    if (won && lever !== undefined && r.reach) { this.goto = t.kept.includes(lever) ? mid(r.reach) : map.objects[lever]!; return lead(0); }
+    if (stump !== undefined && r.arena && (st.wave === 0 || m.y > map.objects[stump]!.y - 5.2 * TILE)) {
+      if (s.obj[stump]!.v) { this.goto = mid(r.arena); return null; }
+      const swap = lead(1); if (swap) return swap; const o = map.objects[stump]!; if (far(o) < 60) return { b: s.tick % 6 < 3 ? Btn.Move : 0, ...at(o) }; this.goto = o; return null;
+    }
+    if (won && pulley !== undefined && r.reach) {
+      if (s.obj[pulley]!.v) { this.goto = mid(r.reach); return null; }
+      const swap = lead(1); if (swap) return swap; const o = map.objects[pulley]!; if (far(o) > 180) { this.goto = o; return null; }
+      return { b: t.len - t.t < secs(2.5) && s.tick % 6 < 3 ? Btn.Skill2 : 0, ...at(o) };
+    }
+    if (won && gears.length) {
+      const g = map.objects[gears[Math.floor(gears.length / 2)]!]!, near = { x: g.x, y: g.y + 100 }; if (far(near) > 40) { this.goto = near; return null; }
+      if (st.lead === 1 && s.mages[1].cd[2]! <= 0) return { b: s.tick % 6 < 3 ? Btn.Skill2 : 0, ...at(g) };
+      return lead(s.mages[1].cd[2]! <= 0 ? 1 : 0) ?? { b: s.tick % 6 < 3 ? Btn.Skill1 : 0, ...at(g) };
+    }
+    return lead(0);
+  }
   private goto: P | null = null;
   /** Mira num alvo parado; longe demais ou sem vista, anda até ele antes. */
   private shoot(s: MatchState, to: P, reach: number): Input | null {
@@ -151,7 +180,7 @@ export class Autopilot {
 
   input(s: MatchState): Input {
     const m = s.mages[s.story!.lead], map = MAPS[s.map];
-    const foes = s.sums.filter((f) => f.e && f.e.rise <= 0).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes[0];
+    const foes = s.sums.filter((f) => f.e && f.e.rise <= 0 && !FOES[f.s]!.tape && !s.story!.clock?.exit).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes[0];
     this.bud = null; this.dream = false; this.goto = null; this.lure = null;
     const trick = this.puzzle(s, foe); if (trick) return trick;
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;

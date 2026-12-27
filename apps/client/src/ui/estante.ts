@@ -13,7 +13,8 @@ export const KEEPERS: Record<number, { title: string; line: string; who?: Voice 
   3: { title: 'Estante da Ignara', line: 'Fui eu que arrumei esta estante! Só queimei dois livros, e eles nem eram bons!', who: 'ignara' },
   4: { title: 'Estante da Nívea', line: 'A letra destes livros é pequena, então deixei uma vela perto deles.', who: 'nivea' },
   5: { title: 'Estante do Voltaire', line: 'Só confio em livros que terminam com uma pergunta, e por isso escrevi estes.', who: 'voltaire' },
-  6: { title: 'Estante da Crona', line: '' }, 7: { title: 'Estante da Amora', line: '' },
+  6: { title: 'Estante da Crona', line: 'Todos estes livros têm o marcador na penúltima página. Eu voltei para ler o final de cada um.', who: 'crona' },
+  7: { title: 'Estante da Amora', line: '' },
 };
 export const booksOf = (shelf: number): BoonDef[] => Object.values(BOONS).filter((b) => b.shelf === shelf);
 

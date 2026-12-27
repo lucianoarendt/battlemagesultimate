@@ -1,6 +1,7 @@
 import { type MageId } from '@bm/sim';
 import { FOES, PROPS } from '../render/assets.ts';
 import { anvilIdle, toll } from '../render/bigorna.ts';
+import { croIdle, croRoar } from '../render/cronometro.ts';
 import { dynIdle, dynRoar } from '../render/dinamo.ts';
 import { idle, roar } from '../render/mor.ts';
 import { shipIdle, shipRoar } from '../render/quebra-gelo.ts';
@@ -57,6 +58,16 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
     held(s, t, k) {
       const x = -92, n = Math.floor(t * 11), hit = k > 0.35 && k < 0.6 ? 1 : 0; s.glow(x, -104, 80, '#ffe95e', 0.35 + hit); perch(s, t, x, 2, 0.95, t % 7 > 4.6 ? 1 : 0, 0.45 + hit * 0.55);
       if (rnd(n) > 0.6) bolt(s, [x - 14 + rnd(n) * 28, -70 * rnd(n + 1)], [x - 14 + rnd(n + 2) * 28, -70 * rnd(n + 3)], 0.8, n, 1, BLUE); if (hit) { bolt(s, [x + 40, -300], [x + 20, -2], 1, n, 3); sparks(s, x + 20, -4, (k - 0.35) * 2, 18, 90); }
+    },
+  },
+  6: { // a corda da sirene desce da torre e termina no pulso dela, na hora em que ela serve o chá
+    mage: 'cronos', color: '#d59bff', sheets: ['foes', 'posters'],
+    boss(s, t, k) { s.glow(48, -130, 150, '#ffdd7a', 0.45 + Math.max(0, k) * 0.5); s.chrono(k >= 0 ? croRoar(t, k) : croIdle(t, 0), 50, 5); },
+    held(s, t, k) {
+      const x = -92, pull = k > 0.1 ? Math.sin(Math.min(1, (k - 0.1) / 0.6) * Math.PI) : 0, y = -2 - pull * 26, { g } = s, hx = x + 9, hy = y - 21 - pull * 12;
+      s.glow(x, -50, 90, '#d59bff', 0.45 + pull * 0.4); s.mage('cronos', 'idle', t * 4, x, y, { dir: 0, k: 1.35 });
+      g.lineCap = 'round'; for (const [w, c] of [[4, '#2a1a18'], [2, '#b98a52']] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(hx + 6, -300); g.quadraticCurveTo(hx + 6 + Math.sin(t * 1.3) * 5 * (1 - pull), -150, hx, hy); g.stroke(); g.beginPath(); g.ellipse(hx, hy + 1, 5, 3, 0, 0, 7); g.stroke(); }
+      s.sprite('props', PROPS['mesa_cha'], 1, x - 34, 10, { k: 1.1 });
     },
   },
 };

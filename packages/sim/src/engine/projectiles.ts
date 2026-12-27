@@ -8,6 +8,8 @@ import { type Ctx, hostile, nextId, stilled, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
 import { freeze, melt } from './story/ice.ts';
+import { stamp } from './story/siren.ts';
+import { owns } from './story/gifts.ts';
 import { seek, swallow, touchSwitch } from './story/current.ts';
 import { prey, strikeFoe, strikeFoes } from './story/foes.ts';
 import { hurtObject, hurtSurroundings } from './targets.ts';
@@ -73,7 +75,7 @@ function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
 }
 
 function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
-  const damage = p.back && sp.boomerang ? sp.boomerang.damage : sp.damage;
+  const damage = p.back && sp.boomerang ? sp.boomerang.damage * (p.w ? 2 : 1) : sp.damage;
   const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7), true);
   if (solid) {
     if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); if (sp.splits && p.b === (sp.bounce ?? 0) - 1) fork(c, p); seek(c, p, sp); return true; }
@@ -83,7 +85,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
-    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'source' ? 15 : o.k === 'relay' || o.k === 'urn' ? 30 : 0;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' ? 14 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'source' || o.k === 'grate' || o.k === 'gear' ? 15 : o.k === 'relay' || o.k === 'urn' ? 30 : 0;
     if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
     if (o.k === 'mirror') {
       const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
@@ -93,7 +95,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       return true;
     }
     if (o.k === 'relay' || o.k === 'urn') { touchSwitch(c, i, p.o); finish(c, p, sp); return false; }
-    if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column') { finish(c, p, sp); return false; }
+    if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'grate' || o.k === 'gear') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }
@@ -111,6 +113,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     if (sm.e && swallow(c, sm, damage, p.o)) { finish(c, p, sp); return false; }
     if (sm.e) strikeFoe(c, sm, { dmg: damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
     else sm.hp = q(sm.hp - damage);
+    if (sm.e && sp.boomerang && !p.back && p.m === undefined && owns(c.s, 'ponteiro_dos_segundos')) p.w = true;
     if (!sp.pierce) { finish(c, p, sp); return false; }
     p.h.push(sm.id);
   }
@@ -118,7 +121,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     const m = c.s.mages[i];
     if (!hostile(c.s, p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
     const dealt = hurtMage(c, i, damage, { x: p.x, y: p.y, src: p.o, s: p.s });
-    sp.status?.forEach((s) => applyStatus(c, i, s));
+    sp.status?.forEach((s) => applyStatus(c, i, s)); if (sp.stamps) stamp(c, i);
     if (sp.knockback) knock(c, i, p.x - p.vx, p.y - p.vy, sp.knockback);
     if (sp.lifesteal && p.o >= 0) healMage(c, p.o, dealt * sp.lifesteal);
     if (!sp.pierce) { finish(c, p, sp); return false; }

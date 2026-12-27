@@ -4,7 +4,7 @@ import { q } from '../math.ts';
 import { gainCharge } from './charge.ts';
 import { type Ctx, stilled } from './ctx.ts';
 import { pend } from './halt.ts';
-import { armorScale, grace, maxHp, risesAgain } from './story/gifts.ts';
+import { armorScale, grace, maxHp, risesAgain, turnsBack } from './story/gifts.ts';
 import { applyStatus, getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 export interface HitInfo {
@@ -54,7 +54,11 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
     removeStatus(m, 'invis');
     if (m.an === 'none' || m.an === 'hurt') { m.an = 'hurt'; m.at = c.s.tick; }
   }
-  if (m.hp <= 0 && risesAgain(c.s)) {
+  if (m.hp <= 0 && turnsBack(c.s, idx)) {
+    const [x, y, hp] = m.hist as [number, number, number]; c.s.story!.six = c.s.story!.at;
+    c.ev.push({ k: 'blink', m: idx, x: m.x, y: m.y, x2: x, y2: y }); Object.assign(m, { x, y, kx: 0, ky: 0, hp: Math.max(20, hp), hist: [] });
+    applyStatus(c, idx, { k: 'invuln', t: 1.5 }); c.ev.push({ k: 'story', e: 'rose', v: 1 });
+  } else if (m.hp <= 0 && risesAgain(c.s)) {
     c.s.story!.rose = true; m.hp = 45;
     applyStatus(c, idx, { k: 'invuln', t: 2 });
     c.ev.push({ k: 'story', e: 'rose', v: 0 });

@@ -14,6 +14,7 @@ import { sproutAt } from './story/duo.ts';
 import { seize, sheltered, stoke } from './story/forge.ts';
 import { handled } from './story/gifts.ts';
 import { cut, freeze, melt } from './story/ice.ts';
+import { blare, stamp } from './story/siren.ts';
 import { leapOn, plantRod } from './story/current.ts';
 import { claim, drift, strikeFoes } from './story/foes.ts';
 import { hurtSurroundings } from './targets.ts';
@@ -86,11 +87,13 @@ function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
     const m = c.s.mages[i];
     if (!hostile(c.s, z.o, i) || !targetable(m) || hasStatus(m, 'air') || !inside(z, sp, m) || (sp.echo && sheltered(c, z, m))) continue;
     if (sp.grabs) seize(c, z.o, i);
+    if (sp.stamps) stamp(c, i);
     const dealt = hurtMage(c, i, damage, { x: m.x, y: m.y, src: z.o, s: sp.id, soft: !!sp.every && damage < 10 });
     if (sp.lifesteal && z.o >= 0) healMage(c, z.o, dealt * sp.lifesteal);
     sp.status?.forEach((s) => applyStatus(c, i, s));
     if (sp.knockback) knock(c, i, z.x, z.y, sp.knockback);
   }
+  if (c.s.story?.turn && z.s.startsWith('bolt')) blare(c, z.o, (at) => inside(z, sp, at, 22));
   if (sp.cuts) cut(c, z, sp);
   if (sp.plants) plantRod(c, z.x, z.y);
   const lit = sp.leaps && c.s.story ? c.s.sums.filter((sm) => sm.e && sm.hp > 0 && sm.e.rise <= 0 && inside(z, sp, sm, spec(SUMMONS, sm.s).radius)) : [];

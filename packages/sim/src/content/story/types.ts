@@ -14,6 +14,7 @@ export interface FoeAttack {
   /** Emenda no golpe com esta animação, se o alvo ficou ao alcance. */ follow?: string;
   /** Corre pelo trilho redondo e deixa o cobre vivo atrás de si: por quanto tempo e quantos radianos por segundo. */ brushes?: { time: number; turn: number; damage: number };
   /** Solta também tudo o que engoliu. */ returns?: boolean;
+  /** Golpe do Cronômetro, endereçado a uma hora do mostrador: ver engine/story/clock.ts. */ dial?: 'hour' | 'sweep' | 'swing' | 'watches' | 'cards';
   effects: (ProjectileSpec | ZoneSpec)[];
   /** Chama inimigos em volta. */ calls?: { foe: string; count: number };
   /** Depois do aviso, avança em linha reta até bater em algo. */ rush?: { speed: number; time: number; radius: number; damage: number; knock: number; /** Abre o gelo fino por onde passa. */ cuts?: boolean };
@@ -42,12 +43,18 @@ export interface FoeDef {
   /** Voa: não pisa no cobre nem na poça. */ flies?: boolean;
   /** O Dínamo: preso ao trilho, engole tiros até sobrecarregar, e no escuro só vê o que brilha. */ dynamo?: boolean;
   /** Se cai frio, parte-se em dois destes. */ splits?: string;
+  /** Anda com corda: perde força e para. A sirene lhe dá corda de novo e o devolve ao posto. */ clockwork?: boolean;
+  /** Dá corda no autômato parado mais perto. */ winds?: boolean;
+  /** Casinha presa à parede: solta um pássaro em linha reta depois do aviso. */ nest?: { speed: number; length: number };
+  /** Refaz um turno gravado de quem joga, contra ele. */ tape?: boolean;
+  /** Ao fugir, leva o carimbo embora. */ stamper?: boolean;
+  /** O Cronômetro: preso ao eixo do mostrador, repete o turno anterior. */ clock?: boolean;
   attacks: FoeAttack[];
 }
 /** Todo inimigo também é uma invocação, para as magias já saberem acertá-lo. */
 export const asSummon = (f: FoeDef): SummonSpec => ({ type: 'summon', id: f.id, count: 1, hp: f.hp, speed: f.speed, damage: 0, radius: f.radius, life: 9999, every: 1, ai: 'chase' });
 
-export interface Spawn { foe: string; /** Célula do mapa. */ at: readonly [col: number, row: number] }
+export interface Spawn { foe: string; /** Célula do mapa. */ at: readonly [col: number, row: number]; /** Para onde olha quem não gira, em radianos. */ face?: number }
 export interface RoomDef {
   id: string; name: string;
   /** Interior, em células: coluna, linha, largura, altura. */ rect: readonly [number, number, number, number];
@@ -56,12 +63,21 @@ export interface RoomDef {
   /** Aqui se liberta o mago do capítulo, que está no objeto `cage`. */ rescue?: boolean;
   /** Só termina com todas as placas da sala pisadas ao mesmo tempo. */ plates?: boolean;
   /** Onda (a partir de 0) em que o chefe final se forma e tira o mago salvo da luta. */ forms?: number;
-  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O chefe leva o herói para o fundo, e o mago salvo luta sozinho. */ sinks?: boolean; /** O mago salvo apaga a torre. */ dark?: boolean; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
+  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O chefe leva o herói para o fundo, e o mago salvo luta sozinho. */ sinks?: boolean; /** O mago salvo apaga a torre. */ dark?: boolean; /** O chefe volta à barra cheia, e só na segunda metade perde a sirene. */ rewinds?: boolean; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
   /** Vencida a sala, três almas surgem em volta desta célula e oferecem relíquias. */ relic?: { rare?: boolean; at: readonly [col: number, row: number] };
   /** Só termina com os relés e as urnas da sala acesos. */ relays?: boolean;
   /** Raios caem onde o herói está. */ storm?: boolean;
   /** O trilho redondo do chefe: centro, em células, raio, e quanto ele é achatado na vertical, para caber na tela. */ rail?: { at: readonly [col: number, row: number]; r: number; flat: number };
   /** Rajadas de vento nesta direção. */ gale?: readonly [x: number, y: number];
+  /** A sirene da sala: de quantos em quantos segundos toca. `falls`: a primeira só toca quando tantos inimigos caem. `stolen`: todo eco já sai carimbado. */
+  siren?: { every: number; falls?: number; stolen?: boolean };
+  /** Só começa depois desta sala. */ needs?: string;
+  /** Repete o fim da luta desta outra sala, com o eco de quem jogou. */ again?: string;
+  /** As ondas só vêm quando alguém pisa aqui, em células. */ arena?: readonly [number, number, number, number];
+  /** Só termina quando alguém chega aqui, em células. */ reach?: readonly [number, number, number, number];
+  /** Um pêndulo cruza a sala a cada tantos segundos e fere os dois lados. */ pendulum?: number;
+  /** Placa pisada fica presa. */ latch?: boolean;
+  /** O mostrador do chefe: centro, em células, e os raios até as horas, em px. */ dial?: { at: readonly [col: number, row: number]; rx: number; ry: number };
   /** Precisa acender todos os altares da sala. */ altars?: boolean;
   frag: number;
 }

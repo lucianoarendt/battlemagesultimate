@@ -10,6 +10,7 @@ import { echoShot } from './futures.ts';
 import { applyStatus } from './status.ts';
 import { glint, trail } from './story/current.ts';
 import { prey } from './story/foes.ts';
+import { rebuild, sweepBack, tapeCast } from './story/siren.ts';
 import { gifted } from './story/gifts.ts';
 
 const MUZZLE = 18;
@@ -106,11 +107,13 @@ function runEffect(c: Ctx, e: Effect, owner: number): void {
     case 'status': applyStatus(c, owner, e.status); break;
     case 'heal': healMage(c, owner, e.amount); break;
     case 'rewind': {
+      if (rebuild(c, owner)) break;
       const back = Math.floor((e.seconds * TICK_RATE) / HIST_EVERY);
       const at = Math.max(0, m.hist.length / 3 - back) * 3;
       const [hx, hy, hhp] = [m.hist[at], m.hist[at + 1], m.hist[at + 2]];
       if (hx === undefined || hy === undefined || hhp === undefined) break;
       c.ev.push({ k: 'blink', m: owner, x: m.x, y: m.y, x2: hx, y2: hy });
+      if (c.s.story) sweepBack(c, owner, m.x, m.y, hx, hy);
       m.x = hx; m.y = hy; m.kx = 0; m.ky = 0;
       if (hhp > m.hp) healMage(c, owner, (hhp - m.hp) * e.healRatio);
       m.hist = [];
@@ -138,7 +141,7 @@ export const needsHistory = (abilities: readonly AbilityDef[]): boolean =>
 export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityDef): void {
   const m = c.s.mages[owner as 0 | 1];
   m.rv = c.s.tick + secs(0.7);
-  c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner);
+  c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner); tapeCast(c, owner, slot);
   if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
   for (const e of gifted(c.s, ab.effects)) runEffect(c, e, owner);
   if (slot === 0) echoShot(c, owner);

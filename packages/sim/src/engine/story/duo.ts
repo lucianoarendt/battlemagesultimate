@@ -5,6 +5,7 @@ import { dist2, q } from '../../math.ts';
 import type { Input, StoryBeat, StoryState } from '../../state.ts';
 import { freeSpot, hitSolid, terrainAt } from '../collision.ts';
 import { type Ctx, mageDef, other } from '../ctx.ts';
+import { swapSlot } from '../futures.ts';
 import { applyStatus } from '../status.ts';
 import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
@@ -28,6 +29,8 @@ export function storyInputs(c: Ctx, inputs: readonly [Readonly<Input>, Readonly<
   out[mate] = !st.duo || st.away ? { b: 0, a: c.s.mages[mate].aim, d: 0 } : st.coop ? { ...two } : partnerInput(c, mate);
   // O herói da história só usa as magias que já lembrou; o mago salvo lembra de todas.
   out[0].b = SLOT_BTN.reduce((b, bit, slot) => (st.known.includes(slot) ? b : b & ~bit), out[0].b);
+  // Quebrado o pêndulo, ela não vê mais nada adiante: a Miragem se apaga até o fim da luta.
+  if (st.clock?.part === 3) for (const i of [0, 1] as const) if (swapSlot(c.s.mages[i]) >= 0) out[i].b &= ~SLOT_BTN[swapSlot(c.s.mages[i])]!;
   return out;
 }
 /** Troca de mago. Não vale com o outro caído, preso ou a bordo. */

@@ -10,19 +10,22 @@ import { shipPose } from './quebra-gelo-fight.ts';
 import { foeShot } from './foe-shot.ts';
 import { drawDynamo } from './dinamo.ts';
 import { dynamoPose } from './dinamo-fight.ts';
+import { drawChrono } from './cronometro.ts';
+import { chronoPose } from './cronometro-fight.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
 /** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe um chefe de braços abertos; os pés dele ficam em (TX, TY). */
 const TX = 320, TY = 380, tmp = document.createElement('canvas'); tmp.width = TX * 2; tmp.height = TY + 60;
 const tg = tmp.getContext('2d')!;
-/** O Lenhador-Mor, a Bigorna, o Quebra-Gelo e o Dínamo são marionetes, não folhas de quadros. */
+/** O Lenhador-Mor, a Bigorna, o Quebra-Gelo, o Dínamo e o Cronômetro são marionetes, não folhas de quadros. */
 function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   const img = assets.extra('foes'), e = sm.e!; if (!img) return;
   const flip = sm.s !== 'dinamo' && Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: SPRITES, k: 1 };
   let body: (c: G) => void, solid: (c: G) => void;
   if (sm.s === 'quebra_gelo') { const pose = shipPose(sm, time, s); body = (c) => drawShip(c, sheet, pose); solid = (c) => drawShip(c, sheet, { ...pose, anchor: null, harpoon: null, smoke: 0 }); }
   else if (sm.s === 'dinamo') { const pose = dynamoPose(sm, time); body = (c) => drawDynamo(c, sheet, pose); solid = (c) => drawDynamo(c, sheet, { ...pose, coil: [0, 0], core: 0, ruin: 0, spear: 0, brush: Math.min(0.8, pose.brush) }); }
+  else if (sm.s === 'cronometro') { const pose = chronoPose(sm, time, s); body = (c) => drawChrono(c, sheet, pose); solid = (c) => drawChrono(c, sheet, { ...pose, ruin: 0, siren: false, lit: 0.99 }); }
   else if (sm.s === 'bigorna') { const held = e.hold ? s.mages[e.hold.m] : null, pose: AnvilPose = anvilPose(sm, time, held); body = (c) => drawAnvil(c, sheet, pose); solid = (c) => drawAnvil(c, sheet, { ...pose, pour: null }); }
   else { const pose = fightPose(sm, time, s); body = (c) => drawMor(c, sheet, pose); solid = (c) => drawMor(c, sheet, { ...pose, jet: null, hook: null }); }
   /** O corpo inteiro numa cor só, por cima. */
@@ -45,7 +48,7 @@ export function swims(s: MatchState, sm: Summon): boolean {
   if (map.terrain[Math.floor(sm.y / TILE) * map.cols + Math.floor(sm.x / TILE)] === 'water') return true;
   return map.objects.some((o, i) => (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && s.obj[i]!.hp <= 0 && Math.abs(o.x - sm.x) <= TILE / 2 && Math.abs(o.y - sm.y) <= TILE / 2);
 }
-const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo']);
+const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo', 'cronometro']);
 
 export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   if (SHIPS.has(sm.s)) { drawBoss(g, assets, sm, s, time); return; }
@@ -118,7 +121,7 @@ export class Doors {
   private open: number[] = [];
   reset(): void { this.open = []; }
   /** 0 fechada, 4 toda no chão. */
-  step(s: MatchState, dt: number): void { MAPS[s.map].objects.forEach((o, i) => { if (o.k !== 'door') return; const to = s.obj[i]!.hp > 0 ? 0 : 4, now = this.open[i] ?? to; this.open[i] = now + clamp(to - now, -dt * 16, dt * 9); }); }
+  step(s: MatchState, dt: number): void { MAPS[s.map].objects.forEach((o, i) => { if (o.k !== 'door' && o.k !== 'grate') return; const to = s.obj[i]!.hp > 0 ? 0 : 4, now = this.open[i] ?? to; this.open[i] = now + clamp(to - now, -dt * 16, dt * 9); }); }
   frame(i: number): number { return Math.round(this.open[i] ?? 0); }
 }
 /** Pontes de raízes: cada pedaço guarda quando começou a crescer, e a ponte avança a partir do broto. */
@@ -129,7 +132,7 @@ export class Bridges {
   step(s: MatchState, clock: number): void {
     const { objects } = MAPS[s.map];
     objects.forEach((o, i) => { if (o.k !== 'gap' || s.obj[i]!.hp > 0) { this.since.delete(i); return; } if (this.since.has(i)) return;
-      const root = objects.filter((b) => b.k === 'sprout' || b.k === 'relay').reduce((d, b) => Math.min(d, Math.hypot(b.x - o.x, b.y - o.y)), 999); this.since.set(i, this.fresh ? -9 : clock + (root / TILE) * 0.09); });
+      const root = objects.filter((b) => b.k === 'sprout' || b.k === 'relay' || b.k === 'stump' || b.k === 'pulley').reduce((d, b) => Math.min(d, Math.hypot(b.x - o.x, b.y - o.y)), 999); this.since.set(i, this.fresh ? -9 : clock + (root / TILE) * 0.09); });
     this.fresh = false;
   }
   /** Negativo enquanto o pedaço não começou. */

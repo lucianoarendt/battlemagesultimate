@@ -5,6 +5,7 @@ import { floresta } from './floresta.ts';
 import { vulcaoDungeon as vulcao } from './vulcao.ts';
 import { ruinas } from './ruinas.ts';
 import { torre } from './torre.ts';
+import { relogio } from './relogio.ts';
 import type { DungeonDef } from './types.ts';
 
 export * from './types.ts';
@@ -12,7 +13,7 @@ export { FOES } from './foes.ts';
 export { MOLTEN_WALL } from './bigorna.ts';
 export { BOONS, CARRY, RELICS, STORY } from './relics.ts';
 
-export const DUNGEONS = { cripta, floresta, vulcao, ruinas, torre } satisfies Record<string, DungeonDef>;
+export const DUNGEONS = { cripta, floresta, vulcao, ruinas, torre, relogio } satisfies Record<string, DungeonDef>;
 export type DungeonId = keyof typeof DUNGEONS;
 export const DUNGEON_IDS = Object.keys(DUNGEONS) as DungeonId[];
 export const dungeonMap = (id: DungeonId): MapId => DUNGEONS[id].map as MapId;
@@ -24,7 +25,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { n: 3, name: 'O Vulcão', tease: 'Alguém arde dentro da fornalha.', frees: 'ignara', dungeon: 'vulcao' },
   { n: 4, name: 'As Ruínas de Gelo', tease: 'O gelo guardava tudo. Até agora.', frees: 'nivea', dungeon: 'ruinas' },
   { n: 5, name: 'A Torre dos Raios', tease: 'Prometeram a ele o oitavo raio.', frees: 'voltaire', dungeon: 'torre' },
-  { n: 6, name: 'O Relógio Partido', tease: 'Você já esteve aqui.', frees: 'cronos' },
+  { n: 6, name: 'O Relógio Partido', tease: 'Você já esteve aqui.', frees: 'cronos', dungeon: 'relogio' },
   { n: 7, name: 'O Parque Encantado', tease: 'Todos sorriem, e ninguém sabe por quê.', frees: 'amora' },
   { n: 8, name: 'O Gramado', tease: 'Onde tudo começou.', frees: null },
 ];

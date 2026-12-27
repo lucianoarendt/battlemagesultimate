@@ -1,4 +1,4 @@
-// Folha de contato de uma cinemática da história. Uso: npx tsx tools/cenas.ts [floresta:|vulcao:|ruinas:|torre:]<abertura|encontro|resgate|chefe|metade|oitavo|fim> <saida.png> [segundos entre quadros]
+// Folha de contato de uma cinemática da história. Uso: npx tsx tools/cenas.ts [floresta:|vulcao:|ruinas:|torre:|relogio:]<abertura|sirene|encontro|resgate|cartao|chefe|metade|oitavo|fim> <saida.png> [segundos entre quadros]
 import { spawn } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import type { DungeonId } from '@bm/sim';

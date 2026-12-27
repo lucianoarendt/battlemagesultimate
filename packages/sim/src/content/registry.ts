@@ -1,5 +1,6 @@
 import { WORLD_SPECS } from './world.ts';
 import { FOES } from './story/foes.ts';
+import { CLOCK_SPECS } from './story/cronometro.ts';
 import { STORY_SPECS } from './story/relics.ts';
 import { asSummon } from './story/types.ts';
 import { MAGES } from './mages/index.ts';
@@ -29,6 +30,7 @@ function register(e: Effect, ult = false): void {
 }
 WORLD_SPECS.forEach((e) => register(e));
 STORY_SPECS.forEach((e) => register(e));
+CLOCK_SPECS.forEach((e) => register(e));
 for (const f of Object.values(FOES)) { register(asSummon(f)); f.attacks.forEach((a) => a.effects.forEach((e) => register(e))); }
 for (const mage of Object.values(MAGES)) mage.abilities.forEach((ab, slot) => ab.effects.forEach((e) => register(e, slot === 4)));
 for (const map of Object.values(MAPS)) for (const m of map.mechanics) if (m.type === 'meteors') register(m.zone);
