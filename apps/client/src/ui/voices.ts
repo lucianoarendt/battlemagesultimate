@@ -24,6 +24,7 @@ const VOICES = {
   ivone: { name: 'Ivone', color: '#7a3a7c', rows: ['.....###.....', '...#######...', '..###ooo###..', '..##ooooo##..', '..##ooooo##..', '..###ooo###..', '...#######...', '..#########..', '.###########.'] },
   guarda: { name: 'Guarda perfumado', color: '#8a2c5c', rows: ['...#######...', '..#########..', '..#########..', '..ooooooooo..', '.###########.', '...#######...', '...#.###.#...', '...#######...', '...#ooooo#...', '...##ooo##...', '....#####....'] },
   apontador: { name: 'Apontador da Companhia', color: '#3d6a4c', rows: ['.........###.', '........#o##.', '.......#o##..', '......#o##...', '.....#o##....', '....#o##.....', '...#o##......', '..#o##.......', '..###........', '.###.........', '.#...........'] },
+  frasco: { name: 'Uma voz', color: '#c2508a', rows: ['.....###.....', '.....#o#.....', '.....###.....', '...##...##...', '..#..o....#..', '.#...o.....#.', '.#.ooooooo.#.', '.#ooooooooo#.', '.#ooooooooo#.', '..#ooooooo#..', '...#######...'] },
 } as const satisfies Record<string, { name: string; color: string; rows: readonly string[] }>;
 export type Voice = keyof typeof VOICES;
 export const voiceColor = (v: Voice): string => VOICES[v].color;

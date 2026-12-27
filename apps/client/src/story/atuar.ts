@@ -42,10 +42,11 @@ export function stage(s: Cine, [x, y, near]: Eye, draw: () => void): void {
 export const scenery = (s: Cine, name: string): void => s.layer(name, 0, PAN_H - s.H);
 
 interface Put { k?: number; flip?: boolean; alpha?: number; tint?: string; tk?: number; gray?: number; /** Estica (acima de 1) ou achata, sem mudar o volume. */ sq?: number; /** Gira em volta do pé. */ rot?: number }
-const CAST: Readonly<Record<string, SpriteMeta>> = ATLAS.relogio;
+/** O elenco de cada capítulo tem a sua folha: o nome do quadro diz em qual ele está. */
+const CLOCK: Readonly<Record<string, SpriteMeta>> = ATLAS.relogio, PARK: Readonly<Record<string, SpriteMeta>> = ATLAS.parque;
 export function put(s: Cine, id: string, f: number, x: number, y: number, o: Put = {}): void {
-  const { sq = 1, rot = 0, ...rest } = o; if (sq === 1 && !rot) { s.sprite('relogio', CAST[id], f, x, y, rest); return; }
-  const { g } = s; g.save(); g.translate(x, y); g.rotate(rot); g.scale(1 / sq, sq); s.sprite('relogio', CAST[id], f, 0, 0, rest); g.restore();
+  const { sq = 1, rot = 0, ...rest } = o, sheet = id in PARK ? 'parque' : 'relogio', m = PARK[id] ?? CLOCK[id]; if (sq === 1 && !rot) { s.sprite(sheet, m, f, x, y, rest); return; }
+  const { g } = s; g.save(); g.translate(x, y); g.rotate(rot); g.scale(1 / sq, sq); s.sprite(sheet, m, f, 0, 0, rest); g.restore();
 }
 /** Alguém em pé: a sombra fica no chão, mesmo quando o corpo sai dele (`up`). */
 export function person(s: Cine, id: string, f: number, x: number, y: number, o: Put & { up?: number } = {}): void { const { up = 0, ...rest } = o; shadow(s, x, y + 1, (30 - Math.min(14, up * 0.2)) * (o.k ?? 1)); put(s, id, f, x, y - up, rest); }
