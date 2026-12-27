@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import { type Progress, affordable, fromCode, shelfOpen, toCode } from '../story/progress.ts';
 import { Backdrop } from './backdrop.ts';
+import { CaptiveView } from './captive-view.ts';
 import { h } from './dom.ts';
 import { KEEPERS } from './estante.ts';
 import type { Ticking } from './menus.ts';
@@ -23,7 +24,7 @@ export const chapterOpen = (p: Progress, c: Chapter): boolean => !!c.dungeon && 
 export class ChapterMap implements Ticking {
   readonly el: HTMLElement;
   private readonly assets: Assets; private readonly get: () => Progress; private readonly on: MapHandlers;
-  private readonly back: Backdrop; private readonly hero: Portrait;
+  private readonly back: Backdrop; private readonly hero: Portrait; private readonly captive: CaptiveView;
   private readonly stage: HTMLElement; private readonly words = h('div', { class: 'fala' });
   /** Os botões são sempre os mesmos: o que muda é o que dizem e fazem. Assim o foco não se perde quando a escolha muda. */
   private readonly main = h('button', { class: 'main', onclick: () => { this.go(); } });
@@ -33,15 +34,15 @@ export class ChapterMap implements Ticking {
   private at = -1; private settle = 0;
 
   constructor(assets: Assets, get: () => Progress, on: MapHandlers, at?: number) {
-    this.assets = assets; this.get = get; this.on = on; this.back = new Backdrop(assets); this.hero = new Portrait(assets, true);
+    this.assets = assets; this.get = get; this.on = on; this.back = new Backdrop(assets); this.hero = new Portrait(assets, true); this.captive = new CaptiveView(assets);
     const p = get(), next = CHAPTERS.find((c) => p.run && c.dungeon === p.run.dungeon) ?? CHAPTERS.find((c) => chapterOpen(p, c) && !p.done.includes(c.n)) ?? CHAPTERS.findLast((c) => p.done.includes(c.n)) ?? CHAPTERS[0]!;
     this.stage = h('div', { class: 'heroi' }, this.hero.el);
     const trail = h('div', { class: 'trilha', 'data-grupo': '', role: 'group', 'aria-label': 'Santuário e capítulos' }, this.hallStop(p), ...CHAPTERS.map((c) => this.chapterStop(p, c, c === next)));
     trail.style.setProperty('--feito', String(Math.min(1, (Math.max(0, ...p.done) + 0.5) / CHAPTERS.length)));
-    this.el = h('section', { class: 'screen mapa' }, this.back.el, this.stage, h('button', { class: 'link back', 'data-back': '', onclick: () => { sfx('ui'); on.back(); } }, '‹ Voltar'), h('div', { class: 'capa' }, this.words, h('div', { class: 'ir' }, this.main, h('div', { class: 'mais' }, this.anew, this.scenes, btn('Levar o progresso', 'carry', () => this.carry())))), trail);
+    this.el = h('section', { class: 'screen mapa' }, this.back.el, this.captive.el, this.stage, h('button', { class: 'link back', 'data-back': '', onclick: () => { sfx('ui'); on.back(); } }, '‹ Voltar'), h('div', { class: 'capa' }, this.words, h('div', { class: 'ir' }, this.main, h('div', { class: 'mais' }, this.anew, this.scenes, btn('Levar o progresso', 'carry', () => this.carry())))), trail);
     this.pick(at ?? next.n);
   }
-  tick(dt: number): void { this.back.tick(dt); this.hero.tick(dt); if (this.settle > 0 && (this.settle -= dt) <= 0) this.arrive(); }
+  tick(dt: number): void { this.back.tick(dt); this.hero.tick(dt); this.captive.tick(dt); if (this.settle > 0 && (this.settle -= dt) <= 0) this.arrive(); }
 
   private stop(n: number, name: string, color: string, cls: string, badge: string | null, ...art: (Node | null)[]): HTMLElement {
     const el = h('button', { class: `capitulo ${cls}`, 'data-chapter': String(n), onclick: () => { this.pick(n); this.main.focus({ preventScroll: true }); }, onfocus: () => this.pick(n) }, h('i', { class: 'mira', 'aria-hidden': 'true' }), h('div', { class: 'nicho' }, ...art), badge ? h('span', { class: 'aviso' }, badge) : null, h('b', {}, name));
@@ -65,10 +66,14 @@ export class ChapterMap implements Ticking {
     for (const [i, el] of this.stops) { el.classList.toggle('atual', i === n); el.setAttribute('aria-current', String(i === n)); }
     const c = CHAPTERS[n - 1], p = this.get(), open = !c || chapterOpen(p, c), color = c ? (c.frees ? MAGES[c.frees].color : GRASS) : SOUL;
     this.el.style.setProperty('--c', color); this.back.show(n, open, color, first ? 0 : dir);
-    this.stage.classList.toggle('sombra', !open); this.stage.classList.add('fora'); this.settle = first ? 0.05 : 0.16; // quem passa correndo pela trilha não dispara oito entradas
+    this.stage.classList.toggle('sombra', !open); this.stage.classList.add('fora'); this.captive.show(0); this.settle = first ? 0.05 : 0.16; // quem passa correndo pela trilha não dispara oito entradas
     this.words.replaceChildren(...(c ? this.chapterWords(p, c, open) : this.hallWords(p))); this.deeds(p, c, open); this.words.classList.remove('troca'); void this.words.offsetWidth; this.words.classList.add('troca');
   }
-  private arrive(): void { const c = CHAPTERS[this.at - 1], who: MageId | null = c ? c.frees : 'necromante'; this.stage.classList.remove('fora'); this.hero.set(who); this.hero.enter(); }
+  private arrive(): void {
+    const c = CHAPTERS[this.at - 1], p = this.get(), who: MageId | null = c ? c.frees : 'necromante';
+    if (c && chapterOpen(p, c) && !p.done.includes(c.n) && CaptiveView.has(c.n)) { this.captive.show(c.n); return; } // ainda por salvar: o chefe e a prisão no lugar do mago livre
+    this.stage.classList.remove('fora'); this.hero.set(who); this.hero.enter();
+  }
 
   private hallWords(p: Progress): HTMLElement[] {
     const n = affordable(p);

@@ -1,0 +1,62 @@
+import { type MageId } from '@bm/sim';
+import { FOES, PROPS } from '../render/assets.ts';
+import { anvilIdle, toll } from '../render/bigorna.ts';
+import { dynIdle, dynRoar } from '../render/dinamo.ts';
+import { idle, roar } from '../render/mor.ts';
+import { shipIdle, shipRoar } from '../render/quebra-gelo.ts';
+import { type Cine, mixn, rnd } from '../ui/cine.ts';
+import { flameAt, hearth } from './forja.ts';
+import { sparks, steam } from './mor-cenas.ts';
+import { cased } from './nivea-cenas.ts';
+import { BLUE, bolt } from './tempestade.ts';
+import { perch } from './voltaire-cenas.ts';
+
+/**
+ * O que o mapa mostra de um capítulo aberto e não vencido: o chefe, e na frente dele o mago no lugar em que a história o deixa.
+ * O chão é y = 0 e o quadro vai de -150 a 150 na largura, com uns 225 de altura. `k` é o berro, de 0 a 1, ou -1 quando o chefe só respira.
+ */
+export interface Captive { mage: MageId; color: string; sheets: readonly string[]; boss(s: Cine, t: number, k: number): void; /** O lugar em que o mago está, com ele dentro. */ held(s: Cine, t: number, k: number): void }
+
+/** Corrente esticada entre dois pontos, com um pouco de barriga. */
+function chain(s: Cine, x0: number, y0: number, x1: number, y1: number, sag = 0): void { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 0; i <= n; i++) { const q = i / n; s.sprite('foes', FOES['mor_elo'], i, mixn(x0, x1, q), mixn(y0, y1, q) + Math.sin(q * 3.14) * sag); } }
+/** O tranco de quem força a prisão por dentro, de tempos em tempos. */
+const tug = (t: number, every: number): number => { const q = t % every; return q < 0.4 ? Math.sin(q * 48) * 2 * (1 - q / 0.4) : 0; };
+
+/** Pelo número do capítulo. Capítulo novo sem entrada aqui mostra só o mago, como os vencidos. */
+export const CAPTIVES: Readonly<Record<number, Captive>> = {
+  1: { // o caixão acorrentado, e o Carcereiro que não deixa ninguém sair
+    mage: 'necromante', color: '#4fd6c8', sheets: ['foes'],
+    boss(s, t, k) { s.glow(50, -120, 130, '#4fd6c8', 0.5 + Math.max(0, k) * 0.5); s.foe(k >= 0 ? 'carcereiro_urra' : 'carcereiro_idle', k >= 0 ? Math.min(2, k * 5) : t * 4, 48, 0, { flip: true }); },
+    held(s, t) {
+      const x = -88 + tug(t, 3.1), b = 0.5 + 0.2 * Math.sin(t * 2.4); s.glow(x, -44, 80, '#3f7fe0', b + 0.3); s.sprite('props', PROPS['coffin'], 1, x, -12, { k: 2 });
+      s.mage('necromante', 'idle', t * 3, x, -20, { dir: 0, k: 1.35 }); s.souls(t, 12, x - 34, x + 34, -6, 110);
+      chain(s, x - 46, -90, x + 46, -38, 4); chain(s, x + 46, -90, x - 46, -38, 4);
+    },
+  },
+  2: { // a jaula da serraria, pendurada na corrente do guincho
+    mage: 'roberson', color: '#ff8a2a', sheets: ['foes'],
+    boss(s, t, k) { s.glow(45, -90, 140, '#ff6a1a', 0.5 + Math.max(0, k) * 0.6); s.mor(k >= 0 ? roar(t, k) : idle(t, 0), 48, 0); if (k > 0.3) steam(s, 48, -150, (k - 0.3) * 1.8, 14); },
+    held(s, t) {
+      const x = -92, sway = Math.sin(t * 1.5) * 0.035 + tug(t, 3.7) * 0.02, { g } = s; g.save(); g.translate(x, -230); g.rotate(sway); g.translate(-x, 230);
+      chain(s, x, -260, x, -112); s.sprite('props', PROPS['jaula'], 0, x, -8, { k: 0.95 }); s.glow(x, -46, 60, '#5fe07a', 0.7); s.mage('roberson', 'idle', t * 5, x, -14, { dir: 1, k: 1.2 }); s.sprite('props', PROPS['jaula_grade'], 0, x, -8, { k: 0.95 }); g.restore();
+    },
+  },
+  3: { // a porta está aberta, mas ela não sai: as chamas da vila dependem dela
+    mage: 'ignara', color: '#ff7a2a', sheets: ['foes'],
+    boss(s, t, k) { s.glow(50, -100, 140, '#ff7a2a', 0.5 + Math.max(0, k) * 0.5); s.anvil(k >= 0 ? toll(t, k) : anvilIdle(t, 0), 50, 0); },
+    held(s, t) { const x = -86; hearth(s, x, 4, t, 0.92, Math.abs(Math.sin(t * 4)) * 2); for (let i = 0; i < 5; i++) { const a = t * 0.7 + i * 1.257; flameAt(s, t + i, x + Math.cos(a) * 68, -88 + Math.sin(a) * 16, 0.42); } },
+  },
+  4: { // ela se congelou para segurar o que restava do lago
+    mage: 'nivea', color: '#7fdcff', sheets: ['foes', 'posters'],
+    boss(s, t, k) { s.glow(40, -60, 150, '#ff8a2a', 0.4 + Math.max(0, k) * 0.5); s.ship(k >= 0 ? shipRoar(t, k) : shipIdle(t, 0), 66, -4, { flip: true }); },
+    held(s, t) { cased(s, t, -88, 2, 0.6, 0.3 + 0.08 * Math.sin(t * 2)); },
+  },
+  5: { // ninguém o prendeu: ele espera na ponta do ferro o raio que lhe prometeram
+    mage: 'voltaire', color: '#8fb8ff', sheets: ['foes', 'posters'],
+    boss(s, t, k) { s.glow(48, -110, 140, '#6fd0ff', 0.45 + Math.max(0, k) * 0.6); s.dynamo(k >= 0 ? dynRoar(t, k, 'JÁ SEI.') : dynIdle(t, 0), 48, 0); },
+    held(s, t, k) {
+      const x = -92, n = Math.floor(t * 11), hit = k > 0.35 && k < 0.6 ? 1 : 0; s.glow(x, -104, 80, '#ffe95e', 0.35 + hit); perch(s, t, x, 2, 0.95, t % 7 > 4.6 ? 1 : 0, 0.45 + hit * 0.55);
+      if (rnd(n) > 0.6) bolt(s, [x - 14 + rnd(n) * 28, -70 * rnd(n + 1)], [x - 14 + rnd(n + 2) * 28, -70 * rnd(n + 3)], 0.8, n, 1, BLUE); if (hit) { bolt(s, [x + 40, -300], [x + 20, -2], 1, n, 3); sparks(s, x + 20, -4, (k - 0.35) * 2, 18, 90); }
+    },
+  },
+};

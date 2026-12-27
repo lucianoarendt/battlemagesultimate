@@ -44,3 +44,11 @@ test('quem está começando encontra só a mesa aberta', async ({ page }) => {
   const errors = await open(page, { done: [], frag: 4, boons: {}, seen: [], run: null }); await expect(page.getByTestId('story-go')).toHaveText('Começar');
   await page.getByTestId('sanctuary').click(); await page.getByTestId('enter-hall').click(); await page.waitForTimeout(2200); await page.keyboard.down('KeyD'); await expect(page.locator('.convite')).toContainText('Trancada até você vencer o capítulo 1'); await page.keyboard.up('KeyD'); expect(errors).toEqual([]);
 });
+
+test('capítulo aberto e não vencido mostra o chefe e o mago preso; vencido, o mago livre', async ({ page }, info) => {
+  const errors = await open(page, { ...OLD, done: [1, 2] }), shown = page.locator('.mapa > .cativo'), painted = (): Promise<boolean> => shown.evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
+  await expect(shown).toHaveAttribute('data-capitulo', '3'); await expect.poll(painted).toBe(true); await expect(page.locator('.mapa > .heroi')).toHaveClass(/fora/); await page.waitForTimeout(1500); await page.screenshot({ path: info.outputPath('cativo.png') });
+  await page.locator('[data-chapter="2"]').focus(); await expect(shown).toHaveAttribute('data-capitulo', '0'); await expect.poll(painted).toBe(false); await expect(page.locator('.mapa > .heroi')).not.toHaveClass(/fora/);
+  await page.locator('[data-chapter="4"]').focus(); await expect(page.locator('.mapa > .heroi')).toHaveClass(/sombra/); await expect(shown).toHaveAttribute('data-capitulo', '0'); // trancado segue em silhueta
+  await page.locator('[data-chapter="3"]').focus(); await expect(shown).toHaveAttribute('data-capitulo', '3'); await expect.poll(painted).toBe(true); expect(errors).toEqual([]);
+});

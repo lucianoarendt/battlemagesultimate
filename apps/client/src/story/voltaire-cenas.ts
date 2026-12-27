@@ -7,7 +7,7 @@ import { BLUE, actor, asks, bolt, clap, fade, kite, lights, rain, room, skyline,
 
 /** As cenas do Voltaire: o encontro na ponta do para-raios, a escolha de descer, e a rua depois que a luz acabou. */
 /** O para-raios em pé no vão da sala, com ele na ponta. `turn`: 0 de costas, 1 com o rosto virado, 2 de frente para quem chegou. */
-function perch(s: Cine, t: number, x: number, y: number, k: number, turn: number, lit = 0): void { prop(s, 'pararaio', 0, x, y, { k }); s.mage('voltaire', 'idle', t * 4, x, y - 97 * k, { k: 1.25 * k, dir: [4, 3, 1][turn]!, tint: '#120e2c', tk: turn === 2 ? 0 : 0.42 * (1 - lit) }); }
+export function perch(s: Cine, t: number, x: number, y: number, k: number, turn: number, lit = 0): void { prop(s, 'pararaio', 0, x, y, { k }); s.mage('voltaire', 'idle', t * 4, x, y - 97 * k, { k: 1.25 * k, dir: [4, 3, 1][turn]!, tint: '#120e2c', tk: turn === 2 ? 0 : 0.42 * (1 - lit) }); }
 
 const meeting: Shot[] = [
   { // de costas para a porta, de pé na ponta do ferro
