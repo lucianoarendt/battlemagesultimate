@@ -30,7 +30,7 @@ export interface Tale {
 const SOULS = { offer: 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da alma para aceitar', wait: 'As almas esperam' };
 export const TALES: Record<DungeonId, Tale> = {
   cripta: {
-    cut: 'cripta3:',
+    cut: 'cripta4:',
     entering: 'Descendo à cripta…', first: NIGHT, later: DAWN, scenes: CRIPTA, boss: { name: 'O Carcereiro', music: 6 },
     givers: SOULS, rescue: '', half: '', bridge: '', away: '',
     souls: ['“Esse passo... nós conhecemos esse passo.”', '“É ele. O rei acordou.”', '“Guardamos isto desde o seu enterro, majestade, porque sempre foi seu.”', '“Leve, meu rei, e abra o portão que não se abre para nós.”'],

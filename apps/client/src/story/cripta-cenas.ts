@@ -2,6 +2,7 @@ import { sfx } from '../audio/sfx.ts';
 import { POSTERS, PROPS } from '../render/assets.ts';
 import { type Cine, type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { eyes, mageCard } from './mage-card.ts';
+import { shade } from './mor-cenas.ts';
 import { priced, valley, vigil } from './vale-cenas.ts';
 
 /** Folhas que as cenas da Cripta usam, além das que o jogo já abriu. */
@@ -78,7 +79,7 @@ const awakening: Shot[] = [
       s.souls(t, burst ? 60 : 12, x - 60, x + 60, y - 20, burst ? 330 : 130); s.flash(burst ? 1 - span(t, 6.6, 7.1) : 0, '#8fc0ff');
     },
   },
-  ...mageCard('necromante', { kicker: 'Desperta', epithet: 'O Primeiro Mago', says: 'Esqueci o meu nome, mas não que esta porta abria para fora.' }),
+  ...mageCard('necromante', { kicker: 'Desperta', epithet: 'O Primeiro Mago', says: 'Não lembro meu nome. Mas lembro que esta porta abria para fora.' }),
 ];
 
 /** O Carcereiro: mil anos parado, e o passo que o acorda. */
@@ -131,18 +132,19 @@ const escape: Shot[] = [
   },
   {
     secs: 4.6, fadeIn: 0.9, fadeOut: 0.3, cues: [[0.3, () => sfx('bell')]],
-    lines: [[1.2, 'Adormeceu num mundo que era de todos,', 4.5]],
+    lines: [[1.2, 'Mil anos depois, o mundo ainda estava lá.', 4.5]],
     draw(s, t) { const k = ease(span(t, 0.6, 4.6)), x = k * 70; dawn(s, x); const pan = Math.max(0, Math.min(760 - s.W, x * 1.15)); s.mage('necromante', 'idle', t * 5, HERO_X - pan, s.H - 400 + CLIFF_Y + 1, { dir: 2, tint: '#2a1230', tk: 0.25 }); },
   },
   priced((s, x) => { s.layer('aurora_ceu', x * 0.4); s.layer('aurora_longe', x); }),
-  {
-    secs: 7, fadeOut: 0.5, cues: [[0.3, () => sfx('fuse')], [1.2, () => sfx('thud')], [2.2, () => sfx('thud')], [3.4, () => sfx('roots')]],
-    lines: [[0.4, 'As máquinas comem a floresta pela beirada, mas no meio das árvores uma luz verde se recusa a apagar.', 6.8]],
+  { // duas metades: primeiro só a máquina; depois a mata escurece e a luz acende, quase apaga e volta mais forte
+    secs: 8.6, fadeOut: 0.5, cues: [[0.3, () => sfx('fuse')], [1.2, () => sfx('thud')], [2.2, () => sfx('thud')], [4.3, () => sfx('roots')], [6.5, () => sfx('altar')]],
+    lines: [[0.5, 'As máquinas comem a floresta pela beirada.', 3.6], [4.3, 'Mas no meio das árvores uma luz verde se recusa a apagar.', 8.3]],
     draw(s, t) {
-      const pan = Math.min(120, 760 - s.W), y = s.H - 400;
-      zoom(s, mixn(545, 602, ease(span(t, 2.9, 4.4))) - pan, y + mixn(276, 266, ease(span(t, 2.9, 4.4))), 2.05, () => {
-        dawn(s, pan); s.glow(532 - pan, y + 253, 30, '#ffd76b', 0.5 + 0.4 * Math.sin(t * 8));
-        const k = span(t, 3.2, 4), gx = 664 - pan - t * 3, gy = y + 262 + Math.sin(t * 4) * 1.5; if (k > 0) { s.glow(gx, gy, 34 * k, '#7dff8a', 0.9 * k); s.dot(gx, gy, 4, '#eaffd8', k); }
+      const pan = Math.min(120, 760 - s.W), y = s.H - 400, go = ease(span(t, 3.5, 5)), gx = 652 - pan, gy = y + 262 + Math.sin(t * 3) * 1.5;
+      const lit = ease(span(t, 4.2, 4.9)) * (1 - 0.72 * ease(span(t, 5.5, 6.1))) + 0.95 * ease(span(t, 6.4, 7)), flick = t > 5.4 && t < 6.4 ? 0.75 + 0.25 * Math.sin(t * 45) : 1, k = lit * flick;
+      zoom(s, mixn(545, 612, go) - pan, y + mixn(276, 264, go), mixn(2.05, 2.3, go), () => {
+        dawn(s, pan); s.glow(532 - pan, y + 253, 30, '#ffd76b', (0.5 + 0.4 * Math.sin(t * 8)) * (1 - go * 0.6)); shade(s, 0.45 * go);
+        if (k > 0) { s.glow(gx, gy, 62 * k, '#7dff8a', Math.min(1, 0.8 * k)); s.glow(gx, gy, 24 * k, '#eaffd8', Math.min(1, k)); s.dot(gx, gy, 5, '#ffffff', Math.min(1, k)); for (let i = 0; i < 22; i++) { const q = (t * 0.35 + rnd(i)) % 1; s.dot(gx + (rnd(i + 4) - 0.5) * 60 + Math.sin(t * 2 + i) * 3, gy + 8 - q * 46, 2, i % 2 ? '#eaffd8' : '#7dff8a', Math.min(1, k) * Math.sin(q * 3.14)); } }
       });
     },
   },

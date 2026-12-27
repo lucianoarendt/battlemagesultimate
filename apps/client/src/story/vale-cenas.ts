@@ -96,20 +96,19 @@ export function vigil(wall: (s: Cine, k: number, x: number) => void): Shot {
 function tag(s: Cine, x: number, y: number, n: string, hit: number): void {
   if (hit < 0) return; const { g } = s; g.save(); g.translate(x, y); g.rotate(Math.sin(hit * 13) * 0.5 * Math.exp(-hit * 3)); g.fillStyle = '#2a1c12'; g.beginPath(); g.moveTo(-21, 7); g.lineTo(-13, -3); g.lineTo(13, -3); g.lineTo(21, 7); g.lineTo(21, 47); g.lineTo(-21, 47); g.fill(); g.fillStyle = '#efe0b8'; g.beginPath(); g.moveTo(-19, 8); g.lineTo(-12, -1); g.lineTo(12, -1); g.lineTo(19, 8); g.lineTo(19, 45); g.lineTo(-19, 45); g.fill(); g.fillStyle = '#b84630'; g.fillRect(-19, 39, 38, 3); g.fillStyle = '#3a2418'; g.font = '16px BattleMages'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Nº', 0, 13); g.font = '20px BattleMages'; g.fillText(n, 0, 28); g.fillStyle = '#c6cbdb'; g.fillRect(-2, -2, 5, 5); g.restore();
 }
-/** A mata com preço. Mensagem: o que era de todos virou estoque, e uma única árvore ainda não tem dono. */
+/** A mata com preço. Mensagem: o que era de todos virou estoque, e a câmera para na primeira árvore que ainda não tem etiqueta. */
 export function priced(back: (s: Cine, x: number) => void): Shot {
   const HIT = [0.5, 1.2, 1.9, 2.6], TREES = [0, 1, 2, 3, 4] as const;
   return {
-    secs: 6.8, fadeIn: 0.3, fadeOut: 0.4, cues: [...HIT.map((at) => [at, () => sfx('block')] as const), ...HIT.map((at) => [at + 1.5, () => { sfx('thud'); sfx('leaves'); }] as const), [5, () => sfx('roots')]],
-    lines: [[1, 'e despertou num que já tinha dono.', 4.6]],
+    secs: 6.8, fadeIn: 0.3, fadeOut: 0.4, cues: [...HIT.map((at) => [at, () => sfx('block')] as const), ...HIT.map((at) => [at + 1.5, () => { sfx('thud'); sfx('leaves'); }] as const)],
+    lines: [[1, 'Só que alguém tinha colocado preço nele.', 5.4]],
     draw(s, t) {
-      const pan = ease(span(t, 0.9, 5)) * 560, y = s.H - 40, green = span(t, 4.6, 5.4); back(s, 40 + pan * 0.12); shade(s, 0.28 + green * 0.2);
+      const pan = ease(span(t, 0.9, 5)) * 560, y = s.H - 40; back(s, 40 + pan * 0.12); shade(s, 0.28);
       for (const i of TREES) {
-        const x = s.W * 0.3 + i * 190 - pan, at = HIT[i], a = at === undefined ? 0 : ease(span(t, at + 0.75, at + 1.5)) ** 1.8 * 1.5, last = at === undefined; if (last) s.glow(x, y - 120, 150, '#7dff8a', green);
-        s.g.save(); s.g.translate(x, y); s.g.rotate(-a); if (a) { s.g.globalAlpha = 1 - span(t, at! + 2.1, at! + 2.7); } s.sprite('props', PROPS['tall_floresta'], 0, 0, 0, { k: 4, tint: '#141018', tk: last ? 0.3 - green * 0.3 : 0.3 }); if (at !== undefined) tag(s, 0, -86, String(412 + i), t - at); s.g.restore();
+        const x = s.W * 0.3 + i * 190 - pan, at = HIT[i], a = at === undefined ? 0 : ease(span(t, at + 0.75, at + 1.5)) ** 1.8 * 1.5;
+        s.g.save(); s.g.translate(x, y); s.g.rotate(-a); if (a) { s.g.globalAlpha = 1 - span(t, at! + 2.1, at! + 2.7); } s.sprite('props', PROPS['tall_floresta'], 0, 0, 0, { k: 4, tint: '#141018', tk: 0.3 }); if (at !== undefined) tag(s, 0, -86, String(412 + i), t - at); s.g.restore();
         s.sprite('props', PROPS['toco'], 0, x, y + 6, { k: a > 0.05 ? 2.4 : 0.01, tint: '#141018', tk: 0.3 }); if (at !== undefined) { if (t > at && t < at + 0.05) s.shake(0.4); const q = span(t, at + 1.5, at + 2.4); if (q > 0 && q < 1) for (let n = 0; n < 22; n++) s.dot(x - rnd(n) * 300, y - q * 70 * rnd(n + 40), 9 * (1 - q), n % 2 ? '#7a5638' : '#a88050', 1 - q); }
       }
-      if (green > 0) for (let i = 0; i < 18; i++) { const q = (t * 0.3 + rnd(i)) % 1; s.dot(s.W * 0.3 + 760 - pan + (rnd(i + 3) - 0.5) * 150, y - q * 220, 4, i % 2 ? '#eaffd8' : '#7dff8a', green * (1 - q)); }
     },
   };
 }
