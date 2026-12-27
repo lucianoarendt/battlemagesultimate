@@ -28,7 +28,7 @@ function his(l: Img, f: number): void {
 /** Pele macia: muitos tons próximos, sem degrau de sombra, e contorno rosado em vez de escuro. */
 const SOFT = ramp('#dc9478', '#e9a688', '#f2b698', '#f8c5a8', '#fcd3b8', '#ffdfc8', '#ffead9'), SOFT_INK = hex('#a4523f'), BLUSH = hex('#ff8a74'), NAIL = ramp('#d8503c', '#f4745a', '#ff9a80', '#ffd9c8');
 /** Volume macio: uma cadeia de pontos com raio, sombreada como uma peça só, sem emenda nas juntas. A ponta cora aos poucos. */
-function plump(l: Img, pts: readonly (readonly [number, number, number])[], blush = false, ink: typeof SOFT_INK | null = SOFT_INK): void {
+export function plump(l: Img, pts: readonly (readonly [number, number, number])[], blush = false, ink: typeof SOFT_INK | null = SOFT_INK): void {
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), m = Math.max(...pts.map((p) => p[2])) + 1, [tx, ty, tr] = pts.at(-1)!;
   piece(l, (q) => q.fill(Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m, (x, y) => {
     let sum = 0, v = 0, inside = false;
@@ -43,7 +43,7 @@ function plump(l: Img, pts: readonly (readonly [number, number, number])[], blus
   }), ink);
 }
 /** Dedo dela: curto e gordinho, com a ponta redonda e corada e a unha pequena. */
-function dedinho(l: Img, pts: readonly P[], r: number): void {
+export function dedinho(l: Img, pts: readonly P[], r: number): void {
   const n = pts.length - 1, [x1, y1] = pts[n]!, [x0, y0] = pts[n - 1]!, d = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / d, uy = (y1 - y0) / d;
   plump(l, pts.map(([x, y], i) => [x, y, r * (1 - (i / n) * 0.12)] as const), true);
   l.limb(x1 + ux * r * 0.1, y1 + uy * r * 0.1, x1 + ux * r * 0.4, y1 + uy * r * 0.4, r * 0.4, r * 0.36, NAIL, 0.1);
