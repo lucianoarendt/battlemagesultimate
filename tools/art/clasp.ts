@@ -49,14 +49,22 @@ function dedinho(l: Img, pts: readonly P[], r: number): void {
   l.limb(x1 + ux * r * 0.1, y1 + uy * r * 0.1, x1 + ux * r * 0.4, y1 + uy * r * 0.4, r * 0.4, r * 0.36, NAIL, 0.1);
 }
 function hers(l: Img, f: number): void {
-  plump(l, [[90, 5, 8.4], [42, 2.5, 6.6], [30, 1, 8.6], [20, 0, 10.6], [14, 0, 9.6]]);
-  if (!f) for (const [y, x, up] of [[6.6, -5, 1.6], [2.2, -9.5, 0.2], [-2.4, -10, -1.4], [-6.6, -5.5, -3]] as const) dedinho(l, [[12, y], [3, y + up * 0.4], [x, y + up]], 3.7);
-  sleeve(l, 1, 50, CREAM, GOLD, WARM, 15);
+  plump(l, [[90, 5, 7.6], [46, 2.5, 6], [41, 2, 6.2]]); plump(l, [[42, 2, 6], [34, 1.6, 9.4], [25, 1, 12.4], [17, 0.4, 11]]); // o punho fino e a palma gordinha
+  plump(l, [[39, 1.8, 5.4], [36, 1.8, 6.4]], false, null); piece(l, (q) => q.line(40, -2.4, 41.4, 3.4, SOFT[1]!), null); // a dobrinha do pulso
+  if (!f) for (const [y, x, up] of [[7, -1.5, 1.6], [2.4, -5.5, 0.2], [-2.2, -6, -1.4], [-6.6, -2, -3]] as const) dedinho(l, [[13, y], [5, y + up * 0.4], [x, y + up]], 3.7);
+  sleeve(l, 1, 52, CREAM, GOLD, WARM, 14);
+}
+/** O polegar dela nasce de uma almofada gorda, que cobre as pontas dos dedos dele e some no pulso, sem linha entre os dois. */
+function herThumb(l: Img, pts: readonly P[]): void {
+  const [[mx, my], [kx, ky], [tx, ty]] = pts as [P, P, P], d = Math.hypot(tx - kx, ty - ky), ux = (tx - kx) / d, uy = (ty - ky) / d;
+  plump(l, [[mx + 5, my + 3, 6.6], [mx, my, 8.2], [(mx + kx) / 2, (my + ky) / 2 - 0.4, 6.2], [kx, ky, 4.5], [tx, ty, 3.9]], true);
+  l.limb(tx + ux * 0.4, ty + uy * 0.4, tx + ux * 1.6, ty + uy * 1.6, 1.6, 1.4, NAIL, 0.1);
+  plump(l, [[mx + 4, my + 3, 5.6], [mx + 10, my + 4.6, 5]], false, null);
 }
 function herGrip(l: Img, f: number): void {
-  if (f === 0) { dedinho(l, [[25, -6], [18, -14], [12, -18.5]], 4.3); plump(l, [[23.6, -5.6, 3.4], [27, -1.5, 4.2]], false, null); return; }
-  dedinho(l, f === 1 ? [[26, -6], [15, -14], [3, -13]] : [[26, -6], [17, -13], [8, -14]], 4.5);
-  if (f === 1) for (const [x, y] of [[-0.5, 11.4], [-8, 9.4], [-15.4, 9.6], [-22.4, 12]] as const) dedinho(l, [[x + 1.6, 19.5], [x + 0.6, 15.5], [x - 0.4, y]], 3.8);
+  if (f === 0) { herThumb(l, [[29, -2], [21, -12], [14, -19]]); return; }
+  herThumb(l, f === 1 ? [[31, -3], [20, -12.5], [10, -12]] : [[31, -3], [21, -11.5], [13.5, -12.5]]);
+  if (f === 1) for (const [x, y, r] of [[3, 14, 3], [-3, 11.6, 3.3], [-9.2, 11.2, 3.4], [-15.2, 12.8, 3.3]] as const) dedinho(l, [[x + 2.6, 19.8], [x + 1.2, 17], [x - 0.6, y]], r);
 }
 /** O braço da Ignara em volta de quem ela abraça: passa pela frente e segura do outro lado. A âncora é o pé da pessoa abraçada. */
 function hug(l: Img): void {
