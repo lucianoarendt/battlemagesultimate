@@ -1,4 +1,4 @@
-import { FOES, MAPS, TILE, aground, foeClock, iron, plating, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
+import { FOES, MAPS, TILE, aground, foeClock, iron, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
 import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
 
 import { type AnvilPose, drawAnvil } from './bigorna.ts';
@@ -7,6 +7,7 @@ import { type Sheet, drawMor } from './mor.ts';
 import { fightPose } from './mor-fight.ts';
 import { drawShip } from './quebra-gelo.ts';
 import { shipPose } from './quebra-gelo-fight.ts';
+import { foeShot } from './foe-shot.ts';
 import { drawDynamo } from './dinamo.ts';
 import { dynamoPose } from './dinamo-fight.ts';
 
@@ -15,32 +16,6 @@ const RISE = secs(0.9);
 /** Folha de trabalho para pintar um inimigo de branco no golpe. Cabe um chefe de braços abertos; os pés dele ficam em (TX, TY). */
 const TX = 320, TY = 380, tmp = document.createElement('canvas'); tmp.width = TX * 2; tmp.height = TY + 60;
 const tg = tmp.getContext('2d')!;
-/** Qual desenho usa cada golpe do chefe; os pequenos só armam e batem. */
-const BOSS_ACTS: ReadonlySet<string> = new Set(['varre', 'pisa', 'lanca', 'urra', 'gira', 'investe', 'ergue', 'fisga', 'sopra', 'cospe']);
-/** Golpes que duram: os quadros se repetem enquanto a máquina trabalha. */
-const LOOPS: ReadonlySet<string> = new Set(['gira', 'investe', 'sopra']);
-
-export interface FoeShot { sprite: string; frame: number }
-/** Sai só do estado, como nos magos: 0 e 1 armando, o resto batendo. */
-export function foeShot(sm: Summon, time: number): FoeShot {
-  const e = sm.e!, def = FOES[sm.s]!, act = e.act >= 0 ? def.attacks[e.act] : undefined, step = time / 30 + sm.id * 0.37;
-  if (def.boss || def.big) {
-    const look = def.look ?? sm.s, id = def.boss && e.phase > 1 ? `${look}2` : look;
-    if (plating(sm) === 'bare') return { sprite: `${id}_aberto`, frame: Math.floor(step * 5) % 4 };
-    if (e.inv > 0 && e.phase > 1) return { sprite: `${id}_urra`, frame: 1 + (Math.floor(time / 3) % 2) };
-    if (act && LOOPS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : 1 + (Math.floor(time / 2.4) % ((SPRITES[`${id}_${act.anim}`]?.n ?? 3) - 1)) };
-    if (act && BOSS_ACTS.has(act.anim)) return { sprite: `${id}_${act.anim}`, frame: e.wind > 0 ? 0 : delayed(act, e.after) ? 0 : 1 + (e.after < secs(act.after) * 0.45 ? 1 : 0) };
-    return { sprite: `${id}_idle`, frame: Math.floor(step * (e.go ? 6 : 3)) % 4 };
-  }
-  if (act) return e.wind > 0 ? { sprite: `${sm.s}_wind`, frame: e.wind < secs(act.windup) * 0.5 ? 1 : 0 } : { sprite: `${sm.s}_hit`, frame: Math.min(2, Math.floor((1 - e.after / Math.max(1, secs(act.after))) * 3)) };
-  return { sprite: `${sm.s}_walk`, frame: e.go ? Math.floor(step * 9) % 6 : Math.floor(step * 2) % 2 };
-}
-/** O golpe do chefe só desce quando o aviso no chão acaba; até lá ele segura o braço no alto. */
-function delayed(act: (typeof FOES)[string]['attacks'][number], after: number): boolean {
-  const z = act.effects.find((x) => x.type === 'zone');
-  return !!z && z.type === 'zone' && secs(act.after) - after < Math.min(secs(z.delay) * 0.5, secs(act.after) * 0.5);
-}
-
 /** O Lenhador-Mor, a Bigorna, o Quebra-Gelo e o Dínamo são marionetes, não folhas de quadros. */
 function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   const img = assets.extra('foes'), e = sm.e!; if (!img) return;
