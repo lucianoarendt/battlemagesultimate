@@ -142,7 +142,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na margem', fallen: 'O frio reconheceu você, mas ainda não quis guardá-lo.',
   },
   torre: {
-    cut: 'torre4:',
+    cut: 'torre5:',
     entering: 'Subindo a torre…', first: RAINFALL, later: STORM, scenes: TORRE, boss: { name: 'O Dínamo', music: 6 },
     givers: { offer: 'Três lâmpadas descem do teto. Chegue perto para ver; você leva só uma.', near: 'Fique embaixo da lâmpada para desenroscar', wait: 'As perguntas esperam' },
     rescue: 'O Voltaire liga o que está desligado.', half: 'No escuro, ele só vê o que brilha. Lance uma magia e saia do lugar.', bridge: 'A ponte desceu', away: 'na torre',

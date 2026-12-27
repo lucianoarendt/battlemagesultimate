@@ -1,10 +1,12 @@
 import { sfx } from '../audio/sfx.ts';
 import { CHEST, DYN, type DynLimb, type DynLoose, type DynPose, dynIdle, dynRoar, dynStuck } from '../render/dinamo.ts';
-import { type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
+import { type Cine, type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
+import { act, camera, person, put, scenery, stage, steps, wash } from './atuar.ts';
 import { blast } from './cripta-cenas.ts';
 import { shade, shadow, sparks, steam } from './mor-cenas.ts';
 import { held, look, prop, shards } from './neve.ts';
-import { BLUE, actor, bolt, clap, fade, lights, rain, skyline, stars, summit } from './tempestade.ts';
+import { BLUE, bolt, clap, fade, lights, rain, skyline, stars, summit } from './tempestade.ts';
+import { PALM, roof, starry } from './torre-palco.ts';
 
 /** As cenas do Dínamo: a montagem, o apagão, o oitavo raio e a queda. Quem atua é a marionete da luta. */
 const away = (x: number, y: number, a = 0): DynLoose => ({ x, y, a });
@@ -29,18 +31,23 @@ const awakening: Shot[] = [
   { // no topo, a máquina se monta em cima do trilho
     secs: 7.2, fadeIn: 0.05, fadeOut: 0.06, cues: [[0.3, () => sfx('chain')], ...Object.values(JOIN).map((at) => [at, () => { sfx('thud'); sfx('block'); }] as const), [3, () => sfx('zap')], [6, clap]],
     draw(s, t) {
-      const x = s.W * 0.56, y = s.H - 40, on = span(t, 5.6, 6.6), loose = assembly(t); look(s, mixn(s.W / 2, x, ease(t / 6)), mixn(s.H * 0.62, s.H * 0.5, ease(t / 6)), mixn(1.12, 1.24, ease(t / 7.2)), () => {
-        summit(s, 60, 0.12); s.glow(x, y - 80, 220, '#6fd0ff', 0.15 + on * 0.4); shadow(s, x, y + 4, 90 * span(t, 0.4, 1.2));
+      const x = 470, y = 362, on = span(t, 5.6, 6.6), loose = assembly(t); stage(s, camera(t, [0, [390, 212, 1]], [1.99, [390, 212, 1.04]], [2, [214, 238, 1.7]], [3.4, [240, 236, 1.6]], [4.6, [390, 206, 0.98]], [7.2, [392, 206, 1.04]]), () => {
+        roof(s, 0.12); s.glow(x, y - 80, 220, '#6fd0ff', 0.15 + on * 0.4); shadow(s, x, y + 4, 90 * span(t, 0.4, 1.2));
         s.dynamo({ ...DYN, t, spin: on * t * 6, coil: [t > 3.05 ? 0.7 + on * 0.6 : 0, t > 3.45 ? 0.7 + on * 0.6 : 0], core: on, crown: ease(span(t, 5.6, 6.1)), glass: t > 5 ? (rnd(Math.floor(t * 16)) > 0.5 ? 0.9 : 0.15) * span(t, 5, 6) + on * 0.4 : 0, word: '', brush: 0, loose, bob: on * Math.sin(t * 60) }, x, y, { k: 1 });
         for (const [id, at] of Object.entries(JOIN)) { const [dx, dy] = ({ carro: [0, -10], gerador: [0, -40], bobina_e: [-52, -80], bobina_d: [52, -80], escovas: [0, -20], cabeca: [0, -124], coroa: [0, -190] } as const)[id as DynLimb]; sparks(s, x + dx, y + dy, t - at, 22, 150); steam(s, x + dx, y + dy, t - at, 8); }
-        actor(s, 'necromante', t, s.W * 0.15, s.H - 46, { k: 1.4 }); actor(s, 'voltaire', t, s.W * 0.25, s.H - 34, { k: 1.4 });
+        const step = span(t, 5.1, 5.6), flinch = t > 2.1 && t < 2.7; person(s, flinch || t > 6 ? 'necro_gesto' : 'necro_lado', flinch ? 2 : t > 6 ? 1 : act(t, [0, [0, 1]], [1.2, 5], [2.7, 3], [4.7, [0, 1]]), 150 - (flinch ? 10 : 0), 362); person(s, t > 5.1 && t < 5.6 ? 'volt_anda' : t > 6 ? 'volt_ponta' : 'volt_lado', t > 5.1 && t < 5.6 ? act(t, [5.1, steps(), 12]) : t > 6 ? 0 : act(t, [0, [0, 1]], [1.2, 3], [2.1, 5], [3, 0], [3.8, 2], [4.7, 0]), mixn(236, 284, step), 374);
       });
       for (const at of Object.values(JOIN)) if (t > at && t < at + 0.05) s.shake(0.45); rain(s, t, 80); s.flash(0.5 * fade(t, 6, 0.4), '#d8c8ff');
     },
   },
   { // o Voltaire escolhe o lugar
     secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu onde cair,', 2.8, 'voltaire'], [3, 'e hoje quem escolhe sou eu.', 5, 'voltaire']],
-    draw(s, t) { const x = s.W * 0.36, k = fade(t, 3.9, 0.6); look(s, s.W / 2, s.H / 2, 1 + t * 0.012, () => { summit(s, 180, 0.35); s.glow(x, s.H * 0.5, 170, '#ffe95e', 0.3 + k * 0.6); if (k > 0) bolt(s, [x + 90, -30], [x + 118, s.H - 40], k, Math.floor(t * 12), 5); s.poster('voltaire', t * 5, x, s.H + 26, { k: 1.3 }); }); rain(s, t, 100); if (k > 0.9) s.shake(0.9); s.flash(k * 0.5, '#fff3a0'); },
+    draw(s, t) {
+      const x = mixn(300, 380, span(t, 0, 1.5)), y = 366, k = fade(t, 3.9, 0.7); stage(s, camera(t, [0, [320, 238, 1.7]], [1.5, [386, 238, 1.8]], [2.7, [386, 230, 2.1]], [3.3, [392, 212, 1.2]], [5.2, [392, 210, 1.25]]), () => {
+        roof(s, 0.3); s.glow(x, y - 40, 110, '#ffe95e', 0.3 + k * 0.6); if (k > 0) { bolt(s, [x + 60, -40], [x + 30, y - 62], k, Math.floor(t * 12), 5); for (let i = 0; i < 6; i++) bolt(s, [x + 28, y - 2], [x + 28 + Math.cos(i * 1.05) * 130, y + Math.sin(i * 1.05) * 20], k, Math.floor(t * 14) + i * 7, 1.6, BLUE); }
+        person(s, t < 1.5 ? 'volt_anda' : t < 2.7 ? 'volt_frente' : t < 3.2 ? 'volt_costas' : 'volt_gesto', t < 1.5 ? act(t, [0, steps(), 8]) : t < 2.7 ? act(t, [1.5, 0], [1.8, 3], [2.4, 2]) : t < 3.2 ? 2 : act(t, [3.2, 0], [3.85, 1]), x, y);
+      }); rain(s, t, 100); if (k > 0.9) s.shake(0.9); s.flash(k * 0.5, '#fff3a0');
+    },
   },
   { // o vidro se acende na cara de quem assiste
     secs: 6.6, fadeIn: 0.05, fadeOut: 0.3, cues: [[0.3, () => sfx('fuse')], [2.7, () => { sfx('judgment'); sfx('growl'); sfx('thunder'); }]],
@@ -80,28 +87,38 @@ const blackout: Shot[] = [
   { // no escuro, ele começa a procurar
     secs: 5, fadeIn: 0.3, fadeOut: 0.1, cues: [[1, () => sfx('zap')], [2, () => sfx('growl')], [3.4, () => sfx('fuse')]],
     draw(s, t) {
-      const x = s.W * 0.6, y = s.H - 34, on = t > 1 ? (t < 2 ? (rnd(Math.floor(t * 18)) > 0.55 ? 0.8 : 0) : 0.9) : 0, sweep = Math.sin((t - 2) * 1.5) * 0.7; look(s, s.W / 2, s.H / 2, 1.04, () => {
-        skyline(s, 120); s.layer('torre_topo', 80); stars(s, t, 1, s.H * 0.6); shade(s, 0.66); s.dynamo({ ...dynIdle(t, 0), glass: on, word: t > 2 ? '?' : '', typed: 1, coil: [0, 0], core: 0.1, broke: 1, nod: sweep * 0.12 }, x, y, { tint: '#070612', tk: 0.5 - on * 0.1 });
-        if (on > 0) { const fx = x, fy = y - 162, px = s.W * (0.36 + sweep * 0.4), { g } = s; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffe95e'; for (const [w, a] of [[70, 0.1], [44, 0.12]] as const) { g.globalAlpha = a * on; g.beginPath(); g.moveTo(fx - 30, fy); g.lineTo(fx + 30, fy); g.lineTo(px + w, s.H + 6); g.lineTo(px - w, s.H + 6); g.fill(); } g.restore(); s.glow(fx, fy, 80, '#ffe95e', on); }
-        s.mage('necromante', 'idle', t * 4, s.W * 0.13, s.H - 34, { k: 1.4, tint: '#0a0818', tk: 0.6 }); s.mage('voltaire', 'idle', t * 4, s.W * 0.22, s.H - 26, { k: 1.4, tint: '#0a0818', tk: 0.6 });
+      const x = 490, y = 362, on = t > 1 ? (t < 2 ? (rnd(Math.floor(t * 18)) > 0.55 ? 0.8 : 0) : 0.9) : 0, sweep = Math.sin((t - 2) * 1.5) * 0.7, sneak = span(t, 2.5, 3.9), move = t > 2.5 && t < 3.9; stage(s, camera(t, [0, [370, 210, 1]], [2.2, [360, 214, 1.05]], [4, [290, 232, 1.4]], [5, [284, 234, 1.5]]), () => {
+        scenery(s, 'torre_ceu'); starry(s, t); scenery(s, 'torre_topo'); wash(s, '#06041a', 0.6, 'source-over'); s.dynamo({ ...dynIdle(t, 0), glass: on, word: t > 2 ? '?' : '', typed: 1, coil: [0, 0], core: 0.1, broke: 1, nod: sweep * 0.12 }, x, y, { tint: '#070612', tk: 0.5 - on * 0.1 });
+        const seen = { tint: '#0a0818', tk: mixn(0.6, 0.2, span(t, 4.3, 4.7) * on) }; person(s, move ? 'necro_anda' : t < 1.1 ? 'necro_lado' : 'necro_gesto', move ? act(t, [2.5, steps(), 7]) : t < 1.1 ? act(t, [0, [0, 1]]) : act(t, [1.1, 2], [3.9, 4]), mixn(120, 176, sneak), 360, seen); person(s, move ? 'volt_anda' : 'volt_lado', move ? act(t, [2.5, steps(), 7]) : act(t, [0, 0], [0.5, 2], [1.1, 5], [1.7, 6], [3.9, 6]), mixn(226, 290, sneak), 370, seen);
+        if (on > 0) { const fx = x, fy = y - 162, px = 300 + sweep * 256, { g } = s; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffe95e'; for (const [w, a] of [[62, 0.1], [40, 0.12]] as const) { g.globalAlpha = a * on; g.beginPath(); g.moveTo(fx - 28, fy); g.lineTo(fx + 28, fy); g.lineTo(px + w, 406); g.lineTo(px - w, 406); g.fill(); } g.restore(); s.glow(fx, fy, 70, '#ffe95e', on); }
       });
     },
   },
 ];
 
+/** O raio fechado na mão dele, e o Necromante, que acabou de voltar a se mexer. */
+function refused(s: Cine, t: number): void {
+  const vx = 450, y = 366, f = act(t, [4.4, 2], [5.9, 3], [6.9, 2]), [px, py] = PALM[f as 0], hx = vx + px, hy = y + py; stage(s, camera(t, [4.4, [366, 238, 1.7]], [5.8, [368, 238, 1.75]], [6.2, [424, 240, 2.1]], [7.6, [426, 238, 2.25]]), () => {
+    scenery(s, 'torre_ceu'); starry(s, 1); scenery(s, 'torre_topo'); wash(s, '#141030', 0.4); s.glow(hx, hy, 130, '#ffe95e', 0.55); person(s, 'necro_lado', act(t, [4.4, 5], [5.4, 0], [6.6, 2]), mixn(270, 292, span(t, 4.4, 4.8)), 362); person(s, 'volt_linha', f, vx, y); s.dot(hx, hy, 12, '#fff6b0', 1); s.glow(hx, hy, 40, '#fff6b0', 1);
+    for (let i = 0; i < 3; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [hx, hy], [hx + (rnd(n) - 0.5) * 60, hy + (rnd(n + 3) - 0.5) * 50], 0.8, n, 1); }
+  });
+}
 const eighth: Shot[] = [
   { // o tempo para, e o raio espera no ar
     secs: 10.6, fadeIn: 0.2, fadeOut: 0.12, cues: [[0.5, () => { sfx('judgment'); clap(); }], [1.1, () => sfx('clock')], [2, () => sfx('omen')]], lines: [[2.1, '— Então é você.', 3.8, 'voltaire'], [4, '— Pergunte. Eu já sei qual é.', 6.2, 'raio'], [6.5, '— Aquele que ele enterrou no primeiro duelo... ele morreu mesmo?', 10.4, 'voltaire']],
     draw(s, t) {
-      const slow = t < 1.1 ? t : 1.1 + (t - 1.1) * 0.012, x = s.W * 0.5, end = s.H - 118; look(s, x, s.H * 0.52, mixn(1, 1.35, ease(span(t, 1.4, 10.6))), () => {
-        skyline(s, 120); s.layer('torre_topo', 60); stars(s, 1, 1, s.H * 0.6); shade(s, 0.45); const on = span(t, 0.5, 0.6); if (on > 0) { bolt(s, [x + 90, -60], [x + 8, end], on, 77, 6 + Math.sin(t * 5) * 0.8); s.glow(x + 8, end, 150 + Math.sin(t * 3) * 12, '#ffe95e', on); s.glow(x, s.H - 40, 220, '#fff3a0', on * 0.4); }
-        actor(s, 'voltaire', t * 0.3, x - 22, s.H - 40, { k: 2 }); actor(s, 'necromante', slow, s.W * 0.2, s.H - 46, { k: 1.6 }); rain(s, slow, 130, 1.4, t > 1.1 ? 0.35 : 1);
-      }); if (t > 0.5 && t < 0.6) s.shake(1); s.flash(0.9 * fade(t, 0.5, 0.6), '#fff3a0');
+      const slow = t < 1.1 ? t : 1.1 + (t - 1.1) * 0.012, x = 340, vx = 450, y = 366, on = span(t, 0.5, 0.6), f = act(t, [0, 0], [8.2, 1], [8.8, 2], [9.7, 3]), palm = PALM[f as 0], end = [t > 8.8 ? vx + palm[0] : x, t > 8.8 ? y + palm[1] : 300] as const; stage(s, camera(t, [0, [340, 208, 0.98]], [1.4, [340, 208, 1]], [2.4, [424, 230, 1.9]], [3.9, [426, 230, 1.95]], [4.6, [348, 226, 1.4]], [6.4, [348, 224, 1.45]], [7.2, [340, 236, 1.5]], [8, [342, 236, 1.5]], [8.9, [420, 242, 1.9]], [10.6, [424, 240, 2.05]]), () => {
+        scenery(s, 'torre_ceu'); starry(s, 1); scenery(s, 'torre_topo'); wash(s, '#141030', 0.35); if (on > 0) { s.glow(x, 350, 170, '#fff3a0', on * 0.4); s.glow(end[0], end[1], 90 + Math.sin(t * 3) * 8 + (t > 4 && t < 6.2 ? Math.abs(Math.sin(t * 9)) * 40 : 0), '#ffe95e', on); }
+        person(s, 'necro_gesto', t < 0.55 ? 3 : 1, 212, 362); // o tempo parou para ele no meio do passo
+        const own = t < 6.7 ? 'volt_frente' : t < 8.1 ? 'volt_lado' : 'volt_linha'; person(s, own, own === 'volt_frente' ? act(t, [0, 0], [0.5, 5], [1.8, 0], [2.2, 2], [3.9, 0], [5, 2], [6, 0]) : own === 'volt_lado' ? act(t, [6.7, 0], [7.4, 2]) : f, vx, y, { flip: own === 'volt_lado' });
+        if (on > 0) bolt(s, [x - 30, -60], end, on, 77, 5 + Math.sin(t * 5) * 0.8);
+      }); rain(s, slow, 130, 1.4, t > 1.1 ? 0.35 : 1); if (t > 0.5 && t < 0.6) s.shake(1); s.flash(0.9 * fade(t, 0.5, 0.6), '#fff3a0');
     },
   },
   { // a resposta está dentro. Ele fecha os dedos
     secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4, 'raio'], [4.5, '— Você não quer saber?', 5.8, 'necromante'], [6, '— Eu quis. E ainda quero.', 7.5, 'voltaire']],
     draw(s, t) {
+      if (t > 4.4) { refused(s, t); return; }
       const x = s.W * 0.5, y = s.H * 0.55, f = t < 3.3 ? 0 : t < 3.7 ? 1 : 2, closed = f === 2; look(s, x, y, mixn(1.02, 1.24, ease(t / 7.6)), () => {
         s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 4 : -14), by = y + 4; held(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }, () => { s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6); else s.dot(bx, by, 34, '#fff6b0', 1); }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }
       }); if (closed && t < 3.8) s.shake(0.9); s.flash(0.8 * fade(t, 3.7, 0.5), '#fff3a0');
@@ -110,10 +127,10 @@ const eighth: Shot[] = [
   { // e crava
     secs: 4.6, fadeIn: 0.03, fadeOut: 0.2, cues: [[0.2, () => sfx('blink')], [1, () => { sfx('judgment'); sfx('boom'); sfx('thunder'); sfx('quake'); }], [2.4, () => sfx('crystal')]],
     draw(s, t) {
-      const x = s.W * 0.58, y = s.H - 26, leap = ease(span(t, 0.15, 1)), hit = t - 1, vx = mixn(s.W * 0.18, x + 22, leap), vy = mixn(s.H - 40, y - 112, leap) - Math.sin(leap * 3.14) * 90, back = hit > 0 ? ease(span(hit, 0.1, 0.9)) : 0; look(s, mixn(s.W * 0.45, x, leap), s.H * 0.5, mixn(1.05, 1.3, leap), () => {
-        summit(s, 80, 0.3); s.dynamo(hit > 0 ? { ...dynStuck(t), broke: 2, rent: true, spear: span(hit, 0, 0.12), word: '', glass: hit < 1 ? 1.2 : 0.2, ruin: 1 } : { ...dynIdle(t, 0), word: '?', typed: 1, broke: 1, glass: 0.8 }, x, y);
-        const gx = vx - back * 190, gy = mixn(vy, s.H - 40, back) - Math.sin(back * 3.14) * 50; s.mage('voltaire', back < 1 ? 'dash' : 'idle', back < 1 ? 1 : t * 4, gx, gy, { k: 1.5 }); if (hit < 0) { bolt(s, [vx + 26, vy - 74], [vx + 62, vy + 8], 1, Math.floor(t * 20), 4); bolt(s, [s.W * 0.2, s.H - 70], [vx, vy - 20], 0.5, Math.floor(t * 20) + 4, 2); }
-        if (hit > 0) { for (let i = 0; i < 10; i++) { const n = Math.floor(t * 15) + i * 9, a = i * 0.63; bolt(s, [x + CHEST[0], y + CHEST[1]], [x + Math.cos(a) * 260, y - 70 + Math.sin(a) * 190], clamp01(1.2 - hit * 0.7), n, 3); } blast(s, x, y - 72, span(hit, 0, 1), 120); shards(s, x, y - 162, hit - 0.05, 40, 300, 8); }
+      const x = 470, y = 366, leap = ease(span(t, 0.3, 1)), hit = t - 1, back = hit > 0 ? ease(span(hit, 0.1, 0.9)) : 0, vx = mixn(mixn(230, x - 40, leap), 256, back), vy = hit > 0 ? mixn(y - 96, y, back) - Math.sin(back * 3.14) * 46 : mixn(y, y - 96, leap) - Math.sin(leap * 3.14) * 70; stage(s, camera(t, [0, [262, 240, 1.7]], [0.3, [262, 240, 1.7]], [1, [440, 182, 1.35]], [1.15, [440, 182, 1.35]], [2, [380, 204, 1]], [4.6, [378, 206, 0.97]]), () => {
+        roof(s, 0.3); s.dynamo(hit > 0 ? { ...dynStuck(t), broke: 2, rent: true, spear: span(hit, 0, 0.12), word: '', glass: hit < 1 ? 1.2 : 0.2, ruin: 1 } : { ...dynIdle(t, 0), word: '?', typed: 1, broke: 1, glass: 0.8 }, x, y);
+        if (hit < 0) bolt(s, [vx - 40, vy - 100], [vx + 40, vy - 34], 1, Math.floor(t * 20), 4); if (back < 1) put(s, 'volt_gesto', act(t, [0, 2], [0.3, 3]), vx, vy); else person(s, t < 2.7 ? 'volt_gesto' : 'volt_lado', t < 2.7 ? 4 : act(t, [2.7, 5], [3.4, [0, 1]]), vx, vy);
+        if (hit > 0) { for (let i = 0; i < 10; i++) { const n = Math.floor(t * 15) + i * 9, a = i * 0.63; bolt(s, [x + CHEST[0], y + CHEST[1]], [x + Math.cos(a) * 240, y - 70 + Math.sin(a) * 170], clamp01(1.2 - hit * 0.7), n, 3); } blast(s, x, y - 72, span(hit, 0, 1), 110); shards(s, x, y - 162, hit - 0.05, 40, 280, 6); }
       }); if (hit > 0 && hit < 0.12) s.shake(1); s.flash(hit > 0 ? 0.95 * (1 - span(hit, 0, 0.7)) : 0, '#fff3a0'); rain(s, t, 80);
     },
   },

@@ -11,7 +11,7 @@ import { flameAt, hearth } from './forja.ts';
 import { sparks, steam } from './mor-cenas.ts';
 import { cased } from './nivea-cenas.ts';
 import { BLUE, bolt } from './tempestade.ts';
-import { perch } from './voltaire-cenas.ts';
+import { perch } from './torre-palco.ts';
 
 /**
  * O que o mapa mostra de um capítulo aberto e não vencido: o chefe, e na frente dele o mago no lugar em que a história o deixa.

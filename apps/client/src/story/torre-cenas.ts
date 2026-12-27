@@ -1,15 +1,17 @@
 import { sfx } from '../audio/sfx.ts';
-import { PAN_H, type Shot, ease, mixn, rnd, span } from '../ui/cine.ts';
+import { type Shot, ease, mixn, rnd, span } from '../ui/cine.ts';
+import { act, camera, person, scenery, stage, steps, wash } from './atuar.ts';
 import { beam } from './cripta-cenas.ts';
 import { DYNAMO_SHOTS } from './dinamo-cenas.ts';
 import { eyes } from './mage-card.ts';
-import { shade } from './mor-cenas.ts';
+import { shade, shadow } from './mor-cenas.ts';
 import { held, look, prop } from './neve.ts';
-import { actor, bolt, clap, fade, kite, pane, rain, skyline, street, string, strung } from './tempestade.ts';
+import { bolt, clap, fade, kite, pane, rain, skyline, street, string, strung } from './tempestade.ts';
+import { KID, lit, town } from './torre-palco.ts';
 import { VOLTAIRE_SHOTS } from './voltaire-cenas.ts';
 
 /** Folhas das cenas da Torre: as da chegada, e as que podem vir baixando durante o jogo. */
-export const RAINFALL = ['cena_torre_ceu', 'cena_torre', 'cena_torre_rua', 'foes', 'posters', 'ice_masmorra_torre'] as const;
+export const RAINFALL = ['cena_torre_ceu', 'cena_torre', 'cena_torre_rua', 'foes', 'posters', 'relogio', 'tempestade', 'ice_masmorra_torre'] as const;
 export const STORM = ['cena_torre_sala', 'cena_torre_topo', 'cena_torre_alto', 'cena_torre_rua_noite', 'cena_torre_lar'] as const;
 
 const arrival: Shot[] = [
@@ -27,8 +29,8 @@ const arrival: Shot[] = [
     secs: 8, fadeIn: 0.3, fadeOut: 0.1, cues: [[3, () => sfx('type')], [5.2, () => sfx('blink')]],
     lines: [[0.8, 'Tinha uma pergunta presa na ponta da linha, mas o vidro brilhou primeiro, e ela esqueceu o que era.', 7]],
     draw(s, t) {
-      const x = s.W * 0.5, y = s.H * 0.62, open = t > 4.8, gone = span(t, 5, 6.4) ** 2; look(s, x, y, 1.02 + t * 0.014, () => {
-        skyline(s, 120); shade(s, 0.45); s.glow(s.W * 0.12, y, 220, '#7fe0d0', 0.5 * span(t, 2.6, 4)); held(s, 'mao_menina', open ? 0 : 1, x + 40, y, { k: 1 }, () => { const gx = x + 28 + gone * 60, gy = y - gone * 330; if (gone < 1) strung(s, [x + 130 + gone * 60, -60 - gone * 330], gx, gy, [gx - 12, gy + 74], 18 * (1 - gone)); });
+      const x = s.W * 0.5, y = s.H * 0.62, open = t > 4.8, gone = span(t, 5, 6.4) ** 2, tug = Math.max(0, 1 - Math.abs(t - 1.1) * 3, 1 - Math.abs(t - 2.3) * 2.6, 0.7 - Math.abs(t - 3.5) * 2) + (t < 4.8 ? Math.sin(t * 9) * 0.06 : 0), sag = ease(span(t, 3.8, 4.8)) * 10; look(s, mixn(x + 14, x - 24, ease(span(t, 2.6, 4.6))), y, 1.08, () => {
+        skyline(s, 120); shade(s, 0.45); s.glow(s.W * 0.12, y, 220, '#7fe0d0', 0.5 * span(t, 2.6, 4)); held(s, 'mao_menina', open ? 0 : 1, x + 40 + tug * 5, y - tug * 9 + sag, { k: 1 }, () => { const gx = x + 28 + gone * 60 + tug * 5, gy = y - gone * 330 - tug * 9 + (open ? 0 : sag); if (gone < 1) strung(s, [x + 130 + gone * 60, -60 - gone * 330], gx, gy, [gx - 12, gy + 74], 18 * (1 - gone)); });
       }); rain(s, t, 50);
     },
   },
@@ -46,7 +48,10 @@ const arrival: Shot[] = [
     secs: 7.4, fadeIn: 0.4, fadeOut: 0.5, cues: [[0.5, () => sfx('thud')], [1.2, () => sfx('thud')]],
     lines: [[2.6, '— Ninguém olhou para nós.', 4.5, 'necromante'], [4.8, '— Ninguém olhou para nada.', 7, 'nivea']],
     draw(s, t) {
-      const x = 380 - s.W / 2, y = s.H - 38, go = t < 2.4, px = mixn(-30, s.W * 0.4, ease(span(t, 0, 2.4))); look(s, s.W / 2, s.H * 0.6, mixn(1.08, 1.22, t / 7.4), () => { street(s, x, 0.2); for (const [i, id, fx, flip] of [[0, 'crianca_a', 0.62, true], [1, 'menina_vidro', 0.74, true], [2, 'crianca_b', 0.86, true]] as const) { s.glow(s.W * fx - 8, y - 40, 50, '#7fe0d0', 0.75 + 0.1 * Math.sin(t * 8 + i)); prop(s, id, 0, s.W * fx, y - 8 + (i % 2) * 8, { k: 0.72, flip }); } actor(s, 'necromante', t, px, y - 4, { k: 1.6, go }); actor(s, 'nivea', t, px - 60, y + 4, { k: 1.6, go }); }); rain(s, t, 110);
+      const y = 366, nx = mixn(60, 382, span(t, 0, 2.4)), pass = span(t, 3.4, 4.7), ix = t < 3.4 ? mixn(-20, 296, span(t, 0, 2.6)) : mixn(296, 520, pass), go = t < 2.6 || (t > 3.4 && t < 4.7); stage(s, camera(t, [0, [260, 214, 1]], [2.2, [360, 226, 1.15]], [3.4, [396, 240, 1.45]], [4.5, [460, 250, 1.55]], [7.4, [464, 250, 1.65]]), () => {
+        town(s, 0.2); for (const [i, k, x, flip] of [[0, 1, 236, false], [1, 0, 440, true], [2, 2, 580, true], [3, 1, 648, true]] as const) lit(s, k, act(t + i * 0.9, [0, [0, 1, 0, 1, 1, 0, 2, 0, 3, 1], 2.6]), x, 352 + (i % 2) * 4, t, { flip });
+        person(s, t < 2.4 ? 'necro_anda' : 'necro_lado', t < 2.4 ? act(t, [0, steps(), 9]) : act(t, [2.4, 0], [2.8, 5], [3.8, 2], [4.6, 0], [5.6, 3], [6.5, 2]), nx, y); person(s, go ? 'niv_anda' : 'niv_lado', go ? act(t, [0, steps(), 9]) : act(t, [2.6, 0], [4.7, 0], [5, 2], [5.9, [0, 1]], [6.4, 3]), ix, y + 8, { flip: t > 5.9 });
+      }); rain(s, t, 110);
     },
   },
 ];
@@ -73,9 +78,10 @@ const ending: Shot[] = [
     secs: 10.6, fadeIn: 0.7, fadeOut: 0.4, cues: [[0.6, () => sfx('tick')], [2.4, () => sfx('thud')], [3.2, () => sfx('gate')], [5, () => sfx('tick')], [7, () => sfx('tick')], [9, () => sfx('tick')]],
     lines: [[0.8, '— Pai, que horas você volta?', 3.2, 'menina'], [5.2, 'Há três pratos na mesa, mas o relógio da cozinha só conhece duas horas: a de entrar e a de sair.', 10.2]],
     draw(s, t) {
-      const x = 380 - s.W / 2, cx = 566 - x, cy = s.H - PAN_H + 104, y = s.H - 34; look(s, mixn(s.W / 2, Math.min(s.W * 0.76, cx), ease(span(t, 5, 9))), mixn(s.H * 0.56, s.H * 0.36, ease(span(t, 5, 9))), mixn(1.04, 1.7, ease(span(t, 5, 9.6))), () => {
-        s.layer('torre_lar', x); const out = span(t, 1.8, 4.6); if (out < 1) prop(s, 'pai', out > 0 ? Math.floor(t * 6) % 6 : 0, mixn(s.W * 0.3, -60, out), y, { k: 0.72, flip: true }); prop(s, 'menina', 6, s.W * 0.46, y + 2, { k: 0.72, flip: true }); shade(s, 0.1 + 0.2 * out);
-        const { g } = s, a = -Math.PI / 2 + Math.PI * Math.floor(t) * 0.12; g.save(); g.translate(cx, cy); g.strokeStyle = '#1a1220'; g.lineCap = 'round'; for (const [an, l, w] of [[a, 24, 3], [a * 0.3 + 2, 15, 4]] as const) { g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * l, Math.sin(an) * l); g.stroke(); } g.restore();
+      const y = 384, out = span(t, 2.7, 5), walk = t > 5.7 && t < 7.7, gx = mixn(376, 524, span(t, 5.7, 7.7)); stage(s, camera(t, [0, [330, 296, 1.8]], [2.6, [326, 296, 1.8]], [4.2, [280, 286, 1.4]], [5.7, [370, 290, 1.5]], [7.7, [500, 290, 1.6]], [8.5, [512, 280, 1.7]], [10.3, [556, 130, 2.1]]), () => {
+        scenery(s, 'torre_lar'); if (t < 2.7) person(s, 'pai_despede', act(t, [0, 0], [0.35, 1], [0.7, [2, 3], 4], [1.7, 1], [2, 4], [2.3, 5]), 278, y); else if (out < 1) { const x = mixn(278, 20, out); shadow(s, x, y + 1, 20); prop(s, 'pai', act(t, [2.7, steps(6), 7]), x, y, { k: KID, flip: true }); }
+        const wave = t > 3 && t < 4.7; person(s, walk ? 'dalva_0_anda' : wave ? 'menina_linha' : t < 3 || t > 7.7 ? 'dalva_0_cima' : 'dalva_0_reta', walk ? act(t, [5.7, steps(6), 8]) : wave ? act(t, [3, [0, 1], 6]) : 0, gx, y + 1, { flip: t < 5.4 }); wash(s, '#1a1020', 0.1 + 0.2 * out);
+        const { g } = s, a = -Math.PI / 2 + Math.PI * Math.floor(t) * 0.12; g.save(); g.translate(566, 104); g.strokeStyle = '#1a1220'; g.lineCap = 'round'; for (const [an, l, w] of [[a, 24, 3], [a * 0.3 + 2, 15, 4]] as const) { g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(an) * l, Math.sin(an) * l); g.stroke(); } g.restore();
       });
     },
   },
