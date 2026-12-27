@@ -4,10 +4,10 @@ import { FOES } from '../../content/story/foes.ts';
 import type { StatusSpec } from '../../content/types.ts';
 import type { FoeAttack, FoeDef } from '../../content/story/types.ts';
 import { rand, randRange } from '../../rng.ts';
-import type { Foe, Mage, Summon } from '../../state.ts';
+import type { Blow, Foe, Mage, Summon } from '../../state.ts';
 import { gainCharge } from '../charge.ts';
 import { moveBody, touchesMage } from '../collision.ts';
-import { type Ctx, FOE, hostile, nextId, targetable } from '../ctx.ts';
+import { type Ctx, FOE, hostile, nextId, stilled, targetable } from '../ctx.ts';
 import { STORY } from '../../content/story/relics.ts';
 import { healMage, hurtMage, knock } from '../damage.ts';
 import { castZone, shootProjectile } from '../spawn.ts';
@@ -55,13 +55,6 @@ export function prey(c: Ctx, owner: number, x: number, y: number, reach = Infini
   return best;
 }
 
-export interface Blow {
-  dmg: number; /** Quem bateu: 0, 1 ou -1 (cenário). */ src: number;
-  /** De onde vem o empurrão. */ x: number; y: number;
-  knock?: number; status?: readonly StatusSpec[]; steal?: number;
-  /** Por dentro: escudo e couraça não contam. */ inside?: boolean;
-}
-/** Único lugar que tira vida de inimigo. */
 /** Couraça fechada, aberta (presa por raízes) ou nenhuma. */
 export function plating(sm: Summon): 'shut' | 'bare' | null { const e = sm.e, p = e && foeDef(sm).plated; return !p || e.phase < p.phase ? null : has(e, 'root') ? 'bare' : 'shut'; }
 /** Um escudo só vale de frente, e baixa enquanto o dono se recompõe de um golpe. */
@@ -69,9 +62,11 @@ function shielded(sm: Summon, e: Foe, b: Blow): boolean {
   if (!foeDef(sm).shield || has(e, 'stun') || (e.act >= 0 && e.wind <= 0)) return false;
   return Math.cos(Math.atan2(b.y - sm.y, b.x - sm.x) - sm.f) > 0.42;
 }
+/** Único lugar que tira vida de inimigo. */
 export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   const e = sm.e;
   if (!e || sm.hp <= 0 || e.rise > 0 || e.inv > 0 || !hostile(c.s, sm.o, b.src)) return;
+  if (stilled(c.s, sm.o)) { c.s.halt!.foes.push({ id: sm.id, b }); c.ev.push({ k: 'pend', x: q(sm.x), y: q(sm.y - foeDef(sm).radius), dmg: b.dmg }); return; }
   const def = foeDef(sm), src = b.src === 0 || b.src === 1 ? c.s.mages[b.src] : undefined;
   const plate = b.inside ? null : plating(sm), held = !b.inside && shielded(sm, e, b);
   // Só as raízes de quem joga abrem a couraça: a IA não resolve o chefe sozinha.
@@ -122,6 +117,7 @@ export function claim(c: Ctx, owner: number, x: number, y: number, r: number): v
 
 /** Vento e correntezas: anda o inimigo sem passar por paredes. */
 export function drift(c: Ctx, sm: Summon, dx: number, dy: number): void {
+  if (stilled(c.s, sm.o)) return;
   moveBody(c.s, c.map, sm, dx, dy, Math.min(foeDef(sm).radius, 24), sm.o); sm.x = q(sm.x); sm.y = q(sm.y);
 }
 

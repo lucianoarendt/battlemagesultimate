@@ -23,6 +23,7 @@ export type { MapDef } from './content/load-map.ts';
 export { PROJECTILES, ZONES, WALLS, DASHES, SUMMONS, spec } from './content/registry.ts';
 export { hasStatus, getStatus, statusValue } from './engine/status.ts';
 export { ALTAR_CHARGE, RUNES, hazardAt, hazardLevel, mechanic } from './engine/world.ts';
+export { stilled } from './engine/ctx.ts';
 export { CRYSTAL_HP } from './engine/targets.ts';
 export { iceAt, terrainAt } from './engine/collision.ts';
 export { rand, randInt, randRange } from './rng.ts';

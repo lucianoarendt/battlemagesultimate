@@ -5,8 +5,9 @@ import { TAU, q, segDist2 } from '../math.ts';
 import { rand } from '../rng.ts';
 import type { Zone } from '../state.ts';
 import { hitSolid, moveBody } from './collision.ts';
-import { type Ctx, hostile, nextId, targetable } from './ctx.ts';
+import { type Ctx, hostile, nextId, stilled, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
+import { stopTime } from './halt.ts';
 import { applyStatus, hasStatus } from './status.ts';
 import { mark } from './spawn.ts';
 import { sproutAt } from './story/duo.ts';
@@ -20,7 +21,7 @@ import { hurtSurroundings } from './targets.ts';
 export function stepZones(c: Ctx): void {
   const list = c.s.zones;
   c.s.zones = [];
-  const alive = list.filter((z) => stepZone(c, z, spec(ZONES, z.s)));
+  const alive = list.filter((z) => stilled(c.s, z.o) || stepZone(c, z, spec(ZONES, z.s)));
   c.s.zones = alive.concat(c.s.zones);
 }
 
@@ -49,7 +50,7 @@ function stepZone(c: Ctx, z: Zone, sp: ZoneSpec): boolean {
 function blow(c: Ctx, z: Zone, wind: number): void {
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
-    if (hostile(c.s, z.o, i) && targetable(m) && !m.dash) { moveBody(c.s, c.map, m, (Math.cos(z.a) * wind) / TICK_RATE, (Math.sin(z.a) * wind) / TICK_RATE, BODY_R, i); m.x = q(m.x); m.y = q(m.y); }
+    if (hostile(c.s, z.o, i) && targetable(m) && !m.dash && !stilled(c.s, i)) { moveBody(c.s, c.map, m, (Math.cos(z.a) * wind) / TICK_RATE, (Math.sin(z.a) * wind) / TICK_RATE, BODY_R, i); m.x = q(m.x); m.y = q(m.y); }
   }
   if (c.s.story) for (const sm of c.s.sums) if (sm.e && hostile(c.s, z.o, sm.o)) drift(c, sm, (Math.cos(z.a) * wind * 0.6) / TICK_RATE, (Math.sin(z.a) * wind * 0.6) / TICK_RATE);
 }
@@ -58,7 +59,7 @@ function blow(c: Ctx, z: Zone, wind: number): void {
 function draw(c: Ctx, z: Zone, sp: ZoneSpec, force: number): void {
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i], d = Math.hypot(z.x - m.x, z.y - m.y);
-    if (!hostile(c.s, z.o, i) || !targetable(m) || m.dash || d > sp.radius || d < 50) continue;
+    if (!hostile(c.s, z.o, i) || !targetable(m) || m.dash || d > sp.radius || d < 50 || stilled(c.s, i)) continue;
     moveBody(c.s, c.map, m, ((z.x - m.x) / d) * (force / TICK_RATE), ((z.y - m.y) / d) * (force / TICK_RATE), BODY_R, i); m.x = q(m.x); m.y = q(m.y);
   }
 }
@@ -80,6 +81,7 @@ function inside(z: Zone, sp: ZoneSpec, m: { x: number; y: number }, body = HURT_
 }
 
 function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
+  if (sp.halts) stopTime(c, z, sp, (at, r) => inside(z, sp, at, r));
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
     if (!hostile(c.s, z.o, i) || !targetable(m) || hasStatus(m, 'air') || !inside(z, sp, m) || (sp.echo && sheltered(c, z, m))) continue;

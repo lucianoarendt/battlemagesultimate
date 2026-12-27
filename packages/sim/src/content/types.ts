@@ -71,6 +71,8 @@ export interface ZoneSpec {
   follow?: boolean;
   /** Na história: os mortos-vivos pequenos a esta distância passam para o lado de quem conjurou. */
   claims?: number;
+  /** Para o tempo por tantos segundos se pegar alguém: ver engine/halt.ts. */
+  halts?: number;
   /** Multiplica a velocidade de projéteis inimigos dentro da área. */
   projectileSlow?: number;
 }

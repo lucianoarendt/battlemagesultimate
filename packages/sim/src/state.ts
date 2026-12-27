@@ -1,4 +1,4 @@
-import type { StatusKind } from './content/types.ts';
+import type { StatusKind, StatusSpec } from './content/types.ts';
 import type { MageId } from './content/mages/index.ts';
 import type { MapId } from './content/maps/index.ts';
 import type { DungeonId } from './content/story/index.ts';
@@ -101,6 +101,22 @@ export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
 
+/** O tempo parado pela suprema da Crona. Enquanto existe, só o lado de `o` age. */
+export interface Halt {
+  o: 0 | 1;
+  /** Área que parou o tempo, tick em que parou e ticks que faltam. */ s: string; at: number; t: number;
+  /** Dano que cada mago vai receber quando o relógio voltar, e em quantos golpes. */ pile: [Pile, Pile];
+  /** Na história: golpes guardados para cada inimigo, na ordem. */ foes: { id: number; b: Blow }[];
+}
+export interface Pile { dmg: number; n: number }
+/** Um golpe em inimigo da história. */
+export interface Blow {
+  dmg: number; /** Quem bateu: 0, 1 ou -1 (cenário). */ src: number;
+  /** De onde vem o empurrão. */ x: number; y: number;
+  knock?: number; status?: readonly StatusSpec[]; steal?: number;
+  /** Por dentro: escudo e couraça não contam. */ inside?: boolean;
+}
+
 export type Phase = 'countdown' | 'fight' | 'roundEnd' | 'matchEnd';
 export interface MatchState {
   tick: number; rng: number; nid: number;
@@ -114,6 +130,7 @@ export interface MatchState {
   mages: [Mage, Mage];
   proj: Projectile[]; zones: Zone[]; walls: Wall[]; sums: Summon[];
   obj: ObjState[];
+  halt?: Halt;
   /** Só no modo história. Donos ali: 0 e 1 são o lado do jogador, 2 são os inimigos. */
   story?: StoryState;
 }
@@ -140,6 +157,10 @@ export type SimEvent =
   | { k: 'unsummon'; x: number; y: number; s: string }
   | { k: 'wallbreak'; x: number; y: number }
   | { k: 'death'; m: number; x: number; y: number }
+  /** A badalada: o tempo parou, voltou a andar ou não pegou ninguém. */
+  | { k: 'halt'; m: number; x: number; y: number; e: 'stop' | 'go' | 'miss' }
+  /** Golpe guardado: a dor vem quando o relógio voltar. */
+  | { k: 'pend'; x: number; y: number; dmg: number }
   | { k: 'phase'; p: Phase; w: number }
   | { k: 'foehit'; id: number; x: number; y: number; dmg: number }
   | { k: 'foedeath'; s: string; x: number; y: number }

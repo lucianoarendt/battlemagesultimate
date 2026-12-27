@@ -50,6 +50,13 @@ describe('sala', () => {
     r.room.handle(1, { t: 'map', map: 'gelo' }); expect(r.room.rec.map).toBe('floresta');
     r.room.handle(0, { t: 'map', map: 'gelo' }); expect(r.room.rec.map).toBe('gelo');
   });
+  it('queda com o tempo parado: a parada espera junto e termina depois da volta', () => {
+    const r = setup(); r.enter('A'); r.enter('B'); r.room.handle(0, { t: 'pick', mage: 'cronos', ready: true }); r.room.handle(1, { t: 'pick', mage: 'roberson', ready: true });
+    r.ticks(TICK_RATE * 4); const m = r.room['match']!; m.zones.push({ id: ++m.nid, s: 'midnight', o: 0, x: m.mages[1].x, y: m.mages[1].y, a: 0, t: 35 }); r.ticks(12);
+    const left = m.halt!.t, token = r.last(1, 'welcome')!.token; expect(r.last(1, 's')!.s.halt).toBeDefined();
+    r.drop(1); r.ticks(90); expect(m.halt!.t).toBe(left); expect(r.enter('B', token)).toBe(1); r.ticks(4); expect(r.last(1, 's')!.s.halt).toBeDefined();
+    r.ticks(left); expect(m.halt).toBeUndefined(); expect(r.last(1, 's')!.s.mages[1].hp).toBeLessThan(100);
+  });
   it('queda pausa, volta com o token retoma', () => {
     const r = setup(); r.begin(); r.ticks(120);
     const token = r.last(1, 'welcome')!.token;

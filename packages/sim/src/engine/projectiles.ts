@@ -4,7 +4,7 @@ import type { ProjectileSpec } from '../content/types.ts';
 import { TAU, angleDiff, clamp, dist2, q } from '../math.ts';
 import type { Projectile } from '../state.ts';
 import { hitSolid, touchesMage } from './collision.ts';
-import { type Ctx, hostile, nextId, targetable } from './ctx.ts';
+import { type Ctx, hostile, nextId, stilled, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { applyStatus, hasStatus } from './status.ts';
 import { freeze, melt } from './story/ice.ts';
@@ -18,7 +18,7 @@ export function stepProjectiles(c: Ctx): void {
   const alive: Projectile[] = [];
   const list = c.s.proj;
   c.s.proj = [];
-  for (const p of list) if (stepOne(c, p, spec(PROJECTILES, p.s))) alive.push(p);
+  for (const p of list) if (stilled(c.s, p.o) || stepOne(c, p, spec(PROJECTILES, p.s))) alive.push(p);
   // Efeitos podem ter criado projéteis novos durante o laço.
   c.s.proj = alive.concat(c.s.proj);
 }

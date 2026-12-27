@@ -126,8 +126,10 @@ export class OnlineSession implements Session {
     const [his, hisTime] = this.foeAt(this.serverTick(now) - FOE_DELAY, foe);
     const mages: MatchState['mages'] = me === 0 ? [mine, his] : [his, mine];
     const time = this.pred!.tick - 1 + t, myTime = auth.phase === 'fight' ? time : Math.max(auth.tick, this.serverTick(now));
+    // Quem é parado sente na hora, pela predição; quem para o tempo espera o servidor dizer que pegou.
+    const { halt: guess, ...rest } = s, halt = (guess ?? auth.halt)?.o === me ? auth.halt : guess;
     return {
-      s: { ...s, mages, phase: auth.phase, pt: auth.pt, score: auth.score, winner: auth.winner, round: auth.round, obj: auth.obj, ft: auth.ft },
+      s: { ...rest, ...(halt ? { halt } : {}), mages, phase: auth.phase, pt: auth.pt, score: auth.score, winner: auth.winner, round: auth.round, obj: auth.obj, ft: auth.ft },
       time, mageTime: me === 0 ? [myTime, hisTime] : [hisTime, myTime],
     };
   }

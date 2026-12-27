@@ -2,13 +2,14 @@ import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SUDDEN_DEATH, TI
 import type { MageId } from './content/mages/index.ts';
 import { MAPS, type MapId } from './content/maps/index.ts';
 import './content/registry.ts';
-import type { Ctx } from './engine/ctx.ts';
+import { type Ctx, stilled } from './engine/ctx.ts';
 import { hurtMage } from './engine/damage.ts';
+import { holdTime } from './engine/halt.ts';
 import { stepMage } from './engine/mage.ts';
 import { stepMinions } from './engine/minions.ts';
 import { stepProjectiles } from './engine/projectiles.ts';
 import { tickStatuses } from './engine/status.ts';
-import { storyInputs } from './engine/story/duo.ts';
+import { stepDuo, storyInputs } from './engine/story/duo.ts';
 import { stepStory } from './engine/story/story.ts';
 import { initialObject, stepWorld } from './engine/world.ts';
 import { stepZones } from './engine/zones.ts';
@@ -64,10 +65,11 @@ export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<
     if (--s.pt <= 0) setPhase(c, 'fight', -1);
     return c.ev;
   }
-  const fighting = s.phase === 'fight';
-  if (fighting) s.ft++;
+  const fighting = s.phase === 'fight', halted = !!s.halt;
+  if (fighting && !halted) s.ft++;
   const inp = s.story && fighting ? storyInputs(c, inputs) : inputs;
   for (const i of [0, 1] as const) {
+    if (stilled(s, i)) continue;
     tickStatuses(c, i);
     stepMage(c, i, fighting ? inp[i] : { ...NO_INPUT, a: s.mages[i].aim });
   }
@@ -75,9 +77,8 @@ export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<
   stepZones(c);
   stepMinions(c);
   if (fighting) {
-    stepWorld(c);
-    if (s.story) stepStory(c);
-    else { suddenDeath(c); judge(c); }
+    if (halted) { holdTime(c); if (s.story) stepDuo(c); } else { stepWorld(c); if (s.story) stepStory(c); else suddenDeath(c); }
+    if (!s.story) judge(c);
   } else if (--s.pt <= 0) {
     if (Math.max(...s.score) >= ROUNDS_TO_WIN) setPhase(c, 'matchEnd', s.winner);
     else { startRound(s); c.ev.push({ k: 'phase', p: 'countdown', w: -1 }); }
@@ -103,7 +104,7 @@ function judge(c: Ctx): void {
   const w = a.dead && b.dead ? -1 : a.dead ? 1 : 0; // empate não pontua: a rodada se repete
   if (w >= 0) c.s.score[w as 0 | 1]++;
   c.s.pt = ROUND_END;
-  c.s.proj = []; c.s.zones = [];
+  c.s.proj = []; c.s.zones = []; delete c.s.halt;
   setPhase(c, 'roundEnd', w);
 }
 
@@ -111,6 +112,6 @@ function judge(c: Ctx): void {
 export function forfeit(s: MatchState, loser: 0 | 1): SimEvent[] {
   if (s.phase === 'matchEnd') return [];
   const w = loser === 0 ? 1 : 0;
-  s.score[w] = ROUNDS_TO_WIN; s.winner = w; s.phase = 'matchEnd';
+  s.score[w] = ROUNDS_TO_WIN; s.winner = w; s.phase = 'matchEnd'; delete s.halt;
   return [{ k: 'phase', p: 'matchEnd', w }];
 }

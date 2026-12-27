@@ -4,6 +4,7 @@ import { MAPS } from './content/maps/index.ts';
 import { PROJECTILES, ZONES, spec } from './content/registry.ts';
 import type { MapDef } from './content/load-map.ts';
 import { ultReady } from './engine/charge.ts';
+import { stilled } from './engine/ctx.ts';
 import { hitSolid, terrainAt } from './engine/collision.ts';
 import { hasStatus } from './engine/status.ts';
 import { hazardLevel } from './engine/world.ts';
@@ -49,15 +50,24 @@ function think(bot: Bot, s: MatchState, me: 0 | 1, lv: (typeof LEVELS)[BotLevel]
   if (rand(bot) < 0.08) bot.strafe *= -1;
 
   // Mira com antecipação e erro.
+  const still = stilled(s, foeIdx), lead = hidden || still ? 0 : lv.lead;
   const sp0 = def.abilities[0].effects[0];
   const travel = sp0?.type === 'projectile' ? d / sp0.speed : 0.3;
-  const tx = bot.seenX + (hidden ? 0 : foe.vx * travel * lv.lead), ty = bot.seenY + (hidden ? 0 : foe.vy * travel * lv.lead);
+  const tx = bot.seenX + foe.vx * travel * lead, ty = bot.seenY + foe.vy * travel * lead;
   const err = (rand(bot) - 0.5) * 2 * lv.aimError;
   bot.aim = radToAim(Math.atan2(ty - m.y, tx - m.x) + err);
   bot.ad = Math.round(dist(m.x, m.y, tx, ty));
 
-  bot.move = pickMove(bot, s, me, map, d, lv.dodge, def.prefer);
+  bot.move = pickMove(bot, s, me, map, d, lv.dodge, still ? STILL_RANGE : def.prefer);
   if (!hidden && s.phase === 'fight') bot.attack = pickAttack(bot, s, me, map, d, lv.skill);
+}
+
+/** Com o rival parado no tempo, vale chegar perto: cada golpe conta e nenhum volta. */
+const STILL_RANGE = 80;
+/** Segundos até uma badalada que para o tempo, das áreas deste lado ou do outro; nulo se não há nenhuma a caminho. */
+function chime(s: MatchState, me: 0 | 1, mine: boolean): { x: number; y: number; r: number; left: number } | null {
+  for (const z of s.zones) { const sp = spec(ZONES, z.s), left = (secs(sp.delay) - z.t) / 30; if (sp.halts && (z.o === me) === mine && left > 0 && (mine || sp.at !== 'enemy' || z.t > 0)) return { x: z.x, y: z.y, r: sp.radius, left }; }
+  return null;
 }
 
 function clearShot(map: MapDef, ax: number, ay: number, bx: number, by: number): boolean {
@@ -82,6 +92,7 @@ function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, 
     const a = ab[slot]!;
     if (m.cd[slot]! > 0 || m.mana < a.mana || rand(bot) > skill) continue;
     if (slot === 4 && !worthIt(bot, s, me)) continue;
+    if (a.ai.use === 'area' && (chime(s, me, true)?.left ?? 0) > 1.4) continue; // guarda para segurar o rival debaixo da badalada
     const close = d < a.ai.range;
     const use =
       a.ai.use === 'area' ? close
@@ -112,7 +123,7 @@ function trapped(s: MatchState, me: 0 | 1): boolean {
   const m = s.mages[me];
   return s.zones.some((z) => {
     const sp = spec(ZONES, z.s), left = (secs(sp.delay) - z.t) / 30;
-    if (z.o === me || sp.scene || sp.at === 'arena' || z.t < 0 || left < 0.05 || left > 0.45 || sp.damage < 14 || sp.length) return false;
+    if (z.o === me || sp.scene || sp.at === 'arena' || z.t < 0 || left < 0.05 || left > 0.45 || (sp.damage < 14 && !sp.halts) || sp.length) return false;
     const out = sp.radius + 6 - dist(m.x, m.y, z.x, z.y);
     return out > left * 130;
   });
@@ -129,6 +140,7 @@ function pickMove(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, do
   const goal = findGoal(s, me, map, bot);
   const path = goal ?? (clearShot(map, m.x, m.y, bot.seenX, bot.seenY) ? null : { x: bot.seenX, y: bot.seenY });
   const toward = path ? nextStep(map, s, m.x, m.y, path.x, path.y) : null;
+  const bell = chime(s, me, false), out = bell ? bell.r + 24 - dist(m.x, m.y, bell.x, bell.y) : 0;
   let best = 0, bs = -Infinity;
   for (const dir of DIRS) {
     const reach = 58, x = m.x + dir.x * reach, y = m.y + dir.y * reach;
@@ -144,6 +156,7 @@ function pickMove(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, do
       score -= Math.abs(nd - prefer) / 60;
       if (d > 0) score += ((-(bot.seenY - m.y) * dir.x + (bot.seenX - m.x) * dir.y) / d) * bot.strafe * 0.7;
     }
+    if (bell && out > -40) score += ((dist(x, y, bell.x, bell.y) - dist(m.x, m.y, bell.x, bell.y)) / 58) * dodge * (bell.left < out / 130 + 0.8 ? 5 : 1.5);
     score -= dangerAt(s, me, x, y, m.x, m.y) * dodge * 3;
     if (score > bs) { bs = score; best = dir.b; }
   }
@@ -165,7 +178,7 @@ function dangerAt(s: MatchState, me: 0 | 1, x: number, y: number, mx: number, my
     if (sp.length) {
       const px = x - z.x, py = y - z.y, along = px * Math.cos(z.a) + py * Math.sin(z.a);
       if (along > -10 && along < sp.length && Math.abs(-px * Math.sin(z.a) + py * Math.cos(z.a)) < sp.radius + 16) danger += 1;
-    } else if (dist2(x, y, z.x, z.y) < (sp.radius + 12) ** 2) danger += sp.damage >= 14 ? 1.3 : 0.8;
+    } else if (dist2(x, y, z.x, z.y) < (sp.radius + 12) ** 2) danger += sp.damage >= 14 || sp.halts ? 1.3 : 0.8;
   }
   return danger;
 }

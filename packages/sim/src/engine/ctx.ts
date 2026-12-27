@@ -13,4 +13,10 @@ export const nextId = (s: MatchState): number => ++s.nid;
 /** Dono dos inimigos da história. */
 export const FOE = 2;
 /** Donos: 0 e 1 são magos; -1 é o cenário, que atinge todos. Na história os dois magos são do mesmo lado. */
+/** Quem para o tempo não é parado por ele. */
+const keepsTime = (m: Mage): boolean => mageDef(m).abilities.some((a) => a.effects.some((e) => e.type === 'zone' && !!e.halts));
+/** O que pertence a este dono está parado no tempo? Vale para magos, tiros, áreas, invocações, muralhas e o cenário (-1). */
+export function stilled(s: MatchState, owner: number): boolean {
+  return !!s.halt && hostile(s, s.halt.o, owner) && !((owner === 0 || owner === 1) && keepsTime(s.mages[owner]));
+}
 export const hostile = (s: MatchState, a: number, b: number): boolean => (s.story && (a === 0 || a === 1) && (b === 0 || b === 1) ? false : a !== b);

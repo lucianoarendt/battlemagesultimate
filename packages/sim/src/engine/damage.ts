@@ -2,7 +2,8 @@ import { ULT, secs } from '../constants.ts';
 import { ULT_EFFECTS } from '../content/registry.ts';
 import { q } from '../math.ts';
 import { gainCharge } from './charge.ts';
-import type { Ctx } from './ctx.ts';
+import { type Ctx, stilled } from './ctx.ts';
+import { pend } from './halt.ts';
 import { armorScale, maxHp, risesAgain } from './story/gifts.ts';
 import { applyStatus, getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
@@ -16,6 +17,8 @@ export interface HitInfo {
   credit?: number;
   /** Dano contínuo: não interrompe animação. */
   soft?: boolean;
+  /** Já traz o bônus de quem bateu: dano guardado no tempo parado. */
+  settled?: boolean;
   /** Ignora escudo e invulnerabilidade (morte súbita). */
   raw?: boolean;
 }
@@ -25,9 +28,10 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead || m.ghost || c.s.phase !== 'fight' || amount <= 0) return 0;
   if (!hit.raw && hasStatus(m, 'invuln')) return 0;
-  let dmg = amount * armorScale(c.s, idx);
   const src = hit.src === 0 || hit.src === 1 ? c.s.mages[hit.src] : undefined;
-  if (src) dmg *= 1 + statusValue(src, 'power');
+  const force = src && !hit.settled ? 1 + statusValue(src, 'power') : 1;
+  if (src && !hit.raw && stilled(c.s, idx)) { pend(c, idx as 0 | 1, amount * force, hit.x, hit.y); return 0; }
+  let dmg = amount * armorScale(c.s, idx) * force;
   const shield = hit.raw ? undefined : getStatus(m, 'shield');
   if (shield) {
     const absorbed = Math.min(shield.v, dmg);

@@ -25,7 +25,7 @@ export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
   for (let i = 0; i < m.cd.length; i++) if (m.cd[i]! > 0) m.cd[i]!--;
   if (m.pc > 0) m.pc--;
   m.mana = q(Math.min(MAX_MANA, m.mana + (def.manaRegen * manaScale(c.s)) / TICK_RATE));
-  if (c.s.phase === 'fight' && c.s.ft % TICK_RATE === 0) gainCharge(m, ULT.second);
+  if (c.s.phase === 'fight' && !c.s.halt && c.s.ft % TICK_RATE === 0) gainCharge(m, ULT.second);
   if (m.an !== 'none' && c.s.tick - m.at >= ANIM_TICKS[m.an]) m.an = 'none';
   if (!stunned) {
     m.aim = ((input.a % AIM_STEPS) + AIM_STEPS) % AIM_STEPS;

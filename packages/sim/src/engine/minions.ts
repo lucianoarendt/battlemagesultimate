@@ -3,7 +3,7 @@ import { SUMMONS, WALLS, spec } from '../content/registry.ts';
 import { TAU, dist2, q } from '../math.ts';
 import type { Summon } from '../state.ts';
 import { moveBody, touchesMage } from './collision.ts';
-import { type Ctx, other, targetable } from './ctx.ts';
+import { type Ctx, other, stilled, targetable } from './ctx.ts';
 import { boneBurst } from './story/gifts.ts';
 import { type Prey, prey, stepFoe, strikeFoe, strikeFoes } from './story/foes.ts';
 import { freePlate } from './story/plates.ts';
@@ -13,8 +13,9 @@ import { applyStatus, hasStatus } from './status.ts';
 
 /** Invocações e muralhas: tudo que tem vida própria e não é mago. */
 export function stepMinions(c: Ctx): void {
-  c.s.sums = c.s.sums.filter((sm) => stepSummon(c, sm));
+  c.s.sums = c.s.sums.filter((sm) => stilled(c.s, sm.o) || stepSummon(c, sm));
   c.s.walls = c.s.walls.filter((w) => {
+    if (stilled(c.s, w.o)) return true;
     const sp = spec(WALLS, w.s);
     w.t--;
     if (w.t <= 0 || w.hp <= 0) { c.ev.push({ k: 'wallbreak', x: w.x, y: w.y }); return false; }
