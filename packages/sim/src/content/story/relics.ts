@@ -39,13 +39,36 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'coracao_frio', name: 'Coração Insone', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
 ] satisfies RelicDef[]).map((r) => [r.id, r]));
 
-/** Melhorias permanentes, compradas com fragmentos de alma. Só valem na história. */
+const dec = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',');
+/** Melhorias permanentes, compradas com fragmentos de alma no Santuário. Só valem na história. O que cada uma faz está em engine/story/gifts.ts. */
 export const BOONS: Record<string, BoonDef> = Object.fromEntries(([
-  { id: 'vida', name: 'Corpo que não cede', desc: '+10 de vida por nível', costs: [4, 8, 14] },
-  { id: 'poder', name: 'Orbe mais aceso', desc: '+6% de dano por nível', costs: [4, 8, 14] },
-  { id: 'mana', name: 'Fôlego de cripta', desc: '+12% de mana por nível', costs: [3, 6, 10] },
-  { id: 'sombra', name: 'Sombra ligeira', desc: 'Recargas 7% menores por nível', costs: [5, 9, 15] },
+  { id: 'vida', shelf: 0, name: 'Corpo que não cede', desc: 'Você tem 10 de vida a mais por nível.', at: (n) => `+${n * 10} de vida`, costs: [4, 8, 14] },
+  { id: 'poder', shelf: 0, name: 'Orbe mais aceso', desc: 'Tudo o que você faz fere 6% mais por nível.', at: (n) => `+${n * 6}% de dano`, costs: [4, 8, 14] },
+  { id: 'mana', shelf: 0, name: 'Fôlego de cripta', desc: 'A mana volta 12% mais rápido por nível.', at: (n) => `+${n * 12}% de mana`, costs: [3, 6, 10] },
+  { id: 'sombra', shelf: 0, name: 'Sombra ligeira', desc: 'As magias voltam 7% mais rápido por nível.', at: (n) => `-${n * 7}% de recarga`, costs: [5, 9, 15] },
+
+  { id: 'cova', shelf: 1, name: 'À Beira da Cova', desc: 'Com menos de 30% da vida, você fere 10% mais por nível.', at: (n) => `+${n * 10}% de dano no perigo`, costs: [12, 20, 30] },
+  { id: 'sono', shelf: 1, name: 'Sono Leve', desc: 'Cada tentativa começa com pelo menos 20% da suprema por nível.', at: (n) => `${n * 20}% da suprema`, costs: [12, 20, 30] },
+  { id: 'dizimo', shelf: 1, name: 'Dízimo das Almas', desc: 'Cada sala vencida rende 15% mais fragmentos por nível.', at: (n) => `+${n * 15}% de fragmentos`, costs: [12, 20, 30] },
+
+  { id: 'remada', shelf: 2, name: 'Remada Longa', desc: 'Vocês andam 4% mais rápido por nível.', at: (n) => `+${n * 4}% de passo`, costs: [16, 26, 38] },
+  { id: 'travessia', shelf: 2, name: 'Travessia Adiada', desc: 'Com dois magos em campo, quem cai volta 1,5 segundo mais cedo por nível.', at: (n) => `volta ${dec(n * 1.5)} s antes`, costs: [16, 26, 38] },
+  { id: 'suplica', shelf: 2, name: 'Súplica Atendida', desc: 'Cada sala vencida devolve 4 de vida por nível.', at: (n) => `+${n * 4} de vida por sala`, costs: [16, 26, 38] },
+
+  { id: 'faisca', shelf: 3, name: 'Faísca Inquieta', desc: 'Cada inimigo vencido adianta as recargas em 0,3 segundo por nível.', at: (n) => `-${dec(n * 0.3)} s por inimigo`, costs: [20, 32, 46] },
+  { id: 'calor', shelf: 3, name: 'Calor Emprestado', desc: 'Na troca de magos, quem entra ganha 15 de mana por nível.', at: (n) => `+${n * 15} de mana na troca`, costs: [20, 32, 46] },
+  { id: 'fornalha', shelf: 3, name: 'Fornalha Acesa', desc: 'A suprema enche 8% mais rápido por nível.', at: (n) => `+${n * 8}% de suprema`, costs: [20, 32, 46] },
+
+  { id: 'geada', shelf: 4, name: 'Casca de Geada', desc: 'Cada luta começa com um escudo de 6 por nível.', at: (n) => `escudo de ${n * 6}`, costs: [24, 38, 54] },
+  { id: 'neve', shelf: 4, name: 'Primeira Neve', desc: 'O primeiro golpe em um inimigo inteiro fere 15% mais por nível.', at: (n) => `+${n * 15}% no primeiro golpe`, costs: [24, 38, 54] },
+  { id: 'passo', shelf: 4, name: 'Passo Seguro', desc: 'Depois de um golpe, nada fere você por 0,2 segundo por nível.', at: (n) => `${dec(n * 0.2)} s a salvo`, costs: [24, 38, 54] },
+
+  { id: 'pergunta', shelf: 5, name: 'Pergunta Certa', desc: 'Cada oferta tem 10% de chance por nível de trazer uma relíquia rara.', at: (n) => `${n * 10}% de chance`, costs: [28, 44, 62] },
+  { id: 'fio', shelf: 5, name: 'Fio Condutor', desc: 'A magia de movimento volta 8% mais rápido por nível.', at: (n) => `-${n * 8}% de recarga`, costs: [28, 44, 62] },
+  { id: 'antena', shelf: 5, name: 'Antena Alta', desc: 'Você fere chefes e máquinas grandes 5% mais por nível.', at: (n) => `+${n * 5}% contra chefes`, costs: [28, 44, 62] },
 ] satisfies BoonDef[]).map((b) => [b.id, b]));
+/** Quantos livros das estantes vão numa viagem. O limite é o que mantém a história difícil: melhoria nova é escolha, não soma. */
+export const CARRY = 3;
 
 /** Na história, apanhar custa mais caro e roubar vida rende menos que no duelo. O dano do herói é o mesmo. */
 export const STORY = { /** Quanto ferem os dois magos quando a IA, ou outra pessoa, joga com um deles: juntos rendem 1,6 vez um só. */ mate: 0.6, pair: 0.8, /** Parte do dano que a IA sofre. */ guard: 0.5,  /** Dano que o herói sofre. */ taken: 1.8, /** Parte do roubo de vida que sobra. */ steal: 0.5 } as const;

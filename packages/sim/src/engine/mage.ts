@@ -7,7 +7,7 @@ import { moveBody, terrainAt, touchesMage } from './collision.ts';
 import { type Ctx, mageDef, other, targetable } from './ctx.ts';
 import { hurtMage, knock } from './damage.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
-import { cooldownScale, manaScale } from './story/gifts.ts';
+import { cooldownScale, manaScale, paceScale } from './story/gifts.ts';
 import { strikeFoes } from './story/foes.ts';
 import { applyStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
@@ -61,7 +61,7 @@ function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void
     if (hasStatus(m, 'root') && ab.effects.some((e) => e.type === 'dash')) continue;
     if (slot === MOVE_SLOT) removeStatus(m, 'charm');
     m.mana = q(m.mana - ab.mana);
-    m.cd[slot] = secs(ab.cooldown * cooldownScale(c.s));
+    m.cd[slot] = secs(ab.cooldown * cooldownScale(c.s, slot));
     m.an = slot === 0 ? 'cast' : slot === 4 ? 'ult' : 'skill';
     m.at = c.s.tick;
     if (slot === ULT_SLOT) m.rv = Math.max(m.rv, c.s.tick + secs(ab.windup)); // ninguém carrega a suprema escondido
@@ -83,7 +83,7 @@ function stepWalk(c: Ctx, idx: number, m: Mage, b: number): void {
   }
   const airborne = hasStatus(m, 'air');
   const ground = airborne ? 'floor' : terrainAt(c.map, m.x, m.y);
-  let speed = mageDef(m).speed * (1 + statusValue(m, 'haste')) * (1 - statusValue(m, 'slow'));
+  let speed = mageDef(m).speed * paceScale(c.s) * (1 + statusValue(m, 'haste')) * (1 - statusValue(m, 'slow'));
   if (m.cast) speed *= CAST_SLOW;
   if (ground === 'water') speed *= 0.62;
   if (hasStatus(m, 'root')) speed = 0;

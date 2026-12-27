@@ -7,18 +7,19 @@ import { RELICS } from '../../content/story/relics.ts';
 import type { DungeonDef, RoomDef } from '../../content/story/types.ts';
 import { ALTAR_SOUL } from '../../content/world.ts';
 import { dist2, q } from '../../math.ts';
-import { randInt } from '../../rng.ts';
+import { rand, randInt } from '../../rng.ts';
 import type { Mage, MatchState, Soul, StoryBeat, StorySave, StoryState } from '../../state.ts';
 import { SOLID_OBJ, hitSolid, walled } from '../collision.ts';
 import type { Ctx } from '../ctx.ts';
 import { healMage } from '../damage.ts';
 import { shootProjectile } from '../spawn.ts';
+import { applyStatus } from '../status.ts';
 import { beside, join, span, stepDuo } from './duo.ts';
 import { foeDef, foesLeft, prey, spawnFoe } from './foes.ts';
 import { allLit, blackout, stepCurrent } from './current.ts';
 import { smother, stepForge } from './forge.ts';
 import { sink, stepIce } from './ice.ts';
-import { handled, maxHp } from './gifts.ts';
+import { handled, maxHp, rareChance, roomFrag, roomHeal, roomShield } from './gifts.ts';
 import { inRoom, pressPlates } from './plates.ts';
 
 /** O diretor da dungeon: abre e fecha portas, manda as ondas, entrega magias e relíquias, guarda a volta. */
@@ -70,6 +71,7 @@ function enter(c: Ctx, st: StoryState, def: DungeonDef): void {
   learnOn(c, r, 'start');
   if (r.waves.length === 0) { st.rooms[at] = 2; return; }
   st.at = at; st.rooms[at] = 1; st.wave = 0; st.wait = secs(0.5);
+  if (roomShield(c.s)) for (const i of [0, 1] as const) if (!c.s.mages[i].dead) applyStatus(c, i, { k: 'shield', t: 20, v: roomShield(c.s) });
   // Ninguém fica do lado de fora quando a porta fecha.
   if (st.duo) for (const i of [0, 1] as const) { const m = c.s.mages[i], o = i === 0 ? 1 : 0; if (!m.dead && !m.ghost && !inRoom(r, m.x, m.y, 4) && !c.s.mages[o].dead) beside(c, i, o); }
 }
@@ -93,7 +95,8 @@ function fight(c: Ctx, st: StoryState, r: RoomDef): void {
   if (st.offer) { listen(c, st, st.offer); return; }
   const at = st.at;
   if (r.relic && st.rooms[at] === 1 && !st.given.includes(at) && offer(c, st, at, r.relic)) return;
-  st.rooms[at] = 2; st.at = -1; st.frag += r.frag;
+  st.rooms[at] = 2; st.at = -1; st.frag += roomFrag(c.s, r.frag);
+  if (roomHeal(c.s)) for (const i of [0, 1] as const) healMage(c, i, roomHeal(c.s));
   c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
   beat(c, 'clear', at);
   if (at === dungeonOf(st).rooms.length - 1) { st.over = 'vitoria'; beat(c, 'over', 1); return; }
@@ -148,6 +151,7 @@ function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: spot }: N
   const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (!r.duo || st.duo) && (r.mage && r.mage !== c.s.mages[0].kind ? st.duo && r.mage === c.s.mages[1].kind && r.mage !== dungeonOf(st).escort : r.slot === undefined || st.known.includes(r.slot)));
   const pool = fits.filter((r) => !!r.rare === rare), out: string[] = [];
   while (out.length < 3 && pool.length) out.push(pool.splice(randInt(c.s, pool.length), 1)[0]!.id);
+  if (!rare && out.length && rareChance(c.s) && rand(c.s) < rareChance(c.s)) { const gems = fits.filter((r) => r.rare); if (gems.length) out[out.length - 1] = gems[randInt(c.s, gems.length)]!.id; }
   const rest = fits.filter((r) => !out.includes(r.id) && !r.rare);
   while (out.length < 3 && rest.length) out.push(rest.splice(randInt(c.s, rest.length), 1)[0]!.id);
   if (!out.length) return false;

@@ -20,6 +20,7 @@ import { AIM_OFFSETS, AIM_STEP, YAW } from './aim.ts';
 import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
 import { AIMED_ANIMS, ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, TURNED_ANIMS, pose } from './pose.ts';
 import { PROPS, type PropSprite } from './props.ts';
+import { bookcases, covers, hall } from './library.ts';
 import { Img } from './raster.ts';
 import { SCENES, STACKS, WINDOWS } from './scenes.ts';
 import { RELIC_IDS, RELIC_PROPS, SOUL_PROPS, relicSheet } from './souls.ts';
@@ -83,6 +84,7 @@ for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save
 for (const id of DUNGEON_IDS) if (id === 'ruinas' || id === 'torre') { const map = dungeonMap(id), { ground, ice } = (id === 'torre' ? bakeTower : bakeLake)(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
 for (const [name, draw] of Object.entries(SCENES)) draw().save(`${OUT}/cena_${name}.png`);
 
+hall().save(`${OUT}/santuario.png`); bookcases().save(`${OUT}/estantes.png`); covers().save(`${OUT}/livros.png`);
 relicSheet().save(`${OUT}/relics.png`);
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 

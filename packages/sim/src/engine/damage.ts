@@ -3,7 +3,7 @@ import { ULT_EFFECTS } from '../content/registry.ts';
 import { q } from '../math.ts';
 import { gainCharge } from './charge.ts';
 import type { Ctx } from './ctx.ts';
-import { armorScale, maxHp, risesAgain } from './story/gifts.ts';
+import { armorScale, grace, maxHp, risesAgain } from './story/gifts.ts';
 import { applyStatus, getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 export interface HitInfo {
@@ -24,7 +24,7 @@ export interface HitInfo {
 export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): number {
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead || m.ghost || c.s.phase !== 'fight' || amount <= 0) return 0;
-  if (!hit.raw && hasStatus(m, 'invuln')) return 0;
+  if (!hit.raw && (hasStatus(m, 'invuln') || c.s.tick < (c.s.story?.safe?.[idx as 0 | 1] ?? 0))) return 0;
   let dmg = amount * armorScale(c.s, idx);
   const src = hit.src === 0 || hit.src === 1 ? c.s.mages[hit.src] : undefined;
   if (src) dmg *= 1 + statusValue(src, 'power');
@@ -57,7 +57,7 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
   } else if (m.hp <= 0) {
     m.dead = true; m.cast = null; m.dash = null; m.st = []; m.at = c.s.tick;
     c.ev.push({ k: 'death', m: idx, x: m.x, y: m.y });
-  }
+  } else if (c.s.story && !hit.soft && !hit.raw && grace(c.s) > 0) (c.s.story.safe ??= [0, 0])[idx as 0 | 1] = c.s.tick + secs(grace(c.s));
   return dmg;
 }
 

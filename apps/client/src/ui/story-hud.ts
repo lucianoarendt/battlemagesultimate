@@ -109,7 +109,7 @@ export class StoryHud {
       const slot = q.slots[k]!, cd = m.cd[k] ?? 0;
       if (!known(k)) { slot.cd(0); slot.left(''); slot.cls('trancada'); return; }
       if (k === 4) { const ok = ultReady(m); slot.cd(ok ? 0 : 100 - Math.floor(m.uc)); slot.left(ok ? '' : `${Math.floor(m.uc)}%`); slot.cls(ok ? 'ready' : 'cooling'); return; }
-      slot.cd(Math.round((cd / (secs(a.cooldown) * cooldownScale(s))) * 100)); slot.left(cd > 30 ? Math.ceil(cd / 30) : ''); slot.cls(cd > 0 ? 'cooling' : m.mana < a.mana ? 'poor' : 'ready');
+      slot.cd(Math.round((cd / (secs(a.cooldown) * cooldownScale(s, k))) * 100)); slot.left(cd > 30 ? Math.ceil(cd / 30) : ''); slot.cls(cd > 0 ? 'cooling' : m.mana < a.mana ? 'poor' : 'ready');
     });
   }
 }

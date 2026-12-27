@@ -144,6 +144,13 @@ export class Pads {
     const lay = pad.profile.layout; if (!lay || lay.buttons[Select] || lay.buttons[R3] || down.some(Boolean)) return false;
     return pad.raw.buttons.some((x, i) => x.pressed && !lay.buttons.some((b) => b && 'b' in b && b.b === i));
   }
+  /** Direcional ou analógico esquerdo, fora da luta. */
+  lean(i: number): [number, number] {
+    const l = this.live.get(i); if (!l?.pad.ready || this.captive === i || !this.focused()) return [0, 0];
+    const s = l.pad.std, x = (s.buttons[Right]! > ON ? 1 : 0) - (s.buttons[Left]! > ON ? 1 : 0), y = (s.buttons[Down]! > ON ? 1 : 0) - (s.buttons[Up]! > ON ? 1 : 0);
+    if (x || y) return [x, y];
+    const m = shape(s.axes[0], s.axes[1], l.pad.profile.dead ?? DEAD); return m ? [Math.cos(m.angle) * m.mag, Math.sin(m.angle) * m.mag] : [0, 0];
+  }
   /** Analógico ou botão em uso agora: é por aqui que se percebe a troca de aparelho. */
   busy(pad: Pad): boolean { const l = this.live.get(pad.index)!; return pad.ready && (l.down.some((d, i) => d && !l.dull[i]) || pad.std.axes.some((v) => Math.abs(v) > 0.55)); }
   /** O que está apertado agora só volta a valer depois de solto: o A que abriu a luta não vira golpe. */

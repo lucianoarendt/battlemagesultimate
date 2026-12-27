@@ -1,7 +1,8 @@
-import { MAX_HP } from '../../constants.ts';
+import { MAX_HP, ULT, secs } from '../../constants.ts';
 import { ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
+import { FOES } from '../../content/story/foes.ts';
 import type { Effect } from '../../content/types.ts';
-import type { MatchState, StoryState } from '../../state.ts';
+import type { MatchState, StorySave, StoryState, Summon } from '../../state.ts';
 
 /** O que relíquias e melhorias mudam. Só olha para o estado; quem aplica são os sistemas do tick. */
 const has = (st: StoryState | undefined, id: string): boolean => !!st?.relics.includes(id);
@@ -10,16 +11,31 @@ const level = (st: StoryState | undefined, id: string): number => st?.boons[id] 
 export const owns = (s: MatchState, id: string): boolean => has(s.story, id);
 export const maxHp = (s: MatchState): number => MAX_HP + 10 * level(s.story, 'vida');
 export const manaScale = (s: MatchState): number => 1 + 0.12 * level(s.story, 'mana');
-export const cooldownScale = (s: MatchState): number => (has(s.story, 'pressa') ? 0.75 : 1) * (1 - 0.07 * level(s.story, 'sombra'));
+/** Quanto resta da recarga da magia no lugar `slot`. O 3 é a de movimento. */
+export const cooldownScale = (s: MatchState, slot: number): number => (has(s.story, 'pressa') ? 0.75 : 1) * (1 - 0.07 * level(s.story, 'sombra')) * (slot === 3 ? 1 - 0.08 * level(s.story, 'fio') : 1);
+export const paceScale = (s: MatchState): number => 1 + 0.04 * level(s.story, 'remada');
 /** Quem está nas mãos de uma pessoa agora: o mago que ela conduz, e o outro quando há duas pessoas. */
 export const handled = (s: MatchState, i: number): boolean => !s.story || i === s.story.lead || s.story.coop;
 /** Com dois magos em campo, o que cada um rende. */
 const share = (s: MatchState, i: number): number => (!s.story?.duo ? 1 : s.story.coop ? STORY.pair : handled(s, i) ? 1 : STORY.mate);
-export const powerScale = (s: MatchState, i: number): number => share(s, i) * (has(s.story, 'coroa_rachada') ? 1.35 : 1) * (1 + 0.06 * level(s.story, 'poder'));
+export const powerScale = (s: MatchState, i: number): number => share(s, i) * (has(s.story, 'coroa_rachada') ? 1.35 : 1) * (1 + 0.06 * level(s.story, 'poder')) * (s.story && s.mages[i as 0 | 1].hp < maxHp(s) * 0.3 ? 1 + 0.1 * level(s.story, 'cova') : 1);
+/** O que muda conforme quem apanha: inimigo ainda inteiro, chefe ou máquina grande. */
+export const preyScale = (s: MatchState, sm: Summon): number => { const f = FOES[sm.s]!; return (sm.hp >= f.hp ? 1 + 0.15 * level(s.story, 'neve') : 1) * (f.boss || f.big ? 1 + 0.05 * level(s.story, 'antena') : 1); };
 export const armorScale = (s: MatchState, i: number): number => (s.story ? STORY.taken : 1) * (handled(s, i) ? 1 : STORY.guard) * (has(s.story, 'manto_antigo') ? 0.8 : 1);
-export const chargeScale = (s: MatchState): number => (has(s.story, 'coracao_frio') ? 2 : 1);
+export const chargeScale = (s: MatchState): number => (has(s.story, 'coracao_frio') ? 2 : 1) * (1 + 0.08 * level(s.story, 'fornalha'));
 export const harvests = (s: MatchState): boolean => has(s.story, 'colheita');
-export const wakes = (s: MatchState): { wait: number; hp: number } => (has(s.story, 'lanterna') ? { wait: 6, hp: 0.7 } : { wait: 12, hp: 0.4 });
+export const wakes = (s: MatchState): { wait: number; hp: number } => { const early = 1.5 * level(s.story, 'travessia'); return has(s.story, 'lanterna') ? { wait: 6 - early / 2, hp: 0.7 } : { wait: 12 - early, hp: 0.4 }; };
+/** Com quanto da suprema a tentativa começa. */
+export const firstCharge = (save: StorySave, boons: Record<string, number>): number => Math.max(save.uc, (ULT.full / 5) * (boons['sono'] ?? 0));
+export const roomFrag = (s: MatchState, frag: number): number => Math.ceil(frag * (1 + 0.15 * level(s.story, 'dizimo')) - 1e-9);
+export const roomHeal = (s: MatchState): number => 4 * level(s.story, 'suplica');
+export const roomShield = (s: MatchState): number => 6 * level(s.story, 'geada');
+/** Ticks que saem de cada recarga quando um inimigo cai. */
+export const hurry = (s: MatchState): number => secs(0.3 * level(s.story, 'faisca'));
+export const swapMana = (s: MatchState): number => 15 * level(s.story, 'calor');
+/** Segundos a salvo depois de um golpe. */
+export const grace = (s: MatchState): number => 0.2 * level(s.story, 'passo');
+export const rareChance = (s: MatchState): number => 0.1 * level(s.story, 'pergunta');
 export const keepsFaith = (s: MatchState): boolean => has(s.story, 'amizade_antiga');
 export const risesAgain = (s: MatchState): boolean => has(s.story, 'segunda_morte') && !s.story!.rose;
 /** Quanto dura o fogo que a Ignara põe num inimigo. */
