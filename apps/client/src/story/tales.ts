@@ -8,8 +8,8 @@ import { KITCHEN, RELOGIO, TOWER } from './relogio-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
-/** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. `sirene` e `cartao`: a primeira volta do dia e o escritório, no Relógio. */
-export const MOMENTS = ['abertura', 'sirene', 'encontro', 'resgate', 'cartao', 'chefe', 'metade', 'oitavo', 'fim'] as const;
+/** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. `sirene` e `cartao`: a primeira volta do dia e o escritório, no Relógio. `portao`, `fervura` e `abraco`: o balcão, o caldeirão das cartas e o último gesto do Ursão, no Parque. */
+export const MOMENTS = ['abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'chefe', 'metade', 'oitavo', 'abraco', 'fim'] as const;
 export type Moment = (typeof MOMENTS)[number];
 /** Uma fala dita durante o jogo, sem pausar. */
 export type Said = readonly [who: Voice, text: string];
@@ -24,6 +24,7 @@ export interface Tale {
   /** O que se lê quando as almas se ajoelham, uma frase por oferta. */ souls: readonly string[];
   /** A última súplica de cada alma do cortejo, na ordem de `COURT` em `soul-view.ts`: uma por oferta. */ pleas?: readonly (readonly string[])[];
   letter: { title: string; lines: readonly string[]; sign: string; /** A borda do papel chegou queimada. */ burnt?: boolean };
+  /** Outro papel, em salas que têm o seu. */ notes?: Record<string, Tale['letter']>;
   /** Dicas por sala: ao entrar, ou quando ela é vencida. */
   enter: Record<string, string>; clear: Record<string, string>;
   /** Conversas pelo caminho, por sala: ao entrar ou quando ela é vencida. */ talks?: { enter: Record<string, readonly Said[]>; clear: Record<string, readonly Said[]> };
@@ -224,5 +225,54 @@ export const TALES: Record<DungeonId, Tale> = {
     },
     cries: { low: ['crona', 'Em todos os futuros você se levanta daí. Ande logo.'], late: ['crona', 'Atrás de você! Eu acho!'] },
     bed: 'Levantar na rua das mesas', fallen: 'A sirene tocou, e a rua põe a mesa de novo.',
+  },
+  parque: {
+    cut: 'parque1:',
+    entering: 'Atravessando a rua dos sorrisos…', first: ['foes', 'posters', 'ursao'], later: [], scenes: {}, boss: { name: 'O Ursão', music: 6 },
+    givers: { offer: 'Três frascos se abrem, e cada um guarda uma voz. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do frasco para levá-lo', wait: 'Os frascos esperam' },
+    rescue: 'O Beijo da Amora faz o guarda abrir a porta, mas só pega em quem parou de sorrir.', half: 'Ele parou de sorrir. Quando ele se curvar, use o Beijo da Amora no peito dele.', bridge: 'A pontezinha desceu', away: '',
+    souls: ['A Companhia engarrafa o que cada um sentia e vende de volta, em doses de uma hora.'],
+    pleas: [
+      [ // o frasco da manhã
+        '“Pus mais açúcar no bolo, porque você tem cara de quem não admite que gosta de doce.”', '“Vi um pato andando atrás de um guarda, e o guarda achou que era importante.”',
+        '“O bolo de ontem eu dei para os passarinhos, e o de hoje está melhor.”', '“Aprendi a assobiar para você me achar mais fácil, mas só sai vento.”',
+        '“Sonhei que você chegava, e no sonho eu tinha esquecido de varrer a casa.”', '“Um dia eu quero saber o que você acha engraçado. Eu tenho um palpite, e envolve patos.”',
+      ],
+      [ // o frasco da tarde
+        '“A Nívea fica com frio nas mãos e não conta. Leva luvas para ela, mas diz que sobraram.”', '“O moço do chapéu dorme mal quando chove. Pergunta qualquer coisa a ele, que passa.”',
+        '“Você dormiu mil anos e aposto que ainda está cansado.”', '“O barqueiro gosta que perguntem como foi o dia. Quase ninguém pergunta.”',
+        '“A Ignara me contou que você tem as mãos frias. Eu estou fazendo luvas, e uma já ficou maior que a outra.”', '“A Crona sabe de cor tudo o que vai acontecer, mas adora quando alguém conta uma novidade.”',
+      ],
+      [ // o frasco da noite
+        '“Se a minha letra tremer, é porque a vela está acabando.”', '“Eu não assinei nenhuma, e fico pensando se você reparou.”',
+        '“O carteiro disse que você leu e sorriu. Eu perguntei como era, e ele não soube dizer.”', '“Se você não quiser vir, não tem problema, mas eu queria que você me dissesse.”',
+        '“Hoje o carteiro nem olhou para a carta. Ele sorriu do mesmo jeito que ontem.”', '“Escrevi uma pergunta e rasguei. Amanhã eu escrevo de novo, e aí eu assino.”',
+      ],
+    ],
+    // Aqui não chega carta: o que se acha pelo chão são as etiquetas do que as pessoas deixaram no balcão.
+    letter: { title: 'Etiquetas de presente', lines: ['“Chapéu do Amaro.”', '“Carta da minha irmã. Eu já sabia de cor, mas gostava de reler.”', '“Cobertor do Tuca. Ele ainda não sabe que eu trouxe.”'], sign: 'Alguém cortou todas do mesmo tamanho, para caberem no frasco.' },
+    notes: { lojinha: { title: 'A etiqueta de um frasco vazio', lines: ['“Dalva, sapatos.”', '“Rendeu quatro doses. Perguntar ao pai se a menina tem outro par.”'], sign: 'Carimbo da Companhia Caldeira, Divisão dos Afetos.' } },
+    enter: {
+      avenida: 'Quebre o frasco: quem estiver no perfume ataca quem estiver mais perto, seja quem for.',
+      deposito: 'Nem todo presente é presente. Mande um esqueleto na frente.',
+      casinha: 'No terceiro clique, vire para o outro lado.',
+    },
+    clear: {
+      casinha: 'Este guarda parou de sorrir. Use o Beijo da Amora nele, e ele abre a porta.',
+      tunel: 'O perfume ainda chega ao guarda. Bata na torneira vermelha e, quando ele parar de sorrir, use o Beijo da Amora.',
+      feira: 'O perfume ainda chega ao guarda. Bata na torneira vermelha e, quando ele parar de sorrir, use o Beijo da Amora.',
+      cartas: 'Com o Necromante, use o Passo Sombrio até a ilha e pise na placa. Depois, use o Beijo da Amora no guarda.',
+    },
+    talks: {
+      enter: {
+        fogueira: [['amora', 'Ela contava as horas, e eu contava as cobertas. Você chutou todas.'], ['necromante', 'Em mil anos?'], ['amora', 'Quatrocentas e duas.']],
+        tunel: [['amora', 'Você não comeu o bolo.'], ['necromante', 'Tinha tinta.'], ['amora', 'Só de um lado!']],
+        feira: [['amora', 'Você não comeu o bolo.'], ['necromante', 'Tinha tinta.'], ['amora', 'Só de um lado!']],
+        lojinha: [['amora', 'Qual você achou melhor?'], ['necromante', 'A da borda queimada.'], ['amora', 'Justo a que eu estraguei?'], ['necromante', 'Naquela você não estava sozinha.']],
+      },
+      clear: {},
+    },
+    cries: { low: ['amora', 'Fica atrás de mim, que eu cuido disso!'], late: ['amora', 'Não precisa ficar bravo com ele, só não deixa ele pegar você!'] },
+    bed: 'Levantar no portão do Parque', fallen: 'Alguém sorriu para você e passou por cima.',
   },
 };

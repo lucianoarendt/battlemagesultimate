@@ -165,6 +165,7 @@ export class StoryMode {
       if (r.rescue) this.once('encontro', () => undefined);
       const tip = tale.enter[r.id]; if (tip) this.later(2.2, () => this.hint(9, tip));
       if (r.id === 'escritorio') this.once('cartao', () => undefined);
+      if (r.id === 'cartas' && this.dungeon === 'parque') this.once('fervura', () => undefined);
       this.talk(tale.talks?.enter[r.id], 1.6);
     }
     if (b === 'clear' && v === 0) this.later(0.4, () => { hud.announce('A porta se abriu', 'lugar', 1600); });
@@ -174,7 +175,7 @@ export class StoryMode {
     if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
     if (b === 'offer') this.hint(0.01);
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
-    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter, () => this.close())));
+    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.notes?.[def.rooms[st.at]?.id ?? ''] ?? tale.letter, () => this.close())));
     if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); });
     if (b === 'siren' && v === 1 && !progress.seen.includes(this.known('sirene'))) this.once('sirene', () => this.hint(11, 'A sirene devolve as coisas ao lugar. O seu eco repete o que você fez no turno que passou.'));
     if (b === 'stamp') this.hint(6, `Carimbado: o seu eco vai trabalhar para a Companhia.${st.at === def.rooms.length - 1 ? '' : ' Derrube o apontador para apagar o carimbo.'}`);

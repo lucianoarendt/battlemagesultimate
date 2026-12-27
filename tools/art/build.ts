@@ -10,6 +10,7 @@ import { COMPANY_POSTERS, COMPANY_SPRITES } from './company.ts';
 import { FOE_SPRITES, POSTERS } from './foes.ts';
 import { FORGE_POSTERS, FORGE_PROPS, FORGE_SHOTS, FORGE_SPRITES, bakeForge } from './forge.ts';
 import { ICE_POSTERS, ICE_PROPS, ICE_SHOTS, ICE_SPRITES, bakeLake } from './frost.ts';
+import { BEAR_SPRITES } from './bear.ts';
 import { FX } from './fx.ts';
 import { CLOCK_POSTERS, CLOCK_PROPS, CLOCK_SHOTS, CLOCK_SPRITES } from './clock.ts';
 import { bakeClock } from './clock-ground.ts';
@@ -80,7 +81,7 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
   return meta;
 }
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES }, 'foes', 2048), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS }, 'posters', 2048), relogio = pack(CLOCK_CAST, 'relogio', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS }, 'posters', 2048), relogio = pack(CLOCK_CAST, 'relogio', 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
@@ -92,5 +93,5 @@ relicSheet().save(`${OUT}/relics.png`);
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, ursao, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
 console.log('arte pronta');

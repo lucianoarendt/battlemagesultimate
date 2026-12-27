@@ -62,5 +62,6 @@ export const MAP_LOOKS: Record<MapId, MapLook> = {
   masmorra_gelo: { skin: 'gelo', ambient: '#9fb2d0', border: 'wall', weather: 'neve', torches: false, back: '#14233a', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
   masmorra_torre: { skin: 'cripta', ambient: '#8a84b4', border: 'wall', weather: 'poeira', torches: false, back: '#07060f', leaf: ['#c8f4ff', '#6fd0ff', '#3a6ad8'], dust: ['#8a83a8', '#625c80'] },
   masmorra_relogio: { skin: 'cripta', ambient: '#b89c98', border: 'wall', weather: 'poeira', torches: false, back: '#0a0610', leaf: ['#ffdd7a', '#b8883a', '#5a3a10'], dust: ['#b0929a', '#7a5e6a'] },
+  masmorra_parque: { skin: 'cripta', ambient: '#c49ab4', border: 'wall', weather: 'polen', torches: false, back: '#1c0a1a', leaf: ['#ffd0e4', '#ff8ab8', '#a83c70'], dust: ['#d8a4bc', '#96607c'] },
   masmorra_cripta: { skin: 'cripta', ambient: '#716a9c', border: 'wall', weather: 'poeira', torches: false, back: '#07060d', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
 };
