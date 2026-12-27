@@ -47,9 +47,10 @@ function stepOne(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
 
 function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
   if (sp.boomerang) {
-    if (!p.back && p.t >= secs(sp.life * 0.42)) { p.back = true; p.h = []; }
-    const owner = p.o === 0 || p.o === 1 ? c.s.mages[p.o] : undefined;
-    if (p.back && owner) {
+    if (!p.back && p.t >= secs(sp.boomerang.out)) { p.back = true; p.h = []; }
+    const owner = p.m !== undefined ? c.s.sums.find((sm) => sm.id === p.m) : p.o === 0 || p.o === 1 ? c.s.mages[p.o] : undefined;
+    if (p.back && !owner) p.t = secs(sp.life); // a cópia que atirou já se desfez
+    else if (p.back && owner) {
       const d = Math.hypot(owner.x - p.x, owner.y - p.y) || 1;
       p.vx = q(((owner.x - p.x) / d) * sp.speed); p.vy = q(((owner.y - p.y) / d) * sp.speed);
       if (d < 18) p.t = secs(sp.life);
@@ -72,6 +73,7 @@ function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
 }
 
 function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
+  const damage = p.back && sp.boomerang ? sp.boomerang.damage : sp.damage;
   const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7), true);
   if (solid) {
     if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); if (sp.splits && p.b === (sp.bounce ?? 0) - 1) fork(c, p); seek(c, p, sp); return true; }
@@ -93,29 +95,29 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     if (o.k === 'relay' || o.k === 'urn') { touchSwitch(c, i, p.o); finish(c, p, sp); return false; }
     if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
-    hurtObject(c, i, sp.damage + (sp.explode?.damage ?? 0), p.o);
+    hurtObject(c, i, damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }
     p.h.push(-10 - i);
   }
   for (const w of c.s.walls) {
     if (!hostile(c.s, w.o, p.o) || dist2(w.x, w.y, p.x, p.y) > (sp.radius + 11) ** 2) continue;
-    w.hp = q(w.hp - Math.min(sp.damage, REHIT_WALL));
+    w.hp = q(w.hp - Math.min(damage, REHIT_WALL));
     finish(c, p, sp);
     return false;
   }
   for (const sm of c.s.sums) {
     if (!hostile(c.s, sm.o, p.o) || (sm.e && sm.e.rise > 0) || p.h.includes(sm.id)) continue;
     if (dist2(sm.x, sm.y - 8, p.x, p.y) > (sp.radius + spec(SUMMONS, sm.s).radius) ** 2) continue;
-    if (sm.e && swallow(c, sm, sp.damage, p.o)) { finish(c, p, sp); return false; }
-    if (sm.e) strikeFoe(c, sm, { dmg: sp.damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
-    else sm.hp = q(sm.hp - sp.damage);
+    if (sm.e && swallow(c, sm, damage, p.o)) { finish(c, p, sp); return false; }
+    if (sm.e) strikeFoe(c, sm, { dmg: damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
+    else sm.hp = q(sm.hp - damage);
     if (!sp.pierce) { finish(c, p, sp); return false; }
     p.h.push(sm.id);
   }
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i];
     if (!hostile(c.s, p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
-    const dealt = hurtMage(c, i, sp.damage, { x: p.x, y: p.y, src: p.o, s: p.s });
+    const dealt = hurtMage(c, i, damage, { x: p.x, y: p.y, src: p.o, s: p.s });
     sp.status?.forEach((s) => applyStatus(c, i, s));
     if (sp.knockback) knock(c, i, p.x - p.vx, p.y - p.vy, sp.knockback);
     if (sp.lifesteal && p.o >= 0) healMage(c, p.o, dealt * sp.lifesteal);

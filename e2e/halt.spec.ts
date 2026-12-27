@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Browser, type Page, expect, test } from '@playwright/test';
 import type { MatchState } from '@bm/sim';
 import { Player } from './player.ts';
 
@@ -48,20 +48,34 @@ test('tempo parado em dupla: a suprema inteira pega quem fica, e só a Crona and
   const r = await seen; expect(span(r.xs.slice(10))).toBeLessThan(0.01); expect(r.secs).toBeGreaterThan(1.6); expect(r.secs).toBeLessThan(2.6);
 });
 
-test('tempo parado online: quem foi pego não treme, aperta à toa e volta a andar', async ({ browser }, info) => {
-  const a = await Player.open(browser, 31), code = await a.create(), b = await Player.open(browser, 32);
+/** Leva uma sala online até a badalada pegar o rival. Nulo se ele caiu antes. */
+async function caught(browser: Browser, seed: number): Promise<{ a: Player; b: Player; seen: ReturnType<typeof watch>[] } | null> {
+  const a = await Player.open(browser, 31 + seed), code = await a.create(), b = await Player.open(browser, 32 + seed);
   await b.page.getByTestId('friend').click(); await b.page.locator('#codigo').fill(code); await b.page.getByTestId('join').click();
   await a.choose('cronos'); await b.choose('roberson'); await Promise.all([a.fighting(), b.fighting()]);
   // A barra enche lutando: ela perde uma rodada parada, ganha a segunda e solta a suprema na terceira.
   await b.play((s) => s.score[1] === 1 && s.phase === 'fight'); await a.play((s) => s.mages[0].uc >= 100);
-  expect((await a.state()).mages[1].hp).toBeGreaterThan(30);
+  // Longe dela, só a última badalada alcança: de perto, os golpes de antes derrubariam o rival e o tempo nem pararia.
+  const from = (await a.state()).mages[0].x < (await a.state()).mages[1].x ? 'KeyA' : 'KeyD'; await a.page.keyboard.down(from);
+  await a.page.waitForTimeout(1600); await a.page.keyboard.up(from);
   const seen = [watch(a.page, 1), watch(b.page, 1)]; await a.page.keyboard.press('KeyT', { delay: 90 });
-  await expect.poll(async () => !!(await b.state()).halt, { timeout: 12_000 }).toBe(true);
-  await b.page.waitForTimeout(250); await b.page.keyboard.down('KeyD'); await b.page.keyboard.down('KeyF'); await b.page.waitForTimeout(500);
+  let end = ''; await expect.poll(async () => { const s = await b.state(); end = s.halt ? 'parou' : s.phase !== 'fight' ? 'caiu' : ''; return end; }, { timeout: 12_000 }).not.toBe('');
+  if (end === 'parou') return { a, b, seen };
+  for (const w of seen) w.catch(() => undefined); // a página fecha com a espera no meio
+  await Promise.all([a.page.context().close(), b.page.context().close()]); return null;
+}
+
+test('tempo parado online: quem foi pego não treme, aperta à toa e volta a andar', async ({ browser }, info) => {
+  test.setTimeout(420_000);
+  // A luta até encher a barra é de verdade, e às vezes o rival cai antes da última badalada. Só nesse caso, outra sala.
+  let ready: Awaited<ReturnType<typeof caught>> = null; for (let n = 0; n < 4 && !ready; n++) ready = await caught(browser, n * 10);
+  expect(ready, 'o rival caiu antes da badalada em todas as salas').not.toBeNull(); const { a, b, seen } = ready!;
+  const inward = (await b.state()).mages[1].x > 560 ? 'KeyA' : 'KeyD'; // para o meio da arena, sem parede na frente
+  await b.page.waitForTimeout(250); await b.page.keyboard.down(inward); await b.page.keyboard.down('KeyF'); await b.page.waitForTimeout(500);
   await a.page.screenshot({ path: info.outputPath('crona.png') }); await b.page.screenshot({ path: info.outputPath('rival.png') });
   const [ra, rb] = await Promise.all(seen);
   expect(span(ra!.xs)).toBeLessThan(6); expect(span(rb!.xs)).toBeLessThan(6); expect(span(rb!.xs.slice(20))).toBeLessThan(0.3); expect(span(rb!.hp.slice(20))).toBe(0);
-  const x = (await b.state()).mages[1].x; await b.page.waitForTimeout(600); await b.page.keyboard.up('KeyD'); await b.page.keyboard.up('KeyF');
+  const x = (await b.state()).mages[1].x; await b.page.waitForTimeout(600); await b.page.keyboard.up(inward); await b.page.keyboard.up('KeyF');
   if (!(await b.state()).mages[1].dead) expect(Math.abs((await b.state()).mages[1].x - x)).toBeGreaterThan(20);
   expect([...a.errors, ...b.errors]).toEqual([]);
 });

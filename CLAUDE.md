@@ -14,6 +14,7 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/listen.ts <pasta>`: confere a música com a partitura, mede e grava WAV e espectrograma.
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção, animações, celular e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
 - `npx tsx tools/shots-pads.ts <pasta>`: capturas das telas de controle, com aparelhos simulados (`e2e/fake-pads.ts`).
+- `npx tsx tools/basicos.ts [lutas]`: compara os ataques básicos com mira de gente, a 150, 300 e 450 px.
 - `npx tsx tools/assist.ts [partidas]`: mede entre bots se a ajuda de mira do controle dá vantagem.
 - `npx tsx tools/cenas.ts [floresta:|vulcao:|ruinas:|torre:]<abertura|encontro|resgate|chefe|metade|oitavo|fim> <saida.png>`: folha de quadros de uma cinemática da história.
 - `npx tsx tools/jogar.ts <pasta> [velocidade] [cripta|floresta|vulcao|ruinas|torre]`: joga o capítulo inteiro no navegador com o piloto dos testes e fotografa cada etapa (com o dev de pé; `BM_URL` muda o endereço).

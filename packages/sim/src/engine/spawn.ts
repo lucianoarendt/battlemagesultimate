@@ -6,6 +6,7 @@ import type { Mage } from '../state.ts';
 import { freeSpot, hitSolid } from './collision.ts';
 import { type Ctx, nextId, other, targetable } from './ctx.ts';
 import { healMage } from './damage.ts';
+import { echoShot } from './futures.ts';
 import { applyStatus } from './status.ts';
 import { glint, trail } from './story/current.ts';
 import { prey } from './story/foes.ts';
@@ -13,7 +14,7 @@ import { gifted } from './story/gifts.ts';
 
 const MUZZLE = 18;
 
-export function shootProjectile(c: Ctx, sp: ProjectileSpec, owner: number, x: number, y: number, angle: number): void {
+export function shootProjectile(c: Ctx, sp: ProjectileSpec, owner: number, x: number, y: number, angle: number, from?: number): void {
   const n = sp.count ?? 1, spread = sp.spread ?? 0;
   for (let i = 0; i < n; i++) {
     const a = n === 1 ? angle : angle - spread / 2 + (spread * i) / (n - 1);
@@ -21,7 +22,7 @@ export function shootProjectile(c: Ctx, sp: ProjectileSpec, owner: number, x: nu
       id: nextId(c.s), s: sp.id, o: owner,
       x: q(x + Math.cos(a) * MUZZLE), y: q(y + Math.sin(a) * MUZZLE),
       vx: q(Math.cos(a) * sp.speed), vy: q(Math.sin(a) * sp.speed),
-      t: 0, b: sp.bounce ?? 0, h: [],
+      t: 0, b: sp.bounce ?? 0, h: [], ...(from === undefined ? {} : { m: from }),
     });
   }
   c.ev.push({ k: 'shoot', s: sp.id, x: q(x), y: q(y), o: owner });
@@ -98,6 +99,7 @@ function runEffect(c: Ctx, e: Effect, owner: number): void {
         const a = angle + ((i + 0.5) / e.count - 0.5) * 2.4;
         const p = freeSpot(c.s, c.map, m.x, m.y, Math.cos(a), Math.sin(a), 38);
         c.s.sums.push({ id: nextId(c.s), s: e.id, o: owner, x: q(p.x), y: q(p.y), hp: e.hp, t: secs(e.life), cd: secs(0.7), f: q(a) });
+        if (e.ai === 'double') m.sw = 1;
         c.ev.push({ k: 'summon', x: q(p.x), y: q(p.y), s: e.id });
       }
       break;
@@ -139,6 +141,7 @@ export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityD
   c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner);
   if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
   for (const e of gifted(c.s, ab.effects)) runEffect(c, e, owner);
+  if (slot === 0) echoShot(c, owner);
 }
 
 export const SLOT_COUNT = SLOT_BTN.length;

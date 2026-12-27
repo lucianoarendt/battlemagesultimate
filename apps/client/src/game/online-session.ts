@@ -1,6 +1,6 @@
 import type { ClientMessage } from '@bm/protocol';
-import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent, TICK_RATE, step } from '@bm/sim';
-import { type InputSource, type RenderState, type Session, cloneState, lerpMage, lerpState } from './session.ts';
+import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent, type Summon, TICK_RATE, doublesOf, step } from '@bm/sim';
+import { type InputSource, type RenderState, type Session, cloneState, lerpList, lerpMage, lerpState } from './session.ts';
 
 /** Atraso de exibição do rival, em ticks: cobre a distância entre dois snapshots e um pouco de variação da rede. */
 const FOE_DELAY = 3;
@@ -54,7 +54,7 @@ export class OnlineSession implements Session {
     if (this.buffer.length > 20) this.buffer.shift();
     // Conjuração e disparo próprios já foram mostrados pela predição.
     const me = this.viewer;
-    this.events.push(...ev.filter((e) => !((e.k === 'cast' && e.m === me) || (e.k === 'shoot' && e.o === me) || (e.k === 'blink' && e.m === me))));
+    this.events.push(...ev.filter((e) => !((e.k === 'cast' && e.m === me) || (e.k === 'shoot' && e.o === me) || ((e.k === 'blink' || e.k === 'swap') && e.m === me))));
     this.rebase(s, roundChanged);
   }
 
@@ -87,7 +87,7 @@ export class OnlineSession implements Session {
 
   private sample(tick: number, now: number): Input {
     const p = this.pred!, me = p.mages[this.viewer], foe = p.mages[this.viewer === 0 ? 1 : 0];
-    const i = this.source({ me, foe });
+    const i = this.source({ me, foe, alike: doublesOf(p, this.viewer === 0 ? 1 : 0) });
     const aimMoved = Math.abs(i.a - this.sent.a) > 3 || Math.abs(i.d - this.sent.d) > 16;
     if (i.b !== this.sent.b || (aimMoved && now - this.sentAt >= AIM_MS) || now - this.sentAt >= HEARTBEAT_MS) {
       this.sent = i; this.sentAt = now;
@@ -111,7 +111,7 @@ export class OnlineSession implements Session {
         const ev = step(this.pred, this.pair(this.sample(tick, now), this.pred.mages[this.viewer === 0 ? 1 : 0]));
         if (tick <= this.maxTick) continue;
         this.maxTick = tick;
-        this.events.push(...ev.filter((e) => ((e.k === 'cast' || e.k === 'blink') && e.m === this.viewer) || (e.k === 'shoot' && e.o === this.viewer)));
+        this.events.push(...ev.filter((e) => ((e.k === 'cast' || e.k === 'blink' || e.k === 'swap') && e.m === this.viewer) || (e.k === 'shoot' && e.o === this.viewer)));
       }
     }
     return this.compose(now, Math.max(0, Math.min(1, exact - this.pred.tick)));
@@ -124,14 +124,24 @@ export class OnlineSession implements Session {
     const mine = { ...s.mages[me], x: s.mages[me].x + this.err.x, y: s.mages[me].y + this.err.y, hp: auth.mages[me].hp, dead: auth.mages[me].dead, uc: s.mages[me].us ? s.mages[me].uc : auth.mages[me].uc };
     if (auth.phase !== 'fight') Object.assign(mine, { x: auth.mages[me].x, y: auth.mages[me].y, at: auth.mages[me].at, an: auth.mages[me].an });
     const [his, hisTime] = this.foeAt(this.serverTick(now) - FOE_DELAY, foe);
+    // As cópias do rival andam no mesmo passado que ele: adiantadas, entregariam qual é a verdadeira.
+    const twins = this.doublesAt(this.serverTick(now) - FOE_DELAY, foe), sums = [...s.sums.filter((sm) => sm.o !== foe || !twins.ids.has(sm.id)), ...twins.at];
     const mages: MatchState['mages'] = me === 0 ? [mine, his] : [his, mine];
     const time = this.pred!.tick - 1 + t, myTime = auth.phase === 'fight' ? time : Math.max(auth.tick, this.serverTick(now));
     // Quem é parado sente na hora, pela predição; quem para o tempo espera o servidor dizer que pegou.
     const { halt: guess, ...rest } = s, halt = (guess ?? auth.halt)?.o === me ? auth.halt : guess;
     return {
-      s: { ...rest, ...(halt ? { halt } : {}), mages, phase: auth.phase, pt: auth.pt, score: auth.score, winner: auth.winner, round: auth.round, obj: auth.obj, ft: auth.ft },
+      s: { ...rest, ...(halt ? { halt } : {}), mages, sums, phase: auth.phase, pt: auth.pt, score: auth.score, winner: auth.winner, round: auth.round, obj: auth.obj, ft: auth.ft },
       time, mageTime: me === 0 ? [myTime, hisTime] : [hisTime, myTime],
     };
+  }
+
+  private doublesAt(tick: number, foe: 0 | 1): { ids: Set<number>; at: Summon[] } {
+    const buf = this.buffer, ids = new Set(doublesOf(this.pred!, foe).map((sm) => sm.id));
+    let i = buf.length - 1; while (i > 0 && buf[i - 1]!.tick > tick) i--;
+    const b = buf[i]!, a = buf[i - 1] ?? b, at = lerpList(doublesOf(a, foe), doublesOf(b, foe), Math.max(0, Math.min(1, (tick - a.tick) / (b.tick - a.tick || 1))));
+    for (const sm of at) ids.add(sm.id);
+    return { ids, at };
   }
 
   private foeAt(tick: number, foe: 0 | 1): [Mage, number] {

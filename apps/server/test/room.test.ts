@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServerMessage } from '@bm/protocol';
-import { Btn, TICK_RATE } from '@bm/sim';
+import { Btn, TICK_RATE, canSwap } from '@bm/sim';
 import { InputQueue } from '../src/input-queue.ts';
 import { RateLimit } from '../src/rate-limit.ts';
 import { GRACE_TICKS, Room, newRoom } from '../src/room.ts';
@@ -56,6 +56,12 @@ describe('sala', () => {
     const left = m.halt!.t, token = r.last(1, 'welcome')!.token; expect(r.last(1, 's')!.s.halt).toBeDefined();
     r.drop(1); r.ticks(90); expect(m.halt!.t).toBe(left); expect(r.enter('B', token)).toBe(1); r.ticks(4); expect(r.last(1, 's')!.s.halt).toBeDefined();
     r.ticks(left); expect(m.halt).toBeUndefined(); expect(r.last(1, 's')!.s.mages[1].hp).toBeLessThan(100);
+  });
+  it('queda com a Miragem aberta: as cópias esperam, e a troca continua valendo na volta', () => {
+    const r = setup(); r.enter('A'); r.enter('B'); r.room.handle(0, { t: 'pick', mage: 'cronos', ready: true }); r.room.handle(1, { t: 'pick', mage: 'roberson', ready: true });
+    r.ticks(TICK_RATE * 4); const m = r.room['match']!, token = r.last(0, 'welcome')!.token; r.room.handle(0, { t: 'i', n: m.tick + 1, b: Btn.Skill1, a: 0, d: 200 }); r.ticks(6); r.room.handle(0, { t: 'i', n: m.tick + 1, b: 0, a: 0, d: 200 }); r.ticks(8);
+    expect(canSwap(m, 0)).toBe(true); const was = JSON.stringify(m.sums); r.drop(0); r.ticks(90); expect(JSON.stringify(m.sums)).toBe(was); expect(r.enter('A', token)).toBe(0); r.ticks(3);
+    const { x, y } = m.mages[0]; r.room.handle(0, { t: 'i', n: m.tick + 1, b: Btn.Skill1, a: 0, d: 200 }); r.ticks(3); expect(m.mages[0].sw).toBeUndefined(); expect(Math.hypot(m.mages[0].x - x, m.mages[0].y - y)).toBeGreaterThan(20);
   });
   it('queda pausa, volta com o token retoma', () => {
     const r = setup(); r.begin(); r.ticks(120);

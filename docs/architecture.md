@@ -69,9 +69,27 @@ A última badalada da Meia-Noite é uma área com `halts: 2`. Se ela pega algué
 
 Na tela, `render/time-view.ts` tira a cor do mundo e desenha de novo, em cores, quem não parou. A moldura de horas conta o tempo que falta, para ninguém achar que o jogo travou. Online, quem é parado sente na hora pela predição; a dona espera o servidor confirmar.
 
-Na Miragem, `drawFuture` desenha a Crona e as cópias com o mesmo código. As cópias nascem apagadas pelo tempo em que ela ainda aparece meio invisível.
+### Miragem
 
-Em 4.032 partidas entre bots difíceis, cada mago vence de 46% a 54%. A Crona passou de 53,8% para 54,3%, e a badalada pega um terço das vezes.
+As cópias são invocações com `ai: 'double'`, e as regras estão em `engine/futures.ts`.
+
+| Caso | Regra |
+|---|---|
+| Ataque | Cada Ponteiro da Crona sai também das cópias, para o mesmo ponto, com dano 2 na ida e 1 na volta. Volta para quem atirou e some se a cópia já se desfez |
+| Trocar | Solte o botão e aperte de novo: ela troca com a cópia mais perto da mira, uma vez por uso, sem gastar mana |
+| Cópia trocada | Fica onde ela estava, com a vida e o tempo que tinha |
+| Quando vale | Presa em raiz (a raiz fica para trás) e no meio do básico. Atordoada, encantada, parada no tempo ou soltando outra magia, não |
+| Invisibilidade | Acaba na troca, para as três aparecerem iguais |
+| Movimento | Rodeiam o rival à distância de luta, sem entrar em parede ou lava |
+| Tempo parado | As cópias andam e atacam, e o dano delas entra no acumulado |
+
+Para o rival, dona e cópia têm o mesmo corpo, pose, luz, sombra, barra e nome. Mais três coisas poderiam entregar a verdadeira: a ajuda de mira escolhe entre as três (`sighted`), a câmera não se inclina para ela e, online, as cópias do rival são mostradas no mesmo atraso que ele (`doublesAt`). O dano ainda conta: quem leva 9 sabe que aquele tiro era dela. Como antes, o estado enviado diz qual é o mago, então um cliente adulterado saberia.
+
+### Equilíbrio
+
+`tools/basicos.ts` compara os ataques básicos com erro de mira e atraso de reação de gente, contra um alvo que desvia. Dano por segundo a 150, 300 e 450 px: a Crona foi de 5,1 / 0,2 / 0,0 para 3,7 / 1,7 / 1,7, no nível do Roberson (3,5 / 1,7 / 1,5).
+
+Em 4.032 partidas entre bots difíceis, a Crona vence 63,7%, e os outros ficam entre 44% e 52%. Os bots lutam perto e miram quase sem erro, então aproveitam mais do que uma pessoa os três tiros da Miragem.
 
 As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<mago>.png`, de 7 a 25 KB), baixada junto com a dele.
 

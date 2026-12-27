@@ -1,4 +1,4 @@
-import { AIM_STEPS, type Input, type Mage, type MatchState, type SimEvent } from '@bm/sim';
+import { AIM_STEPS, angleDiff, type Input, type Mage, type MatchState, type SimEvent } from '@bm/sim';
 
 /** Estado pronto para desenhar num instante: posições já interpoladas. */
 export interface RenderState {
@@ -7,7 +7,13 @@ export interface RenderState {
   time: number;
   mageTime: [number, number];
 }
-export interface Aimer { me: Mage; foe: Mage; /** O rival está escondido: a ajuda de mira do controle não pode entregá-lo. */ hidden?: boolean }
+export interface Aimer { me: Mage; foe: Mage; /** O rival está escondido: a ajuda de mira do controle não pode entregá-lo. */ hidden?: boolean; /** Cópias iguais ao rival, inclusive para a ajuda de mira. */ alike?: readonly { x: number; y: number }[] }
+/** Em quem a ajuda de mira pensa: entre o rival à vista e as cópias dele, o que estiver mais perto da direção pedida. */
+export function sighted({ me, foe, hidden, alike }: Aimer, angle: number): { x: number; y: number } | null {
+  const all = [...(alike ?? []), ...(foe.ghost || foe.dead || hidden ? [] : [foe])];
+  const off = (t: { x: number; y: number }): number => Math.abs(angleDiff(Math.atan2(t.y - me.y, t.x - me.x), angle));
+  return all.reduce<{ x: number; y: number } | null>((best, t) => (!best || off(t) < off(best) ? t : best), null);
+}
 export type InputSource = (a: Aimer) => Input;
 
 /** Uma partida em andamento, venha de onde vier. */
@@ -33,10 +39,10 @@ export function lerpAim(a: number, b: number, t: number): number {
 
 export const lerpMage = (a: Mage, b: Mage, t: number): Mage => (Math.hypot(b.x - a.x, b.y - a.y) > SNAP ? b : { ...b, x: mixv(a.x, b.x, t), y: mixv(a.y, b.y, t), aim: lerpAim(a.aim, b.aim, t) });
 
-function lerpList<T extends { id: number; x: number; y: number }>(prev: T[], cur: T[], t: number): T[] {
+export function lerpList<T extends { id: number; x: number; y: number }>(prev: T[], cur: T[], t: number): T[] {
   if (cur.length === 0) return cur;
   const old = new Map(prev.map((p) => [p.id, p]));
-  return cur.map((c) => { const p = old.get(c.id); return p ? { ...c, x: mixv(p.x, c.x, t), y: mixv(p.y, c.y, t) } : c; });
+  return cur.map((c) => { const p = old.get(c.id); return p && Math.hypot(c.x - p.x, c.y - p.y) <= SNAP ? { ...c, x: mixv(p.x, c.x, t), y: mixv(p.y, c.y, t) } : c; });
 }
 
 export function lerpState(prev: MatchState, cur: MatchState, t: number): MatchState {

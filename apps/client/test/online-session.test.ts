@@ -1,5 +1,5 @@
 import type { ClientMessage } from '@bm/protocol';
-import { Btn, type Input, type MatchState, NO_INPUT, createMatch, step } from '@bm/sim';
+import { Btn, type Input, type MatchState, NO_INPUT, canSwap, createMatch, doublesOf, step } from '@bm/sim';
 import { describe, expect, it } from 'vitest';
 import { OnlineSession } from '../src/game/online-session.ts';
 
@@ -7,7 +7,7 @@ const MS = 1000 / 30;
 type Packet = { at: number; run: () => void };
 
 /** Servidor de mentira com `lag` ms em cada sentido e variação de até `jitter`. */
-function world(lag: number, jitter: number, source: (t: number) => Input, own?: { srv: MatchState; me: 0 | 1 }) {
+function world(lag: number, jitter: number, source: (t: number) => Input, own?: { srv: MatchState; me: 0 | 1; his?: (tick: number) => Input }) {
   const me = own?.me ?? 0, srv: MatchState = own?.srv ?? createMatch({ map: 'floresta', mages: ['necromante', 'roberson'], seed: 7 });
   while (srv.phase !== 'fight') step(srv, [NO_INPUT, NO_INPUT]);
   let now = 0, sent = 0, late = 0, lead = 0, held: Input = { ...NO_INPUT }, seq = 0;
@@ -26,7 +26,7 @@ function world(lag: number, jitter: number, source: (t: number) => Input, own?: 
       for (const p of wire.filter((w) => w.at <= now)) { wire.splice(wire.indexOf(p), 1); p.run(); }
       while (srv.tick * MS < now + 90 * MS) {
         held = inputs.get(srv.tick + 1) ?? held;
-        const ev = step(srv, me === 0 ? [held, NO_INPUT] : [srv.mages[0].uc >= 100 ? { b: Btn.Ult, a: 0, d: 130 } : NO_INPUT, held]);
+        const ev = step(srv, own?.his ? (me === 0 ? [held, own.his(srv.tick)] : [own.his(srv.tick), held]) : me === 0 ? [held, NO_INPUT] : [srv.mages[0].uc >= 100 ? { b: Btn.Ult, a: 0, d: 130 } : NO_INPUT, held]);
         if (srv.tick % 2 === 0) { const s = structuredClone(srv), l = lead; post('down', () => ses.onSnapshot(s, ev, l, now)); }
       }
       ses.frame(now); each?.();
@@ -85,5 +85,27 @@ describe('tempo parado pela rede', () => {
     const w = duel(0, 90, 25, 0); let jump = 0, seen = false, prev = null as { x: number; y: number } | null;
     w.run(400); w.run(8000, () => { const m = w.me(); if (prev) jump = Math.max(jump, Math.hypot(m.x - prev.x, m.y - prev.y)); prev = { x: m.x, y: m.y }; if (w.frame().s.halt) { seen = true; expect(w.ses.authoritative!.halt).toBeDefined(); } });
     expect(seen).toBe(true); expect(jump).toBeLessThan(12);
+  });
+});
+
+describe('Miragem pela rede', () => {
+  const field = (): MatchState => { const s = createMatch({ map: 'floresta', mages: ['cronos', 'roberson'], seed: 7 }); while (s.phase !== 'fight') step(s, [NO_INPUT, NO_INPUT]); Object.assign(s.mages[0], { x: 430, y: 400 }); Object.assign(s.mages[1], { x: 700, y: 400 }); return s; };
+  type P = { x: number; y: number };
+  const gap = (a: P[], b: P[]): number => Math.max(...a.map((p) => Math.min(...b.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))));
+  it.each([[20, 0], [90, 25], [160, 50]])('com %i ms e variação de %i ms, o rival vê três iguais andando, sem ninguém sumir na troca', (lag, jitter) => {
+    const srv = field(), t0 = srv.tick, w = world(lag, jitter, () => go(0), { srv, me: 1, his: (k) => ({ b: k - t0 === 20 || k - t0 === 75 ? Btn.Skill1 : k - t0 > 45 && k % 40 < 20 ? Btn.Up : Btn.Down, a: 0, d: 270 }) });
+    let prev: P[] | null = null, worst = 0, swaps = 0, seen = 0, foe: P | null = null; w.run(500);
+    w.run(4300, () => {
+      const { s } = w.frame(), m = s.mages[0], all = doublesOf(s, 0), now = all.length === 2 && !m.ghost ? [m, ...all].map(({ x, y }) => ({ x, y })) : null;
+      if (now && prev) { seen++; worst = Math.max(worst, gap(now, prev), gap(prev, now)); if (foe && Math.hypot(m.x - foe.x, m.y - foe.y) > 25) swaps++; }
+      prev = now; foe = now && { x: m.x, y: m.y };
+    });
+    expect(seen).toBeGreaterThan(60); expect(swaps).toBe(1); expect(worst).toBeLessThan(16);
+  });
+  it.each([[20, 0], [160, 50]])('com %i ms e variação de %i ms, ela troca na hora e não volta atrás', (lag, jitter) => {
+    let press = 0; const srv = field(), w = world(lag, jitter, () => ({ b: press, a: 0, d: 270 }), { srv, me: 0, his: () => NO_INPUT });
+    w.run(500); press = Btn.Skill1; w.run(120); press = 0; w.run(1500); expect(canSwap(w.frame().s, 0)).toBe(true);
+    const was = w.me(); press = Btn.Skill1; w.run(70); const now = w.me(); expect(Math.hypot(now.x - was.x, now.y - was.y)).toBeGreaterThan(25); press = 0;
+    let far = 0; w.run(900, () => { const m = w.me(); far = Math.max(far, Math.hypot(m.x - now.x, m.y - now.y)); }); expect(far).toBeLessThan(14); expect(Math.hypot(w.me().x - srv.mages[0].x, w.me().y - srv.mages[0].y)).toBeLessThan(2);
   });
 });

@@ -55,6 +55,10 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
     }
     case 'spark': play('zap', e.x2); for (let i = 0; i < 2; i++) ps.bolt(e.x, e.y - 18, e.x2, e.y2 - 18, i ? '#ffffff' : '#ffe95e', 0.26, 4 - i * 2, 10); ps.burst(e.x2, e.y2, { n: 8, c: ['#ffffff', '#ffe95e'], speed: 90, up: 40, life: 0.3, glow: true, z: 18 }); flash(e.x2, e.y2 - 16, 70, '#ffe95e', 0.15); break;
     case 'zone': zoneFx(e, s, w, flash, play); break;
+    case 'swap': // as duas pontas ganham o mesmo efeito: dá para ver que houve troca, não quem ficou onde
+      play('fork', e.x2); ps.bolt(e.x, e.y - 22, e.x2, e.y2 - 22, '#ffdd7a', 0.28, 2, 3);
+      for (const [x, y] of [[e.x, e.y], [e.x2, e.y2]] as const) { ps.ring(x, y - 22, 34, 3, '#ffdd7a', 0.35, 4, false); ps.ring(x, y, 6, 40, '#d59bff', 0.35, 3); ps.burst(x, y, { n: 20, c: ['#fff7cf', '#ffdd7a', '#d59bff'], speed: 60, up: 80, life: 0.5, spread: 10, z: 8, glow: true }); }
+      break;
     case 'blink': case 'portal': {
       const c = e.k === 'portal' ? ['#f0e6ff', '#a98bff', '#3d1a86'] : look(s.mages[e.m as 0 | 1].kind === 'necromante' ? 'shadow_pool' : s.mages[e.m as 0 | 1].kind === 'voltaire' ? 'bolt' : 'time_bubble').c;
       play(e.k === 'portal' ? 'portal' : 'blink', e.x2);

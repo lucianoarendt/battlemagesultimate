@@ -13,6 +13,10 @@ describe('mira pelo teclado', () => {
   });
   it('obedece a direção quando o rival está para o outro lado', () => { expect(keyboardAim(Btn.Left, 0, at(300, 0)).angle).toBeCloseTo(Math.PI); });
   it('não entrega quem está escondido', () => { expect(keyboardAim(Btn.Up, 0, at(20, -60, { ghost: true }))).toEqual({ angle: -Math.PI / 2, dist: 180 }); });
+  it('entre o rival e as cópias dele, gruda em quem está mais perto da direção, seja quem for', () => {
+    const a = { ...at(300, 200), alike: [{ x: 800, y: 380 }, { x: 300, y: 400 }] }; expect(keyboardAim(Btn.Right, 0, a).angle).toBeCloseTo(Math.atan2(-20, 300));
+    expect(keyboardAim(Btn.Right, 0, { ...at(300, 0, { ghost: true }), alike: [{ x: 700, y: 480 }] }).angle).toBeCloseTo(Math.atan2(80, 200)); // a verdadeira está escondida
+  });
 });
 
 it('dois no teclado não dividem tecla, e cada um tem as nove ações', () => {

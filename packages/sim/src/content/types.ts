@@ -13,8 +13,8 @@ export interface ProjectileSpec {
   pierce?: boolean; bounce?: number; homing?: number; knockback?: number;
   status?: StatusSpec[]; lifesteal?: number;
   explode?: { radius: number; damage: number };
-  /** Volta ao dono depois da metade da vida e pode acertar de novo. */
-  boomerang?: boolean;
+  /** Depois de `out` segundos, ou numa parede, volta até onde quem atirou estiver e pode acertar de novo, com `damage`. */
+  boomerang?: { out: number; damage: number };
   /** No primeiro ricochete, vira duas. */
   splits?: boolean;
   /** Frio: põe chão sobre a água por onde voa, com esta largura. */
@@ -92,10 +92,11 @@ export interface BlinkSpec { type: 'blink'; id: string; distance: number }
 export interface SummonSpec {
   type: 'summon'; id: string;
   count: number; hp: number; speed: number; damage: number; radius: number; life: number; every: number;
-  ai: 'chase' | 'decoy';
+  /** `double`: luta como a dona, repete o básico dela e pode trocar de lugar com ela (engine/futures.ts). */
+  ai: 'chase' | 'decoy' | 'double';
   /** Em vez de ferir ao encostar, marca o golpe no chão, com aviso. */
   strike?: ZoneSpec;
-  /** Atira no rival a cada `every` segundos. */
+  /** Atira no rival a cada `every` segundos; `double` só atira junto com a dona. */
   shoot?: ProjectileSpec;
 }
 export interface StatusEffect { type: 'status'; status: StatusSpec }

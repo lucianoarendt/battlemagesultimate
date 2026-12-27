@@ -38,10 +38,11 @@ export interface Mage {
   /** Visível a todos até este tick, mesmo em arbusto. */
   rv: number;
   an: AnimKind; at: number;
+  /** Troca de lugar com uma cópia: 1 = falta soltar o botão, 2 = pronta. */ sw?: 1 | 2;
   /** O servidor esconde a posição real: não serve de alvo na predição. */
   ghost?: boolean;
 }
-export interface Projectile { id: number; s: string; o: number; x: number; y: number; vx: number; vy: number; t: number; b: number; h: number[]; back?: boolean }
+export interface Projectile { id: number; s: string; o: number; x: number; y: number; vx: number; vy: number; t: number; b: number; h: number[]; back?: boolean; /** Cópia que atirou, para onde o tiro volta. */ m?: number }
 export interface Zone { id: number; s: string; o: number; x: number; y: number; a: number; t: number }
 export interface Wall { id: number; s: string; o: number; x: number; y: number; hp: number; t: number }
 export interface Summon { id: number; s: string; o: number; x: number; y: number; hp: number; t: number; cd: number; f: number; /** Só inimigos da história. */ e?: Foe }
@@ -145,6 +146,8 @@ export type SimEvent =
   | { k: 'status'; m: number; s: StatusKind }
   | { k: 'zone'; s: string; x: number; y: number; a: number }
   | { k: 'blink'; m: number; x: number; y: number; x2: number; y2: number }
+  /** A dona e uma cópia trocaram de lugar. */
+  | { k: 'swap'; m: number; x: number; y: number; x2: number; y2: number }
   | { k: 'portal'; m: number; x: number; y: number; x2: number; y2: number }
   /** Um salto de corrente entre dois pontos. */
   | { k: 'spark'; x: number; y: number; x2: number; y2: number }

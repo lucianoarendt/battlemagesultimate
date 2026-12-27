@@ -21,7 +21,7 @@ async function film(page: Page, id: MageId, map: MapId, raw: boolean): Promise<s
     await new Promise((r) => setTimeout(r, 700));
     const bot = sim.createBot(5, 'dificil'); let go = false, at0 = 0;
     const s: InstanceType<typeof LocalSession> = new LocalSession({ map, mages: [id, foe], seed: 11, names: ['', ''], viewer: VIEW as 0 | 1, sources: [
-      ({ me, foe: f }) => ({ b: s.state.halt ? sim.Btn.Basic | (s.state.tick % 40 < 20 ? sim.Btn.Up : sim.Btn.Down) : !go || s.state.tick - at0 > 8 ? 0 : sim.SLOT_BTN[SLOT]!, a: sim.radToAim(Math.atan2(f.y - me.y, f.x - me.x)), d: Math.round(Math.hypot(f.x - me.x, f.y - me.y)) }),
+      ({ me, foe: f }) => ({ b: s.state.halt ? sim.Btn.Basic | (s.state.tick % 40 < 20 ? sim.Btn.Up : sim.Btn.Down) : !go ? 0 : s.state.tick - at0 <= 8 ? sim.SLOT_BTN[SLOT]! : SLOT === 1 && s.state.tick - at0 > 30 ? (s.state.tick - at0 === 75 ? sim.Btn.Skill1 : sim.Btn.Basic | (s.state.tick % 50 < 25 ? sim.Btn.Up : sim.Btn.Down)) : 0, a: sim.radToAim(Math.atan2(f.y - me.y, f.x - me.x)), d: Math.round(Math.hypot(f.x - me.x, f.y - me.y)) }),
       (): Input => { const i = sim.botInput(bot, s.state, 1); return { ...i, b: s.state.zones.some((z) => z.t > 0 && sim.ZONES.get(z.s)?.halts) ? 0 : i.b & 143 }; }, // só foge, menos da badalada
     ] });
     scene.show(s); let now = 1000; const tick = (sec: number): void => { for (let t = 0; t < sec; t += 1 / 50) { now += 20; scene.render(now, 0.02); } };

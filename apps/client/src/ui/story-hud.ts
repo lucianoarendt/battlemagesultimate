@@ -1,4 +1,4 @@
-import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, clamp, cooldownScale, dungeonOf, maxHp, secs, ultReady } from '@bm/sim';
+import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, canSwap, clamp, cooldownScale, dungeonOf, maxHp, secs, swapSlot, ultReady } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import type { Tale } from '../story/tales.ts';
@@ -10,7 +10,7 @@ import { abilityIcon, bust } from './portrait.ts';
 function bind(apply: (v: string) => void): (v: string | number) => void { let old: string | null = null; return (v) => { const s = String(v); if (s !== old) { old = s; apply(s); } }; }
 
 type Set = (v: string | number) => void;
-interface Slot { el: HTMLElement; cap: HTMLElement; cd: Set; left: Set; cls: Set }
+interface Slot { el: HTMLElement; cap: HTMLElement; cd: Set; left: Set; cls: Set; again: Set }
 /** Um mago no painel: retrato, vida, mana, carga e a barra de magias dele. */
 interface Seat { side: HTMLElement; bar: HTMLElement; slots: Slot[]; hp: Set; num: Set; mana: Set; ult: Set; full: Set; low: Set; name: Set; note: Set; cls: Set; place: Set }
 
@@ -21,7 +21,7 @@ function seatOf(assets: Assets, kind: MageId, swap: HTMLElement | null): Seat {
   const slots = MAGES[kind].abilities.map((a, k): Slot => {
     const cd = h('i', { class: 'cd' }), l = h('b'), cap = h('kbd');
     const el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, abilityIcon(assets, MAGE_IDS.indexOf(kind), k), cd, l, h('i', { class: 'cadeado', 'aria-label': 'Ainda não lembrada' }), cap);
-    return { el, cap, cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { l.textContent = v; }), cls: bind((v) => { for (const c of ['cooling', 'poor', 'trancada']) el.classList.toggle(c, c === v); }) };
+    return { el, cap, again: bind((v) => el.classList.toggle('again', v === '1')), cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { l.textContent = v; }), cls: bind((v) => { for (const c of ['cooling', 'poor', 'trancada']) el.classList.toggle(c, c === v); }) };
   });
   const bar = h('div', { class: 'abilities' }, ...slots.map((x) => x.el));
   return {
@@ -109,6 +109,8 @@ export class StoryHud {
       const slot = q.slots[k]!, cd = m.cd[k] ?? 0;
       if (!known(k)) { slot.cd(0); slot.left(''); slot.cls('trancada'); return; }
       if (k === 4) { const ok = ultReady(m); slot.cd(ok ? 0 : 100 - Math.floor(m.uc)); slot.left(ok ? '' : `${Math.floor(m.uc)}%`); slot.cls(ok ? 'ready' : 'cooling'); return; }
+      const again = k === swapSlot(m) && canSwap(s, i); slot.again(again ? '1' : '0');
+      if (again) { slot.cd(0); slot.left('⇄'); slot.cls('ready'); return; }
       slot.cd(Math.round((cd / (secs(a.cooldown) * cooldownScale(s))) * 100)); slot.left(cd > 30 ? Math.ceil(cd / 30) : ''); slot.cls(cd > 0 ? 'cooling' : m.mana < a.mana ? 'poor' : 'ready');
     });
   }

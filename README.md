@@ -67,7 +67,7 @@ Na **Meia-Noite**, a última badalada fecha um segundo relógio sob o rival. Dá
 
 | |
 |---|
-| ![Crona se divide em três, e um futuro que não aconteceu vira areia](docs/capturas/miragem.gif) **Miragem**, de Crona: dois futuros possíveis saem de dentro dela e somem em areia |
+| ![Crona se divide em três, as três atacam, e ela troca de lugar com uma cópia](docs/capturas/miragem.gif) **Miragem**, de Crona: dois futuros iguais a ela atacam junto, e um segundo aperto troca ela de lugar com um deles |
 
 ### Arenas
 

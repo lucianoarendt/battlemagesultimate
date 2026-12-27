@@ -77,7 +77,7 @@ describe('voltaire', () => {
   it('telerraio fere quem está perto da saída', () => { const r = use('voltaire', Btn.Move, 6, [200, 278, 230, 278]); expect(r.foe.hp).toBeLessThan(100); expect(r.me.x).toBeGreaterThan(330); });
 });
 describe('cronos', () => {
-  it('ponteiro vai e volta', () => expect(use('cronos', Btn.Basic, 55).foe.hp).toBeLessThanOrEqual(84));
+  it('ponteiro vai e volta', () => expect(use('cronos', Btn.Basic, 80).foe.hp).toBe(88));
   it('miragem some e deixa cópias', () => { const r = use('cronos', Btn.Skill1, 6); expect(hasStatus(r.me, 'invis')).toBe(true); expect(r.s.sums).toHaveLength(2); });
   it('bolha freia projétil inimigo', () => {
     const s = fight('cronos', 'roberson', { at: [200, 278, 420, 278] }); run(s, 16, tap(Btn.Skill2, 0, 110));

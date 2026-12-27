@@ -1,4 +1,4 @@
-import { MAGES, MAGE_IDS, type MatchState, SUDDEN_DEATH, TICK_RATE, clamp, secs, ultReady } from '@bm/sim';
+import { MAGES, MAGE_IDS, type MatchState, SUDDEN_DEATH, TICK_RATE, canSwap, clamp, secs, swapSlot, ultReady } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import { h } from './dom.ts';
@@ -11,7 +11,7 @@ function bind(apply: (v: string) => void): (v: string | number) => void {
   return (v) => { const s = String(v); if (s !== old) { old = s; apply(s); } };
 }
 interface Side { ult: (v: number) => void; full: (v: string) => void; hp: (v: number) => void; mana: (v: number) => void; pips: (v: number) => void; low: (v: string) => void }
-interface Slot { el: HTMLElement; cd: (v: string | number) => void; left: (v: string | number) => void; cls: (v: string) => void }
+interface Slot { el: HTMLElement; cd: (v: string | number) => void; left: (v: string | number) => void; cls: (v: string) => void; /** A habilidade espera um segundo aperto. */ again: (v: string) => void }
 
 export class Hud {
   readonly el: HTMLElement;
@@ -44,7 +44,7 @@ export class Hud {
       const kind = s.mages[seat].kind, slots = MAGES[kind].abilities.map((a, k): Slot => {
         const cd = h('i', { class: 'cd' }), left = h('b'), cap = h('kbd', {}, labels[k]!); caps.push(cap);
         const el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, abilityIcon(assets, MAGE_IDS.indexOf(kind), k), cd, left, cap);
-        return { el, cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { left.textContent = v; }), cls: bind((v) => { if (v === 'ready' && el.className.includes('cooling') && k > 0) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 300); } el.classList.toggle('cooling', v === 'cooling'); el.classList.toggle('poor', v === 'poor'); }) };
+        return { el, again: bind((v) => el.classList.toggle('again', v === '1')), cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { left.textContent = v; }), cls: bind((v) => { if (v === 'ready' && el.className.includes('cooling') && k > 0) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 300); } el.classList.toggle('cooling', v === 'cooling'); el.classList.toggle('poor', v === 'poor'); }) };
       });
       this.bars.push({ seat, slots });
       return h('div', { class: `abilities seat${seat}` }, ...slots.map((x) => x.el));
@@ -73,6 +73,8 @@ export class Hud {
       MAGES[m.kind].abilities.forEach((a, k) => {
         const cd = m.cd[k] ?? 0, slot = slots[k]!;
         if (k === 4) { const ok = ultReady(m); slot.cd(ok ? 0 : 100 - Math.floor(m.uc)); slot.left(ok ? '' : m.us ? '×' : `${Math.floor(m.uc)}%`); slot.cls(ok ? 'ready' : 'cooling'); return; }
+        const again = k === swapSlot(m) && canSwap(s, seat); slot.again(again ? '1' : '0');
+        if (again) { slot.cd(0); slot.left('⇄'); slot.cls('ready'); return; }
         slot.cd(Math.round((cd / secs(a.cooldown)) * 100)); slot.left(cd > 30 ? Math.ceil(cd / 30) : ''); slot.cls(cd > 0 ? 'cooling' : m.mana < a.mana ? 'poor' : 'ready');
       });
     }

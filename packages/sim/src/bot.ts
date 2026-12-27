@@ -1,29 +1,30 @@
 import { Btn, SLOT_BTN, TILE, secs } from './constants.ts';
 import { MAGES } from './content/mages/index.ts';
 import { MAPS } from './content/maps/index.ts';
-import { PROJECTILES, ZONES, spec } from './content/registry.ts';
+import { PROJECTILES, SUMMONS, ZONES, spec } from './content/registry.ts';
 import type { MapDef } from './content/load-map.ts';
 import { ultReady } from './engine/charge.ts';
 import { stilled } from './engine/ctx.ts';
+import { canSwap, doublesOf, swapSlot } from './engine/futures.ts';
 import { hitSolid, terrainAt } from './engine/collision.ts';
 import { hasStatus } from './engine/status.ts';
 import { hazardLevel } from './engine/world.ts';
 import { dist, dist2, radToAim } from './math.ts';
 import { rand } from './rng.ts';
-import type { Input, MatchState } from './state.ts';
+import type { Input, Mage, MatchState } from './state.ts';
 import { isHidden } from './view.ts';
 
 export type BotLevel = 'facil' | 'normal' | 'dificil';
-const LEVELS: Record<BotLevel, { think: number; aimError: number; dodge: number; lead: number; skill: number }> = {
-  facil: { think: 12, aimError: 0.3, dodge: 0.25, lead: 0.2, skill: 0.25 },
-  normal: { think: 7, aimError: 0.13, dodge: 0.65, lead: 0.7, skill: 0.6 },
-  dificil: { think: 4, aimError: 0.05, dodge: 0.95, lead: 1, skill: 0.95 },
+const LEVELS: Record<BotLevel, { think: number; aimError: number; dodge: number; lead: number; skill: number; /** Ticks até desconfiar de quem está perseguindo, entre cópias iguais. */ doubt: number }> = {
+  facil: { think: 12, aimError: 0.3, dodge: 0.25, lead: 0.2, skill: 0.25, doubt: 75 },
+  normal: { think: 7, aimError: 0.13, dodge: 0.65, lead: 0.7, skill: 0.6, doubt: 55 },
+  dificil: { think: 4, aimError: 0.05, dodge: 0.95, lead: 1, skill: 0.95, doubt: 38 },
 };
 
 /** Memória do bot, fora do MatchState: o bot é um jogador, só produz Input. */
-export interface Bot { rng: number; level: BotLevel; next: number; move: number; strafe: number; aim: number; ad: number; attack: number; seenX: number; seenY: number }
+export interface Bot { rng: number; level: BotLevel; next: number; move: number; strafe: number; aim: number; ad: number; attack: number; seenX: number; seenY: number; /** Em quem acredita entre um mago e as cópias dele: 0 = no próprio, ou o id de uma cópia. */ guess: number; until: number }
 export const createBot = (seed: number, level: BotLevel): Bot =>
-  ({ rng: seed | 0, level, next: 0, move: 0, strafe: 1, aim: 0, ad: 0, attack: 0, seenX: -1, seenY: -1 });
+  ({ rng: seed | 0, level, next: 0, move: 0, strafe: 1, aim: 0, ad: 0, attack: 0, seenX: -1, seenY: -1, guess: 0, until: 0 });
 
 const DIRS: readonly { b: number; x: number; y: number }[] = [
   { b: 0, x: 0, y: 0 },
@@ -42,9 +43,10 @@ export function botInput(bot: Bot, s: MatchState, me: 0 | 1): Input {
 
 function think(bot: Bot, s: MatchState, me: 0 | 1, lv: (typeof LEVELS)[BotLevel]): void {
   const foeIdx = me === 0 ? 1 : 0;
-  const m = s.mages[me], foe = s.mages[foeIdx], map = MAPS[s.map], def = MAGES[m.kind];
+  const m = s.mages[me], map = MAPS[s.map], def = MAGES[m.kind];
   bot.attack = 0;
-  const hidden = isHidden(s, foeIdx) || foe.dead;
+  const unseen = isHidden(s, foeIdx) || s.mages[foeIdx].dead, fake = believed(bot, s, foeIdx, unseen, lv.doubt), foe = fake ?? s.mages[foeIdx];
+  const hidden = unseen && !fake;
   if (!hidden || bot.seenX < 0) { bot.seenX = foe.x; bot.seenY = foe.y; }
   const d = dist(m.x, m.y, bot.seenX, bot.seenY);
   if (rand(bot) < 0.08) bot.strafe *= -1;
@@ -59,8 +61,19 @@ function think(bot: Bot, s: MatchState, me: 0 | 1, lv: (typeof LEVELS)[BotLevel]
   bot.ad = Math.round(dist(m.x, m.y, tx, ty));
 
   bot.move = pickMove(bot, s, me, map, d, lv.dodge, still ? STILL_RANGE : def.prefer);
-  if (!hidden && s.phase === 'fight') bot.attack = pickAttack(bot, s, me, map, d, lv.skill);
+  if (!hidden && s.phase === 'fight') bot.attack = pickAttack(bot, s, me, map, d, lv.skill, foe);
 }
+
+/** Um bot não sabe qual é a verdadeira: escolhe uma entre as iguais e troca de palpite de tempos em tempos, ou quando ela some. */
+function believed(bot: Bot, s: MatchState, foe: 0 | 1, unseen: boolean, doubt: number): Target | null {
+  const all = doublesOf(s, foe);
+  if (!all.length || s.halt || s.story) { bot.guess = 0; bot.until = 0; return null; }
+  const ids = all.map((sm) => sm.id); if (!unseen) ids.push(0);
+  if (s.tick >= bot.until || !ids.includes(bot.guess)) { bot.guess = ids[Math.floor(rand(bot) * ids.length)]!; bot.until = s.tick + doubt + Math.floor(rand(bot) * doubt); }
+  const sm = all.find((x) => x.id === bot.guess), speed = sm ? spec(SUMMONS, sm.s).speed : 0;
+  return sm ? { x: sm.x, y: sm.y, vx: Math.cos(sm.f) * speed, vy: Math.sin(sm.f) * speed } : null;
+}
+type Target = Pick<Mage, 'x' | 'y' | 'vx' | 'vy'>;
 
 /** Com o rival parado no tempo, vale chegar perto: cada golpe conta e nenhum volta. */
 const STILL_RANGE = 80;
@@ -76,8 +89,8 @@ function clearShot(map: MapDef, ax: number, ay: number, bx: number, by: number):
   return true;
 }
 
-function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, skill: number): number {
-  const m = s.mages[me], foe = s.mages[me === 0 ? 1 : 0], ab = MAGES[m.kind].abilities;
+function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, skill: number, foe: Target): number {
+  const m = s.mages[me], ab = MAGES[m.kind].abilities;
   const clear = clearShot(map, m.x, m.y, foe.x, foe.y);
   // Sem saída a pé de um golpe grande que está para cair: gasta a mobilidade.
   if (m.cd[3] === 0 && m.mana >= ab[3].mana && rand(bot) < skill && trapped(s, me)) {
@@ -87,6 +100,11 @@ function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, 
       if (v < bs) { bs = v; best = a; }
     }
     if (bs < 1) { bot.aim = radToAim(best); return SLOT_BTN[3]; }
+  }
+  if (canSwap(s, me) && rand(bot) < skill && (m.hp < 80 || hasStatus(m, 'root')) && (trapped(s, me) || threatened(s, me) || hasStatus(m, 'root') || d < 70)) {
+    let to = null as Target | null, bs = dangerAt(s, me, m.x, m.y, m.x, m.y) + (d < 70 ? 1 : 0);
+    for (const sm of doublesOf(s, me)) { const v = dangerAt(s, me, sm.x, sm.y, sm.x, sm.y) + (dist(sm.x, sm.y, foe.x, foe.y) < 90 ? 1 : 0); if (v < bs) { bs = v; to = { x: sm.x, y: sm.y, vx: 0, vy: 0 }; } }
+    if (to) { bot.aim = radToAim(Math.atan2(to.y - m.y, to.x - m.x)); bot.ad = Math.round(dist(m.x, m.y, to.x, to.y)); return SLOT_BTN[swapSlot(m)]!; }
   }
   for (const slot of [4, 1, 2, 3]) {
     const a = ab[slot]!;

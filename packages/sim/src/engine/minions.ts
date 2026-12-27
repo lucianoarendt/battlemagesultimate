@@ -8,6 +8,7 @@ import { boneBurst } from './story/gifts.ts';
 import { type Prey, prey, stepFoe, strikeFoe, strikeFoes } from './story/foes.ts';
 import { freePlate } from './story/plates.ts';
 import { hurtMage } from './damage.ts';
+import { stepDouble } from './futures.ts';
 import { addZone, shootProjectile } from './spawn.ts';
 import { applyStatus, hasStatus } from './status.ts';
 
@@ -42,6 +43,7 @@ function stepSummon(c: Ctx, sm: Summon): boolean {
   sm.t--;
   if (sm.t <= 0 || sm.hp <= 0) { c.ev.push({ k: 'unsummon', x: sm.x, y: sm.y, s: sm.s }); const burst = sp.ai === 'chase' ? boneBurst(c.s) : null; if (burst) addZone(c, burst, sm.o, sm.x, sm.y, 0); return false; }
   if (sm.cd > 0) sm.cd--;
+  if (sp.ai === 'double') { stepDouble(c, sm, sp); return true; }
   let foe = chase(c, sm);
   const visible = !!foe, owner = c.s.mages[sm.o as 0 | 1];
   const post = foe || !c.s.story ? null : freePlate(c, sm);

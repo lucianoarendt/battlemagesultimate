@@ -6,6 +6,7 @@ import { gainCharge, spendCharge, ultReady } from './charge.ts';
 import { moveBody, terrainAt, touchesMage } from './collision.ts';
 import { type Ctx, mageDef, other, targetable } from './ctx.ts';
 import { hurtMage, knock } from './damage.ts';
+import { trySwap } from './futures.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
 import { cooldownScale, manaScale } from './story/gifts.ts';
 import { strikeFoes } from './story/foes.ts';
@@ -30,7 +31,7 @@ export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
   if (!stunned) {
     m.aim = ((input.a % AIM_STEPS) + AIM_STEPS) % AIM_STEPS;
     m.ad = clamp(input.d, 0, MAX_AIM_DIST);
-    stepCasting(c, idx, m, input);
+    if (!trySwap(c, idx, m, input.b)) stepCasting(c, idx, m, input);
   }
   if (m.dash) stepDash(c, idx, m);
   else stepWalk(c, idx, m, stunned ? 0 : input.b);

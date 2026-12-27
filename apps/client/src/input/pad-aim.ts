@@ -1,5 +1,5 @@
 import { type Input, angleDiff, clamp, radToAim } from '@bm/sim';
-import type { Aimer } from '../game/session.ts';
+import { type Aimer, sighted } from '../game/session.ts';
 import { keyboardAim } from './keyboard-aim.ts';
 
 /** Zona morta redonda: o que sobra depois dela volta a ir de 0 a 1, com começo suave. */
@@ -30,7 +30,7 @@ export const RANGE = 340, NEAR = 50, HOLD = 36, CONE = 0.2, PULL = 0.5;
 export function padAim(start: number): (r: PadRead, a: Aimer, assist: boolean) => Input {
   let angle = start, dist = 180, hold = 0;
   return (r, a, assist) => {
-    const foe = a.foe, seen = !foe.ghost && !foe.dead && !a.hidden, to = Math.atan2(foe.y - a.me.y, foe.x - a.me.x), far = Math.hypot(foe.x - a.me.x, foe.y - a.me.y);
+    const target = sighted(a, r.aim?.angle ?? angle), seen = !!target, foe = target ?? a.foe, to = Math.atan2(foe.y - a.me.y, foe.x - a.me.x), far = Math.hypot(foe.x - a.me.x, foe.y - a.me.y);
     const out = (at: number, d: number): Input => ({ b: r.b, a: radToAim(at), d: Math.round(clamp(d, 0, 640)) });
     if (r.lock) return out(angle, dist);
     if (!r.hasAim) {

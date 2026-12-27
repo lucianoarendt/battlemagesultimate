@@ -1,5 +1,5 @@
 import type { MapChoice } from '@bm/protocol';
-import { type BotLevel, CHAPTERS, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, createBot, ultReady } from '@bm/sim';
+import { type BotLevel, CHAPTERS, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
 import { applyVolume, audioBlocked } from './audio/synth.ts';
@@ -129,7 +129,7 @@ export class App {
     this.veil.tick(dt); this.moving?.tick(dt); this.story.tick(dt);
     if (this.versus && !this.versus.tick(dt)) { this.versus = null; this.scene.arrive(); if (this.hud) this.hud.hushed = false; }
     if (rs?.s.phase === 'matchEnd' && this.showcase) this.demo();
-    if (rs && this.hud) { this.hud.update(rs.s); this.pad?.el.classList.toggle('charged', rs.s.mages.some((m, i) => i === this.session?.viewer && ultReady(m))); if (rs.s.phase === 'matchEnd' && !this.ended) this.finish(rs); }
+    if (rs && this.hud) { this.hud.update(rs.s); this.pad?.el.classList.toggle('charged', rs.s.mages.some((m, i) => i === this.session?.viewer && ultReady(m))); this.pad?.el.classList.toggle('again', rs.s.mages.some((_, i) => i === this.session?.viewer && canSwap(rs.s, i as 0 | 1))); if (rs.s.phase === 'matchEnd' && !this.ended) this.finish(rs); }
     return rs;
   }
 

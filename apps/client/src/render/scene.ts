@@ -1,5 +1,5 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, canSwap, doublesOf, nextDouble, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { muffle } from '../audio/synth.ts';
@@ -187,9 +187,18 @@ export class Scene {
 
   /** Ponta do cajado do dono, se o tiro nasceu junto dele (e não de um cogumelo, espelho ou miragem). */
   private muzzle(s: RenderState['s'], owner: number, x: number, y: number): [number, number] | null {
-    const m = s.mages[owner as 0 | 1] as Mage | undefined, f = this.face[owner as 0 | 1];
-    if (!m || !f || m.ghost || Math.hypot(m.x - x, m.y - y) > 44) return null;
-    const [dx, dy] = staffTip(m.kind, f); return [m.x + dx, m.y + dy];
+    const m = s.mages[owner as 0 | 1] as Mage | undefined;
+    if (!m) return null;
+    let at: { x: number; y: number } | null = null, f: Facing | null = null, near = 44; // a dona ou a cópia dela que estiver mais perto de onde o tiro nasceu
+    if (!m.ghost) { near = Math.hypot(m.x - x, m.y - y); at = m; f = this.face[owner as 0 | 1]; }
+    for (const sm of doublesOf(s, owner)) { const d = Math.hypot(sm.x - x, sm.y - y); if (d < near) { near = d; at = sm; f = this.pose(s, sm).face; } }
+    if (!at || !f || near > 44) return null;
+    const [dx, dy] = staffTip(m.kind, f); return [at.x + dx, at.y + dy];
+  }
+  /** Uma cópia olha para onde a dona aponta e anda com as mesmas pernas. */
+  private pose(s: RenderState['s'], sm: RenderState['s']['sums'][number]): { aim: number; face: Facing; motion: Motion } {
+    const o = s.mages[sm.o as 0 | 1], a = (o.aim / 512) * Math.PI, aim = ((Math.round((Math.atan2(o.y + Math.sin(a) * o.ad - sm.y, o.x + Math.cos(a) * o.ad - sm.x) / Math.PI) * 512) % 1024) + 1024) % 1024;
+    return { aim, face: facing(aim), motion: { moving: true, ...gait(Math.cos(sm.f), Math.sin(sm.f), aim) } };
   }
   private motion(m: Mage, i: 0 | 1): Motion {
     if (this.moving[i] <= 24) return STILL;
@@ -230,7 +239,7 @@ export class Scene {
     if (v === null) { x = (s.mages[0].x + s.mages[1].x) / 2; y = (s.mages[0].y + s.mages[1].y) / 2; }
     else { const m = s.mages[v], a = (m.aim / 1024) * Math.PI * 2, d = Math.min(m.ad, 260) * 0.24; x = m.x + Math.cos(a) * d; y = m.y + Math.sin(a) * d; }
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
-    if (foe && !foe.ghost && !s.story) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
+    if (foe && !foe.ghost && !s.story && !dividing(s, v === 0 ? 1 : 0)) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
     if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 90 - s.mages[v].y, -210, 210) * 0.44; y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
@@ -496,14 +505,11 @@ export class Scene {
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
     if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
+    if (spec(SUMMONS, sm.s).ai === 'double') { this.drawDouble(g, rs, sm); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);
-      const own = this.session!.viewer === sm.o, shot = chooseShot({ ...rs.s, phase: 'fight' }, 0, { ...o, dead: false, dash: null, st: [], an: 'none', aim }, rs.time + sm.id * 5, facing(aim), { ...STILL, moving: true });
-      if (sm.s === 'mirage') { // sai de dentro dela e, até a separação acabar, fica tão apagada quanto ela
-        const age = ageOf(sm.t, spec(SUMMONS, sm.s).life) + (rs.time % 1) / 30, k = o.ghost || calm() ? 1 : Math.min(1, age / 0.3), e = 1 - (1 - k) ** 3;
-        drawFuture(g, this.assets, o.kind, shot, o.ghost ? sm.x : o.x + (sm.x - o.x) * e, o.ghost ? sm.y : o.y + (sm.y - o.y) * e, this.live, sm.id, own ? 0.55 : age < SPLIT ? 0.5 : 1); return;
-      }
+      const shot = chooseShot({ ...rs.s, phase: 'fight' }, 0, { ...o, dead: false, dash: null, st: [], an: 'none', aim }, rs.time + sm.id * 5, facing(aim), { ...STILL, moving: true });
       drawMage(g, this.assets, o.kind, shot, sm.x, sm.y, 0.7, { color: '#d59bff', k: 0.45 });
       return;
     }
@@ -511,6 +517,28 @@ export class Scene {
     g.save(); g.translate(Math.round(sm.x), Math.round(sm.y)); if (flip) g.scale(-1, 1);
     if (age < 15) blit(g, this.assets.fx, FX['skeleton_rise']!, Math.min(4, age / 3), 0, 0); else blit(g, this.assets.fx, FX['skeleton_walk']!, (stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time) / 3 + sm.id, 0, 0);
     g.restore();
+  }
+
+  /** Quem é a dona só aparece para ela mesma. Para o rival, cópia e dona têm o mesmo corpo, luz, sombra, pose e barra. */
+  private drawDouble(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
+    const { s } = rs, i = sm.o as 0 | 1, o = s.mages[i], own = this.session!.viewer === i || !!s.story, { aim, face, motion } = this.pose(s, sm);
+    const casting = !o.ghost && (o.an === 'cast' || o.an === 'skill' || o.an === 'ult');
+    const shot = chooseShot({ ...s, phase: 'fight' }, i, { ...o, dead: false, dash: null, st: [], an: casting ? o.an : 'none', aim }, casting ? rs.mageTime[i] : rs.time + sm.id * 5, face, motion);
+    // Sai de dentro dela e, até a separação acabar, fica tão apagada quanto ela.
+    const age = ageOf(sm.t, spec(SUMMONS, sm.s).life) + (rs.time % 1) / 30, k = o.ghost || calm() ? 1 : Math.min(1, age / 0.3), e = 1 - (1 - k) ** 3;
+    const x = k === 1 ? sm.x : o.x + (sm.x - o.x) * e, y = k === 1 ? sm.y : o.y + (sm.y - o.y) * e, bright = o.cast && !o.ghost;
+    this.shadow(g, x, y, 15);
+    if (!own) this.light.add(x, y - 24, bright ? 110 : 64, mageColor(o.kind), bright ? 0.9 : 0.35);
+    if (own && canSwap(s, i) && nextDouble(s, i) === sm) { // com quem ela troca se apertar de novo
+      g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(1, 0.5); g.strokeStyle = '#ffdd7a'; g.lineWidth = 3; g.globalAlpha = 0.95; const r = 28 + (calm() ? 0 : Math.sin(this.live * 7) * 2);
+      for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(0, 0, r, q * (Math.PI / 2) + 0.35, q * (Math.PI / 2) + 1.22); g.stroke(); } g.restore(); g.globalAlpha = 1;
+    }
+    drawFuture(g, this.assets, o.kind, shot, x, y, this.live, sm.id, own ? 0.55 : age < SPLIT || (this.session!.viewer === null && hasStatus(o, 'invis')) ? 0.5 : 1);
+    if (!own && !o.ghost) this.shieldOf(g, o, x, y);
+  }
+  private shieldOf(g: G, m: Mage, x: number, y: number): void {
+    if (!hasStatus(m, 'shield')) return;
+    g.strokeStyle = '#d8f5fd'; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.22 + 0.08 * Math.sin(this.clock * 6); g.beginPath(); g.ellipse(x, y - 24, 25, 33, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.85; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
   }
 
   /** `again`: segunda passada, por cima de uma suprema, sem repetir sombra e luz. */
@@ -530,8 +558,7 @@ export class Scene {
     if (m.dash || shot.anim === 'dash') for (let k = 3; k > 0; k--) drawMage(g, this.assets, m.kind, shot, m.x - (m.dash?.dx ?? 0) * k * 13, m.y - (m.dash?.dy ?? 0) * k * 13, 0.32 - k * 0.07, { color: mageColor(m.kind), k: 0.7 });
     if (dividing(s, i) && !m.dash && !m.dead) drawFuture(g, this.assets, m.kind, shot, m.x, m.y - lift, this.live, i + 1, hidden ? 0.5 : 1);
     else drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, held ? time + 3 : time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
-    const shield = getStatus(m, 'shield');
-    if (shield) { g.strokeStyle = '#d8f5fd'; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.22 + 0.08 * Math.sin(this.clock * 6); g.beginPath(); g.ellipse(m.x, m.y - 24, 25, 33, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.85; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
+    this.shieldOf(g, m, m.x, m.y);
     if (hasStatus(m, 'root')) blit(g, this.assets.fx, FX['roots']!, 4, m.x, m.y + 4, 0, 0.6);
     if (hasStatus(m, 'charm')) for (let k = 0; k < 3; k++) { const a = this.clock * 4 + k * 2.09; blit(g, this.assets.fx, FX['love_heart']!, 0, m.x + Math.cos(a) * 18, m.y - 56 + Math.sin(a) * 6, 0.0001, 0.6); }
     if (hasStatus(m, 'stun')) { g.globalAlpha = 0.55; g.fillStyle = '#b8ecfb'; g.beginPath(); g.moveTo(m.x - 19, m.y + 3); g.lineTo(m.x - 21, m.y - 30); g.lineTo(m.x - 6, m.y - 56); g.lineTo(m.x + 9, m.y - 52); g.lineTo(m.x + 21, m.y - 26); g.lineTo(m.x + 17, m.y + 4); g.closePath(); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
@@ -546,14 +573,24 @@ export class Scene {
       if (m.ghost || m.dead || s.phase === 'matchEnd') return;
       const v = this.session!.viewer;
       if (v !== null && i !== v && !s.story && hasStatus(m, 'invis')) return;
-      const x = Math.round(m.x) - 17, y = Math.round(m.y) + 8;
+      this.drawBar(g, s, i, m.x, m.y);
+    });
+    // As cópias do rival mostram a vida, a mana e o nome dela. As próprias ficam sem, para a dona se achar.
+    for (const sm of s.sums) {
+      const i = sm.o as 0 | 1, v = this.session!.viewer;
+      if (s.story || sm.e || v === i || spec(SUMMONS, sm.s).ai !== 'double' || s.phase === 'matchEnd') continue;
+      if (v !== null && ageOf(sm.t, spec(SUMMONS, sm.s).life) < SPLIT) continue; // ela também está sem barra nesse começo
+      this.drawBar(g, s, i, sm.x, sm.y);
+    }
+  }
+  private drawBar(g: G, s: RenderState['s'], i: number, mx: number, my: number): void {
+      const m = s.mages[i as 0 | 1], v = this.session!.viewer, x = Math.round(mx) - 17, y = Math.round(my) + 8;
       g.fillStyle = '#140b12'; g.fillRect(x - 1, y - 1, 36, 9);
       g.fillStyle = '#e0303a'; g.fillRect(x, y, Math.ceil(34 * clamp(m.hp / maxHp(s), 0, 1)), 4);
       const sh = getStatus(m, 'shield'); if (sh) { g.fillStyle = '#d8f5fd'; g.fillRect(x, y, Math.ceil(34 * clamp(sh.v / 100, 0, 1)), 2); }
       g.fillStyle = '#3f7fe0'; g.fillRect(x, y + 5, Math.ceil(34 * clamp(m.mana / 200, 0, 1)), 2);
       const name = s.story ? '' : this.session!.names[i]!;
-      g.fillStyle = '#140b12'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) g.fillText(name, Math.round(m.x) + dx, Math.round(m.y) - (TALL.has(m.kind) ? 79 : 66) + dy);
-      g.fillStyle = v === null || i === v ? '#ffffff' : '#ffb0a8'; g.fillText(name, Math.round(m.x), Math.round(m.y) - (TALL.has(m.kind) ? 79 : 66));
-    });
+      g.fillStyle = '#140b12'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) g.fillText(name, Math.round(mx) + dx, Math.round(my) - (TALL.has(m.kind) ? 79 : 66) + dy);
+      g.fillStyle = v === null || i === v ? '#ffffff' : '#ffb0a8'; g.fillText(name, Math.round(mx), Math.round(my) - (TALL.has(m.kind) ? 79 : 66));
   }
 }
