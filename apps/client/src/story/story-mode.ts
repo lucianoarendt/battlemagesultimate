@@ -191,7 +191,7 @@ export class StoryMode {
     if (b === 'lift') hud.announce('O elevador subiu', 'lugar', 1700);
     if (b === 'overload') hud.announce('Sobrecarga!', 'memoria', 1500);
     if (b === 'rose') hud.announce(v === 2 ? 'A carta voltou ao remetente' : 'Segunda Morte', 'memoria', 1800);
-    if (b === 'opened') { const back = MAPS[s.state.map].objects.filter((o, i) => o.k === 'keeper' && s.state.obj[i]!.v === 3).length, line = HOMEWARD[(back - 1) % HOMEWARD.length]!; hud.announce('O guarda abriu a porta', 'lugar', 1700); this.talk([['guarda', line]], 0.5); }
+    if (b === 'opened') { const back = MAPS[s.state.map].objects.filter((o, i) => o.k === 'keeper' && s.state.obj[i]!.v === 3).length, line = HOMEWARD[(back - 1) % HOMEWARD.length]!; hud.announce('O guarda abriu a porta', 'lugar', 1700); this.talk([['guarda', line]], 0.5); if (this.roomHere() === 'cartas') this.later(6, () => this.once('assinada', () => undefined)); }
     if (b === 'tied') this.hint(12, 'Bata no laço de fita para abrir os braços dele.');
     if (b === 'untied') this.hint(6, 'O peito abriu. Bata agora, enquanto ele está sem defesa.');
     if (b === 'bend' && !this.bent) { this.bent = true; this.hint(8, 'Ele se curvou. Use o Beijo da Amora no peito dele antes que os braços se fechem.'); }

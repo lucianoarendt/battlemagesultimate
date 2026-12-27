@@ -73,7 +73,7 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
   },
   7: { // ela pôs a mesa para dois e escreve de costas; o Ursão, atrás, só quer um abraço
     mage: 'amora', color: '#ff8ab4', sheets: ['foes', 'posters', 'ursao'],
-    boss(s, t, k) { s.glow(44, -100, 150, '#ff9cc4', 0.45 + Math.max(0, k) * 0.5); s.ursao(k >= 0 ? ursOpen(t, Math.min(1, k * 2)) : ursIdle(t), 50, 0); },
+    boss(s, t, k) { s.glow(44, -100, 150, '#ff9cc4', 0.45 + Math.max(0, k) * 0.5); s.bear(k >= 0 ? ursOpen(t, Math.min(1, k * 2)) : ursIdle(t), 50, 0, { k: 0.68 }); },
     held(s, t, k) {
       const x = -92, turn = k > 0.45; s.glow(x, -40, 90, '#ffc890', 0.7); s.sprite('props', PROPS['mesa_bolo'], 0, x, -8, { k: 1.25 }); s.mage('amora', 'idle', t * 4, x, 4 - (turn ? Math.abs(Math.sin(t * 9)) * 4 : 0), { dir: turn ? 0 : 4, k: 1.35 });
       for (let i = 0; i < 4; i++) { const q = (t * 0.22 + i / 4) % 1; s.sprite('props', PROPS['letter'], Math.floor(t * 4 + i), x - 40 + i * 24 + Math.sin(q * 7 + i) * 8, -30 - q * 110, { alpha: 1 - q }); }

@@ -40,7 +40,7 @@ export function parkObject({ assets, s, clock, light, g }: Stage, o: { k: string
     case 'keeper': { // ele só aparece na janela depois da última onda; quando abre a porta, vai para casa
       const open = st.v > 0; put('guarita', open ? 1 : 0, 14); light.add(o.x, o.y - 40, open ? 120 : 60, open ? '#ffd0a0' : PINK, 0.8);
       if (st.v === 1 || st.v === 2) later(o.y + 14.1, () => {
-        const m = face(st.v === 1 ? 'guarda_walk' : 'guarda_serio_walk') ?? face('guarda_walk'), sheet = assets.extra('foes'); if (!m || !sheet) return;
+        const m = face(st.v === 1 ? 'guarda_porta' : 'guarda_porta_amargo'), sheet = assets.extra('foes'); if (!m || !sheet) return;
         g.save(); g.beginPath(); g.rect(o.x - 17, o.y - 44, 34, 33); g.clip(); g.drawImage(sheet, m.x + (Math.floor(clock * 2) % 2) * m.w, m.y, m.w, m.h, Math.round(o.x - m.ax), Math.round(o.y + 24 - m.ay), m.w, m.h); g.restore();
         if (st.v === 2) kissHeart(g, o.x, o.y - 96, clock); else grin(g, o.x, o.y - 96, clock);
       });

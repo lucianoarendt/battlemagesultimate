@@ -6,10 +6,11 @@ import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
 import { KITCHEN, RELOGIO, TOWER } from './relogio-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
+import { FAIR, PARQUE, TOWN } from './parque-fim.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
 /** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. `sirene` e `cartao`: a primeira volta do dia e o escritório, no Relógio. `portao`, `fervura` e `abraco`: o balcão, o caldeirão das cartas e o último gesto do Ursão, no Parque. */
-export const MOMENTS = ['abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'chefe', 'metade', 'oitavo', 'abraco', 'fim'] as const;
+export const MOMENTS = ['abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'assinada', 'chefe', 'metade', 'oitavo', 'abraco', 'fim'] as const;
 export type Moment = (typeof MOMENTS)[number];
 /** Uma fala dita durante o jogo, sem pausar. */
 export type Said = readonly [who: Voice, text: string];
@@ -228,7 +229,7 @@ export const TALES: Record<DungeonId, Tale> = {
   },
   parque: {
     cut: 'parque1:',
-    entering: 'Atravessando a rua dos sorrisos…', first: ['foes', 'posters', 'ursao'], later: [], scenes: {}, boss: { name: 'O Ursão', music: 6 },
+    entering: 'Atravessando a rua dos sorrisos…', first: ['foes', 'posters', 'ursao', ...TOWN], later: FAIR.filter((n) => n.startsWith('cena_')), scenes: PARQUE, boss: { name: 'O Ursão', music: 6 },
     givers: { offer: 'Três frascos se abrem, e cada um guarda uma voz. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do frasco para levá-lo', wait: 'Os frascos esperam' },
     rescue: 'O Beijo da Amora faz o guarda abrir a porta, mas só pega em quem parou de sorrir.', half: 'Ele parou de sorrir. Quando ele se curvar, use o Beijo da Amora no peito dele.', bridge: 'A pontezinha desceu', away: '',
     souls: ['A Companhia engarrafa o que cada um sentia e vende de volta, em doses de uma hora.'],

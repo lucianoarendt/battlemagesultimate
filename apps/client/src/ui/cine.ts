@@ -132,11 +132,11 @@ export class Cine {
   dynamo(p: DynPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawDynamo(c, sheet, p), x, y, o); }
   /** O Cronômetro em pose, com os pés em `y`. */
   chrono(p: CroPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawChrono(c, sheet, p), x, y, o); }
-  /** O Ursão em pose, sentado em `y`. Ele tem folha própria, já no tamanho da cena. */
-  ursao(p: UrsPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawUrsao(c, sheet, p), x, y, o, { name: 'ursao', meta: ATLAS.ursao }); }
-  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet, own?: { name: string; meta: Sheet['meta'] }): void {
-    const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(own?.name ?? (k === 2 ? 'posters' : 'foes')); if (!img) return;
-    const sheet = { img, meta: own?.meta ?? (k === 2 ? POSTERS : FOES), k: own ? 1 : k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
+  /** O Ursão em pose, com o chão em `y`. `arms` tira os braços; `hide`, na pose, tira o resto. */
+  bear(p: UrsPose, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number; arms?: 'todos' | 'nenhum' } = {}): void { const img = this.assets.extra('ursao'); if (img) this.puppet((c) => drawUrsao(c, { img, meta: ATLAS.ursao, k: 1 }, p, o.arms), x, y, o, img); }
+  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number }, own?: HTMLImageElement): void {
+    const { g, tmp } = this, k = o.k ?? 1, img = own ?? this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
+    const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
     if (!o.tint) { on(g); return; }
     if (tmp.width < this.W || tmp.height < this.H) { tmp.width = Math.max(tmp.width, this.W); tmp.height = Math.max(tmp.height, this.H); }
     const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.imageSmoothingEnabled = false; t.clearRect(0, 0, tmp.width, tmp.height); on(t);

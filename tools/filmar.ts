@@ -22,10 +22,10 @@ try {
     const { Cine, paced } = await at<typeof import('../apps/client/src/ui/cine.ts')>('/src/ui/cine.ts'), { ATLAS, POSTERS, FOES, PROPS } = await at<typeof import('../apps/client/src/render/assets.ts')>('/src/render/assets.ts');
     let v = await at<unknown>(`/src/story/${file}.ts`); for (const k of names.split('.')) v = (v as Record<string, unknown>)[k];
     const all = (Array.isArray(v) ? v : [v]) as Shot[], shots = only === undefined ? all : [all[Number(only)]!];
-    bm.frame = () => undefined; const MAGOS = ['necromante', 'roberson', 'ignara', 'nivea', 'voltaire', 'cronos'] as const, need = new Set<string>(), extra = bm.assets.extra.bind(bm.assets), rows: Row[] = [], open = (l: readonly Shot[]): InstanceType<typeof Cine> => { const c = new Cine(bm.assets, l, () => undefined); document.querySelector('#ui')!.replaceChildren(c.el); return c; };
+    bm.frame = () => undefined; const MAGOS = ['necromante', 'roberson', 'ignara', 'nivea', 'voltaire', 'cronos', 'amora'] as const, need = new Set<string>(), extra = bm.assets.extra.bind(bm.assets), rows: Row[] = [], open = (l: readonly Shot[]): InstanceType<typeof Cine> => { const c = new Cine(bm.assets, l, () => undefined); document.querySelector('#ui')!.replaceChildren(c.el); return c; };
     for (const m of MAGOS) bm.assets.mage(m); while (MAGOS.some((m) => !bm.assets.mage(m))) await new Promise((r) => setTimeout(r, 40));
     (bm.assets as { extra: typeof extra }).extra = (n) => { need.add(n); return extra(n); };
-    const nameOf = new Map<unknown, string>([POSTERS, FOES, PROPS, ATLAS.relogio].flatMap((t) => Object.entries(t).map(([k, m]) => [m, k] as const)));
+    const nameOf = new Map<unknown, string>([POSTERS, FOES, PROPS, ATLAS.relogio, ATLAS.parque].flatMap((t) => Object.entries(t).map(([k, m]) => [m, k] as const)));
     // Primeira passada: descobre as folhas. Segunda: anota quem atua, com que pose e onde.
     for (const pass of [0, 1]) for (const shot of shots) {
       const s = paced(shot), c = open([s]), log: Record<string, { set: Set<string>; anims: Set<string>; x: number[] }> = {}, cam: number[] = []; let mark = '', since = 0, still = 0, now = '', t = 0;
@@ -46,7 +46,7 @@ try {
   console.log(`\n${what}: ${rows.length} planos, ${rows.reduce((n, r) => n + r.secs, 0).toFixed(1)} s\n`); let same = 0;
   rows.forEach((r, i) => {
     const [a, b] = r.cam, cam = Math.abs(a - b) < 0.03 ? `parada ${a.toFixed(2)}` : `${a < b ? 'aproxima' : 'afasta'} ${a.toFixed(2)}>${b.toFixed(2)}`, warn: string[] = []; same = b > a + 0.03 ? same + 1 : 0;
-    const dead = Object.entries(r.who).filter(([, w]) => w.idle && w.poses === 1 && w.walk < 6).map(([id]) => id).filter((id) => ['necromante', 'roberson', 'ignara', 'nivea', 'voltaire', 'cronos'].includes(id));
+    const dead = Object.entries(r.who).filter(([, w]) => w.idle && w.poses === 1 && w.walk < 6).map(([id]) => id).filter((id) => ['necromante', 'roberson', 'ignara', 'nivea', 'voltaire', 'cronos', 'amora'].includes(id));
     if (dead.length && r.secs > 3) warn.push(`estátua: ${dead.join(', ')}`); if (r.still > 2.5) warn.push(`${r.still.toFixed(1)} s sem ninguém mudar de pose ou lugar`); if (r.talk > 0.85) warn.push('texto quase o tempo todo'); if (same >= 3) warn.push(`${same}º plano seguido que só aproxima`); if (r.secs > 11) warn.push('plano longo');
     console.log(`${String(only ?? i).padStart(2)}  ${r.secs.toFixed(1).padStart(4)} s  câmera ${cam.padEnd(20)} fala ${String(Math.round(r.talk * 100)).padStart(3)}%  ${warn.length ? `! ${warn.join(' · ')}` : 'ok'}`);
   });

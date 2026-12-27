@@ -57,7 +57,7 @@ const BEAR: Record<string, Part> = {
   vao: [[108, 108, 54, 54], 1, (l) => {
     piece(l, (q) => { q.disc(0, 0, 47, BRASS[1]!); q.ring(0, 0, 45, 5, BRASS[3]!); q.disc(0, 0, 40, hex('#1a0812')); }); for (let i = 0; i < 12; i++) { const [x, y] = polar(0, 0, i * Math.PI / 6, 43); l.disc(x, y, 2, BRASS[0]!); }
     for (const [x, y, r] of [[-20, -18, 11], [21, -20, 9], [24, 14, 10], [-24, 12, 8]] as const) { for (let i = 0; i < 8; i++) { const [a, b] = polar(x, y, i * Math.PI / 4, r); l.disc(a, b, 2.4, IRON[1]!); } l.disc(x, y, r - 1, IRON[2]!); l.disc(x, y, r * 0.4, INK); }
-    for (const s of [-1, 1]) piece(l, (q) => { q.ball(s * 8, 6, 6.6, 8.4, ramp('#5a1020', '#a82838', '#e05858', '#ffb0a0')); q.disc(s * 8, 2, 3.6, hex('#2a0812')); q.rect(s * 8 - 6, 6, 12, 2, CREAM[3]!); });
+    for (const s of [-1, 1]) piece(l, (q) => { q.ball(s * 8, 6, 6.6, 8.4, ramp('#2e160c', '#5a2f1a', '#8a5030', '#c08452')); q.disc(s * 8, 2, 3.6, hex('#2a0812')); q.rect(s * 8 - 6, 6, 12, 2, hex('#3a1c10')); });
   }],
   /** A porta de fornalha, em forma de coração, com a dobradiça à esquerda: com cartas, e gasta. */
   porta: [[108, 104, 8, 52], 2, (l, f) => {

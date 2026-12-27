@@ -10,24 +10,24 @@ import { Img, type Ramp, hex, noise, ramp, seeded, tone } from './raster.ts';
 
 /** A arte das cenas do Relógio Partido: a família da Dalva em três anos de um dia só, a Crona amarrada, os closes e os lugares. */
 const TAU = Math.PI * 2, W = 760, H = 400;
-const CREAM = ramp('#a8946a', '#d8c69a', '#f4ead0', '#ffffff'), HAIR = ramp('#24140e', '#4a2c1a', '#7a4c2a', '#a87444'), FACE = ramp('#d89a7c', '#f0c0a0', '#fbdcc2', '#fff0e2'), DRESS = ramp('#5a1c22', '#94323a', '#cc5a54', '#f08a74');
-const BLUE = ramp('#16203a', '#26385e', '#3c588a', '#6484b4'), PLUM = ramp('#2a1430', '#4a2450', '#743c74', '#a8649c'), SLATE = ramp('#1c1e2a', '#343848', '#525868', '#7c8494'), MOSS = ramp('#1a2a20', '#2e4a38', '#4a6e54', '#7a9a78'), TIN = ramp('#3a3e4a', '#6a7080', '#a4acb8', '#e0e6ee');
-const shaded = (c: Ramp, x: number, y: number, wide: number, tall: number) => (px: number, py: number) => c[Math.max(0, Math.min(3, Math.round(2.4 - (px - x) / wide - (py - y) / tall)))]!;
+export const CREAM = ramp('#a8946a', '#d8c69a', '#f4ead0', '#ffffff'), HAIR = ramp('#24140e', '#4a2c1a', '#7a4c2a', '#a87444'), FACE = ramp('#d89a7c', '#f0c0a0', '#fbdcc2', '#fff0e2'), DRESS = ramp('#5a1c22', '#94323a', '#cc5a54', '#f08a74');
+export const BLUE = ramp('#16203a', '#26385e', '#3c588a', '#6484b4'), PLUM = ramp('#2a1430', '#4a2450', '#743c74', '#a8649c'), SLATE = ramp('#1c1e2a', '#343848', '#525868', '#7c8494'), MOSS = ramp('#1a2a20', '#2e4a38', '#4a6e54', '#7a9a78'), TIN = ramp('#3a3e4a', '#6a7080', '#a4acb8', '#e0e6ee');
+export const shaded = (c: Ramp, x: number, y: number, wide: number, tall: number) => (px: number, py: number) => c[Math.max(0, Math.min(3, Math.round(2.4 - (px - x) / wide - (py - y) / tall)))]!;
 /** Desenha com a origem deslocada: alguém no colo de alguém. */
-function within(l: Img, dx: number, dy: number, draw: () => void): void { const { ox, oy } = l; l.at(ox + Math.round(dx), oy + Math.round(dy)); draw(); l.at(ox, oy); }
+export function within(l: Img, dx: number, dy: number, draw: () => void): void { const { ox, oy } = l; l.at(ox + Math.round(dx), oy + Math.round(dy)); draw(); l.at(ox, oy); }
 /** Marmita de lata, com a alça. A âncora é a alça. */
 function lunch(q: Img, x: number, y: number): void { q.rect(x - 6, y + 4, 13, 9, TIN[2]!); q.rect(x - 6, y + 4, 13, 2, TIN[3]!); q.rect(x - 6, y + 8, 13, 1, TIN[1]!); q.line(x - 4, y + 4, x - 3, y, TIN[1]!); q.line(x + 4, y + 4, x + 3, y, TIN[1]!); q.line(x - 3, y, x + 3, y, TIN[2]!); }
 
 // ---- a Dalva. O vestido é o mesmo do primeiro dia; quem muda é ela.
 const LEG = [7, 9.6, 12.4, 15.4], BODY = [11, 11.8, 12.8, 14], HEAD = [8.8, 8.7, 8.5, 8.3];
-type Girl = 'anda' | 'leva' | 'poe' | 'alcanca' | 'cima' | 'entrega' | 'reta' | 'pulso';
+export type Girl = 'anda' | 'leva' | 'poe' | 'alcanca' | 'cima' | 'entrega' | 'reta' | 'pulso' | 'estende' | 'junta';
 /** `age` de 0 (seis anos) a 3 (nove). A altura dela em pontos é `tall(age)`. */
 export const tall = (age: number): number => LEG[age]! + BODY[age]! + 15.4;
-function girl(l: Img, age: number, act: Girl, f: number, gown: Ramp = DRESS, hair: Ramp = HAIR): void {
-  const walk = act === 'anda' || act === 'leva', p = (f / 6) * TAU, st = walk ? Math.sin(p) : 0, tip = act === 'alcanca' && age === 0 ? -2.4 : 0, b = (walk ? -Math.abs(Math.sin(p)) * 1.5 : 0) + tip, hip = -LEG[age]! + b, sh = hip - BODY[age]!, lean = act === 'poe' ? [3.4, 5, 1.6][f]! : act === 'entrega' ? [0, 2][f]! : walk ? 1 : 0, x = lean, r = HEAD[age]!, look = act === 'cima' || act === 'alcanca' ? -1.8 : act === 'reta' ? -0.6 : act === 'poe' || act === 'pulso' ? 1.6 : 0;
-  const far = act === 'leva' ? [x + 9, sh + 7] : act === 'poe' ? [x + [12, 13, 8][f]!, sh + [7, 10, 5][f]!] : act === 'entrega' ? [x + [6, 13][f]!, sh + [8, 5][f]!] : act === 'pulso' ? [x + 5, sh + 8] : [x + 6 - st * 3, sh + 10];
-  const near = act === 'leva' ? [x + 10, sh + 8] : act === 'poe' ? [x + [13, 15, 8][f]!, sh + [8, 11, 7][f]!] : act === 'alcanca' ? [x + 14, sh - (age > 1 ? 9 : 14) - f] : act === 'entrega' ? [x + [7, 14][f]!, sh + [9, 6][f]!] : act === 'pulso' ? [x + 7, sh + 7] : [x - 6 + st * 3, sh + 10];
-  for (const s of [-1, 1]) piece(l, (q) => { const fx = s * 2.6 + s * st * 5, lift = Math.max(0, s * Math.cos(p)) * (walk ? 2 : 0); q.limb(s * 2.4, hip + 1, fx, -3 - lift, 2.1, 1.9, FACE); q.limb(fx, -5 - lift, fx, -2 - lift, 2.2, 2.2, CREAM); q.rect(fx - 2, -2 - lift, 6, 3, LEATHER[1]!); });
+export function girl(l: Img, age: number, act: Girl, f: number, gown: Ramp = DRESS, hair: Ramp = HAIR, shoe: Ramp = LEATHER): void {
+  const walk = act === 'anda' || act === 'leva', p = (f / 6) * TAU, st = walk ? Math.sin(p) : 0, tip = act === 'alcanca' && age === 0 ? -2.4 : 0, b = (walk ? -Math.abs(Math.sin(p)) * 1.5 : 0) + tip, hip = -LEG[age]! + b, sh = hip - BODY[age]!, lean = act === 'poe' ? [3.4, 5, 1.6][f]! : act === 'entrega' || act === 'estende' ? [0, 2][f]! : walk ? 1 : 0, x = lean, r = HEAD[age]!, look = act === 'cima' || act === 'alcanca' ? -1.8 : act === 'reta' ? -0.6 : act === 'poe' || act === 'pulso' ? 1.6 : act === 'junta' ? 1 : 0;
+  const far = act === 'leva' ? [x + 9, sh + 7] : act === 'poe' ? [x + [12, 13, 8][f]!, sh + [7, 10, 5][f]!] : act === 'entrega' || act === 'estende' ? [x + [6, 13][f]!, sh + [8, 5][f]!] : act === 'pulso' || act === 'junta' ? [x + 5, sh + 8] : [x + 6 - st * 3, sh + 10];
+  const near = act === 'leva' ? [x + 10, sh + 8] : act === 'poe' ? [x + [13, 15, 8][f]!, sh + [8, 11, 7][f]!] : act === 'alcanca' ? [x + 14, sh - (age > 1 ? 9 : 14) - f] : act === 'entrega' || act === 'estende' ? [x + [7, 14][f]!, sh + [9, 6][f]!] : act === 'pulso' || act === 'junta' ? [x + 7, sh + 7] : [x - 6 + st * 3, sh + 10];
+  for (const s of [-1, 1]) piece(l, (q) => { const fx = s * 2.6 + s * st * 5, lift = Math.max(0, s * Math.cos(p)) * (walk ? 2 : 0); q.limb(s * 2.4, hip + 1, fx, -3 - lift, 2.1, 1.9, FACE); q.limb(fx, -5 - lift, fx, -2 - lift, 2.2, 2.2, CREAM); q.rect(fx - 2, -2 - lift, 6, 3, shoe[1]!); if (shoe !== LEATHER) q.rect(fx, -2 - lift, 3, 1, shoe[3]!); });
   piece(l, (q) => { q.limb(x + 3, sh + 3, far[0]!, far[1]!, 2, 1.8, gown); q.ball(far[0]!, far[1]!, 1.9, 1.8, FACE); });
   const hem = sh + 15 - (age ? 0 : 0.6); piece(l, (q) => { q.poly([[x - 4.6, sh + 1], [x + 4.6, sh + 1], [x * 0.6 + 8 + st, hem], [x * 0.6 - 8 + st, hem]], shaded(gown, x, sh + 6, 7, 14)); q.line(x * 0.6 - 8 + st, hem - 1, x * 0.6 + 8 + st, hem - 1, CREAM[1]!); });
   if (act === 'leva' || (act === 'poe' && f < 2)) piece(l, (q) => { q.ball(near[0]! + 4, near[1]! - 2, 8, 2.8, CREAM, 0.2); q.ball(near[0]! + 4, near[1]! - 2.6, 4.6, 1.4, CREAM, -0.2); });
@@ -47,33 +47,38 @@ function asleep(l: Img, f: number): void {
 }
 
 // ---- os adultos
-interface Look { coat: Ramp; legs: Ramp; hat: 'bone' | 'lenco' | 'viseira'; /** 0 sem barba, 1 bigode, 2 três anos de barba. */ beard: 0 | 1 | 2; skirt?: boolean }
-type V = readonly [number, number];
-interface Do { step?: number; ph?: number; bob?: number; lean?: number; bow?: number; near?: V; far?: V; /** Joelhos dobrados, de 0 a 1. */ squat?: number; shut?: boolean }
-const NONATO: Look = { coat: BLUE, legs: SLATE, hat: 'bone', beard: 1 }, WORN: Look = { ...NONATO, beard: 2 }, IVONE: Look = { coat: PLUM, legs: SLATE, hat: 'lenco', beard: 0, skirt: true }, CLERK: Look = { coat: MOSS, legs: SLATE, hat: 'viseira', beard: 1 };
+export interface Look { coat: Ramp; legs: Ramp; hat: 'bone' | 'lenco' | 'viseira' | 'quepe' | 'nada'; /** O cabelo de quem não cobre a cabeça. */ hair?: Ramp; /** 0 sem barba, 1 bigode, 2 três anos de barba. */ beard: 0 | 1 | 2; skirt?: boolean }
+export type V = readonly [number, number];
+export interface Do { step?: number; ph?: number; bob?: number; lean?: number; bow?: number; near?: V; far?: V; /** Joelhos dobrados, de 0 a 1. */ squat?: number; shut?: boolean; /** O sorriso do perfume: largo, e igual em todo mundo. */ grin?: boolean; /** Sentado no chão, com os joelhos dobrados, ou ajoelhado. */ down?: 'senta' | 'ajoelha' }
+export const NONATO: Look = { coat: BLUE, legs: SLATE, hat: 'bone', beard: 1 }, WORN: Look = { ...NONATO, beard: 2 }, IVONE: Look = { coat: PLUM, legs: SLATE, hat: 'lenco', beard: 0, skirt: true }, CLERK: Look = { coat: MOSS, legs: SLATE, hat: 'viseira', beard: 1 };
 /** Adulto de lado, para a direita. As mãos são pontos a partir do ombro; `held` entra entre o corpo e o braço da frente. */
-function adult(l: Img, k: Look, d: Do, held?: (shoulder: V, head: V) => void): void {
-  const { step = 0, ph = 0, lean = 0, bow = 0, squat = 0 } = d, hip = -17 + (d.bob ?? 0) + squat * 7, sh = hip - 18 + squat * 2, x = lean, near = d.near ?? [-2 + step * 5, 15], far = d.far ?? [3 - step * 5, 15], hx = x + 1 + bow * 7, hy = sh - 7 + bow * 5;
-  for (const s of [-1, 1]) piece(l, (q) => { const fx = s * 2.6 + s * step * 8, lift = Math.max(0, s * Math.cos(ph)) * Math.abs(step) * 3, kx = (s * 1.6 + fx) / 2 + 1.4 + squat * 6; q.limb(s * 1.6, hip, kx, hip * 0.48 - lift, 3, 2.6, k.legs); q.limb(kx, hip * 0.48 - lift, fx, -2.4 - lift, 2.6, 2.3, k.legs); q.limb(fx - 0.6, -1.4 - lift, fx + 4, -1.2 - lift, 2.2, 1.7, LEATHER); });
+export function adult(l: Img, k: Look, d: Do, held?: (shoulder: V, head: V) => void): void {
+  const { step = 0, ph = 0, lean = 0, bow = 0, squat = 0 } = d, hip = (d.down === 'senta' ? -5 : d.down ? -12 : -17) + (d.bob ?? 0) + squat * 7, sh = hip - 18 + squat * 2, x = lean, near = d.near ?? [-2 + step * 5, 15], far = d.far ?? [3 - step * 5, 15], hx = x + 1 + bow * 7, hy = sh - 7 + bow * 5;
+  if (d.down === 'senta') for (const s of [-1, 1]) piece(l, (q) => { const kx = 10 + s, ky = -10 - s * 0.6, fx = 17 + s * 2.4; q.limb(1, hip + 1, kx, ky, 3.2, 2.7, k.legs); q.limb(kx, ky, fx - 1, -2.4, 2.7, 2.2, k.legs); q.limb(fx - 1, -1.4, fx + 3.6, -2, 2.1, 1.7, LEATHER); });
+  else if (d.down) for (const s of [-1, 1]) piece(l, (q) => { const kx = 4 + s * 2; q.limb(s, hip, kx, -2.6, 3.1, 2.7, k.legs); q.limb(kx, -2.4, -8 + s, -2.2, 2.6, 2.2, k.legs); q.limb(-8 + s, -2.6, -10 + s, -0.6, 2, 1.7, LEATHER); });
+  else for (const s of [-1, 1]) piece(l, (q) => { const fx = s * 2.6 + s * step * 8, lift = Math.max(0, s * Math.cos(ph)) * Math.abs(step) * 3, kx = (s * 1.6 + fx) / 2 + 1.4 + squat * 6; q.limb(s * 1.6, hip, kx, hip * 0.48 - lift, 3, 2.6, k.legs); q.limb(kx, hip * 0.48 - lift, fx, -2.4 - lift, 2.6, 2.3, k.legs); q.limb(fx - 0.6, -1.4 - lift, fx + 4, -1.2 - lift, 2.2, 1.7, LEATHER); });
   piece(l, (q) => { q.limb(x + 4, sh + 4, x + 4 + (far[0] - 1) * 0.55, sh + 4 + far[1] * 0.5, 2.8, 2.5, k.coat); q.limb(x + 4 + (far[0] - 1) * 0.55, sh + 4 + far[1] * 0.5, x + 4 + far[0], sh + 3 + far[1], 2.5, 2.2, k.coat); q.ball(x + 4 + far[0], sh + 3 + far[1], 2.4, 2.3, SKIN); });
-  const skirt = k.skirt ? 13 : 7; piece(l, (q) => { q.poly([[-9 - (k.skirt ? 1.5 : 0) + step, hip + skirt], [8 + (k.skirt ? 1.5 : 0) + step, hip + skirt], [x + 7.6, sh + 4], [x + 4, sh], [x - 5, sh], [x - 8, sh + 4]], shaded(k.coat, x, sh + 6, 7.4, 26)); if (k.skirt) q.poly([[1 + step, hip + skirt - 2], [8.4 + step, hip + skirt - 2], [x + 7, sh + 9], [x + 1, sh + 9]], CREAM[1]!); else { q.rect(-8 + x * 0.3, hip - 1, 16, 2.4, LEATHER[1]!); q.rect(1 + x * 0.3, hip - 1.4, 3, 3, BRASS[2]!); } });
+  const skirt = d.down === 'senta' ? 3 : k.skirt ? 13 : 7; piece(l, (q) => { q.poly([[-9 - (k.skirt ? 1.5 : 0) + step, hip + skirt], [8 + (k.skirt ? 1.5 : 0) + step, hip + skirt], [x + 7.6, sh + 4], [x + 4, sh], [x - 5, sh], [x - 8, sh + 4]], shaded(k.coat, x, sh + 6, 7.4, 26)); if (k.skirt && !d.down) q.poly([[1 + step, hip + skirt - 2], [8.4 + step, hip + skirt - 2], [x + 7, sh + 9], [x + 1, sh + 9]], CREAM[1]!); else { q.rect(-8 + x * 0.3, hip - 1, 16, 2.4, LEATHER[1]!); q.rect(1 + x * 0.3, hip - 1.4, 3, 3, BRASS[2]!); } });
+  if (k.skirt && d.down === 'senta') piece(l, (q) => { q.poly([[-7, 0], [-8, hip - 3], [2, hip - 6], [11, -13], [15, -10], [19, 0]], shaded(k.coat, 3, -6, 10, 14)); q.line(11, -12, 14, -1, k.coat[0]!); });
   if (k.hat === 'lenco') piece(l, (q) => q.ball(hx - 1, hy - 1, 7.6, 7.6, CREAM)); piece(l, (q) => q.ball(hx, hy, 6.2, 6.6, SKIN));
   if (k.beard === 2) piece(l, (q) => { q.poly([[hx - 4, hy + 1], [hx + 6.4, hy + 1.6], [hx + 6, hy + 7], [hx + 2, hy + 11], [hx - 3, hy + 7]], shaded(ramp('#2a1c18', '#4a3228', '#6e5244', '#a08a78'), hx, hy + 5, 6, 9)); }); if (k.beard) l.rect(hx + 1.4, hy + 2.6, 5.4, 1.8, ramp('#2a1c18', '#4a3228')[k.beard === 2 ? 1 : 0]!);
-  if (d.shut) l.line(hx + 2, hy - 0.4, hx + 4.4, hy - 0.4, INK); else l.rect(hx + 2.4, hy - 1.4, 2, 2.4, INK); if (!k.beard) l.line(hx + 3, hy + 3.4, hx + 5, hy + 3.4, hex('#7a4030'));
+  if (d.shut) l.line(hx + 2, hy - 0.4, hx + 4.4, hy - 0.4, INK); else l.rect(hx + 2.4, hy - 1.4, 2, 2.4, INK); if (d.grin) { l.poly([[hx + 0.4, hy + 2.6], [hx + 6.4, hy + 2], [hx + 5.4, hy + 5.4], [hx + 2, hy + 5.6]], hex('#ffffff')); l.line(hx + 0.4, hy + 2.6, hx + 6.2, hy + 2, INK); l.disc(hx - 0.4, hy + 2, 1.7, hex('#ff7aa8', 200)); } else if (!k.beard) l.line(hx + 3, hy + 3.4, hx + 5, hy + 3.4, hex('#7a4030'));
   if (k.hat === 'bone') piece(l, (q) => { q.fill(hx - 8, hy - 11, hx + 8, hy - 1, (px, py) => (((px - hx + 0.5) / 7.4) ** 2 + ((py - hy + 2) / 7.6) ** 2 < 1 ? SLATE[px < hx ? 3 : 2]! : null)); q.rect(hx, hy - 3, 10, 2, SLATE[1]!); });
   if (k.hat === 'lenco') piece(l, (q) => { q.fill(hx - 8, hy - 9, hx + 7, hy + 5, (px, py) => (((px - hx + 1) / 7.8) ** 2 + ((py - hy + 1) / 8) ** 2 < 1 && (px < hx - 1.6 || py < hy - 3.2) ? CREAM[px < hx - 3 ? 2 : 1]! : null)); q.lock(hx - 7, hy + 3, hx - 11, hy + 5, hx - 11, hy + 9, 2.2, CREAM); });
+  if (k.hat === 'nada') { const r = k.hair ?? HAIR; piece(l, (q) => { q.fill(hx - 8, hy - 9, hx + 7, hy + 3, (px, py) => (((px - hx + 0.8) / 7.2) ** 2 + ((py - hy + 1) / 7.8) ** 2 < 1 && (px < hx - 2.4 || py < hy - 3.6) ? r[px < hx - 2 ? 2 : 1]! : null)); }); }
+  if (k.hat === 'quepe') piece(l, (q) => { q.fill(hx - 7, hy - 5, hx - 2, hy + 2, () => HAIR[1]!); q.poly([[hx - 7.4, hy - 3], [hx - 8.4, hy - 9], [hx + 8, hy - 11], [hx + 7, hy - 3.4]], shaded(k.coat, hx, hy - 7, 7, 8)); q.rect(hx - 7.4, hy - 4.6, 15, 1.8, k.legs[0]!); q.poly([[hx + 3, hy - 3], [hx + 11.4, hy - 1.6], [hx + 10.6, hy - 0.4], [hx + 3, hy - 1.6]], INK); q.disc(hx + 4.6, hy - 7, 1.7, BRASS[3]!); });
   if (k.hat === 'viseira') { l.fill(hx - 7, hy - 8, hx + 6, hy - 2, (px, py) => (((px - hx) / 6.6) ** 2 + ((py - hy) / 7) ** 2 < 1 ? HAIR[1]! : null)); piece(l, (q) => { q.rect(hx - 6.6, hy - 4, 13, 2, INK); q.poly([[hx + 3, hy - 4], [hx + 12, hy - 2], [hx + 11, hy - 0.4], [hx + 3, hy - 2]], hex('#4ad08a')); }); }
   held?.([x, sh], [hx, hy]);
   piece(l, (q) => { const ex = x - 4 + (near[0] + 2) * 0.5 - 1, ey = sh + 4 + near[1] * 0.5; q.limb(x - 4, sh + 4, ex, ey, 3, 2.7, k.coat); q.limb(ex, ey, x - 2 + near[0], sh + 3 + near[1], 2.7, 2.3, k.coat); }); piece(l, (q) => q.ball(x - 2 + near[0], sh + 3 + near[1], 2.6, 2.5, SKIN));
 }
-const stroll = (f: number, amp = 1): Do => { const ph = (f / 6) * TAU; return { ph, step: Math.sin(ph) * amp, bob: -Math.abs(Math.sin(ph)) * 1.7 * amp, lean: 1 }; };
+export const stroll = (f: number, amp = 1): Do => { const ph = (f / 6) * TAU; return { ph, step: Math.sin(ph) * amp, bob: -Math.abs(Math.sin(ph)) * 1.7 * amp, lean: 1 }; };
 /** Manhã do primeiro dia: abaixa, sobe com ela, passa do ponto e assenta num braço só. */
 function lift(l: Img, f: number): void {
   const d: Do = [{ squat: 1, lean: 5, near: [15, 10] as V, bow: 0.3 }, { squat: 0.6, lean: 3, near: [15, 6] as V, bow: 0.2 }, { lean: -2, near: [15, -4] as V, bob: -1 }, { lean: -3, near: [14, -10] as V, bob: -2 }, { lean: -2, near: [12, 4] as V }, { lean: -2, near: [12, 5] as V, bob: 1 }][f]!, at = [[17, 0], [16, -9], [14, -26], [13, -33], [12, -20], [12, -19]][f]!;
   adult(l, NONATO, { ...d, far: [-4, 14] }, () => within(l, at[0]!, at[1]!, () => girl(l, 0, f > 1 ? 'cima' : 'reta', 0)));
 }
 /** A Dalva de nove anos, dormindo no colo, peito com peito: a cabeça no ombro dele, o braço por cima, e as pernas compridas soltas. (x, y) é o ombro dele; `sway` balança o que pende. */
-function limp(l: Img, x: number, y: number, sway: number, fold = 0): void {
+export function limp(l: Img, x: number, y: number, sway: number, fold = 0): void {
   for (const s of [1, 0]) piece(l, (q) => { const hx = x + 12 - s, kx = x + 16.4 + s * 2.6 + sway * 0.25 - fold * 2, ky = y + 23.5 - s - fold * 2, fx = kx - 3.4 + sway + fold * 9, fy = y + 30.5 - s - fold * 6; q.limb(hx, y + 18, kx, ky, 3, 2.6, FACE); q.limb(kx, ky, fx, fy, 2.4, 2, FACE); q.limb(kx + (fx - kx) * 0.55, ky + (fy - ky) * 0.55, fx, fy, 2.3, 2.2, CREAM); q.limb(fx - 0.6, fy + 0.8, fx + 1.6 + fold, fy + 3.4 - fold * 2, 2.1, 1.5, LEATHER); });
   piece(l, (q) => q.poly([[x + 4, y + 3], [x + 11, y + 1], [x + 17, y + 6], [x + 19, y + 16], [x + 17, y + 23], [x + 6, y + 23], [x + 4, y + 14]], shaded(DRESS, x + 11, y + 10, 8, 15)));
   x += 3.4; y += 2.6; // a cabeça escorrega do ombro, e o rosto dele fica à vista
@@ -93,19 +98,19 @@ function heft(l: Img, f: number): void {
   adult(l, WORN, d[f]!, f > 2 ? (sh) => { at = sh; limp(l, sh[0], sh[1], 0, f === 3 ? 1 : 0); } : undefined); if (f > 2) clasped(l, at[0], at[1], 0);
 }
 const carry = (l: Img, f: number): void => { const sway = -Math.sin((f / 6) * TAU - 0.7) * 2; let at: V = [0, 0]; adult(l, WORN, { ...stroll(f, 0.62), lean: -3, near: [18, 18], far: [13, 8], bow: -0.2 }, (sh) => { at = sh; limp(l, sh[0], sh[1], sway); }); clasped(l, at[0], at[1], sway); };
-const shoes = (q: Img, x: number, y: number): void => { for (const k of [0, 6]) { q.limb(x + k - 2, y, x + k + 3, y + 0.4, 2, 1.7, LEATHER); q.ball(x + k - 2, y - 1.4, 2, 2, LEATHER); q.set(x + k + 0.6, y - 1.6, DRESS[3]!); } };
+export const shoes = (q: Img, x: number, y: number): void => { for (const k of [0, 6]) { q.limb(x + k - 2, y, x + k + 3, y + 0.4, 2, 1.7, LEATHER); q.ball(x + k - 2, y - 1.4, 2, 2, LEATHER); q.set(x + k + 0.6, y - 1.6, DRESS[3]!); } };
 /** Fila de gente da fábrica, cada um com o seu casaco e os mesmos três anos na barba. */
-const CREW: readonly Look[] = [{ coat: LEATHER, legs: SLATE, hat: 'bone', beard: 2 }, { coat: MOSS, legs: BLUE, hat: 'lenco', beard: 0, skirt: true }, { coat: SLATE, legs: BLUE, hat: 'bone', beard: 0 }];
+export const CREW: readonly Look[] = [{ coat: LEATHER, legs: SLATE, hat: 'bone', beard: 2 }, { coat: MOSS, legs: BLUE, hat: 'lenco', beard: 0, skirt: true }, { coat: SLATE, legs: BLUE, hat: 'bone', beard: 0 }];
 
 // ---- os magos da cena
 const NIGHT = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4'), BOOT = ramp('#0e0d18', '#1f1c2e', '#36314c', '#5a5478');
 /** Um mago em tamanho de cartaz, na pose que a cena pede. Cada item é o gesto de base com o que muda nele. */
-type Act = Partial<Pose> & { from?: Anim };
-function mage(id: MageId, dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite {
+export type Act = Partial<Pose> & { from?: Anim };
+export function mage(id: MageId, dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite {
   return { ax: 34 * 3, ay: 80 * 3, frames: list.map(({ from = 'idle', f = 0, ...a }, i) => { const l = frame(3); MAGE_ART[id](l, dir, { ...pose(from, f), ...(from === 'idle' && { bob: 0, up: 0, nod: 0 }), ...a }); over?.(l, i); const cut = new Img(76, 88, 3); cut.blit(l, (34 - FOOT_X) * 3, (80 - FOOT_Y) * 3); return cut; }) };
 }
-const crona = (dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite => mage('cronos', dir, list.map((a) => ({ bare: true, ...a })), over);
-const steps = (o: Act = {}): Act[] => Array.from({ length: 8 }, (_, f) => ({ from: 'walk', f, ...o }));
+export const crona = (dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite => mage('cronos', dir, list.map((a) => ({ bare: true, ...a })), over);
+export const steps = (o: Act = {}): Act[] => Array.from({ length: 8 }, (_, f) => ({ from: 'walk', f, ...o }));
 /** O braço que a corda levanta: passa pela frente do cabelo, com o nó no pulso. */
 function hoisted(l: Img, [x, y]: V): void {
   piece(l, (q) => q.limb(-6, -21, x + 1, y + 6, 3, 3.6, ROBE)); piece(l, (q) => q.ball(x, y, 2.3, 2.3, FACE)); l.rect(x - 2, y + 3, 6, 1.4, GOLD[2]!); piece(l, (q) => q.rect(x - 2.4, y + 0.8, 5, 2, ROPE[2]!));
@@ -121,7 +126,7 @@ function seiza(l: Img): void {
   piece(l, (q) => q.limb(-20, 5, 24, 5, 1.2, 1.2, LEATHER, 0.3)); piece(l, (q) => { q.limb(23, 5, 29, 2, 1.2, 1, BRASS); q.limb(23, 5, 29, 7, 1.2, 1, BRASS); q.limb(29, 2, 34, 3.6, 1, 0.6, BRASS); q.limb(29, 7, 34, 6, 1, 0.6, BRASS); }); l.disc(29.6, 4.6, 2.2, hex('#ffe95e')); l.disc(29.6, 4.6, 1.2, hex('#fffde0'));
 }
 const pot = (l: Img, x: number, y: number, tilt: number): void => piece(l, (q) => { q.ball(x, y, 5, 4.2, CREAM); q.limb(x + 4, y, x + 9, y - 3 + tilt * 5, 1.6, 1.1, CREAM); q.ball(x, y - 4, 2.6, 1.4, CREAM); q.set(x, y - 6, BRASS[2]!); q.rect(x - 4, y - 0.6, 8, 1, hex('#7437c4')); });
-const mug = (l: Img, x: number, y: number): void => piece(l, (q) => { q.poly([[x - 3, y - 3], [x + 4, y - 3], [x + 3, y + 2], [x - 2, y + 2]], CREAM[2]!); q.rect(x + 4, y - 2, 2, 2, CREAM[1]!); q.rect(x - 5, y + 2, 11, 1.4, CREAM[1]!); });
+export const mug = (l: Img, x: number, y: number): void => piece(l, (q) => { q.poly([[x - 3, y - 3], [x + 4, y - 3], [x + 3, y + 2], [x - 2, y + 2]], CREAM[2]!); q.rect(x + 4, y - 2, 2, 2, CREAM[1]!); q.rect(x - 5, y + 2, 11, 1.4, CREAM[1]!); });
 
 // ---- closes
 const ROBE = ramp('#1c1038', '#2e1c5a', '#4a3080', '#6a4aa8'), GOLD = ramp('#7a5716', '#bd8c2c', '#f0c552', '#fff3b0'), ROPE = ramp('#4a3418', '#7a5a2c', '#b08a4c', '#dcc088');

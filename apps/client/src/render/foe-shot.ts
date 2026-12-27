@@ -22,7 +22,7 @@ export function foeShot(sm: Summon, time: number): FoeShot {
     if (lidded(sm) && !(act && e.wind > 0)) return { sprite: 'caixa_walk', frame: Math.floor(step * 6) % 23 === 0 ? 5 : 0 };
     if (!act) return { sprite: 'caixa_hit', frame: 2 };
   }
-  const id = def.vial && e.broke ? `${sm.s}_serio` : sm.s;
+  const id = def.vial && e.broke ? 'amargo' : sm.s;
   if (stopped(sm)) return { sprite: `${sm.s}_parado`, frame: Math.floor(step * 2) % 2 }; // sem corda, com as costas abertas
   if (act) {
     const ready = { sprite: `${id}_wind`, frame: 1 }, rest = secs(act.after), left = e.after - rest;
