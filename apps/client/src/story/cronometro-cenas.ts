@@ -94,7 +94,7 @@ const breaking: Shot[] = [
     draw(s, t) {
       const move = span(t, 6.9, 8.6), x = track(t, [6.9, 262], [8.5, 440]), f = act(t, [6.4, 1], [6.8, 0], [8.4, 1], [8.7, 2]);
       stage(s, camera(t, [0, [412, 262, 2.8]], [0.9, [412, 262, 2.8]], [2.4, [262, 278, 1.66]], [6.4, [258, 278, 1.72]], [8.6, [300, 276, 1.6]], [10, [300, 276, 1.6]], [12.6, [396, 262, 2.3]]), () => kitchen(s, { t, hour: 21.1, plates: [t < 6.5 ? 1 : -1, 1, t < 8.6 ? 0 : 1], candle: 9, front: () => {
-        person(s, 'volt_senta', act(t, [0, 0], [1.4, 1], [3.7, 0], [7, 1], [8.8, 0]), 152, FLOOR + 10); if (t >= 6.4 && t < 9.4) { if (move > 0 && move < 1) person(s, 'dalva_3_leva', act(t, [6.9, steps(6), 8]), x, FLOOR + 12); else person(s, 'dalva_3_poe', f, x, FLOOR + 12); } else person(s, 'dalva_3_reta', 0, t < 6.4 ? 262 : 440, FLOOR + 12, { flip: t < 6.4 ? t > 0.9 : t > 9.9 && t < 11.2 });
+        person(s, 'volt_senta', act(t, [0, [0, 1], 0.8], [2.2, 2], [6.4, 0], [7.2, 2], [9.6, [0, 1], 0.8]), 152, FLOOR + 10); if (t >= 6.4 && t < 9.4) { if (move > 0 && move < 1) person(s, 'dalva_3_leva', act(t, [6.9, steps(6), 8]), x, FLOOR + 12); else person(s, 'dalva_3_poe', f, x, FLOOR + 12); } else person(s, 'dalva_3_reta', 0, t < 6.4 ? 262 : 440, FLOOR + 12, { flip: t < 6.4 ? t > 0.9 : t > 9.9 && t < 11.2 });
       } }));
     },
   },

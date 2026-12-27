@@ -89,6 +89,7 @@ const shoes = (q: Img, x: number, y: number): void => { for (const k of [0, 6]) 
 const CREW: readonly Look[] = [{ coat: LEATHER, legs: SLATE, hat: 'bone', beard: 2 }, { coat: MOSS, legs: BLUE, hat: 'lenco', beard: 0, skirt: true }, { coat: SLATE, legs: BLUE, hat: 'bone', beard: 0 }];
 
 // ---- os magos da cena
+const NIGHT = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4'), BOOT = ramp('#0e0d18', '#1f1c2e', '#36314c', '#5a5478');
 /** Um mago em tamanho de cartaz, na pose que a cena pede. Cada item é o gesto de base com o que muda nele. */
 type Act = Partial<Pose> & { from?: Anim };
 function mage(id: MageId, dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite {
@@ -99,6 +100,13 @@ const steps = (o: Act = {}): Act[] => Array.from({ length: 8 }, (_, f) => ({ fro
 /** O braço que a corda levanta: passa pela frente do cabelo, com o nó no pulso. */
 function hoisted(l: Img, [x, y]: V): void {
   piece(l, (q) => q.limb(-6, -21, x + 1, y + 6, 3, 3.6, ROBE)); piece(l, (q) => q.ball(x, y, 2.3, 2.3, FACE)); l.rect(x - 2, y + 3, 6, 1.4, GOLD[2]!); piece(l, (q) => q.rect(x - 2.4, y + 0.8, 5, 2, ROPE[2]!));
+}
+/** Pernas cruzadas na frente do casaco: as coxas abrem, as canelas voltam para o meio e as botas saem dos lados. */
+function crossed(l: Img): void {
+  l.d.fill(0, Math.round((l.oy + 1.4) * l.s) * l.w * 4); // o que passaria do chão
+  piece(l, (q) => q.poly([[-17, 1], [-13, -8], [13, -8], [17, 1]], shaded(NIGHT, 0, -4, 16, 10)));
+  for (const s of [1, -1]) { piece(l, (q) => { q.limb(s * 4, -8, s * 15, -5, 4, 3.6, NIGHT); }); piece(l, (q) => { q.limb(s * 14.6, -4, -s * 3, -1.6, 3.2, 2.6, BOOT); q.limb(-s * 3, -1.8, -s * 8, -1, 2.9, 2.3, SLATE); }); }
+  piece(l, (q) => { q.ball(-14, -8, 2.8, 2.5, SLATE); for (const x of [-16, -14, -12]) q.limb(x, -8, x - 0.6, -5, 1, 0.8, SLATE); });
 }
 const pot = (l: Img, x: number, y: number, tilt: number): void => piece(l, (q) => { q.ball(x, y, 5, 4.2, CREAM); q.limb(x + 4, y, x + 9, y - 3 + tilt * 5, 1.6, 1.1, CREAM); q.ball(x, y - 4, 2.6, 1.4, CREAM); q.set(x, y - 6, BRASS[2]!); q.rect(x - 4, y - 0.6, 8, 1, hex('#7437c4')); });
 const mug = (l: Img, x: number, y: number): void => piece(l, (q) => { q.poly([[x - 3, y - 3], [x + 4, y - 3], [x + 3, y + 2], [x - 2, y + 2]], CREAM[2]!); q.rect(x + 4, y - 2, 2, 2, CREAM[1]!); q.rect(x - 5, y + 2, 11, 1.4, CREAM[1]!); });
@@ -178,7 +186,8 @@ export const CLOCK_POSTERS: Record<string, PropSprite> = {
   /** Um dedo na frente da boca. */
   volt_psiu: mage('voltaire', 'down', [{ still: true, nod: 1 }], (l) => { piece(l, (q) => { q.limb(-7, -30, -12, -22, 2.6, 2.6, BLUE); q.limb(-12, -22, -3, -34, 2.6, 2.4, BLUE); }); piece(l, (q) => { q.ball(-2, -36, 2.6, 2.4, SLATE); q.limb(-1.4, -37, -0.6, -42, 1.2, 1.1, SLATE); }); }),
   volt_tras: mage('voltaire', 'up', [{}, { bob: 1, f: 2 }]),
-  /** Sentado no chão: 0 e 1. */ volt_senta: mage('voltaire', 'front', [{ fall: 0.62, bob: 12, free: 2 }, { fall: 0.62, bob: 12.6, free: 2, nod: 2 }]),
+  /** Sentado no chão, de pernas cruzadas e com a mão no joelho: 0 e 1 respira, 2 ergue o rosto para quem está em pé. */
+  volt_senta: mage('voltaire', 'front', ([{}, { up: -0.6, nod: 1.4 }, { nod: -2 }] as Act[]).map((a) => ({ still: true, bob: 15, free: -4, reach: 1, ...a, up: 7 + (a.up ?? 0) })), crossed),
   /** De frente, com a mão livre para a esquerda: 0 caída, 1 no meio, 2 levantada, olhando para ela, 3 levantada, olhando para a frente. */
   necro_pega: mage('necromante', 'down', [{ nod: 2 }, { free: 7, nod: 3 }, { free: 14, nod: 3 }, { free: 14 }]), volt_linha: mage('voltaire', 'down', [{ nod: 3 }, { free: 7, nod: 3 }, { free: 14, nod: 3 }, { free: 14 }].map((a) => ({ still: true, ...a }))),
   bule: set(32, 24, 14, 16, 2, (l, f) => pot(l, 0, 0, f), 3), xicarinha: set(20, 14, 10, 9, 1, (l) => mug(l, 0, 0), 3), banquinho: set(28, 18, 14, 15, 1, stool, 3), sapatinhos: set(40, 24, 18, 20, 1, (l) => { for (const [x, y] of [[-6, -2], [3, 0]] as const) piece(l, (q) => { q.poly([[x - 5, y], [x - 5, y - 9], [x + 1, y - 9], [x + 2, y - 5], [x + 9, y - 3], [x + 9, y]], shaded(LEATHER, x, y - 5, 8, 8)); q.rect(x - 6, y, 16, 1.6, LEATHER[0]!); q.line(x + 1, y - 6, x + 4, y - 4.6, DRESS[3]!); q.ball(x - 2, y - 9, 3, 1, LEATHER, -0.6); }); }, 3), marmita: set(24, 20, 12, 5, 1, (l) => piece(l, (q) => lunch(q, 0, 0)), 3),
