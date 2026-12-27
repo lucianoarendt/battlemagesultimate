@@ -4,6 +4,7 @@ import { ATLAS, type Assets, FOES, POSTERS, type SpriteMeta } from '../render/as
 import { type AnvilPose, drawAnvil } from '../render/bigorna.ts';
 import { type Pose, type Sheet, drawMor } from '../render/mor.ts';
 import { type CroPose, drawChrono } from '../render/cronometro.ts';
+import { type UrsPose, drawUrsao } from '../render/ursao.ts';
 import { type DynPose, drawDynamo } from '../render/dinamo.ts';
 import { type ShipPose, drawShip } from '../render/quebra-gelo.ts';
 import { drain } from '../render/mage-view.ts';
@@ -131,9 +132,11 @@ export class Cine {
   dynamo(p: DynPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawDynamo(c, sheet, p), x, y, o); }
   /** O Cronômetro em pose, com os pés em `y`. */
   chrono(p: CroPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawChrono(c, sheet, p), x, y, o); }
-  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet): void {
-    const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
-    const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
+  /** O Ursão em pose, sentado em `y`. Ele tem folha própria, já no tamanho da cena. */
+  ursao(p: UrsPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawUrsao(c, sheet, p), x, y, o, { name: 'ursao', meta: ATLAS.ursao }); }
+  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet, own?: { name: string; meta: Sheet['meta'] }): void {
+    const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(own?.name ?? (k === 2 ? 'posters' : 'foes')); if (!img) return;
+    const sheet = { img, meta: own?.meta ?? (k === 2 ? POSTERS : FOES), k: own ? 1 : k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
     if (!o.tint) { on(g); return; }
     if (tmp.width < this.W || tmp.height < this.H) { tmp.width = Math.max(tmp.width, this.W); tmp.height = Math.max(tmp.height, this.H); }
     const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.imageSmoothingEnabled = false; t.clearRect(0, 0, tmp.width, tmp.height); on(t);

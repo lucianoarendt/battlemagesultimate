@@ -1,4 +1,4 @@
-import { CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
+import { TILE, CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
 import { playMusic } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { InputSource } from '../game/session.ts';
@@ -34,6 +34,8 @@ export interface Host {
   leave(): void; menu(): void; pause(): void;
 }
 
+/** O que cada guarda lembra quando o Beijo pega, na ordem das portas. */
+const HOMEWARD = ['A minha mãe está sozinha desde domingo. Pode passar, que eu vou para casa.', 'Eu tenho um irmão! Como é que eu fui esquecer de sentir falta dele?', 'Deixei o meu cachorro no balcão. Ele veio comigo até a porta, abanando o rabo.'] as const;
 /** Conduz a história: mapa, cenas, tentativas na dungeon e o que cada acontecimento mostra na tela. */
 export class StoryMode {
   private readonly host: Host;
@@ -48,6 +50,7 @@ export class StoryMode {
   private banked = 0; private earned = 0; private falls = 0; private spent = 0;
   private get tale(): Tale { return TALES[this.dungeon]; }
   /** O aviso de quase cair já foi dado nesta tentativa. */ private warned = false;
+  /** Já se disse, nesta tentativa, o que fazer quando o Ursão se curva. */ private bent = false;
   private hintFor = 0; private ticket = 0;
   constructor(host: Host) { this.host = host; }
 
@@ -94,7 +97,7 @@ export class StoryMode {
     const old = new Set(MOMENTS.map((id) => this.known(id))); // capítulo do começo: as cenas também
     saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) });
     playMusic(MAPS[dungeonMap(this.dungeon)].music);
-    this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => { this.start(); });
+    this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => this.play('portao', () => { this.start(); }));
   }
   /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
   private async fetch(): Promise<boolean> {
@@ -108,7 +111,7 @@ export class StoryMode {
   }
 
   private start(save?: StorySave): void {
-    this.queue = []; this.panel = null; this.warned = false;
+    this.queue = []; this.panel = null; this.warned = false; this.bent = false;
     const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: packed(progress), ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
     const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
@@ -175,8 +178,8 @@ export class StoryMode {
     if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
     if (b === 'offer') this.hint(0.01);
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
-    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.notes?.[def.rooms[st.at]?.id ?? ''] ?? tale.letter, () => this.close())));
-    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); });
+    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.notes?.[this.roomHere()] ?? tale.letter, () => this.close())));
+    if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); if (this.dungeon === 'parque' && tale.cries) this.talk([tale.cries.late], 3); });
     if (b === 'siren' && v === 1 && !progress.seen.includes(this.known('sirene'))) this.once('sirene', () => this.hint(11, 'A sirene devolve as coisas ao lugar. O seu eco repete o que você fez no turno que passou.'));
     if (b === 'stamp') this.hint(6, `Carimbado: o seu eco vai trabalhar para a Companhia.${st.at === def.rooms.length - 1 ? '' : ' Derrube o apontador para apagar o carimbo.'}`);
     if (b === 'rebuild') hud.announce('A ponte voltou, até a sirene', 'lugar', 1600);
@@ -187,7 +190,13 @@ export class StoryMode {
     if (b === 'eighth') this.once('oitavo', () => { this.hint(0.01); hud.announce('O oitavo raio', 'memoria', 2200); });
     if (b === 'lift') hud.announce('O elevador subiu', 'lugar', 1700);
     if (b === 'overload') hud.announce('Sobrecarga!', 'memoria', 1500);
-    if (b === 'rose') hud.announce('Segunda Morte', 'memoria', 1800);
+    if (b === 'rose') hud.announce(v === 2 ? 'A carta voltou ao remetente' : 'Segunda Morte', 'memoria', 1800);
+    if (b === 'opened') { const back = MAPS[s.state.map].objects.filter((o, i) => o.k === 'keeper' && s.state.obj[i]!.v === 3).length, line = HOMEWARD[(back - 1) % HOMEWARD.length]!; hud.announce('O guarda abriu a porta', 'lugar', 1700); this.talk([['guarda', line]], 0.5); }
+    if (b === 'tied') this.hint(12, 'Bata no laço de fita para abrir os braços dele.');
+    if (b === 'untied') this.hint(6, 'O peito abriu. Bata agora, enquanto ele está sem defesa.');
+    if (b === 'bend' && !this.bent) { this.bent = true; this.hint(8, 'Ele se curvou. Use o Beijo da Amora no peito dele antes que os braços se fechem.'); }
+    if (b === 'lull') this.once('abraco', () => this.hint(60, 'O motor apagou, mas os braços dele continuam abertos. Entre no abraço.'));
+    if (b === 'embrace') this.hint(0.01);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
     if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, `${tale.rescue} `, h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
     if (b === 'down') hud.announce(`${MAGES[s.state.mages[v as 0 | 1].kind].name} caiu`, 'bad', 1500);
@@ -198,6 +207,8 @@ export class StoryMode {
     if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
     if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.later(3, () => this.win()); else { this.falls++; this.later(1.7, () => this.fell()); } }
   }
+  /** Id da sala em que o herói está, mesmo das que não têm luta. */
+  private roomHere(): string { const s = this.session!.state, m = s.mages[s.story!.lead], x = m.x / TILE, y = m.y / TILE; return dungeonOf(s.story!).rooms.find(({ rect: [a, b, w, h] }) => x >= a && y >= b && x < a + w && y < b + h)?.id ?? ''; }
   private remember(slot: number): void {
     const a = MAGES[this.session!.state.mages[0].kind].abilities[slot]!, key = this.host.labels()[slot];
     sfx('memory'); this.hud!.glow(slot); this.hud!.announce(`Você se lembrou: ${a.name}`, 'memoria', 2600);

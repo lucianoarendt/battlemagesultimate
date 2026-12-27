@@ -95,6 +95,7 @@ export interface StoryState {
   /** O turno da sala com sirene, e o fim da luta de uma sala que será repetida. */ turn?: Turn; tapes?: Tape[]; clock?: ClockState;
   /** Último chão firme de cada mago, longe de ponte que se recolhe. */ firm?: [{ x: number; y: number }, { x: number; y: number }];
   /** Salas em que Seis e Dez já salvou, e magias sem recarga que restam nesta luta. */ six?: number; spare?: number;
+  /** Sala em que o Remetente já salvou, e se alguém caiu nesta luta. */ sent?: number; fell?: boolean;
   /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
   /** Tick até o qual nada fere cada mago, depois de um golpe. */ safe?: [number, number];
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;

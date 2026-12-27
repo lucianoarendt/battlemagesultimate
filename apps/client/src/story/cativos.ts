@@ -5,6 +5,7 @@ import { croIdle, croRoar } from '../render/cronometro.ts';
 import { dynIdle, dynRoar } from '../render/dinamo.ts';
 import { idle, roar } from '../render/mor.ts';
 import { shipIdle, shipRoar } from '../render/quebra-gelo.ts';
+import { ursIdle, ursOpen } from '../render/ursao.ts';
 import { type Cine, mixn, rnd } from '../ui/cine.ts';
 import { flameAt, hearth } from './forja.ts';
 import { sparks, steam } from './mor-cenas.ts';
@@ -68,6 +69,14 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
       s.glow(x, -50, 90, '#d59bff', 0.45 + pull * 0.4); s.mage('cronos', 'idle', t * 4, x, y, { dir: 0, k: 1.35 });
       g.lineCap = 'round'; for (const [w, c] of [[4, '#2a1a18'], [2, '#b98a52']] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(hx + 6, -300); g.quadraticCurveTo(hx + 6 + Math.sin(t * 1.3) * 5 * (1 - pull), -150, hx, hy); g.stroke(); g.beginPath(); g.ellipse(hx, hy + 1, 5, 3, 0, 0, 7); g.stroke(); }
       s.sprite('props', PROPS['mesa_cha'], 1, x - 34, 10, { k: 1.1 });
+    },
+  },
+  7: { // ela pôs a mesa para dois e escreve de costas; o Ursão, atrás, só quer um abraço
+    mage: 'amora', color: '#ff8ab4', sheets: ['foes', 'posters', 'ursao'],
+    boss(s, t, k) { s.glow(44, -100, 150, '#ff9cc4', 0.45 + Math.max(0, k) * 0.5); s.ursao(k >= 0 ? ursOpen(t, Math.min(1, k * 2)) : ursIdle(t), 50, 0); },
+    held(s, t, k) {
+      const x = -92, turn = k > 0.45; s.glow(x, -40, 90, '#ffc890', 0.7); s.sprite('props', PROPS['mesa_bolo'], 0, x, -8, { k: 1.25 }); s.mage('amora', 'idle', t * 4, x, 4 - (turn ? Math.abs(Math.sin(t * 9)) * 4 : 0), { dir: turn ? 0 : 4, k: 1.35 });
+      for (let i = 0; i < 4; i++) { const q = (t * 0.22 + i / 4) % 1; s.sprite('props', PROPS['letter'], Math.floor(t * 4 + i), x - 40 + i * 24 + Math.sin(q * 7 + i) * 8, -30 - q * 110, { alpha: 1 - q }); }
     },
   },
 };

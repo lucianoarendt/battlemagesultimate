@@ -90,6 +90,7 @@ const tomb = strip(36, 42, 18, 36, 1, (l) => {
 export const PROPS: Record<string, PropSprite> = {
   border_floresta: strip(44, 44, 22, 38, 1, (l) => roundBush(l, 16, GREEN, 5)),
   border_cripta: wall(CRYPT, 'tijolo', 3), border_vulcao: wall(BASALT, 'rocha', 9), border_gelo: wall(ramp('#23415f', '#3a6487', '#5b8cb0', '#8fbbd6', '#cfe6f2'), 'neve', 4),
+  border_parque: wall(ramp('#5a2446', '#8c4068', '#c46c90', '#e8a0b4', '#ffe0e4'), 'tijolo', 23),
   border_relogio: wall(ramp('#241420', '#432634', '#68404a', '#905e5c', '#c08a74'), 'tijolo', 17),
   border_torre: wall(ramp('#1a1834', '#2c2a50', '#444276', '#6462a0', '#9a98cc'), 'tijolo', 11),
   border_fabrica: wall(ramp('#1e1116', '#38201f', '#573228', '#784634', '#9c6244'), 'tijolo', 7),

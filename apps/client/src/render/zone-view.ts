@@ -126,7 +126,12 @@ export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
       if (on < 0 && left < fall) blit(g, assets.fx, FX['heart_drop']!, t / 2, z.x, z.y - left * 20, 0, 1);
       break;
     }
-    case 'ribbon': {
+    case 'carta_em_brasa': { // a carta chega acesa, balançando no ar, e fica queimando no chão
+      const left = Math.max(0, -on), y = z.y - left * 7, sway = Math.sin(left * 0.35 + z.id) * 16, out = Math.min(1, (total - on) / 10); if (left < 34) { g.save(); g.globalAlpha = Math.max(0, out); g.translate(Math.round(z.x + (on < 0 ? sway : 0)), Math.round(y) - 4); g.rotate(on < 0 ? Math.sin(left * 0.3) * 0.6 : 0.2 + (z.id % 5) * 0.2); g.fillStyle = '#5a1840'; g.fillRect(-11, -8, 22, 16); g.fillStyle = on < 0 ? '#f8ecd4' : '#b08a6a'; g.fillRect(-9, -6, 18, 12); g.fillStyle = '#d8608c'; g.fillRect(-2, -3, 4, 4); g.restore(); }
+      if (on >= 0) for (let i = 0; i < 4; i++) blit(g, assets.fx, FX['flame']!, (t / 3 + i * 2 + z.id) % 6, z.x - 20 + i * 13, z.y - 2 + (i % 2) * 9, 0, 0.75 * Math.max(0.05, out)); else if (left < 34) blit(g, assets.fx, FX['flame']!, (t / 2) % 6, z.x + sway, y - 4, 0, 0.6);
+      break;
+    }
+    case 'ribbon': case 'ribbon_deep': {
       if (on >= 0) return;
       const k = Math.min(1, t / 5); // fita em espiral que se fecha
       g.save(); g.lineWidth = 4; g.lineCap = 'round';

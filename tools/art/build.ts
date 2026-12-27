@@ -14,6 +14,8 @@ import { BEAR_SPRITES } from './bear.ts';
 import { FX } from './fx.ts';
 import { CLOCK_POSTERS, CLOCK_PROPS, CLOCK_SHOTS, CLOCK_SPRITES } from './clock.ts';
 import { bakeClock } from './clock-ground.ts';
+import { PARK_POSTERS, PARK_PROPS, PARK_SHOTS, PARK_SPRITES } from './park.ts';
+import { bakePark } from './park-ground.ts';
 import { TOWER_POSTERS, TOWER_PROPS, TOWER_SHOTS, TOWER_SPRITES } from './tower.ts';
 import { bakeTower } from './tower-ground.ts';
 import { GIANTS } from './giants.ts';
@@ -81,11 +83,11 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
   return meta;
 }
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS }, 'posters', 2048), relogio = pack(CLOCK_CAST, 'relogio', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, 'posters', 2048), relogio = pack(CLOCK_CAST, 'relogio', 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
-for (const id of DUNGEON_IDS) if (id === 'ruinas' || id === 'torre') { const map = dungeonMap(id), { ground, ice } = (id === 'torre' ? bakeTower : bakeLake)(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'relogio') { const map = dungeonMap(id); bakeClock(map).save(`${OUT}/ground_${map}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
+for (const id of DUNGEON_IDS) if (id === 'ruinas' || id === 'torre') { const map = dungeonMap(id), { ground, ice } = (id === 'torre' ? bakeTower : bakeLake)(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'relogio' || id === 'parque') { const map = dungeonMap(id); (id === 'parque' ? bakePark : bakeClock)(map).save(`${OUT}/ground_${map}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
 for (const [name, draw] of Object.entries({ ...SCENES, ...CLOCK_SCENES })) draw().save(`${OUT}/cena_${name}.png`);
 
 hall().save(`${OUT}/santuario.png`); bookcases().save(`${OUT}/estantes.png`); covers().save(`${OUT}/livros.png`);

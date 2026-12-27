@@ -10,7 +10,7 @@ import { applyStatus } from '../status.ts';
 import { onIsland } from './perfume.ts';
 import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
-import { keepsFaith, maxHp, swapMana, wakes } from './gifts.ts';
+import { keepsFaith, maxHp, swapMana, swapShield, wakes } from './gifts.ts';
 import { LOST_AFTER, partnerInput } from './partner.ts';
 
 /** Dois magos em campo: quem controla quem, quedas e voltas, e a barca. */
@@ -41,6 +41,7 @@ function trade(c: Ctx, st: StoryState): void {
   if (!canTrade(st, m.dead, !!m.ghost) || c.s.mages[st.lead].ghost) return;
   st.lead = to; st.lost = 0;
   m.mana = q(Math.min(MAX_MANA, m.mana + swapMana(c.s)));
+  if (swapShield(c.s)) applyStatus(c, to, { k: 'shield', t: 3, v: swapShield(c.s) });
   if (keepsFaith(c.s)) applyStatus(c, to, { k: 'power', t: 4, v: 0.45 });
   beat(c, 'swap', to);
 }
@@ -64,7 +65,7 @@ export function stepDuo(c: Ctx): boolean {
   for (const i of [0, 1] as const) {
     const m = c.s.mages[i], o = other(i);
     if (!m.dead) { st.down[i] = 0; continue; }
-    if (!st.down[i]) { st.down[i] = secs(wakes(c.s).wait); beat(c, 'down', i); if (!standing(c, o)) return false; if (c.s.mages[o].ghost) { c.s.mages[o].ghost = false; ashore(c, st, o); } }
+    if (!st.down[i]) { st.down[i] = secs(wakes(c.s).wait); beat(c, 'down', i); st.fell = true; if (!standing(c, o)) return false; if (c.s.mages[o].ghost) { c.s.mages[o].ghost = false; ashore(c, st, o); } }
     if (st.lead === i && !st.coop) { st.lead = o; st.lost = 0; beat(c, 'swap', o); }
     if (--st.down[i] > 0) continue;
     m.dead = false; m.an = 'none'; m.hp = q(maxHp(c.s) * wakes(c.s).hp); beside(c, i, o); applyStatus(c, i, { k: 'invuln', t: 1.5 });

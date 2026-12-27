@@ -1,3 +1,4 @@
+import { MAGES } from '../content/mages/index.ts';
 import { SLOT_BTN, TICK_RATE, WEAVE_PERIOD, secs } from '../constants.ts';
 import type { AbilityDef, Effect, ProjectileSpec, WallSpec, ZoneSpec } from '../content/types.ts';
 import { TAU, aimToRad, clamp, q } from '../math.ts';
@@ -11,9 +12,14 @@ import { applyStatus } from './status.ts';
 import { glint, trail } from './story/current.ts';
 import { prey } from './story/foes.ts';
 import { rebuild, sweepBack, tapeCast } from './story/siren.ts';
-import { gifted } from './story/gifts.ts';
+import { gifted, owns } from './story/gifts.ts';
 
 const MUZZLE = 18;
+/** Colo: o escudo da Amora cobre também o outro mago. */
+function lap(c: Ctx, owner: number, slot: number): void {
+  const o = owner ? 0 : 1; if (slot !== 2 || c.s.mages[owner as 0 | 1].kind !== 'amora' || !c.s.story?.duo || !owns(c.s, 'colo') || !targetable(c.s.mages[o])) return;
+  for (const e of gifted(c.s, MAGES.amora.abilities[2]!.effects)) if (e.type === 'status') applyStatus(c, o, e.status);
+}
 
 export function shootProjectile(c: Ctx, sp: ProjectileSpec, owner: number, x: number, y: number, angle: number, from?: number): void {
   const n = sp.count ?? 1, spread = sp.spread ?? 0;
@@ -144,6 +150,7 @@ export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityD
   c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner); tapeCast(c, owner, slot);
   if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
   for (const e of gifted(c.s, ab.effects)) runEffect(c, e, owner);
+  lap(c, owner, slot);
   if (slot === 0) echoShot(c, owner);
 }
 

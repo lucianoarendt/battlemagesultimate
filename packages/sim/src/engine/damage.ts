@@ -4,7 +4,7 @@ import { q } from '../math.ts';
 import { gainCharge } from './charge.ts';
 import { type Ctx, stilled } from './ctx.ts';
 import { pend } from './halt.ts';
-import { armorScale, grace, maxHp, risesAgain, turnsBack } from './story/gifts.ts';
+import { armorScale, grace, maxHp, risesAgain, sharedCure, spared, turnsBack } from './story/gifts.ts';
 import { applyStatus, getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 export interface HitInfo {
@@ -58,6 +58,8 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
     const [x, y, hp] = m.hist as [number, number, number]; c.s.story!.six = c.s.story!.at;
     c.ev.push({ k: 'blink', m: idx, x: m.x, y: m.y, x2: x, y2: y }); Object.assign(m, { x, y, kx: 0, ky: 0, hp: Math.max(20, hp), hist: [] });
     applyStatus(c, idx, { k: 'invuln', t: 1.5 }); c.ev.push({ k: 'story', e: 'rose', v: 1 });
+  } else if (m.hp <= 0 && spared(c.s, idx)) {
+    c.s.story!.sent = c.s.story!.at; m.hp = 1; applyStatus(c, idx, { k: 'invuln', t: 0.6 }); applyStatus(c, idx, { k: 'shield', t: 5, v: 30 }); c.ev.push({ k: 'story', e: 'rose', v: 2 });
   } else if (m.hp <= 0 && risesAgain(c.s)) {
     c.s.story!.rose = true; m.hp = 45;
     applyStatus(c, idx, { k: 'invuln', t: 2 });
@@ -69,7 +71,8 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
   return dmg;
 }
 
-export function healMage(c: Ctx, idx: number, amount: number): void {
+export function healMage(c: Ctx, idx: number, amount: number, passed = false): void {
+  if (!passed && sharedCure(c.s)) healMage(c, idx ? 0 : 1, amount * sharedCure(c.s), true);
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead) return;
   const v = q(Math.min(amount, maxHp(c.s) - m.hp));

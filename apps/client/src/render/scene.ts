@@ -11,6 +11,7 @@ import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash, swims } from
 import { drawSoul, drawSoulRing } from './soul-view.ts';
 import { drawArcs, drawCountdown, drawCurrent, drawSearch, levelBeside } from './current-view.ts';
 import { CLOCK_EXTRAS, clockFutures, clockGround, clockMarks, clockObject, clockSolid, drawEcho, isClock } from './clock-view.ts';
+import { isPark, parkGround, parkMarks, parkObject, parkSolid } from './park-view.ts';
 import { Lighting } from './lighting.ts';
 import { MAP_LOOKS, look } from './looks.ts';
 import { type Facing, type Gait, facing, gait } from './facing.ts';
@@ -63,6 +64,8 @@ function solidsOf(id: MapId): Solid[] {
     if (id === 'masmorra_torre' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_torre' }); return; }
     if (id === 'masmorra_relogio' && (ch === 'T' || ch === 'o')) { const it = clockSolid(map.grid, ch, c, r); if (it) out.push({ x: x + it.dx, y: y + (ch === 'T' ? 10 : 12), sprite: it.sprite, frame: it.frame }); return; }
     if (id === 'masmorra_relogio' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_relogio' }); return; }
+    if (id === 'masmorra_parque' && (ch === 'T' || ch === 'o')) { const it = parkSolid(map.grid, ch, c, r); if (it) out.push({ x: x + it.dx, y: y + it.dy, sprite: it.sprite, frame: it.frame }); return; }
+    if (id === 'masmorra_parque' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_parque' }); return; }
     const mill = id === 'masmorra_floresta', south = inFactory(id, y);
     if (ch === '#' && buried(map.grid, c, r)) { if (mill && deepWoods(map.grid, c, r)) out.push({ x: x + ((c * 13) % 9) - 4, y: y + 10, sprite: 'tall_floresta' }); return; }
     if (south && ch === '#') { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_fabrica' }); return; }
@@ -245,7 +248,7 @@ export class Scene {
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
     if (foe && !foe.ghost && !s.story && !dividing(s, v === 0 ? 1 : 0)) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
-    const wide = boss?.s === 'cronometro'; if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
+    const wide = boss?.s === 'cronometro' || boss?.s === 'ursao'; if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
     if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 90 - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
     const court = s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
@@ -324,11 +327,11 @@ export class Scene {
     });
     this.drawIce(g, s); if (s.story) drawCurrent(this.stage({ s, time }));
     this.ps.drawGround(g);
-    const tower = s.map === 'masmorra_torre', steps = isClock(s); if (steps) clockGround(this.stage({ s, time }));
+    const tower = s.map === 'masmorra_torre', steps = isClock(s); if (steps) clockGround(this.stage({ s, time })); const park = isPark(s); if (park) parkGround(this.stage({ s, time }));
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!;
       if (o.k === 'relay' || o.k === 'urn') drawCountdown(this.stage({ s, time }), i, o.x, o.y);
-      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS[steps ? 'degrau' : tower ? 'estrado' : 'ponte']!, tower || steps ? 0 : f, o.x, o.y + (tower || steps ? (3 - f) * 5 : 0)); this.burning(g, s, o, i); } }
+      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS[steps ? 'degrau' : tower || park ? 'estrado' : 'ponte']!, tower || steps || park ? 0 : f, o.x, o.y + (tower || steps || park ? (3 - f) * 5 : 0)); this.burning(g, s, o, i); } }
       if (o.k === 'plate') { blit(g, assets.props, PROPS['placa']!, st.v ? 1 : 0, o.x, o.y); light.add(o.x, o.y, st.v ? 90 : 54, st.v ? '#c8ff9a' : '#ffb04a', 0.6); }
       if (o.k === 'rune') {
         blit(g, assets.props, PROPS['rune']!, 0, o.x, o.y + 4);
@@ -414,12 +417,14 @@ export class Scene {
     for (const o of this.solids) if (cam.sees(o.x, o.y, 100)) list.push({ y: o.y, draw: () => blit(g, assets.props, PROPS[o.sprite]!, o.frame ?? this.clock * 2.4 + o.x * 0.01, o.x, o.y) });
     const late = (y: number, draw: () => void): void => { list.push({ y, draw }); };
     if (isClock(s)) { for (const o of this.solids) if ((o.sprite === 'tall_relogio' || (o.sprite === 'low_mesa' && o.frame)) && cam.sees(o.x, o.y, 160)) light.add(o.x, o.y - (o.frame ? 34 : 78), o.frame ? 70 : 180, '#ffc870', 0.85); clockFutures(this.stage(rs), time, late); clockMarks(this.stage(rs), late); }
+    if (isPark(s)) { parkMarks(this.stage(rs), late); for (const o of this.solids) if (cam.sees(o.x, o.y, 160)) { if (o.sprite === 'tall_parque') light.add(o.x, o.y - 84, 150, '#ffb0c8', 0.8); if (o.sprite === 'casinha_parque') light.add(o.x, o.y - 30, 230, '#ffc890', 0.9); } }
     for (const [x, y] of this.torches) { light.add(x, y - 24, 92 + Math.sin(this.clock * 11 + x) * 5, '#ff9a4a', 0.85); if (cam.sees(x, y)) list.push({ y: y + 1, draw: () => blit(g, assets.props, PROPS['torch']!, this.clock * 10 + x, x, y) }); }
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!, up = st.hp > 0;
       if (!cam.sees(o.x, o.y, 80)) return;
       const put = (name: string, frame: number, dy = 0, alpha = 1): void => { list.push({ y: o.y + dy, draw: () => { g.globalAlpha = alpha; blit(g, assets.props, PROPS[name]!, frame, o.x, o.y + dy); g.globalAlpha = 1; } }); };
       if (isClock(s) && clockObject(this.stage(rs), o, i, this.doors.frame(i), put, late)) return;
+      if (isPark(s) && parkObject(this.stage(rs), o, i, this.doors.frame(i), put, late)) return;
       if (o.k === 'bush') {
         const inside = v !== null && Math.hypot(s.mages[v].x - o.x, s.mages[v].y - o.y) < 40;
         if (up) put(`bush_${MAP_LOOKS[s.map].skin}`, this.clock * 4 + i, 16, inside ? 0.55 : 1); else put('stump', 0, 10);

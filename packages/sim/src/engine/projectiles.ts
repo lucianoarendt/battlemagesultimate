@@ -96,7 +96,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       return true;
     }
     if (o.k === 'relay' || o.k === 'urn') { touchSwitch(c, i, p.o); finish(c, p, sp); return false; }
-    if (o.k === 'keeper') { if (sp.status?.some((s) => s.k === 'charm')) kissKeeper(c, i, p.o); finish(c, p, sp); return false; }
+    if (o.k === 'keeper') { if (sp.status?.some((s) => s.k === 'charm')) { kissKeeper(c, i, p.o); dear(c, p.o); } finish(c, p, sp); return false; }
     if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'grate' || o.k === 'gear') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, damage + (sp.explode?.damage ?? 0), p.o);
@@ -113,6 +113,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     if (!hostile(c.s, sm.o, p.o) || (sm.e && sm.e.rise > 0) || p.h.includes(sm.id)) continue;
     if (dist2(sm.x, sm.y - 8, p.x, p.y) > (sp.radius + spec(SUMMONS, sm.s).radius) ** 2) continue;
     if (sm.e && sp.homing && lidded(sm)) continue; // o Coraçãozinho não estraga a surpresa
+    if (sm.e && sp.id === 'kiss') dear(c, p.o);
     if (sm.e && swallow(c, sm, damage, p.o)) { finish(c, p, sp); return false; }
     if (sm.e) strikeFoe(c, sm, { dmg: damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
     else sm.hp = q(sm.hp - damage);
@@ -146,6 +147,8 @@ function reflect(p: Projectile, nx: number, ny: number, depth: number): void {
   p.x += nx * (depth + 1); p.y += ny * (depth + 1);
 }
 
+/** Beijo na Testa: o Beijo que acerta volta na metade do tempo. */
+function dear(c: Ctx, o: number): void { if ((o === 0 || o === 1) && owns(c.s, 'beijo_na_testa')) c.s.mages[o].cd[1] = Math.ceil(c.s.mages[o].cd[1]! / 2); }
 function finish(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
   c.ev.push({ k: 'impact', s: p.s, x: q(p.x), y: q(p.y) });
   if (sp.freezes) freeze(c, p.x, p.y, sp.freezes + 8, p.o);
