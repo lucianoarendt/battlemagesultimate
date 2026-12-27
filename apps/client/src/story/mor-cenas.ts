@@ -64,15 +64,12 @@ const awakening: Shot[] = [
       zoom(s, s.W / 2, s.H / 2, mixn(1.25, 1.55, ease(span(t, 0, 5))), () => {
         yard(s, 90, 0.55); s.glow(x + 12, y - 184, 260, '#ff6a1a', 0.55 + 0.45 * shut);
         const pose: Pose = { ...REST, t, open: shut, heat: mixn(1.45, 1, span(t, SLAM, 2.6)), bob: -quake * 4 + Math.sin(t * 60) * quake * 3, loose: { cabeca: { x: 0, y: 0, hide: true }, serra: { x: 0, y: 0, hide: true }, guincho: { x: 0, y: 0, hide: true } } };
-        s.mor(pose, x, y, { k: 2 });
+        const caught = t >= 1.6, push = t > 3.5 && t < 4.2 ? Math.sin(t * 34) * 2.5 : 0, k = ease(span(t, 2.8, 3.4)), near = ease(span(t, 2.4, 3.3)), cx = x + 12;
+        // preso entre o fogo e as portas: a única grade é a delas, e ele ainda tenta sair
+        s.mor(pose, x, y, { k: 2 }, caught ? () => { s.glow(6, -92, 45, '#7dff8a', 0.55 * k); s.mage('roberson', 'idle', t * 8, 6 + push / 2, mixn(-75, -74, near), { dir: 2, k: mixn(0.55, 0.66, near), tint: '#1a0906', tk: 0.5 * span(t, SLAM, 2.4) * (1 - k) }); } : undefined);
         const rx = mixn(s.W * 0.2, x + 12, inside), ry = mixn(s.H * 0.5, y - 150, inside), size = mixn(2.4, 1.1, inside);
-        if (t < 1.6) { hookLine(s, rx - 40 * (1 - inside), -120, rx, ry - 34 * size, 0); s.g.save(); s.g.translate(rx, ry - 30 * size); s.g.rotate(Math.sin(t * 12) * 0.16); s.mage('roberson', 'idle', t * 14, 0, 30 * size, { dir: 2, k: size }); s.g.restore(); } // o gancho o baixa para dentro
-        else { // preso atrás da grade, ainda tenta sair
-          const push = t > 3.5 && t < 4.2 ? Math.sin(t * 34) * 2.5 : 0, k = ease(span(t, 2.8, 3.4)), cx = x + 12;
-          s.glow(cx, y - 180, 90, '#7dff8a', 0.7 * k); s.mage('roberson', 'idle', t * 8, cx + push, y - 150, { dir: 2, k: 1.1, tint: '#1a0906', tk: 0.5 * span(t, SLAM, 2.4) * (1 - k) });
-          if (t > SLAM) for (let b = -2; b <= 2; b++) { s.g.fillStyle = '#14101c'; s.g.fillRect(cx + b * 16 - 3, y - 226, 7, 84); s.g.fillStyle = '#8d93a8'; s.g.fillRect(cx + b * 16 - 1, y - 226, 3, 84); }
-          if (push) sparks(s, cx, y - 190, (t * 3) % 0.8, 10, 90);
-        }
+        if (!caught) { hookLine(s, rx - 40 * (1 - inside), -120, rx, ry - 34 * size, 0); s.g.save(); s.g.translate(rx, ry - 30 * size); s.g.rotate(Math.sin(t * 12) * 0.16); s.mage('roberson', 'idle', t * 14, 0, 30 * size, { dir: 2, k: size }); s.g.restore(); } // o gancho o baixa para dentro
+        if (push) sparks(s, cx, y - 190, (t * 3) % 0.8, 10, 90);
       });
       if (t > SLAM && t < SLAM + 0.05) s.shake(1); sparks(s, s.W / 2, s.H / 2, t - SLAM, 50, 330); embers(s, t, 30);
     },

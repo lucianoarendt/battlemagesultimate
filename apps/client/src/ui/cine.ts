@@ -120,7 +120,7 @@ export class Cine {
   }
   foe(name: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void { this.sprite('foes', FOES[name], f, x, y, o); }
   /** O Lenhador-Mor em pose: `k` 1 no tamanho da luta, 2 em close. `tk` escurece ou clareia o corpo inteiro. */
-  mor(p: Pose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawMor(c, sheet, p), x, y, o); }
+  mor(p: Pose, x: number, y: number, o: Puppet = {}, inside?: () => void): void { this.puppet((c, sheet) => drawMor(c, sheet, p, inside), x, y, o); }
   /** A Bigorna em pose, nas mesmas medidas. */
   anvil(p: AnvilPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawAnvil(c, sheet, p), x, y, o); }
   /** O Quebra-Gelo em pose, com a linha da água em `y`. */
