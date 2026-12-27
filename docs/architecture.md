@@ -50,6 +50,29 @@ A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. T
 
 Uma zona com `scene: true` não fere: só marca onde e quando o espetáculo começou. `render/ult-view.ts` desenha tudo a partir dela e das zonas de dano, então quem reconecta no meio vê o quadro certo. Depois das criaturas, os avisos pendentes, os magos e os tiros são desenhados de novo por cima, para nada da luta sumir. Clarões grandes saem no máximo 2,7 vezes por segundo, somando os dois lados. Quem pede menos movimento recebe menos neve, sem tremor, e o close (`ui/cutin.ts`) aparece sem deslizar.
 
+### Tempo parado
+
+A última badalada da Meia-Noite é uma área com `halts: 2`. Se ela pega alguém, `engine/halt.ts` cria `state.halt`: dona, início, ticks que faltam e o acumulado de cada mago. O campo é opcional e JSON puro, então pausa, queda e volta não precisam de nada a mais.
+
+| Caso | Regra |
+|---|---|
+| Escapar | A área tem raio 150, cai onde o rival está quando o aviso surge e avisa por 1,2 s. Fora dela, no ar ou invulnerável, o tempo nem para |
+| Quem para | Tudo o que é hostil à dona (`stilled`): o mago, seus tiros, áreas e invocações. Conjuração, investida, recargas, mana, estados, escudo e queimadura continuam de onde pararam |
+| O que mais para | Arena, objetos, morte súbita e relógio da rodada. Lava, runas e portais não agem em ninguém |
+| Suprema do rival no meio | Pausa e continua depois |
+| Dano | Fica em `halt.pile` e cai num golpe só no fim. Conta no teto de 60 da suprema, e o escudo o recebe primeiro |
+| Morte | Só no fim. Se a dona cai antes, o relógio volta na hora e o acumulado cai |
+| Retrocesso | Funciona durante a parada |
+| Escondido | Quem é parado fica visível até o fim |
+| Crona contra Crona | Param a arena e o relógio; as duas se movem e o dano é na hora |
+| História | Aliado e segunda pessoa não param; os inimigos, sim |
+
+Na tela, `render/time-view.ts` tira a cor do mundo e desenha de novo, em cores, quem não parou. A moldura de horas conta o tempo que falta, para ninguém achar que o jogo travou. Online, quem é parado sente na hora pela predição; a dona espera o servidor confirmar.
+
+Na Miragem, `drawFuture` desenha a Crona e as cópias com o mesmo código. As cópias nascem apagadas pelo tempo em que ela ainda aparece meio invisível.
+
+Em 4.032 partidas entre bots difíceis, cada mago vence de 46% a 54%. A Crona passou de 53,8% para 54,3%, e a badalada pega um terço das vezes.
+
 As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<mago>.png`, de 7 a 25 KB), baixada junto com a dele.
 
 ## História
@@ -116,7 +139,7 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 
 | Onde | O que prova |
 |---|---|
-| `packages/sim/test` | Regras, carga e jogo limpo das supremas, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
+| `packages/sim/test` | Regras, carga e jogo limpo das supremas, tempo parado, as 35 habilidades, objetos, mecânicas dos mapas, determinismo |
 | `packages/protocol/test` | Mensagem malformada não passa |
 | `apps/server/test` | Entrada, luta, queda, volta, abandono e revanche, sem rede |
 | `apps/client/test` | Predição com atraso simulado de até 150 ms por sentido; teclado; controle (zona morta, bordas, dois aparelhos, queda, tradução, perfis); direção do corpo, passo e mira interpolada; partitura |

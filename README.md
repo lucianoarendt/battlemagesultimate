@@ -39,7 +39,7 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 | **Ignara**, a Forja Viva | Fogo que explode, queima e fica no chão |
 | **Nívea**, a Última Geada | Esfria o rival até congelar |
 | **Voltaire**, o Para-Raios | Faíscas que ricocheteiam e raios que caçam |
-| **Crona**, a Relojoeira do Vazio | Atrasa o rival e volta no tempo |
+| **Crona**, a Relojoeira do Vazio | Atrasa o rival, abre futuros possíveis, volta no tempo e para o relógio |
 | **Amora**, a Maga do Amor | Corações que perseguem, um beijo que encanta e cura |
 
 ![Animação de escolha de cada mago](docs/capturas/animacoes.png)
@@ -60,8 +60,14 @@ Barra cheia brilha e toca um sino, na sua tela e na do rival. A conjuração lev
 |---|---|
 | ![Um dragão de fogo atravessa a arena e deixa um rastro em chamas](docs/capturas/supremas/ignara.gif) **Dragão da Forja**, de Ignara | ![Um colosso de gelo no meio da nevasca](docs/capturas/supremas/nivea.gif) **Colosso da Nevasca**, de Nívea |
 | ![Um portão solta mãos gigantes e um ceifador](docs/capturas/supremas/necromante.gif) **Portão dos Mortos**, do Necromante | ![Uma árvore-caveira abre raízes em três anéis](docs/capturas/supremas/roberson.gif) **Floresta Amaldiçoada**, de Roberson |
-| ![Um gigante de nuvens lança raios](docs/capturas/supremas/voltaire.gif) **Avatar da Tempestade**, de Voltaire | ![Um relógio colossal varre o chão e racha](docs/capturas/supremas/cronos.gif) **Meia-Noite**, de Crona |
+| ![Um gigante de nuvens lança raios](docs/capturas/supremas/voltaire.gif) **Avatar da Tempestade**, de Voltaire | ![O relógio bate meia-noite, a arena perde a cor e o rival congela até os golpes caírem juntos](docs/capturas/supremas/cronos.gif) **Meia-Noite**, de Crona |
 | ![Um cupido gigante faz chover corações](docs/capturas/supremas/amora.gif) **Cupido Colossal**, de Amora | |
+
+Na **Meia-Noite**, a última badalada fecha um segundo relógio sob o rival. Dá 1,2 segundo para sair de dentro dele, andando ou com a habilidade de fuga; quem sai, no ar ou invulnerável, escapa. Quem fica para no tempo por 2 segundos, junto com as magias dele, a arena e o relógio da luta. Só ela se move, e tudo o que acertar cai de uma vez quando o tempo volta, dentro do limite de dano das supremas.
+
+| |
+|---|
+| ![Crona se divide em três, e um futuro que não aconteceu vira areia](docs/capturas/miragem.gif) **Miragem**, de Crona: dois futuros possíveis saem de dentro dela e somem em areia |
 
 ### Arenas
 
