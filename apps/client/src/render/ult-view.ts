@@ -5,6 +5,7 @@ import type { Camera } from './camera.ts';
 import type { Lighting } from './lighting.ts';
 import { mageColor } from './mage-view.ts';
 import type { Particles } from './particles.ts';
+import { fracOf } from './time-view.ts';
 
 /**
  * O espetáculo das supremas. Tudo é função do estado: a zona marcadora (`scene`) diz onde e há quanto tempo ela começou,
@@ -66,7 +67,7 @@ function dragonAt(z: Zone, d: number): [number, number] {
 /** Distância da cabeça ao ponto de partida: passa por cada fogo no instante em que ele acende. */
 const dragonHead = (sec: number): number => { const sp = spec(ZONES, 'dragon_fire'); return ((sec - sp.delay) / sp.stepDelay! + 1) * sp.step!; };
 
-const each = (st: Stage, id: string, fn: (z: Zone, sec: number) => void): void => { for (const z of st.s.zones) if (z.s === id) fn(z, (z.t + st.frac) / TICK_RATE); };
+const each = (st: Stage, id: string, fn: (z: Zone, sec: number) => void): void => { for (const z of st.s.zones) if (z.s === id) fn(z, (z.t + fracOf(st.s, z.o, st.frac)) / TICK_RATE); };
 
 /** Por baixo de todos: círculos, gelo, relógio, sombra do dragão. */
 export function ultGround(st: Stage): void {
@@ -97,11 +98,11 @@ export function ultGround(st: Stage): void {
   each(st, 'ult_gate', (z, sec) => { const k = Math.min(1, sec * 3, (spec(ZONES, 'ult_gate').duration - sec) * 2); g.globalAlpha = 0.5 * k; g.fillStyle = '#0a1614'; oval(g, z.x, z.y - 26, 120 * k); g.fill(); g.globalAlpha = 1; });
   each(st, 'ult_clock', (z, sec) => {
     const img = assets.giant('cronos'); if (!img) return;
-    const total = spec(ZONES, 'ult_clock').duration, hour = spec(ZONES, 'hour'), bell = spec(ZONES, 'midnight'), broken = sec >= bell.wait! + bell.delay, k = ease(sec / 0.45), fade = clamp01((total - sec) / 0.5);
+    const total = spec(ZONES, 'ult_clock').duration, hour = spec(ZONES, 'hour'), bell = spec(ZONES, 'midnight'), rung = sec >= bell.wait! + bell.delay, broken = rung && s.halt?.o !== z.o, k = ease(sec / 0.45), fade = clamp01((total - sec) / 0.5);
     const at = clamp01((sec - hour.wait! - hour.delay) / (hour.stepDelay! * (hour.count! - 1))) * (hour.count! - 1), turn = z.a + Math.floor(at) * hour.turn! + smooth((at % 1) * 1.6) * hour.turn!;
     g.save(); g.globalAlpha = 0.94 * fade; g.translate(Math.round(z.x), Math.round(z.y)); g.scale(k, k);
     blit(g, img, GIANTS.cronos['dial']!, broken ? 1 : 0, 0, 0);
-    if (!broken) for (const [a, sc] of [[turn, 1], [-Math.PI / 2 + sec * 5, 0.62]] as const) { g.save(); g.scale(1, SQUASH); g.rotate(a); blit(g, img, GIANTS.cronos['big_hand']!, 0, 0, 0, 0.0001, sc); g.restore(); }
+    if (!broken) for (const [a, sc] of (rung ? [[-Math.PI / 2, 1], [-Math.PI / 2, 0.62]] : [[turn, 1], [-Math.PI / 2 + sec * 5, 0.62]]) as [number, number][]) { g.save(); g.scale(1, SQUASH); g.rotate(a); blit(g, img, GIANTS.cronos['big_hand']!, 0, 0, 0, 0.0001, sc); g.restore(); }
     g.restore(); light.add(z.x, z.y, 280 * k, '#a070ff', 0.55 * fade);
   });
 }
@@ -126,13 +127,13 @@ export function ultBodies(st: Stage): Drawable[] {
   for (const owner of [0, 1]) {
     const mine = slams.filter((z) => z.o === owner), first = mine[0], last = mine[mine.length - 1], img = assets.giant('nivea');
     if (!first || !last || !img) continue;
-    const sp = spec(ZONES, 'colossus_slam'), hits = mine.map((z) => z.t + frac - secs(sp.delay)), on = hits.find((h) => h > -12 && h < 24);
+    const sp = spec(ZONES, 'colossus_slam'), hits = mine.map((z) => z.t + fracOf(s, z.o, frac) - secs(sp.delay)), on = hits.find((h) => h > -12 && h < 24);
     const frame = on === undefined ? 0 : on < -2 ? 1 : on < 11 ? 2 : 3, all = mine.length === (sp.count ?? 1);
     const up = all ? ease((first.t + frac) / 14) : 1, down = clamp01((secs(sp.duration) - (last.t + frac - secs(sp.delay))) / 10);
     light.add(first.x, first.y - 90, 190, '#8fe4ff', 0.8 * Math.min(up, down)); put(first.y + 4, () => rise(g, img, GIANTS.nivea['colossus']!, frame, first.x, first.y + 6, Math.min(up, smooth(down)), 14));
   }
   for (const z of s.zones) {
-    const sp = spec(ZONES, z.s), t = z.t + frac, on = t - secs(sp.delay), left = secs(sp.duration) - on, sec = t / TICK_RATE;
+    const sp = spec(ZONES, z.s), t = z.t + fracOf(s, z.o, frac), on = t - secs(sp.delay), left = secs(sp.duration) - on, sec = t / TICK_RATE;
     if (t <= 0) continue;
     if (z.s === 'ice_lance') { const img = assets.giant('nivea'); if (img) put(z.y, () => { if (on < 0) { if (on > -9) blit(g, img, GIANTS.nivea['lance']!, t / 2, z.x, z.y + on * 26, 0.0001, 1.15); } else { g.globalAlpha = clamp01(left / 8); blit(g, img, GIANTS.nivea['lance_stuck']!, 0, z.x, z.y + 4); g.globalAlpha = 1; } }); }
     if (z.s === 'dragon_fire' && on >= 0) { const img = assets.giant('ignara'); if (img) for (let i = 0; i < 5; i++) { const a = i * 1.26 + z.id, r = sp.radius * (0.2 + 0.62 * pick(z.id, i)), x = z.x + Math.cos(a) * r, y = z.y + Math.sin(a) * r * SQUASH; put(y, () => blit(g, img, GIANTS.ignara['blaze']!, clock * 11 + i * 2 + z.id, x, y + 4, 0, Math.min(1, left / 14, on / 4 + 0.3) * (0.55 + 0.5 * pick(z.id, i + 9)))); } }

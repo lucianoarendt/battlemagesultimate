@@ -2,7 +2,8 @@ import { settings } from '../settings.ts';
 import { hall, whiteNoise } from './song.ts';
 
 let ac: AudioContext | null = null;
-let sfxBus: GainNode, musicBus: GainNode, musicWet: GainNode, noiseBuf: AudioBuffer;
+let sfxBus: GainNode, musicBus: GainNode, musicWet: GainNode, noiseBuf: AudioBuffer, veils: BiquadFilterNode[] = [];
+const OPEN = 20000; let muffled = false;
 
 /** O navegador só libera som depois de um gesto. */
 export function unlockAudio(): void {
@@ -11,14 +12,21 @@ export function unlockAudio(): void {
     const comp = ac.createDynamicsCompressor();
     comp.connect(ac.destination);
     sfxBus = ac.createGain(); musicBus = ac.createGain();
-    sfxBus.connect(comp); musicBus.connect(comp);
+    const veil = (): BiquadFilterNode => { const f = ac!.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = muffled ? 420 : OPEN; return f; };
+    const dryVeil = veil(), wetVeil = veil(); veils = [dryVeil, wetVeil];
+    sfxBus.connect(comp); musicBus.connect(dryVeil).connect(comp);
     // Um salão só: a música mora nele e os efeitos deixam um rastro.
     const room = hall(ac), trail = ac.createGain(); musicWet = ac.createGain(); trail.gain.value = 0.16;
-    sfxBus.connect(trail).connect(room); musicWet.connect(room); room.connect(comp);
+    sfxBus.connect(trail).connect(room); musicWet.connect(wetVeil).connect(room); room.connect(comp);
     noiseBuf = whiteNoise(ac);
     applyVolume();
   }
   if (ac.state === 'suspended') void ac.resume();
+}
+/** Tempo parado: a música fica atrás de um vidro. Os efeitos de quem se move continuam nítidos. */
+export function muffle(on: boolean): void {
+  if (on === muffled) return;
+  muffled = on; if (ac) for (const f of veils) { f.frequency.cancelScheduledValues(ac.currentTime); f.frequency.setTargetAtTime(on ? 420 : OPEN, ac.currentTime, on ? 0.09 : 0.03); }
 }
 /** Só apertaram botões de controle até aqui, e o navegador ainda não liberou o som. */
 export const audioBlocked = (): boolean => ac?.state === 'suspended';

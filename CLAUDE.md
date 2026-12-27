@@ -10,7 +10,7 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/gif.ts`: regrava a luta animada do README. `?demo` no endereço mostra dois bots lutando.
 - `npx tsx tools/art/turns.ts <arquivo.png> [magos] [resolução] [ampliação] [anim:quadro]`: os magos nas oito direções.
 - `npx tsx tools/entrances.ts`: regrava os GIFs das entradas em `docs/capturas/entradas` (com o dev de pé).
-- `npx tsx tools/ults.ts [pasta] [magos]`: regrava os GIFs das supremas em `docs/capturas/supremas`. Com `FOLHA=1`, uma folha de quadros por mago e arena, para conferir.
+- `npx tsx tools/ults.ts [pasta] [magos]`: regrava os GIFs das supremas em `docs/capturas/supremas`. Com `FOLHA=1`, uma folha de quadros por mago e arena, para conferir. `GOLPE=1` grava a habilidade 1 (0 a 3) em vez da suprema; `RIVAL=1`, a tela do rival.
 - `npx tsx tools/listen.ts <pasta>`: confere a música com a partitura, mede e grava WAV e espectrograma.
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção, animações, celular e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
 - `npx tsx tools/shots-pads.ts <pasta>`: capturas das telas de controle, com aparelhos simulados (`e2e/fake-pads.ts`).

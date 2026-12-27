@@ -1,4 +1,4 @@
-import { FOES, MAGES, MAPS, type MatchState, type SimEvent, TANK_R, ZONES, iron as ironOf } from '@bm/sim';
+import { FOES, MAGES, MAPS, type MatchState, type SimEvent, TANK_R, ZONES, iron as ironOf, stilled } from '@bm/sim';
 import { type SfxName, sfx } from '../audio/sfx.ts';
 import type { Camera } from './camera.ts';
 import { MAP_LOOKS, look } from './looks.ts';
@@ -75,8 +75,19 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
     case 'rune': { const o = map.objects[e.i]!, r = RUNE_FX[e.v] ?? RUNE_FX[0]; play('rune', o.x); ps.label(o.x, o.y, r.text, r.c[1]); ps.burst(o.x, o.y, { n: 24, c: r.c, speed: 40, up: 110, life: 0.8, glow: true, spread: 10, z: 4 }); ps.ring(o.x, o.y, 8, 40, r.c[1], 0.4, 3); break; }
     case 'bounce': { const o = map.objects[e.i]!; play('boing', o.x); w.bounce.set(e.i, 0.4); ps.ring(o.x, o.y, 8, 30, '#ffa79c', 0.3, 2); break; }
     case 'altar': { const o = map.objects[e.i]!; play('altar', o.x); ps.ring(o.x, o.y, 10, 110, '#6fffd0', 0.7, 5); flash(o.x, o.y, 160, '#6fffd0', 0.6); cam.shake(0.25); break; }
-    case 'summon': play('summon', e.x); ps.burst(e.x, e.y, { n: 12, c: e.s === 'mirage' ? ['#fff7cf', '#d59bff', '#43286e'] : ['#a79b84', '#5a4a3a', '#2a2018'], speed: 60, up: 60, g: 200, life: 0.5, z: 2 }); break;
-    case 'unsummon': play(e.s === 'mirage' ? 'blink' : 'bones', e.x); ps.burst(e.x, e.y, { n: 14, c: e.s === 'mirage' ? ['#fff7cf', '#d59bff', '#43286e'] : ['#f8f2de', '#ddd3ba', '#6b6152'], speed: 90, up: 90, g: 350, life: 0.6, size: 3 }); break;
+    case 'summon':
+      if (e.s === 'mirage') { // a linha do tempo se parte: um risco fino até onde o futuro se abre
+        play('fork', e.x); ps.ring(e.x, e.y, 26, 4, '#ffdd7a', 0.45, 3); ps.burst(e.x, e.y, { n: 14, c: ['#fff7cf', '#ffdd7a', '#d59bff'], speed: 30, up: 90, life: 0.7, z: 4, glow: true, spread: 10 }); break;
+      }
+      play('summon', e.x); ps.burst(e.x, e.y, { n: 12, c: ['#a79b84', '#5a4a3a', '#2a2018'], speed: 60, up: 60, g: 200, life: 0.5, z: 2 }); break;
+    case 'unsummon':
+      if (e.s === 'mirage') { // o futuro que não aconteceu volta para dentro de si e escorre como areia
+        play('undo', e.x); ps.ring(e.x, e.y - 22, 34, 2, '#ffdd7a', 0.5, 4, false); ps.ring(e.x, e.y, 22, 2, '#d59bff', 0.4, 3);
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); ps.bolt(e.x + c * 20, e.y - 24 + q * 24, e.x + c * 27, e.y - 24 + q * 32, i % 3 ? '#d59bff' : '#ffdd7a', 0.35, 1, 0); }
+        for (let i = 0; i < 7; i++) ps.burst(e.x, e.y, { n: 9, c: ['#fff7cf', '#ffdd7a', '#d8aa3f', '#8a5f1c'], speed: 10, g: 190, drag: 1, life: 0.9, size: 2, z: 6 + i * 8, spread: 8 });
+        break;
+      }
+      play('bones', e.x); ps.burst(e.x, e.y, { n: 14, c: ['#f8f2de', '#ddd3ba', '#6b6152'], speed: 90, up: 90, g: 350, life: 0.6, size: 3 }); break;
     case 'wallbreak': play('leaves', e.x); ps.burst(e.x, e.y, { n: 6, c: ['#8fae48', '#3b5220', '#d9cfae'], speed: 60, up: 60, g: 250, life: 0.5 }); break;
     case 'death': play('death', e.x); ps.burst(e.x, e.y, { n: 60, c: ['#ffffff', MAGES[s.mages[e.m as 0 | 1].kind].magic, '#5c151b'], speed: 150, up: 130, g: 160, life: 1.2, glow: true, size: 3 }); ps.ring(e.x, e.y, 8, 130, '#ffffff', 0.6, 5); cam.shake(0.7); break;
     case 'foehit': {
@@ -158,6 +169,15 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
       if (e.e === 'half') { play('growl', m.x); cam.shake(1); }
       break;
     }
+    case 'halt': {
+      const m = s.mages[e.m as 0 | 1];
+      if (e.e === 'miss') { ps.label(e.x, e.y, 'ESCAPOU', '#c6cbdb'); break; }
+      if (e.e === 'stop') { sfx('timestop'); for (const [i, x] of s.mages.entries()) if (stilled(s, i) && !x.ghost) ps.label(x.x, x.y - 62, 'PAROU NO TEMPO', '#fff7cf', true); ps.ring(e.x, e.y, 170, 14, '#fff7cf', 0.5, 5); break; }
+      sfx('timego'); cam.shake(0.4); // o vidro do instante se parte
+      s.mages.forEach((x, i) => { if (i === e.m || x.ghost || s.story) return; for (let k = 0; k < 9; k++) { const a = k * 0.7 + 0.3; ps.bolt(x.x + Math.cos(a) * 12, x.y - 24 + Math.sin(a) * 14, x.x + Math.cos(a) * 62, x.y - 24 + Math.sin(a) * 56, k % 2 ? '#d59bff' : '#ffdd7a', 0.35, 2, 7); } ps.burst(x.x, x.y, { n: 46, c: ['#ffffff', '#ffdd7a', '#d59bff', '#43286e'], speed: 230, up: 150, g: 380, life: 0.8, size: 4, z: 20 }); flash(x.x, x.y - 20, 150, '#ffdd7a', 0.35); });
+      ps.ring(m.x, m.y, 8, 80, '#ffdd7a', 0.5, 4); break;
+    }
+    case 'pend': play('tock', e.x); ps.burst(e.x, e.y, { n: 5, c: ['#ffffff', '#ffdd7a'], speed: 60, life: 0.35, z: 18, glow: true }); break;
     case 'phase': break;
   }
 }

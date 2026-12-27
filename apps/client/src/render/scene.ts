@@ -1,7 +1,8 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
+import { muffle } from '../audio/synth.ts';
 import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
 import { Camera } from './camera.ts';
@@ -14,6 +15,7 @@ import { MAP_LOOKS, look } from './looks.ts';
 import { type Facing, type Gait, facing, gait } from './facing.ts';
 import { type Motion, STILL, chooseShot, drawMage, mageColor, mageTint, staffTip } from './mage-view.ts';
 import { Particles } from './particles.ts';
+import { SPLIT, ageOf, dividing, drainWorld, drawChime, drawFuture, drawHalt, fracOf, haltLevel } from './time-view.ts';
 import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ultParticles, ultSky, ultsOn } from './ult-view.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
@@ -99,7 +101,9 @@ export class Scene {
   private readonly ice = new Map<number, number>();
   private readonly doors = new Doors();
   private readonly bridges = new Bridges();
+  /** Balanço da arena. Para junto com o tempo; `live` nunca para. */
   private clock = 0;
+  private live = 0;
   /** Segundos desde que os dois começaram a chegar pelas laterais; nulo quando já estão no lugar. */
   private coming: number | null = null;
   /** Quanto a barca do Roberson deita na curva. */
@@ -119,7 +123,7 @@ export class Scene {
   arrive(): void { this.coming = calm() ? null : 0; }
 
   show(session: Session | null, wholeMap: MapId | null = null): void {
-    this.session = session; this.map = null; this.coming = null; this.ps.clear(); this.cam.reset();
+    this.session = session; this.map = null; muffle(false); this.ps.hold(false); this.coming = null; this.ps.clear(); this.cam.reset();
     this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null; this.face[0] = this.face[1] = null; this.born.clear();
     this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
     this.resize();
@@ -147,7 +151,8 @@ export class Scene {
     if (!rs || !this.session) return null;
     const { s } = rs;
     if (this.map !== s.map) this.setMap(s.map);
-    this.clock += dt;
+    this.live += dt; if (!s.halt) this.clock += dt;
+    muffle(!!s.halt); this.ps.hold(!!s.halt);
     if (this.coming !== null && ((this.coming += dt) >= ARRIVE || s.phase !== 'countdown')) { this.coming = null; s.mages.forEach((m) => this.ps.burst(m.x, m.y, { n: 16, c: ['#ffffff', mageColor(m.kind)], speed: 90, life: 0.5, z: 2, glow: true })); this.cam.shake(0.12); }
     this.fx.viewer = this.session.viewer;
     this.aimCamera(rs, dt);
@@ -156,7 +161,7 @@ export class Scene {
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
     this.track(rs, dt); this.doors.step(s, dt); this.bridges.step(s, this.clock);
     this.ps.update(dt);
-    this.weather(s.map, dt, galeLevel(s)); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
+    if (!s.halt) this.weather(s.map, dt, galeLevel(s)); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
 
     const g = this.g, { cam } = this;
     g.imageSmoothingEnabled = false;
@@ -170,7 +175,9 @@ export class Scene {
     this.fx.flashes = this.fx.flashes.filter((f) => (f.t -= dt) > 0);
     g.setTransform(1, 0, 0, 1, 0, 0);
     this.light.apply(g, cam, s.story?.dark ? '#1c1a34' : this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : MAP_LOOKS[s.map].ambient));
+    const still = haltLevel(s, rs.time % 1); if (still) drainWorld(g, cam, still);
     g.translate(-cam.ox, -cam.oy);
+    if (still) this.drawLively(g, rs);
     this.ps.draw(g, cam, true); ultFront(this.stage(rs));
     this.drawBars(g, rs);
     this.ps.drawLabels(g);
@@ -188,6 +195,16 @@ export class Scene {
     if (this.moving[i] <= 24) return STILL;
     const g = gait(this.vel[i][0], this.vel[i][1], m.aim, this.step[i]); this.step[i] = g.gait;
     return { moving: true, ...g };
+  }
+
+  /** Quem não parou volta por cima do véu cinza, com as próprias cores. */
+  private drawLively(g: G, rs: RenderState): void {
+    const { s, time } = rs, list: Drawable[] = [];
+    s.mages.forEach((m, i) => { if (!m.ghost && !stilled(s, i)) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1, true) }); });
+    for (const sm of s.sums) if (!stilled(s, sm.o)) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
+    list.push(...this.shots.filter((d) => !stilled(s, d.o)));
+    list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
+    drawHalt(g, s, time % 1, this.cam, this.session!.viewer);
   }
 
   private present(): void {
@@ -356,7 +373,8 @@ export class Scene {
     const v = this.session!.viewer;
     for (const z of s.zones) { const sp = spec(ZONES, z.s), d = secs(sp.delay); if (sp.echo && z.t > 0 && z.t < d) this.lee(g, s, z, z.t / d); }
     if (s.story?.dark) for (const z of s.zones) { const sp = spec(ZONES, z.s); if (z.t <= secs(sp.delay) && z.t > 0) for (let d = 0; d <= (sp.length ?? 0); d += 70) this.light.add(z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, sp.length ? 60 : sp.radius * 1.5, '#ff8a5a', 0.7); } // no escuro, o aviso é a própria luz
-    for (const z of s.zones) if (!pending || z.t <= secs(spec(ZONES, z.s).delay)) drawZoneGround(g, z, z.t + (time % 1), v === null || s.story ? z.o >= 0 : z.o === v, this.light);
+    for (const z of s.zones) if (!pending || z.t <= secs(spec(ZONES, z.s).delay)) drawZoneGround(g, z, z.t + fracOf(s, z.o, time % 1), v === null || s.story ? z.o >= 0 : z.o === v, this.light);
+    drawChime(g, s, time % 1, (o) => (v === null || s.story ? o >= 0 : o === v));
   }
 
   /** No chão, só para quem joga: um arco curto com uma ponta e, com mouse, os pontos até o alvo. */
@@ -375,6 +393,7 @@ export class Scene {
     g.globalAlpha = 1;
   }
 
+  private shots: (Drawable & { o: number })[] = [];
   private drawSorted(g: G, rs: RenderState): void {
     const { s, time } = rs, { assets, cam, light } = this, list: Drawable[] = [], map = MAPS[s.map];
     const v = this.session!.viewer;
@@ -426,7 +445,7 @@ export class Scene {
     else { const { x, y, w } = this.cam, from = (this.gate ??= { x: offer[0]!.x < x + w / 2 ? x + w + 30 : x - 30, y: y - 10 }); offer.forEach((o, i) => list.push({ y: o.y, draw: () => drawSoul(g, assets, light, s, o, i, this.clock, from) })); }
     for (const w of s.walls) if (w.s === MOLTEN_WALL.id) { const age = secs(MOLTEN_WALL.life) - w.t; if (age < 90) light.add(w.x, w.y - 8, 56, '#ff7a2a', 0.8 * (1 - age / 90)); list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['muro_fundido']!, age < 20 ? 0 : age < 70 ? 1 : 2, w.x, w.y + 9) }); }
     for (const w of s.walls) if (w.s !== MOLTEN_WALL.id) { const age = secs(5) - w.t; list.push({ y: w.y + 8, draw: () => blit(g, assets.props, PROPS['thorn']!, w.t < 6 ? 0 : age < 3 ? 0 : age < 6 ? 1 : age < 9 ? 2 : 3 + (Math.floor(time / 9 + w.id) % 2 && w.hp < 14 ? 1 : 0), w.x, w.y + 8) }); }
-    for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + (time % 1)) });
+    for (const z of s.zones) if (cam.sees(z.x, z.y, 160)) list.push({ y: z.y + 1, draw: () => drawZoneBody(g, assets, z, z.t + fracOf(s, z.o, time % 1)) });
     for (const sh of this.fx.shots) list.push({ y: sh.y + (sh.chain && Math.sin(sh.slash!) < 0 ? -3 : 2), draw: () => (sh.chain ? drawChain(g, assets, sh.x, sh.y, sh.slash!, sh.t / sh.life, sh.chain.length, sh.chain.turn, sh.chain.hot, sh.chain.hook) : sh.slash === undefined ? blit(g, assets.fx, FX[sh.fx]!, (sh.t / sh.life) * 6, sh.x, sh.y + 6) : drawSlash(g, sh.fx, sh.x, sh.y, sh.slash, sh.t / sh.life)) });
     list.push(...ultBodies(this.stage(rs)));
     for (const sm of s.sums) list.push({ y: sm.y, draw: () => this.drawSummon(g, rs, sm) });
@@ -436,16 +455,16 @@ export class Scene {
     // A bordo: quem não navega vai de pé na popa, atrás do barqueiro.
     if (s.story?.duo && !s.story.away) s.mages.forEach((m, i) => { const pilot = s.mages[i === 0 ? 1 : 0]; if (m.ghost && !m.dead) list.push({ y: pilot.y - 1, draw: () => { const f = this.face[i as 0 | 1] ?? facing(m.aim); drawMage(g, assets, m.kind, chooseShot(s, i as 0 | 1, m, time, f, STILL), pilot.x - (Math.cos((pilot.aim / 512) * Math.PI) < 0 ? -15 : 15), pilot.y - 9); } }); });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });
-    const shots: Drawable[] = [];
+    const shots: (Drawable & { o: number })[] = this.shots = [];
     for (const p of s.proj) {
       const lk = look(p.s), meta = FX[lk.sprite ?? p.s];
       light.add(p.x, p.y - 18, p.s === 'static_orb' ? 110 : 58, lk.light, 0.9);
-      if (meta && cam.sees(p.x, p.y)) shots.push({ y: p.y + 4, draw: () => {
+      if (meta && cam.sees(p.x, p.y)) shots.push({ y: p.y + 4, o: p.o, draw: () => {
         this.shadow(g, p.x, p.y, 6, 0.25);
         // Rotação em 32 passos: gira sem o sprite cintilar
         const rot = lk.spin ? 0 : (Math.round((Math.atan2(p.vy, p.vx) / Math.PI) * 16) / 16) * Math.PI;
         const b = this.born.get(p.id), k = b ? Math.max(0, 1 - b.t / 0.14) : 0;
-        blit(g, assets.fx, meta, this.clock * 14 + p.id, p.x + (b?.dx ?? 0) * k, p.y - 18 + (b?.dy ?? 0) * k, rot || 0.0001);
+        blit(g, assets.fx, meta, (stilled(s, p.o) ? this.clock : this.live) * 14 + p.id, p.x + (b?.dx ?? 0) * k, p.y - 18 + (b?.dy ?? 0) * k, rot || 0.0001);
       } });
     }
     list.push(...shots); list.sort((a, b) => a.y - b.y);
@@ -476,25 +495,29 @@ export class Scene {
 
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
-    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
       const o = rs.s.mages[sm.o as 0 | 1], aim = Math.round((sm.f / (Math.PI * 2)) * 1024);
       const own = this.session!.viewer === sm.o, shot = chooseShot({ ...rs.s, phase: 'fight' }, 0, { ...o, dead: false, dash: null, st: [], an: 'none', aim }, rs.time + sm.id * 5, facing(aim), { ...STILL, moving: true });
-      drawMage(g, this.assets, o.kind, shot, sm.x, sm.y, sm.s === 'echo' ? 0.7 : own ? 0.55 : 1, sm.s === 'echo' ? { color: '#d59bff', k: 0.45 } : null);
+      if (sm.s === 'mirage') { // sai de dentro dela e, até a separação acabar, fica tão apagada quanto ela
+        const age = ageOf(sm.t, spec(SUMMONS, sm.s).life) + (rs.time % 1) / 30, k = o.ghost || calm() ? 1 : Math.min(1, age / 0.3), e = 1 - (1 - k) ** 3;
+        drawFuture(g, this.assets, o.kind, shot, o.ghost ? sm.x : o.x + (sm.x - o.x) * e, o.ghost ? sm.y : o.y + (sm.y - o.y) * e, this.live, sm.id, own ? 0.55 : age < SPLIT ? 0.5 : 1); return;
+      }
+      drawMage(g, this.assets, o.kind, shot, sm.x, sm.y, 0.7, { color: '#d59bff', k: 0.45 });
       return;
     }
     const age = secs(9) - sm.t, flip = Math.cos(sm.f) < 0;
     g.save(); g.translate(Math.round(sm.x), Math.round(sm.y)); if (flip) g.scale(-1, 1);
-    if (age < 15) blit(g, this.assets.fx, FX['skeleton_rise']!, Math.min(4, age / 3), 0, 0); else blit(g, this.assets.fx, FX['skeleton_walk']!, rs.time / 3 + sm.id, 0, 0);
+    if (age < 15) blit(g, this.assets.fx, FX['skeleton_rise']!, Math.min(4, age / 3), 0, 0); else blit(g, this.assets.fx, FX['skeleton_walk']!, (stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time) / 3 + sm.id, 0, 0);
     g.restore();
   }
 
   /** `again`: segunda passada, por cima de uma suprema, sem repetir sombra e luz. */
   private drawOneMage(g: G, rs: RenderState, i: 0 | 1, again = false): void {
-    const { s } = rs, m = s.mages[i], time = rs.mageTime[i], v = this.session!.viewer, { light } = this;
+    const { s } = rs, m = s.mages[i], held = stilled(s, i), time = held ? s.halt!.at : rs.mageTime[i], v = this.session!.viewer, { light } = this;
     const air = getStatus(m, 'air'), lift = air ? Math.sin((1 - air.t / secs(0.55)) * Math.PI) * 34 : 0;
-    const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), this.motion(m, i)); if (s.story?.sunk) shot.mad = true;
+    const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), held ? STILL : this.motion(m, i)); if (s.story?.sunk) shot.mad = true;
     const hidden = hasStatus(m, 'invis') || (v !== null && i === v && inBush(s, i));
     if (this.coming !== null) {
       const k = 1 - (1 - this.coming / ARRIVE) ** 3, side = i === 0 ? -1 : 1, x = m.x + side * 230 * (1 - k), run = { anim: 'dash', frame: Math.floor(this.clock * 14) % 4, dir: 2, off: 0, flip: side > 0 } as const;
@@ -505,7 +528,8 @@ export class Scene {
     if (!again) light.add(m.x, m.y - 24, m.cast ? 110 : 64, mageColor(m.kind), m.cast ? 0.9 : 0.35);
     if (!again && s.story) light.add(m.x, m.y - 20, s.story.dark ? 120 : 210, '#8f86c8', s.story.dark ? 0.4 : 0.55); // numa masmorra escura, quem joga enxerga em volta de si
     if (m.dash || shot.anim === 'dash') for (let k = 3; k > 0; k--) drawMage(g, this.assets, m.kind, shot, m.x - (m.dash?.dx ?? 0) * k * 13, m.y - (m.dash?.dy ?? 0) * k * 13, 0.32 - k * 0.07, { color: mageColor(m.kind), k: 0.7 });
-    drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
+    if (dividing(s, i) && !m.dash && !m.dead) drawFuture(g, this.assets, m.kind, shot, m.x, m.y - lift, this.live, i + 1, hidden ? 0.5 : 1);
+    else drawMage(g, this.assets, m.kind, shot, m.x, m.y - lift, hidden ? 0.5 : 1, mageTint(m, held ? time + 3 : time), 1, Math.abs(this.heel[i]) > 0.02 ? this.heel[i] * (shot.flip ? -1 : 1) : 0);
     const shield = getStatus(m, 'shield');
     if (shield) { g.strokeStyle = '#d8f5fd'; g.fillStyle = '#8ccbe6'; g.globalAlpha = 0.22 + 0.08 * Math.sin(this.clock * 6); g.beginPath(); g.ellipse(m.x, m.y - 24, 25, 33, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.85; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
     if (hasStatus(m, 'root')) blit(g, this.assets.fx, FX['roots']!, 4, m.x, m.y + 4, 0, 0.6);

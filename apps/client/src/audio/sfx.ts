@@ -27,6 +27,13 @@ const SFX = {
   blink: (p) => { tone({ f: 300, to: 1400, d: 0.14, type: 'sine', v: 0.2, pan: p }); noise({ f: 800, to: 5000, d: 0.16, kind: 'bandpass', v: 0.2, pan: p }); },
   nova: (p) => { noise({ f: 6000, to: 900, d: 0.45, kind: 'bandpass', v: 0.4, pan: p }); for (let i = 0; i < 4; i++) tone({ f: 1200 + i * 380, d: 0.2, type: 'sine', v: 0.08, at: i * 0.03, pan: p }); },
   bell: (p) => { for (const [f, v] of [[196, 0.3], [392, 0.16], [588, 0.1], [831, 0.07]] as const) tone({ f, d: 1.6, type: 'sine', v, pan: p }); },
+  /** O tique-taque freia, o sino cai uma oitava e sobra um zumbido. */
+  timestop: () => { [0, 0.1, 0.24, 0.44].forEach((at, i) => tone({ f: 1250 - i * 210, d: 0.06, type: 'triangle', v: 0.26, at })); tone({ f: 392, to: 98, d: 0.9, type: 'sine', v: 0.4 }); noise({ f: 5200, to: 140, d: 0.7, kind: 'bandpass', q: 1.2, v: 0.4 }); for (const f of [98, 147]) tone({ f, d: 2, type: 'sine', v: 0.12, at: 0.3, attack: 0.4 }); },
+  timego: () => { noise({ f: 7000, to: 900, d: 0.16, kind: 'highpass', v: 0.6 }); tone({ f: 98, to: 392, d: 0.14, type: 'sine', v: 0.4 }); for (let i = 0; i < 6; i++) tone({ f: 1500 + ((i * 577) % 1400), d: 0.16, type: 'triangle', v: 0.12, at: 0.02 + i * 0.025 }); noise({ f: 400, to: 60, d: 0.5, v: 0.8, at: 0.03 }); },
+  /** Golpe guardado: um toque seco, sem impacto. */
+  tock: (p) => { tone({ f: 1180, to: 1100, d: 0.05, type: 'triangle', v: 0.2, pan: p }); tone({ f: 294, d: 0.4, type: 'sine', v: 0.09, pan: p }); },
+  fork: (p) => { for (const [f, to] of [[520, 1040], [520, 390]] as const) tone({ f, to, d: 0.4, type: 'sine', v: 0.16, pan: p }); for (let i = 0; i < 4; i++) tone({ f: i % 2 ? 940 : 1250, d: 0.04, type: 'triangle', v: 0.13, at: i * 0.06, pan: p }); },
+  undo: (p) => { tone({ f: 330, to: 1250, d: 0.32, type: 'sine', v: 0.14, attack: 0.2, pan: p }); noise({ f: 2600, to: 5200, d: 0.7, kind: 'bandpass', q: 2, v: 0.16, at: 0.1, pan: p }); },
   love: (p) => { tone({ f: 660, to: 990, d: 0.13, type: 'sine', v: 0.2, pan: p }); tone({ f: 1320, d: 0.16, type: 'triangle', v: 0.07, at: 0.05, pan: p }); },
   kiss: (p) => { tone({ f: 420, to: 1500, d: 0.09, type: 'sine', v: 0.28, pan: p }); noise({ f: 3000, to: 5200, d: 0.05, kind: 'bandpass', q: 3, v: 0.2, at: 0.06, pan: p }); },
   charm: (p) => [988, 1175, 1480].forEach((f, i) => tone({ f, d: 0.3, type: 'sine', v: 0.11, at: i * 0.05, pan: p })),

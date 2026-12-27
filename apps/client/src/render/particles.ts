@@ -1,6 +1,6 @@
 import type { Camera } from './camera.ts';
 
-interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number; life: number; max: number; size: number; c: readonly string[]; glow: boolean }
+interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number; life: number; max: number; size: number; c: readonly string[]; glow: boolean; /** Suspensa no ar enquanto o tempo está parado. */ held?: boolean }
 interface Ring { x: number; y: number; r0: number; r1: number; life: number; max: number; c: string; w: number; flat: boolean }
 interface Line { pts: number[]; life: number; max: number; c: string; w: number }
 interface Label { x: number; y: number; text: string; life: number; max: number; c: string; big: boolean; vx: number }
@@ -16,6 +16,13 @@ export class Particles {
   private ps: P[] = []; private rings: Ring[] = []; private lines: Line[] = []; private labels: Label[] = []; private decals: Decal[] = [];
 
   clear(): void { this.ps = []; this.rings = []; this.lines = []; this.labels = []; this.decals = []; }
+
+  private holding = false;
+  /** O que já estava no ar fica suspenso; o que nascer depois segue a vida. */
+  hold(on: boolean): void {
+    if (on === this.holding) return;
+    this.holding = on; for (const p of this.ps) p.held = on;
+  }
 
   burst(x: number, y: number, b: Burst): void {
     const sp = b.speed ?? 60, spread = b.spread ?? 2;
@@ -37,6 +44,7 @@ export class Particles {
 
   update(dt: number): void {
     for (const p of this.ps) {
+      if (p.held) continue;
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt;
       const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k;
       if (p.z < 0) { p.z = 0; p.vz *= -0.35; }
