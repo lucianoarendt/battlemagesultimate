@@ -4,6 +4,7 @@ import type { Voice } from '../ui/voices.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
 import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
+import { KITCHEN, RELOGIO, TOWER } from './relogio-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
@@ -174,7 +175,7 @@ export const TALES: Record<DungeonId, Tale> = {
   },
   relogio: {
     cut: 'relogio1:',
-    entering: 'Atravessando a rua das mesas…', first: ['foes', 'posters'], later: [], scenes: {}, boss: { name: 'O Cronômetro', music: 6 },
+    entering: 'Atravessando a rua das mesas…', first: KITCHEN, later: TOWER, scenes: RELOGIO, boss: { name: 'O Cronômetro', music: 6 },
     givers: { offer: 'A gaveta se abre, e três relógios saem dela. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do relógio para levá-lo', wait: 'Os relógios esperam' },
     rescue: 'A Crona reergue o que caiu e freia o que não para.', half: 'Ela não vê mais o futuro. Desviem por conta própria.', bridge: 'A ponte ficou', away: '',
     souls: ['A Companhia guarda na gaveta o relógio de quem entra, para ninguém conferir a hora de sair.'],

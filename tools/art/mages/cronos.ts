@@ -24,13 +24,14 @@ export function drawCronos(dst: Img, dir: Dir, p: Pose): void {
     part(dst, (l) => clock(l, headX - (side ? 4 : r.cx), y, R, p.ph * (p.anim === 'ult' ? 3 : p.anim === 'select' ? 4 : 1), side ? 0.45 : r.diag ? 0.8 : 1), hex('#3a2608'));
   };
   const staff = (): void => {
+    if (p.bare) return;
     let tip = { x: 0, y: 0, ang: 0 };
     part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (14) * r.len, Math.min(r.butt, Math.max(3, Math.min(16, -hy - 1))), GOLD); });
     const [cx, cy] = along(tip, 0, 7);
     aura(dst, cx, cy, 12, VOID, 0.15 + p.glow * 0.85);
     part(dst, (l) => { l.ring(...along(tip, 0, 2), 3.2, 1.4, GOLD[3]!); l.poly([along(tip, -3.5, 6), along(tip, 0, 17), along(tip, 3.5, 6), along(tip, 0, 4)], (x) => GOLD[x < cx ? 3 : 1]!); });
   };
-  const sleeve = (s: number, x: number, y: number): void => { part(dst, (l) => { l.poly([[x - 3, y - 1], [x + 3, y - 1], [x - s * 1.5 + p.sway, Math.min(0, y + 8)]], ROBE[1]!); }, EDGE); arm(dst, r, s, x, y, ROBE, SKIN, 3.6, GOLD[2], s > 0 ? r.ang : undefined); };
+  const sleeve = (s: number, x: number, y: number): void => { if (s < 0 && p.bare === 'uma') return; part(dst, (l) => { l.poly([[x - 3, y - 1], [x + 3, y - 1], [x - s * 1.5 + p.sway, Math.min(0, y + 8)]], ROBE[1]!); }, EDGE); arm(dst, r, s, x, y, ROBE, SKIN, 3.6, GOLD[2], s > 0 && !p.bare ? r.ang : undefined); };
 
   if (!back) halo();
   if (back && dir !== 'up') staff();
