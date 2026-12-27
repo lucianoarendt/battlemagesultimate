@@ -1,5 +1,5 @@
 import { IRON, piece, set } from './foes.ts';
-import { type Img, hex, ramp } from './raster.ts';
+import { type Img, hex, mix, ramp, tone } from './raster.ts';
 import type { PropSprite } from './props.ts';
 
 /**
@@ -25,22 +25,38 @@ function his(l: Img, f: number): void {
   piece(l, (q) => { q.poly([[-31, -9], [-6, -10], [-3, 2], [-7, 11], [-31, 12]], (_, y) => IRON[y < -5 ? 3 : y < 5 ? 2 : 1]!); q.line(-30, -8, -7, -9, IRON[4]!); for (const y of [-4, 7]) q.disc(-26, y, 1.5, GOLD[2]!); }); // a placa do dorso
   piece(l, (q) => q.poly([[-62, -9], [-40, -9], [-37, 3], [-40, 15], [-62, 17]], (_, y) => IRON[y < -3 ? 3 : y < 8 ? 2 : 1]!)); sleeve(l, -1, 52, ROBE, ramp('#1c0508', '#3a0c14', '#641826', '#8a2838'));
 }
-const NAIL = ramp('#8a1c1c', '#d8452e', '#ff7a4a', '#ffd0a8');
-/** Dedo dela: longo, afilado na ponta e com a unha pintada. `r` na base. */
-function dedinho(l: Img, pts: readonly P[], r: number, nail = true): void {
+/** Pele macia: muitos tons próximos, sem degrau de sombra, e contorno rosado em vez de escuro. */
+const SOFT = ramp('#dc9478', '#e9a688', '#f2b698', '#f8c5a8', '#fcd3b8', '#ffdfc8', '#ffead9'), SOFT_INK = hex('#a4523f'), BLUSH = hex('#ff8a74'), NAIL = ramp('#d8503c', '#f4745a', '#ff9a80', '#ffd9c8');
+/** Volume macio: uma cadeia de pontos com raio, sombreada como uma peça só, sem emenda nas juntas. A ponta cora aos poucos. */
+function plump(l: Img, pts: readonly (readonly [number, number, number])[], blush = false, ink: typeof SOFT_INK | null = SOFT_INK): void {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), m = Math.max(...pts.map((p) => p[2])) + 1, [tx, ty, tr] = pts.at(-1)!;
+  piece(l, (q) => q.fill(Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m, (x, y) => {
+    let sum = 0, v = 0, inside = false;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay, ar] = pts[i - 1]!, [bx, by, br] = pts[i]!, dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      const r = ar + (br - ar) * t, px = (x - ax - dx * t) / r, py = (y - ay - dy * t) / r, k = px * px + py * py; if (k <= 1) inside = true;
+      const w = Math.exp(-5 * k); sum += w; v += w * (0.66 - px * 0.18 - py * 0.36);
+    }
+    if (!inside) return null;
+    const c = tone(SOFT, v / sum, 0, 0, 0), near = blush ? Math.max(0, 1 - Math.hypot(x - tx, y - ty) / (tr * 2.1)) : 0;
+    return mix(c, BLUSH, Math.round(near * 5) / 5 * 0.5);
+  }), ink);
+}
+/** Dedo dela: curto e gordinho, com a ponta redonda e corada e a unha pequena. */
+function dedinho(l: Img, pts: readonly P[], r: number): void {
   const n = pts.length - 1, [x1, y1] = pts[n]!, [x0, y0] = pts[n - 1]!, d = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / d, uy = (y1 - y0) / d;
-  piece(l, (q) => { for (let i = 1; i <= n; i++) q.limb(...pts[i - 1]!, ...pts[i]!, r * (1 - ((i - 1) / n) * 0.4), r * (1 - (i / n) * 0.4), SKIN); }, WARM);
-  if (nail) { l.limb(x1 - ux * 0.6, y1 - uy * 0.6, x1 + ux * 1.7, y1 + uy * 1.7, 1.7, 1.1, NAIL); l.rect(x1 - 1, y1 - 1, 1, 1, NAIL[3]!); }
+  plump(l, pts.map(([x, y], i) => [x, y, r * (1 - (i / n) * 0.12)] as const), true);
+  l.limb(x1 + ux * r * 0.1, y1 + uy * r * 0.1, x1 + ux * r * 0.4, y1 + uy * r * 0.4, r * 0.4, r * 0.36, NAIL, 0.1);
 }
 function hers(l: Img, f: number): void {
-  piece(l, (q) => { q.limb(90, 6, 40, 3, 8.6, 6.2, SKIN); q.limb(42, 3, 28, 1, 6.2, 8.6, SKIN); q.ball(16, 0, 17, 11.5, SKIN); }, WARM);
-  if (!f) for (const [y, x, up] of [[7, -14, 1.5], [2.4, -22, 0], [-2.2, -23, -1.4], [-6.6, -17, -3]] as const) dedinho(l, [[7, y], [-6, y + up * 0.4], [x, y + up]], 3.5);
-  piece(l, (q) => q.line(24, 4, 31, -3, SKIN[1]!, 1), null); sleeve(l, 1, 52, CREAM, GOLD, WARM, 16);
+  plump(l, [[90, 5, 8.4], [42, 2.5, 6.6], [30, 1, 8.6], [20, 0, 10.6], [14, 0, 9.6]]);
+  if (!f) for (const [y, x, up] of [[6.6, -5, 1.6], [2.2, -9.5, 0.2], [-2.4, -10, -1.4], [-6.6, -5.5, -3]] as const) dedinho(l, [[12, y], [3, y + up * 0.4], [x, y + up]], 3.7);
+  sleeve(l, 1, 50, CREAM, GOLD, WARM, 15);
 }
 function herGrip(l: Img, f: number): void {
-  if (f === 0) { dedinho(l, [[24, -7], [15, -18], [6, -25]], 4); return; }
-  dedinho(l, f === 1 ? [[25, -7], [11, -17], [-8, -13]] : [[25, -7], [13, -15], [0, -17]], 4.1);
-  if (f === 1) for (const [x, y] of [[-3, 6.5], [-10.5, 5], [-18, 5], [-25, 7]] as const) dedinho(l, [[x + 3, 20], [x + 0.6, 14], [x - 1.5, y]], 3.5);
+  if (f === 0) { dedinho(l, [[25, -6], [18, -14], [12, -18.5]], 4.3); plump(l, [[23.6, -5.6, 3.4], [27, -1.5, 4.2]], false, null); return; }
+  dedinho(l, f === 1 ? [[26, -6], [15, -14], [3, -13]] : [[26, -6], [17, -13], [8, -14]], 4.5);
+  if (f === 1) for (const [x, y] of [[-0.5, 11.4], [-8, 9.4], [-15.4, 9.6], [-22.4, 12]] as const) dedinho(l, [[x + 1.6, 19.5], [x + 0.6, 15.5], [x - 0.4, y]], 3.8);
 }
 /** O braço da Ignara em volta de quem ela abraça: passa pela frente e segura do outro lado. A âncora é o pé da pessoa abraçada. */
 function hug(l: Img): void {
