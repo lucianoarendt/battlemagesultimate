@@ -118,7 +118,7 @@ const ending: Shot[] = [
   SHIP_SHOTS.collapse,
   { // a neve sai da segunda cadeira
     secs: 9.6, fadeIn: 0.7, fadeOut: 0.5, cues: [[0.5, () => sfx('memory')], [6.2, () => sfx('swing')], [6.7, () => sfx('swing')]],
-    lines: [[0.8, '— Perdemos trinta e uma.', 3, 'nivea'], [3.6, '— Diga os nomes.', 5.6, 'necromante']],
+    lines: [[0.8, '— Perdemos trinta e uma.', 3, 'nivea'], [3.6, '— Diga os nomes delas.', 5.6, 'necromante']],
     draw(s, t) {
       const y = s.H - 50, cx = s.W * 0.5, wipe = span(t, 6.1, 7.1), walk = ease(span(t, 5.2, 6)), sit = ease(span(t, 7.6, 8.8)); look(s, cx, s.H * 0.64, mixn(1.15, 1.55, ease(t / 9.6)), () => {
         hall(s, 100, 0.16); prop(s, 'cadeira', 0, cx - 44, y, { k: 0.95 }); prop(s, 'cadeira', wipe > 0.6 ? 0 : 1, cx + 44, y, { k: 0.95, flip: true });

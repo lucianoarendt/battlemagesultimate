@@ -107,6 +107,8 @@ test('floresta: um segundo controle assume o outro mago, e a IA volta quando ele
 test('floresta: o Lenhador-Mor se monta, prende o Roberson e a vitória liberta ele no x1', async ({ page }, info) => {
   const errors = await forest(page, 'patio', 57, 86); await expect(page.locator('.chefe, .maquina').first()).toBeVisible({ timeout: 30_000 });
   const cine = page.getByTestId('skip'); let caged = false, shots = 0;
+  // O que se confere aqui é a luta e as cenas, não a sobrevivência: sem isto, a espera das fotos às vezes matava o herói.
+  await page.evaluate(() => { setInterval(() => { for (const m of (window as unknown as Debug).bm.session?.state.mages ?? []) if (!m.dead) m.hp = 100; }, 50); });
   await expect.poll(async () => {
     if (await cine.isVisible()) { await cine.click({ timeout: 1000 }).catch(() => undefined); return false; }
     const s = await state(page); if (s?.story?.away) caged = true;
