@@ -223,7 +223,7 @@ const ending: Shot[] = [
   },
   { // a cozinha, tarde
     secs: 5.6, fadeIn: 0.5, fadeOut: 0.06, cues: [[0.8, () => sfx('tick')], [1.8, () => sfx('tick')], [2.6, () => sfx('gate')]],
-    draw(s, t) { stage(s, camera(t, [0, [470, 272, 2.6]], [1.8, [466, 270, 2.5]], [3.4, [470, 240, 1.3]], [5.6, [474, 240, 1.36]]), () => kitchen(s, { t, hour: 22.2, plates: [1, 1, 1], candle: 3, lit: false, door: ease(span(t, 2.6, 3.2)), outside: () => put(s, 'nonato_volta', 0, 634, 346, { flip: true }), front: () => { put(s, 'dalva_dorme', Math.floor(t * 0.9) % 2, 500, 306, { flip: true }); s.glow(500, 270, 90, '#5a6ad0', 0.5); person(s, t > 3.6 ? 'volt_psiu' : 'volt_senta', t > 3.6 ? 0 : Math.floor(t * 0.7) % 2, 296, FLOOR + 10); } })); },
+    draw(s, t) { stage(s, camera(t, [0, [470, 272, 2.6]], [1.8, [466, 270, 2.5]], [3.2, [460, 290, 1.32]], [5.6, [464, 290, 1.36]]), () => kitchen(s, { t, hour: 22.2, plates: [1, 1, 1], candle: 3, lit: false, door: ease(span(t, 2.6, 3.2)), outside: () => put(s, 'nonato_volta', 0, 634, 346, { flip: true }), front: () => { put(s, 'dalva_dorme', Math.floor(t * 0.9) % 2, 500, 306, { flip: true }); s.glow(500, 270, 90, '#5a6ad0', 0.5); person(s, t > 3.6 ? 'volt_psiu' : 'volt_senta', t > 3.6 ? 0 : Math.floor(t * 0.7) % 2, 296, FLOOR + 1); } })); },
   },
   { // como no primeiro dia, com um braço só. E não dá
     secs: 12.4, fadeIn: 0.06, fadeOut: 0.3, cues: [[1.6, () => sfx('grab')], [2.7, () => sfx('grab')], [4.6, () => sfx('grab')], [6.1, () => sfx('heartfall')], [8.4, () => sfx('tick')]],

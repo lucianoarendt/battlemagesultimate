@@ -35,7 +35,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   const free = (): void => { strongArm(dst, r, -1, fx, fy, COAT, STEEL, { claw: true }); if (p.still) return; part(dst, (l) => { arc(l, fx - 2, fy, fx - 7 - p.free * 0.4, fy + 7 - p.free * 1.4, p.f + 1, 4); arc(l, fx - 3, fy, fx - 10, fy - 3 - p.free * 0.6, p.f + 4, 4); }, null); };
 
   if (p.anim === 'select' && p.f > 3) storm(dst, p, headX, headY);
-  if (back) rod(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: -7, w1: 16 }));
+  if (back) { if (!p.bare) rod(); } else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: -7, w1: 16 }));
   // Cabelo longo levado pelo vento
   if (!back) part(dst, (l) => spikes(l, r, HAIR, side ? [[-4, -2, -13, 3, 3], [-4, 1, -14, 8, 2.8], [-3, 3, -11, 12, 2.6]] : [[-5, -1, -13, 4, 3], [-4, 1, -13, 10, 3], [5, -1, 7, 8, 2.8], [4, 2, 4, 12, 2.6]], drag * 0.6), HAT[1]!);
   if (side || back) free();
@@ -67,7 +67,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   part(dst, (l) => l.fill(bx - w - 1, by - 7, bx + w + 1, by + 4, (x, y) => { const u = (x - bx) / w, dip = by + u * u * 2.2 - Math.abs(u) ** 4 * 3.6 + Math.sin(u * 8 + 1) * 0.35, t = 2.2 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.4; return Math.abs(u) > 1 || Math.abs(y - dip) > t ? null : HAT[y < dip - t * 0.35 ? 3 : y < dip + t * 0.35 ? 2 : 0]!; }));
   part(dst, (l) => { l.limb(bx - 6, by - 3.4, bx + 6, by - 3.4, 1.1, 1.1, COPPER); if (!back) for (const s of side ? [4] : r.turned ? [-0.6, 4.4] : [-2.8, 2.8]) { l.disc(bx + s, by - 3.8, 2.3, GOLD[1]!); l.disc(bx + s, by - 3.8, 1.4, p.glow > 0.4 ? HOT : ARC); } });
   if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => { arc(l, tx, ty + 2, tx - 8, ty - 7, p.f + 1); arc(l, bx + 8, by, bx + 17, by - 8, p.f + 2); }, null);
-  if (!back) rod();
+  if (!back && !p.bare) rod();
   strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang });
   if (side) pauldron(dst, r, 1, STEEL, GOLD, 1.1);
 }
