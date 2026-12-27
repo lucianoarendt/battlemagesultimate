@@ -119,6 +119,11 @@ function pinch(l: Img, front: boolean): void {
   if (front) { plump(l, [[22, 4, 8], [12, 0, 6], [2, -2, 4.6], [-6, -1, 4]], true); return; }
   plump(l, [[92, 8, 10], [52, 6, 7.4], [40, 5, 7]]); for (const [y, x] of [[-9, -16], [-2, -20], [5, -19], [12, -13]] as const) dedinho(l, [[20, y * 0.7 + 4], [2, y], [x, y + 1]], 4); plump(l, [[42, 5, 6.8], [30, 5, 11], [20, 4, 12]]); cuff(l, 52, 17);
 }
+/** Mão dela fechada numa haste em pé, vinda da direita: a palma atrás e, na folha `_dedos`, os quatro dedos que dão a volta por cima. A haste passa em x = 0. */
+function fisted(l: Img, front: boolean): void {
+  if (front) { for (const [i, y] of [-15, -5.6, 3.8, 12.6].entries()) dedinho(l, [[17, y + 1], [4, y - 0.6], [[-9, -11, -10.4, -7.6][i]!, y + 1.6]], [5, 5.2, 5, 4.4][i]!); return; }
+  plump(l, [[96, 6, 10], [58, 4, 7.6], [44, 3, 7.4]]); dedinho(l, [[24, -14], [8, -22], [-6, -23]], 4.6); plump(l, [[44, 3, 7.4], [30, 1, 13], [16, 0, 15.6]]); cuff(l, 56, 17);
+}
 /** Xícara vista de cima e de lado. O chá baixa de 0 (cheia) a 3 (vazia, com a borra no fundo). */
 function cup(l: Img, f: number): void {
   piece(l, (q) => { q.ball(0, 20, 44, 9, CREAM, 0.05); q.ball(0, 18, 26, 5, CREAM, -0.25); }); piece(l, (q) => { q.ring(31, 0, 11, 4, CREAM[1]!); }); piece(l, (q) => q.fill(-28, -14, 28, 20, (x, y) => { const w = y < -8 ? 28 : 28 * Math.sqrt(Math.max(0, 1 - ((y + 8) / 29) ** 2)); return Math.abs(x) > w ? null : tone(CREAM, 0.86 - (x + 28) / 90 - (y + 14) / 90 + (y > -3 && y < 0 ? -0.4 : 0), x, y, 0); }));
@@ -178,7 +183,7 @@ export const CLOCK_POSTERS: Record<string, PropSprite> = {
   necro_pega: mage('necromante', 'down', [{ nod: 2 }, { free: 7, nod: 3 }, { free: 14, nod: 3 }, { free: 14 }]), volt_linha: mage('voltaire', 'down', [{ nod: 3 }, { free: 7, nod: 3 }, { free: 14, nod: 3 }, { free: 14 }].map((a) => ({ still: true, ...a }))),
   bule: set(32, 24, 14, 16, 2, (l, f) => pot(l, 0, 0, f), 3), xicarinha: set(20, 14, 10, 9, 1, (l) => mug(l, 0, 0), 3), banquinho: set(28, 18, 14, 15, 1, stool, 3), sapatinhos: set(40, 24, 18, 20, 1, (l) => { for (const [x, y] of [[-6, -2], [3, 0]] as const) piece(l, (q) => { q.poly([[x - 5, y], [x - 5, y - 9], [x + 1, y - 9], [x + 2, y - 5], [x + 9, y - 3], [x + 9, y]], shaded(LEATHER, x, y - 5, 8, 8)); q.rect(x - 6, y, 16, 1.6, LEATHER[0]!); q.line(x + 1, y - 6, x + 4, y - 4.6, DRESS[3]!); q.ball(x - 2, y - 9, 3, 1, LEATHER, -0.6); }); }, 3), marmita: set(24, 20, 12, 5, 1, (l) => piece(l, (q) => lunch(q, 0, 0)), 3),
   prato: set(28, 12, 14, 7, 1, (l) => piece(l, (q) => { q.ball(0, 0, 11, 3.8, CREAM, 0.2); q.ball(0, -0.6, 6.6, 2, CREAM, -0.2); }), 3),
-  pulso_crona: set(180, 64, 30, 30, 3, wrist, 3), mao_crona: set(160, 60, 30, 26, 1, (l) => pinch(l, false), 3), mao_crona_dedos: set(60, 40, 20, 20, 1, (l) => pinch(l, true), 3), xicara: set(108, 64, 50, 30, 4, cup, 3), pe_apertado: set(80, 72, 34, 62, 1, toes, 3),
+  punho_crona: set(160, 64, 30, 32, 1, (l) => fisted(l, false), 3), punho_crona_dedos: set(60, 64, 30, 32, 1, (l) => fisted(l, true), 3), pulso_crona: set(180, 64, 30, 30, 3, wrist, 3), mao_crona: set(160, 60, 30, 26, 1, (l) => pinch(l, false), 3), mao_crona_dedos: set(60, 40, 20, 20, 1, (l) => pinch(l, true), 3), xicara: set(108, 64, 50, 30, 4, cup, 3), pe_apertado: set(80, 72, 34, 62, 1, toes, 3),
 };
 for (const age of [0, 1, 2, 3]) for (const [act, n] of [['anda', 6], ['leva', 6], ['poe', 3], ['alcanca', 2], ['cima', 1], ['entrega', 2], ['reta', 1], ['pulso', 1]] as const) if (age === 0 || age === 3 || act === 'leva' || act === 'poe') CLOCK_POSTERS[`dalva_${age}_${act}`] = set(68, 64, 26, 58, n, (l, f) => girl(l, age, act, f), 3);
 
@@ -232,4 +237,14 @@ function office(): Img {
   for (const [x, w] of [[92, 150]] as const) { l.poly([[x, 282], [x + w, 282], [x + w + 12, 294], [x - 12, 294]], wood[4]!); l.rect(x - 12, 294, w + 24, 40, wood[2]!); for (const k of [0, 1, 2]) { l.rect(x - 4 + k * 54, 300, 46, 26, wood[1]!); l.disc(x + 19 + k * 54, 313, 2.4, BRASS[2]!); } }
   return l;
 }
-export const CLOCK_SCENES: Record<string, () => Img> = { relogio_lar: kitchen, relogio_pendulo: pendulum, relogio_portao: gate, relogio_escritorio: office };
+/** O alto da torre, por dentro: o mostrador em pé atrás, as engrenagens que o movem, e outro mostrador deitado no chão, onde se luta. Os ponteiros são da cena. */
+function dial(): Img {
+  const l = layer(), n = noise(96), wall = ramp('#0c0a18', '#18142c', '#2a2146', '#443562', '#6a5488'), floor = ramp('#1a1024', '#38223a', '#6a4a48', '#a88458', '#e0c078');
+  each(l, (x, y) => tone(wall, 0.24 + 0.5 * Math.max(0, 1 - Math.hypot((x - 380) * 0.75, y - 130) / 260) + (n(x / 26, y / 26) - 0.5) * 0.14 - ((y % 26 < 1 || (x + (Math.floor(y / 26) % 2) * 26) % 52 < 1) ? 0.07 : 0), x, y, 0.5));
+  for (const [x, y, r, k] of [[92, 104, 78, 16], [196, 214, 44, 11], [672, 96, 84, 17], [566, 226, 40, 10], [20, 262, 50, 12], [742, 262, 48, 12]] as const) { piece(l, (q) => gear(q, x, y, r, ramp('#140e18', '#241a26', '#3a2a34', '#5a4248'), r, k)); l.ring(x, y, r * 0.7, 3, hex('#7a5528', 150)); }
+  l.disc(380, 130, 122, hex('#120c1a')); l.disc(380, 130, 118, BRASS[1]!); l.disc(380, 130, 111, BRASS[0]!); l.fill(270, 20, 490, 240, (x, y) => { const d = Math.hypot(x - 380, y - 130); return d > 108 ? null : tone(ramp('#6a3a6a', '#c0688a', '#f0a070', '#ffd090', '#fff0c8'), 0.34 + (y - 40) / 300 - d / 420, x, y, 0.5); });
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, c = Math.cos(a), v = Math.sin(a); l.line(380 + c * 94, 130 + v * 94, 380 + c * 107, 130 + v * 107, INK, i % 3 ? 2 : 5); if (i % 2) l.line(380, 130, 380 + c * 92, 130 + v * 92, hex('#4a2a4a', 90)); }
+  l.fill(0, 292, W - 1, H - 1, (x, y) => { const u = (x - 380) / 372, v = (y - 350) / 62, d = Math.hypot(u, v), a = ((Math.atan2(v, u) / TAU) * 12 + 12.5) % 1; return d > 1.06 ? tone(wall, 0.2 + (y - 292) / 420, x, y, 0.4) : d > 0.98 ? BRASS[y < 350 ? 1 : 2]! : d > 0.76 && d < 0.92 && a > 0.42 && a < 0.58 ? INK : tone(floor, 0.5 + (y - 292) / 320 - Math.abs(u) * 0.2 + (n(x / 34, y / 8) - 0.5) * 0.16 - (a < 0.03 ? 0.14 : 0), x, y, 0.4); });
+  return l;
+}
+export const CLOCK_SCENES: Record<string, () => Img> = { relogio_lar: kitchen, relogio_pendulo: pendulum, relogio_portao: gate, relogio_escritorio: office, relogio_mostrador: dial };

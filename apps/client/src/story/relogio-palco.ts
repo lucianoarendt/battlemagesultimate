@@ -68,3 +68,5 @@ export function rope(s: Cine, a: Pt, b: Pt, sag = 0, w = 5): void {
 export const ring = (s: Cine, t: number, at: number, a = 0.5): void => s.flash(spark(t, at, 0.5) * a, HOUR);
 /** Vapor de xícara cheia. */
 export function vapor(s: Cine, t: number, x: number, y: number, k = 1, a = 0.5): void { for (let i = 0; i < 5; i++) { const q = (t * 0.45 + rnd(i)) % 1; s.dot(x + (rnd(i + 3) - 0.5) * 14 * k + Math.sin(t * 2 + i * 2 + q * 4) * 4 * k, y - q * 34 * k, (3 + q * 5) * k, '#ffffff', Math.sin(q * 3.14) * a * 0.5); } }
+/** Um relógio de bolso aberto, com a hora de cada um. */
+export const watch = (s: Cine, x: number, y: number, r: number, h: number): void => { const { g } = s; for (const [c, k] of [['#3a2608', 1.12], ['#d8a848', 1.04], ['#f8efd8', 0.84]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); } g.fillStyle = '#d8a848'; g.fillRect(x - r * 0.12, y - r * 1.32, r * 0.24, r * 0.26); hands(s, x, y, r * 0.8, h, '#1a1220', true); };

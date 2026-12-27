@@ -3,10 +3,11 @@ import { type Cine, type Shot, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { FLOOR, act, camera, hop, person, put, say, scenery, spark, spring, stage, steps, track, wash } from './atuar.ts';
 import { beam } from './cripta-cenas.ts';
 import { CRONA_SHOTS } from './crona-cenas.ts';
+import { CHRONO_SHOTS } from './cronometro-cenas.ts';
 import { eyes } from './mage-card.ts';
 import { machine } from './maquina.ts';
 import { poly } from './neve.ts';
-import { HOUR, hands, kitchen, ring, siren, sweep, yard } from './relogio-palco.ts';
+import { HOUR, hands, kitchen, ring, siren, sweep, watch, yard } from './relogio-palco.ts';
 import { string } from './tempestade.ts';
 
 /** As cenas do Relógio Partido que são da cidade: o dia que se repete na cozinha da Dalva. As da Crona ficam em crona-cenas.ts. */
@@ -188,7 +189,6 @@ const card: Shot[] = [
 
 // ---- o fim
 const lever = (s: Cine, x: number, q: number, side: number): void => { const { g } = s; g.fillStyle = '#141020'; g.fillRect(x - 15, 232, 30, 46); g.fillStyle = '#4a4458'; g.fillRect(x - 13, 234, 26, 42); g.fillStyle = '#f0e2bc'; g.font = '12px BattleMages'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SAIR', x, 269); g.save(); g.translate(x, 250); g.rotate(side * mixn(0.7, 2.3, q)); g.fillStyle = '#141020'; g.fillRect(-4, -36, 8, 38); g.fillStyle = '#a4acb8'; g.fillRect(-2, -35, 4, 36); g.fillStyle = '#b5241c'; g.beginPath(); g.arc(0, -37, 7, 0, 7); g.fill(); g.restore(); };
-const watch = (s: Cine, x: number, y: number, r: number, h: number): void => { const { g } = s; for (const [c, k] of [['#3a2608', 1.12], ['#d8a848', 1.04], ['#f8efd8', 0.84]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); } g.fillStyle = '#d8a848'; g.fillRect(x - r * 0.12, y - r * 1.32, r * 0.24, r * 0.26); hands(s, x, y, r * 0.8, h, '#1a1220', true); };
 /** A casa vista da rua, à noite: a janela grande, e os dois lendo do lado de dentro. */
 function house(s: Cine, t: number, o: { lit: number; read?: number; dawn?: number; front?: () => void }): void {
   const { g } = s, dawn = o.dawn ?? 0; yard(s, t, 21); g.fillStyle = '#e8c874'; g.fillRect(556, 172, 148, 108); g.fillStyle = '#e8b060'; g.fillRect(560, 176, 140, 100); wash(s, '#e0a0a0', 0); g.save(); g.beginPath(); g.rect(560, 176, 140, 100); g.clip(); g.fillStyle = '#c88a50'; g.fillRect(560, 250, 140, 30); put(s, 'casal_le', o.read ?? 0, 630, 284, { k: 0.62 }); g.globalAlpha = 1 - o.lit; g.fillStyle = '#0c1030'; g.fillRect(556, 172, 148, 108); g.restore();
@@ -302,5 +302,5 @@ const ending: Shot[] = [
 ];
 
 /** Folhas das cenas do Relógio: as da chegada, e as que podem vir baixando durante o jogo. */
-export const KITCHEN = ['relogio', 'cena_relogio_lar', 'cena_relogio_portao'] as const, TOWER = ['cena_relogio_pendulo', 'cena_relogio_escritorio', 'posters'] as const;
-export const RELOGIO = { abertura: arrival, sirene: firstSiren, encontro: CRONA_SHOTS.meeting, resgate: CRONA_SHOTS.rescue, cartao: card, fim: ending } as const satisfies Record<string, readonly Shot[]>;
+export const KITCHEN = ['relogio', 'cena_relogio_lar', 'cena_relogio_portao'] as const, TOWER = ['cena_relogio_pendulo', 'cena_relogio_escritorio', 'cena_relogio_mostrador', 'foes', 'posters'] as const;
+export const RELOGIO = { abertura: arrival, sirene: firstSiren, encontro: CRONA_SHOTS.meeting, resgate: CRONA_SHOTS.rescue, cartao: card, chefe: CHRONO_SHOTS.awakening, metade: CHRONO_SHOTS.breaking, fim: [...CHRONO_SHOTS.fall, ...ending] } as const satisfies Record<string, readonly Shot[]>;
