@@ -14,8 +14,11 @@ const open = async (p: Page): Promise<string[]> => { const errors: string[] = []
 test('história: a cena segura o jogo, a queda deixa tentar de novo e a pausa funciona', async ({ page }) => {
   const errors = await open(page);
   await page.getByTestId('story-go').click(); await expect(page.locator('.cine')).toBeVisible({ timeout: 30_000 });
+  const line = page.locator('.cine .fala'); await expect(line).toContainText('Toda luz do vale', { timeout: 20_000 }); await expect(line).toBeInViewport({ ratio: 1 }); // ter o texto não basta: a legenda precisa estar na tela, no terço de baixo
+  const at = (await line.boundingBox())!, tall = page.viewportSize()!.height; expect(at.y).toBeGreaterThan(tall * 0.6); expect(at.width).toBeGreaterThan(300);
   await page.getByTestId('skip').click(); await expect.poll(async () => (await state(page))?.story?.at).toBe(0);
   expect((await state(page))!.story!.known).toEqual([0]);
+  const place = page.locator('.historia .top .lugar'); await expect(place).toBeVisible(); expect(await place.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe('none'); expect((await place.boundingBox())!.width).toBeGreaterThan(60);
   await page.keyboard.press('Escape'); await expect(page.getByTestId('back')).toBeVisible(); const t = (await state(page))!.tick; await page.waitForTimeout(400); expect((await state(page))!.tick).toBe(t);
   await page.keyboard.press('Escape');
   await expect.poll(async () => { await tweak(page, 'cair'); return page.locator('.queda').isVisible(); }, { timeout: 30_000 }).toBe(true);

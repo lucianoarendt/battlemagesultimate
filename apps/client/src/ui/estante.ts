@@ -24,7 +24,7 @@ export function cover(id: string): HTMLElement {
 }
 /** Os livros que vão na próxima viagem, com os lugares vazios. */
 export function satchel(p: Progress): HTMLElement {
-  return h('div', { class: 'viagem', 'aria-label': `Livros na viagem: ${p.carry.length} de ${CARRY}` }, h('span', {}, 'Na viagem'), ...Array.from({ length: CARRY }, (_, i) => h('i', { class: 'lugar', title: BOONS[p.carry[i] ?? '']?.name ?? 'Lugar vazio' }, p.carry[i] ? cover(p.carry[i]) : null)));
+  return h('div', { class: 'viagem', 'aria-label': `Livros na viagem: ${p.carry.length} de ${CARRY}` }, h('span', {}, 'Na viagem'), ...Array.from({ length: CARRY }, (_, i) => h('i', { class: 'vaga', title: BOONS[p.carry[i] ?? '']?.name ?? 'Lugar vazio' }, p.carry[i] ? cover(p.carry[i]) : null)));
 }
 
 /** Uma estante aberta: escolhe-se um livro, e embaixo está o que ele faz e o que dá para fazer com ele. */

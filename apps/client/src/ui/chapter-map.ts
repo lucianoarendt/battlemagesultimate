@@ -25,7 +25,7 @@ export class ChapterMap implements Ticking {
   readonly el: HTMLElement;
   private readonly assets: Assets; private readonly get: () => Progress; private readonly on: MapHandlers;
   private readonly back: Backdrop; private readonly hero: Portrait; private readonly captive: CaptiveView;
-  private readonly stage: HTMLElement; private readonly words = h('div', { class: 'fala' });
+  private readonly stage: HTMLElement; private readonly words = h('div', { class: 'dizeres' });
   /** Os botões são sempre os mesmos: o que muda é o que dizem e fazem. Assim o foco não se perde quando a escolha muda. */
   private readonly main = h('button', { class: 'main', onclick: () => { this.go(); } });
   private readonly anew = btn('Recomeçar o capítulo', 'story-new', () => this.on.play(this.dungeon, true));
