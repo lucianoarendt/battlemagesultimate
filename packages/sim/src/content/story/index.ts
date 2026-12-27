@@ -22,7 +22,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { n: 1, name: 'A Cripta', tease: 'Fuja do seu próprio túmulo.', frees: 'necromante', dungeon: 'cripta' },
   { n: 2, name: 'A Floresta', tease: 'A mata cai, e ninguém mais atravessa o rio.', frees: 'roberson', dungeon: 'floresta' },
   { n: 3, name: 'O Vulcão', tease: 'Alguém arde dentro da fornalha.', frees: 'ignara', dungeon: 'vulcao' },
-  { n: 4, name: 'As Ruínas de Gelo', tease: 'O gelo lembrava por todos, até começar a pingar.', frees: 'nivea', dungeon: 'ruinas' },
+  { n: 4, name: 'As Ruínas de Gelo', tease: 'O gelo guardava tudo. Até agora.', frees: 'nivea', dungeon: 'ruinas' },
   { n: 5, name: 'A Torre dos Raios', tease: 'Prometeram a ele o oitavo raio.', frees: 'voltaire', dungeon: 'torre' },
   { n: 6, name: 'O Relógio Partido', tease: 'Você já esteve aqui.', frees: 'cronos' },
   { n: 7, name: 'O Parque Encantado', tease: 'Todos sorriem, e ninguém sabe por quê.', frees: 'amora' },

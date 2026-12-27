@@ -23,7 +23,7 @@ const meeting: Shot[] = [
   },
   { // o raio cai a um palmo. Ele nem se mexe; só depois olha para trás
     secs: 5.4, fadeIn: 0.03, fadeOut: 0.15, cues: [[0.1, () => sfx('judgment')], [2.4, () => sfx('omen')]],
-    lines: [[2.7, '— Seis segundos, e me prometeram dez.', 5.1]],
+    lines: [[2.7, '— Seis segundos, mas me prometeram dez.', 5.1]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H + 50, k = fade(t, 0.05, 1.3); look(s, x, s.H * 0.42, mixn(1.12, 1.3, ease(t / 5.4)), () => { room(s, 380 - x, 0.2); s.glow(x, 170, 220, '#ffe95e', 0.25 + k); if (k > 0) bolt(s, [x + 120, -60], [x + 52, y - 160], k, Math.floor(t * 9), 7); perch(s, t, x, y, 2, t > 2.3 ? 1 : 0, 0.3 + k * 0.7); for (let i = 0; i < 20; i++) { const q = t * 0.9 + rnd(i) * 0.3; if (q < 1) s.dot(x + 52 + (rnd(i + 4) - 0.5) * 200 * q, y - 160 - rnd(i + 8) * 90 * q + 200 * q * q, 3, '#ffe95e', 1 - q); } });
       if (t < 0.2) s.shake(1); s.flash(0.95 * fade(t, 0.05, 0.9), '#fff3a0'); rain(s, t, 70);
@@ -84,7 +84,7 @@ const dawnless: Shot[] = [
   },
   { // ele põe a linha na mão dela
     secs: 10.4, fadeIn: 0.3, fadeOut: 0.4, cues: [[1, () => sfx('zap')], [4.6, () => sfx('fuse')]],
-    lines: [[0.7, '— Segure. Depois me conte.', 3.2], [3.7, '— Dói?', 5.1], [5.5, '— Dói, todas as vezes.', 7.4], [7.9, '— ...Posso ficar com ela?', 10]],
+    lines: [[0.7, '— Segure. Depois me conte.', 3.2], [3.7, '— Dói?', 5.1], [5.5, '— Dói. Em todas.', 7.4], [7.9, '— ...Posso ficar com ela?', 10]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.56, give = ease(span(t, 0.3, 2.4)), closed = t > 3.2, hum = t > 3.9 ? Math.sin(t * 70) * 0.9 : 0; look(s, x, y, 1.02 + t * 0.012, () => {
         s.g.fillStyle = '#080a20'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t, 0.8, s.H); s.glow(x, y, 180, '#ffe95e', 0.45); // ele traz a linha no punho; ela fecha a mão na sobra; só então ele solta
@@ -109,7 +109,7 @@ const dawnless: Shot[] = [
   },
   { // os dois, no degrau
     secs: 9.6, fadeIn: 0.5, fadeOut: 0.6, cues: [[0.6, () => sfx('memory')]],
-    lines: [[0.8, '— Eu sei o que você quer perguntar.', 3.1], [3.7, '— Então não pergunte por mim.', 6], [6.6, '— Então a resposta fica comigo, até você querer ouvir.', 9.2]],
+    lines: [[0.8, '— Eu sei o que você quer perguntar.', 3.1], [3.7, '— Então não pergunte por mim.', 6], [6.6, '— Fica comigo, então. Até você querer ouvir.', 9.2]],
     draw(s, t) { const x = 380 - s.W / 2; look(s, s.W * 0.5, s.H * 0.6, mixn(1.4, 1.52, t / 9.6), () => { night(s, t, x); shadow(s, s.W * 0.43, s.H - 48, 24); shadow(s, s.W * 0.57, s.H - 48, 24); s.mage('necromante', 'idle', t * 4, s.W * 0.43, s.H - 50, { k: 1.6, dir: 4 }); s.mage('voltaire', 'idle', t * 4, s.W * 0.57, s.H - 50, { k: 1.6, dir: t > 6.4 ? 3 : 4, flip: t > 6.4 }); }); },
   },
   {

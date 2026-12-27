@@ -70,7 +70,7 @@ const arrival: Shot[] = [
   },
   {
     secs: 4.6, fadeIn: 0.3, fadeOut: 0.5, cues: [[0.35, () => sfx('versus')], [0.5, () => sfx('ice')]],
-    title: { at: 0.35, until: 4.6, kicker: 'Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo lembrava por todos, até começar a pingar.', color: '#8ccbe6' },
+    title: { at: 0.35, until: 4.6, kicker: 'Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo guardava tudo. Até agora.', color: '#8ccbe6' },
     draw(s, t) { beam(s, s.W / 2, 30 + t * 6, 130 + t * 30, '#2f6a94', 0.7); flakes(s, t * 1.5, 120, { soot: 0.5 }); },
   },
   { // o fogo pisa no gelo

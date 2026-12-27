@@ -27,7 +27,7 @@ function village(s: Cine, x: number, t: number, lit: (i: number) => number, smok
 const arrival: Shot[] = [
   { // o calor cai do céu, e o vulcão morto acorda
     secs: 8.4, fadeIn: 1.2, fadeOut: 0.3, cues: [[0.4, () => sfx('memory')], [2.6, () => sfx('fire')], [4.3, () => { sfx('boom'); sfx('quake'); }], [5.2, () => sfx('fire')]],
-    lines: [[0.8, 'A primeira coisa de que ele abriu mão foi o calor.', 3.9], [4.6, 'Ele caiu num vulcão morto, que acordou rindo.', 8.2]],
+    lines: [[0.8, 'A primeira coisa de que ele abriu mão foi o calor.', 3.9], [4.6, 'Caiu num vulcão morto. E o vulcão acordou rindo.', 8.2]],
     draw(s, t) {
       const x = 150, vx = 470 - Math.min(x, PAN_W - s.W), vy = s.H - PAN_H + 128, k = ease(span(t, 1, 4.3)) ** 1.4, up = t - 4.3;
       zoom(s, mixn(s.W / 2, vx, 0.5 * k), mixn(s.H / 2, vy + 70, 0.6 * k), mixn(1, 1.3, k), () => {
@@ -124,7 +124,7 @@ const ending: Shot[] = [
   eyes('nivea', 2.1),
   {
     secs: 5, fadeIn: 0.3, fadeOut: 0.7, cues: [[0.3, () => sfx('versus')]],
-    title: { at: 0.4, until: 5, kicker: 'Em breve · Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo lembrava por todos, até começar a pingar.', color: '#8ccbe6' },
+    title: { at: 0.4, until: 5, kicker: 'Em breve · Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo guardava tudo. Até agora.', color: '#8ccbe6' },
     draw(s, t) { beam(s, s.W / 2, 30 + t * 6, 130 + t * 30, '#2f6a94', 0.7); for (let i = 0; i < 90; i++) { const q = (t * (0.12 + rnd(i) * 0.16) + rnd(i + 5)) % 1; s.dot(rnd(i + 60) * s.W + Math.sin(t + i) * 14, q * s.H, 2 + rnd(i) * 3, i % 3 ? '#d8f5fd' : '#ffffff', Math.sin(q * 3.14)); } },
   },
 ];

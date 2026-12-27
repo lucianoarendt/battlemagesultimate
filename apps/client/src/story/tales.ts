@@ -50,12 +50,12 @@ export const TALES: Record<DungeonId, Tale> = {
         '“Não conte aos meus que eu tive medo.”', '“Quebre a armadilha antes que venha uma pata menor.”', '“Quero correr uma vez sem nada atrás de mim.”',
       ],
       [ // o carvalho
-        '“Plante uma semente onde eu caí, mesmo que não seja minha.”', '“Quem me cortou brincou à minha sombra quando menino, e ainda vai precisar de outra.”', '“Havia um ninho no galho do norte. Diga à mãe que eu tentei cair devagar.”',
-        '“Não me deixe virar cabo de machado.”', '“Tenho trezentos invernos escritos por dentro, e queria que alguém os lesse antes do fogo.”', '“Deixe o toco, para que quem vier cansado ainda tenha onde se sentar.”',
+        '“Plante uma semente onde eu caí, mesmo que não seja minha.”', '“Quem me cortou brincou à minha sombra. Espero que ele ainda encontre outra.”', '“Havia um ninho no galho do norte. Diga à mãe que eu tentei cair devagar.”',
+        '“Não me deixe virar cabo de machado.”', '“Conte os anéis do meu tronco antes do fogo, para que alguém saiba quanto eu vivi.”', '“Deixe o toco, para que quem vier cansado ainda tenha onde se sentar.”',
       ],
       [ // o cervo
         '“Alguém precisa lembrar o caminho da nascente, que só eu sabia.”', '“Eu corri, e a manada ficou. Diga a ela que eu voltei.”', '“Espere o meu filho, que vem logo atrás e tem medo de água.”',
-        '“Cante qualquer coisa, para que o último som não seja o da serra.”', '“Feche os meus olhos, que a mata ainda queima dentro deles.”', '“Deixe a lanterna acesa até o último de nós sair do escuro.”',
+        '“Cante qualquer coisa, para que o último som não seja o da serra.”', '“Feche os meus olhos. A mata ainda queima dentro deles.”', '“Deixe a lanterna acesa até o último de nós sair do escuro.”',
       ],
     ],
     letter: { title: 'Uma carta, com cheiro de framboesa', lines: ['Vim contando os tocos pelo caminho. Parei no trezentos, porque já estava dando nome a eles.', 'O barqueiro está na serraria. Ele carregou a dor de todo mundo por tanto tempo que esqueceu que também pesa. Quando abrir a jaula, não diga nada. Só fique.', 'Um dia eu também vou precisar da barca. Guarda um lugar do seu lado?'], sign: 'Sem assinatura. Dois corações, um deles apagado e refeito.' },
@@ -96,7 +96,7 @@ export const TALES: Record<DungeonId, Tale> = {
       mae: 'Dois caminhos: ao sul, a têmpera. A oeste, o veio vivo, mais duro e com uma relíquia rara.',
       linha: 'Quando o sino tocar, só um pilar ou o metal que ela derramou seguram o som.',
     },
-    bed: 'Levantar na vila', fallen: 'Mãos frias ele sempre teve, e isso nunca provou nada.',
+    bed: 'Levantar na vila', fallen: 'Mãos frias ele sempre teve, mas isso nunca provou nada.',
   },
   ruinas: {
     cut: 'gelo4:',
@@ -107,7 +107,7 @@ export const TALES: Record<DungeonId, Tale> = {
     souls: ['O gelo guarda o que as pessoas não conseguiram levar para casa.', '“Alguém vem buscar no inverno.”'],
     pleas: [
       [ // um assobio
-        '“Deixei aqui o assobio dele, e venho ouvi-lo todo inverno.”', '“Era assim que ele avisava que estava chegando, e eu ainda ponho a água para ferver.”', '“Meu filho aprendeu a música, e eu nunca contei de quem era.”',
+        '“Deixei aqui o assobio dele, e venho ouvi-lo todo inverno.”', '“Era assim que ele avisava que estava chegando, e eu ainda ponho a água para ferver.”', '“Meu filho aprendeu a música, mas eu nunca contei de quem era.”',
         '“Ele errava a última nota, e eu daria tudo para ouvi-la errada de novo.”', '“O cachorro escuta antes de mim, e corre até a margem.”', '“Três notas são tudo o que eu tenho da voz dele.”', '“No ano passado estava mais baixo, e eu achei que era o meu ouvido.”',
       ],
       [ // uma briga
@@ -116,7 +116,7 @@ export const TALES: Record<DungeonId, Tale> = {
       ],
       [ // um casaco
         '“O casaco ainda tem a forma dos ombros dela, porque eu não lavei.”', '“No bolso tem uma lista de compras. Comprei tudo. Faltava ela.”', '“Serviu na minha filha neste inverno, e ela riu das mangas.”',
-        '“A manga ainda dobra onde ela dobrava o braço.”', '“Trouxe para cá para parar de abraçar, e é aqui que eu venho abraçar.”', '“Falta um botão que eu sei onde está, e não conto a ninguém.”', '“Tinha um cheiro que, até o ano passado, eu sabia dizer qual era.”',
+        '“A manga ainda dobra onde ela dobrava o braço.”', '“Trouxe para cá para parar de abraçar. Venho abraçar aqui.”', '“Falta um botão que eu sei onde está, e não conto a ninguém.”', '“Tinha um cheiro que, até o ano passado, eu sabia dizer qual era.”',
       ],
     ],
     letter: { title: 'Uma carta, com cheiro de groselha', lines: ['Escrevi de luvas, então a letra está horrível. A sua sempre foi pior.', 'Ela vai dizer que não esperou por ninguém. Conta quantas cadeiras tem na sala dela.', 'Procurei no lago alguma coisa sua. Tem uma, lá embaixo, onde a luz não chega. Eu não mexi. Mas ela me pareceu vazia, e isso me deu mais medo do que se estivesse cheia.'], sign: 'Sem assinatura. Quatro corações, um deles desenhado no vidro gelado.' },
@@ -131,7 +131,7 @@ export const TALES: Record<DungeonId, Tale> = {
       cadeiras: 'Dois caminhos: ao sul, o canal. A oeste, a fenda, mais dura e com uma relíquia rara.',
       estaleiro: 'No lago, o gelo da Nívea ergue de novo as pilastras quebradas. Deixe o navio investir contra uma, e ele encalha.',
     },
-    bed: 'Levantar na margem', fallen: 'O frio reconheceu você, e ainda não quis guardá-lo.',
+    bed: 'Levantar na margem', fallen: 'O frio reconheceu você, mas ainda não quis guardá-lo.',
   },
   torre: {
     cut: 'torre4:',
