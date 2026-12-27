@@ -198,13 +198,13 @@ function hand(l: Img, f: number): void {
   const GLOVE = ramp('#1a1626', '#332c44', '#564c6c', '#857a9c', '#b8aed0'), cuff = ramp('#3a2a10', '#8c6a30', '#d8b058', '#fff0b0'), SLEEVE = ramp('#1c1830', '#2e2850', '#4a4278', '#6a60a0'), EDGE = hex('#0b080d');
   type P = readonly [number, number];
   const sleeve = (): void => {
-    piece(l, (q) => { q.poly([[-90, -16], [-44, -14], [-40, 2], [-44, 18], [-90, 22]], (_x, y) => SLEEVE[y < -7 ? 3 : y < 4 ? 2 : y < 13 ? 1 : 0]!); q.poly([[-48, -15], [-39, -14], [-36, 2], [-39, 18], [-48, 19], [-45, 2]], (_x, y) => cuff[y < -6 ? 3 : y < 9 ? 2 : 1]!); });
+    piece(l, (q) => { q.poly([[-150, -20], [-44, -14], [-40, 2], [-44, 18], [-150, 27]], (_x, y) => SLEEVE[y < -7 ? 3 : y < 4 ? 2 : y < 13 ? 1 : 0]!); q.poly([[-48, -15], [-39, -14], [-36, 2], [-39, 18], [-48, 19], [-45, 2]], (_x, y) => cuff[y < -6 ? 3 : y < 9 ? 2 : 1]!); });
     for (const x of [-32, -28, -24]) { for (let t = 0; t <= 1; t += 0.05) l.disc(x + Math.sin(t * Math.PI) * 2.4, -5.4 + t * 15, 1.1, INK); for (let t = 0; t <= 1; t += 0.05) l.disc(x + Math.sin(t * Math.PI) * 2.4, -5.4 + t * 15, 0.6, CREAM[3]!); } for (let t = 0; t <= 1; t += 0.03) l.disc(-24 - t * 8 + Math.sin(t * 5) * 2, 9 + t * 22, 0.6, CREAM[3]!);
   };
-  if (f === 2) { // punho: quatro dedos dobrados e o polegar por cima
+  if (f === 2) { // punho: quatro dedos dobrados e o polegar, que na mão aberta está no alto, descendo por cima deles
     piece(l, (q) => { q.limb(-46, 3, -20, 3, 8, 8.6, GLOVE); q.limb(-20, 3, -4, 2, 8.6, 13, GLOVE); q.ball(3, 1, 16, 14, GLOVE); }, EDGE);
     for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -10 + i * 6.6, out = [15, 18.6, 18, 14.6][i]!; q.limb(out, y, out - 15, y + 1.4, 4.2, 3.8, GLOVE, 0.12); }, EDGE);
-    piece(l, (q) => { q.limb(-19, 9, -6, 14.6, 5.4, 4.8, GLOVE); q.limb(-6, 14.6, 8, 11.6, 4.8, 3.6, GLOVE, 0.12); }, EDGE);
+    piece(l, (q) => { q.limb(-15, -4, -3, -11, 5.6, 4.9, GLOVE); q.limb(-3, -11, 10.6, -3.4, 4.9, 3.6, GLOVE, 0.12); }, EDGE);
     return sleeve();
   }
   const bend = f ? 1 : 0, tips: readonly (readonly [P, P, P, number])[] = f ? [[[7, -7], [21, -13], [24, -3], 4], [[10, -2], [27, -7], [31, 3], 4.4], [[10, 4], [27, 2], [30, 11], 4.4], [[7, 10], [22, 10], [24, 17], 4]] : [[[7, -7], [23, -13], [36, -17], 4], [[10, -2], [29, -5], [44, -7], 4.4], [[10, 4], [30, 4.4], [45, 4], 4.4], [[7, 10], [26, 13], [38, 14.6], 4]];
@@ -216,9 +216,9 @@ function hand(l: Img, f: number): void {
 /** Mão de criança, vinda da direita. 0 aberta, 1 fechada em volta da linha. */
 function smallHand(l: Img, f: number): void {
   const S = ramp('#d89a86', '#f2c4ac', '#fde2d0', '#fff6ec'), EDGE = hex('#8a5444'), FOLD = hex('#cf9280'), coat = KIDS[0]!.coat;
-  if (f) { piece(l, (q) => { q.limb(32, 1, 12, 1, 5.4, 6, S); q.ball(3, 1, 11, 9.4, S, 0.1); }, EDGE); for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -6 + i * 4.3, out = [-9.6, -11.6, -11.2, -9][i]!; q.limb(out, y, out + 10, y + 0.8, 2.7, 2.4, S, 0.15); }, FOLD); piece(l, (q) => { q.limb(13, 6.6, 5, 10, 3.4, 3, S); q.limb(5, 10, -4, 8, 3, 2.3, S, 0.15); }, FOLD); }
+  if (f) { piece(l, (q) => { q.limb(32, 1, 12, 1, 5.4, 6, S); q.ball(3, 1, 11, 9.4, S, 0.1); }, EDGE); for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -6 + i * 4.3, out = [-9.6, -11.6, -11.2, -9][i]!; q.limb(out, y, out + 10, y + 0.8, 2.7, 2.4, S, 0.15); }, FOLD); piece(l, (q) => { q.limb(13, -4, 4.6, -7.6, 3.8, 3.3, S); q.limb(4.6, -7.6, -5, -2, 3.2, 2.4, S, 0.15); }, FOLD); }
   else { piece(l, (q) => { q.limb(32, 1, 12, 1, 5.4, 6, S); q.ball(3, 1, 11, 9.4, S, 0.1); for (const [y0, x, y, w] of [[-5, -18, -9, 2.6], [-1, -22, -3, 2.8], [3, -22, 3, 2.8], [6.6, -17, 8.6, 2.5]] as const) q.limb(-3, y0, x, y, w, w * 0.72, S, 0.1); q.limb(8, -6, 0, -13, 3.4, 2.9, S); q.limb(0, -13, -7, -16, 2.9, 2.1, S, 0.1); }, EDGE); l.fill(-5, -4, 10, 7, (x, y) => (((x - 2.6) / 7) ** 2 + ((y - 1.4) / 4.8) ** 2 <= 1 ? S[1]! : null)); }
-  piece(l, (q) => { q.poly([[72, -11], [31, -8], [28, 1], [31, 11], [72, 14]], (_x, y) => coat[y < -3 ? 3 : y < 7 ? 2 : 1]!); q.rect(28, -9, 5, 21, CREAM[2]!); q.rect(28, -9, 5, 6, CREAM[3]!); });
+  piece(l, (q) => { q.poly([[132, -15], [31, -8], [28, 1], [31, 11], [132, 18]], (_x, y) => coat[y < -3 ? 3 : y < 7 ? 2 : 1]!); q.rect(28, -9, 5, 21, CREAM[2]!); q.rect(28, -9, 5, 6, CREAM[3]!); });
 }
 /** O pai que chega tarde, para o gancho: de costas para o relógio. 0 a 5 andando. */
 function father(l: Img, f: number): void {
@@ -228,7 +228,7 @@ function father(l: Img, f: number): void {
 const grain = noise(17);
 export const TOWER_POSTERS: Record<string, PropSprite> = {
   ...DYNAMO_PARTS(2),
-  pipa: set(76, 96, 42, 32, 4, kite, 3), mao_voltaire: set(152, 80, 92, 40, 3, hand, 3), mao_menina: set(100, 44, 30, 22, 2, smallHand, 3),
+  pipa: set(76, 96, 42, 32, 4, kite, 3), mao_voltaire: set(208, 80, 148, 40, 3, hand, 3), mao_menina: set(160, 44, 30, 22, 2, smallHand, 3),
   /** A menina: 0 a 5 andando, 6 olhando o vidro, 7 olhando para cima, 8 e 9 com o braço erguido. */
   menina: set(52, 52, 24, 46, 10, (l, f) => child(l, KIDS[0]!, f < 6 ? 'anda' : f === 6 ? 'olha' : f === 7 ? 'cima' : 'aponta', f), 3),
   crianca_a: set(52, 52, 24, 46, 3, (l, f) => child(l, KIDS[1]!, f === 0 ? 'olha' : f === 1 ? 'cima' : 'aponta', f, f === 0), 3), crianca_b: set(52, 52, 24, 46, 3, (l, f) => child(l, KIDS[2]!, f === 0 ? 'olha' : f === 1 ? 'cima' : 'aponta', f, f === 0), 3), menina_vidro: set(52, 52, 24, 46, 1, (l) => child(l, KIDS[0]!, 'olha', 0, true), 3),

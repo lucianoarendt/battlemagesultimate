@@ -64,6 +64,7 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
   let x = 0, y = 0, shelf = 0;
   for (const [name, s] of items) {
     const { w, h } = s.frames[0]!, full = w * s.frames.length;
+    if (full > W) throw new Error(`${name}: a tira de quadros tem ${full} px e não cabe na folha ${file}, de ${W}`);
     if (x + full > W) { x = 0; y += shelf; shelf = 0; }
     meta[name] = { x, y, w, h, ax: s.ax, ay: s.ay, n: s.frames.length };
     x += full; shelf = Math.max(shelf, h);

@@ -260,11 +260,11 @@ function palm(l: Img, f: number): void {
   type P = readonly [number, number];
   const finger = (q: Img, a: P, b: P, c: P, w: number): void => { q.limb(...a, ...b, w, w * 0.86, HAND); q.limb(...b, ...c, w * 0.86, w * 0.6, HAND); };
   const curve = (pts: readonly P[], c: RGBA, w = 0.4): void => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!; for (let t = 0; t <= 1; t += 0.04) l.disc(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w, c); } };
-  const sleeve = (): void => { piece(l, (q) => q.poly([[-110, -4], [-52, -9], [-46, 4], [-52, 18], [-110, 24]], (_, y) => ROBE[y < 0 ? 3 : y < 13 ? 2 : 1]!), hex('#1c2c5a')); piece(l, (q) => { for (let i = 0; i < 5; i++) q.ball(-47 + Math.sin(i * 0.8) * 2, -8 + i * 6, 5.4, 4.6, SNOW, 0.1); }, hex('#6f86b4')); };
+  const sleeve = (): void => { piece(l, (q) => q.poly([[-160, -2], [-52, -9], [-46, 4], [-52, 18], [-160, 27]], (_, y) => ROBE[y < 0 ? 3 : y < 13 ? 2 : 1]!), hex('#1c2c5a')); piece(l, (q) => { for (let i = 0; i < 5; i++) q.ball(-47 + Math.sin(i * 0.8) * 2, -8 + i * 6, 5.4, 4.6, SNOW, 0.1); }, hex('#6f86b4')); };
   if (f === 3) { // os dedos dobrados por cima da lágrima, e o polegar por cima deles
     piece(l, (q) => { q.limb(-46, 5, -22, 5, 6, 7.4, HAND); q.limb(-22, 5, -6, 4, 7.4, 11, HAND); q.ball(2, 3, 14, 11.5, HAND); }, EDGE);
     for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -7.5 + i * 5.4, out = [13, 16, 15.4, 12.5][i]!; q.limb(out, y, out - 13, y + 1.2, 3.5, 3.1, HAND); }, FOLD);
-    piece(l, (q) => { q.limb(-17, 9, -6, 13, 4.4, 3.8, HAND); q.limb(-6, 13, 6, 10.5, 3.8, 2.8, HAND); }, FOLD);
+    piece(l, (q) => { q.limb(-13, -2, -3, -8.2, 4.6, 3.9, HAND); q.limb(-3, -8.2, 8.4, -2.2, 3.9, 2.8, HAND); }, FOLD);
     return sleeve();
   }
   const tips: readonly (readonly [P, P, P, number])[] = [[[6, -4], [21, -6], [31, -13], 3.4], [[9, -0.5], [27, -2], [39, -9], 3.7], [[9, 4], [28, 3.6], [41, -3], 3.8], [[6, 8.4], [25, 9.4], [37, 4], 3.6]];
@@ -287,7 +287,7 @@ function hollow(l: Img): void {
 export const ICE_POSTERS: Record<string, PropSprite> = {
   ...SHIP_PARTS(2),
   /** O rosto dela de lado: sorrindo, piscando, sem o sorriso, a pálpebra descendo, brava. */ nivea_rosto: set(FRAME, FRAME, FOOT_X, FOOT_Y, 5, (l, f) => drawNivea(l, 'side', { ...pose('idle', f === 1 ? 4 : 0, Math.PI / 2), bob: 0, nod: 0, mad: [0, 0, 0.35, 0.7, 1][f]! }), 3),
-  mulher: set(52, 60, 24, 54, 8, mulher, 3), palma: set(160, 52, 112, 26, 4, palm, 3), vazio: set(208, 104, 104, 70, 1, (l) => hollow(l), 2),
+  mulher: set(52, 60, 24, 54, 8, mulher, 3), palma: set(170, 56, 122, 26, 4, palm, 3), vazio: set(208, 104, 104, 70, 1, (l) => hollow(l), 2),
   cadeira: set(36, 58, 18, 50, 2, (l, f) => chair(l, 0, f === 1), 3), guardado: set(30, 44, 15, 40, 3, (l, f) => figure(l, -1, -2, 0.95, [-0.8, 0.6, -1.4][f]!), 3), bloco_gelo: set(56, 60, 28, 52, 4, (l, f) => block(l, 21, 42, things[f]!), 3),
   redoma: { ...set(90, 112, 45, 98, 1, (l) => { const pts = [[-33, 2], [-36, -62], [-22, -88], [4, -94], [28, -80], [35, -48], [32, 2]] as const; l.poly(pts, (x, y) => ((x + y * 0.4 + 400) % 31 < 3 ? hex('#ffffff', 170) : hex(x > 22 ? '#3f86b8' : '#9fdcf4', x > 26 || x < -30 ? 170 : 74))); pts.forEach((a, i) => l.line(a[0]!, a[1]!, pts[(i + 1) % pts.length]![0]!, pts[(i + 1) % pts.length]![1]!, PALE[4]!, 2)); }, 3) },
   serrador: set(96, 72, 36, 64, 6, (l, f) => serrador(l, 'walk', f), 3), fiscal: set(64, 80, 36, 72, 1, (l) => fiscal(l, 'walk', 1), 3), regua: set(44, 116, 14, 106, 7, (l, f) => (ICE_PROPS['regua']!.frames[f] ? l.blit(ICE_PROPS['regua']!.frames[f]!) : undefined)),
