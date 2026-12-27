@@ -251,7 +251,9 @@ export class Scene {
     const wide = boss?.s === 'cronometro' ? 480 : boss?.s === 'ursao' ? 600 : 0;
     // No Ursão, a tela tem de mostrar o rosto e os dois braços.
     if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
-    if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - (boss.s === 'ursao' ? 170 : 90) - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
+    const knot = s.sums.find((sm) => sm.s === 'laco' && sm.hp > 0); // o laço nasce no fundo da sala, e é nele que se bate
+    if (knot && v !== null) { x += clamp(knot.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(knot.y - s.mages[v].y, 0, 300) * 0.75; }
+    else if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - (boss.s === 'ursao' ? 170 : 90) - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
     const court = s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
     this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : wide ? 110 : 0); // eles são altos, e a arena encosta na beira do mapa

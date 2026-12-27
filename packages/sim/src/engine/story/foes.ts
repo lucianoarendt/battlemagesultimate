@@ -16,7 +16,7 @@ import { hurtSurroundings } from '../targets.ts';
 import { brush, conduct, giveBack, ride } from './current.ts';
 import { clockFloor, clockScale, stepClock } from './clock.ts';
 import { fell, hatch, openBack, paceOf, stepEcho, stopped, unstamp, windNext, windUp } from './siren.ts';
-import { hugFloor, hugScale, kissBear, stepHug } from './hug.ts';
+import { hugFloor, hugScale, kissBear } from './hug.ts';
 import { SPITE, beloved, captain, gallop, kissed, lidded, loose, mood, quicken, rankSpot, sideOf, snap, sour } from './perfume.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
 import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
@@ -148,7 +148,7 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   mood(c, sm);
   if (def.rail && gallop(c, sm)) return true;
   if (def.clock) { stepClock(c, sm); return true; }
-  if (def.hugs) { stepHug(c, sm as Summon & { e: Foe }); return true; }
+  if (def.hugs) return true; // o Ursão age em `stepHug`, depois de todos
   if (e.coil) e.coil--;
   if (squeeze(c, sm) || (e.stuck ?? 0) > 0) return true;
   const held = has(e, 'stun') || e.inv > 0 || (e.act < 0 && stopped(sm)), lead = def.ranks ? captain(c, sm) : null, love = def.heart ? beloved(c, sm) : null;

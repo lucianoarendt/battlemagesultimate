@@ -6,7 +6,7 @@ import { Player } from './player.ts';
 type Win = { bm: { inspect(): { s: MatchState }; session: { state: MatchState } } };
 const state = (p: Page): Promise<MatchState> => p.evaluate(() => (window as unknown as Win).bm.inspect().s);
 const fight = async (p: Page): Promise<void> => { await expect.poll(async () => (await state(p)).phase).toBe('fight'); };
-const done = (p: Page): Promise<unknown> => p.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); });
+const done = (p: Page): Promise<unknown> => p.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6, 7] })); });
 const crona = async (p: Page): Promise<void> => { await p.getByTestId('training').click(); await p.locator('[data-mage=cronos]').click(); await p.getByTestId('action').click(); await fight(p); };
 /** Deixa o rival longe e calado, para nenhuma cópia morrer antes da hora. */
 const calm = (p: Page): Promise<void> => p.evaluate(() => { const [me, foe] = (window as unknown as Win).bm.session.state.mages; foe.x = me.x + 420; foe.st.push({ k: 'stun', t: 400, v: 0 }); });

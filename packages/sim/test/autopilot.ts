@@ -159,7 +159,7 @@ export class Autopilot {
     const beside = (o: P): P => ({ x: o.x, y: o.y + (o.y > (b + h / 2) * TILE ? -90 : 70) });
     if (st.door) {
       const k = all('keeper')[0]!, v = s.obj[k]!.v;
-      if (v === 2) { const o = map.objects[k]!, swap = lead(1); if (swap) return swap; const near = this.shoot(s, o, 260); if (!near) { this.goto = beside(o); return null; } return { ...near, b: s.tick % 8 < 4 ? Btn.Skill1 : 0 }; }
+      if (v === 2) { const o = map.objects[k]!, swap = lead(1); if (swap) return swap; const near = this.shoot(s, o, 200); if (!near) { this.goto = beside(o); return null; } return { ...near, b: s.tick % 8 < 4 ? Btn.Skill1 : 0 }; }
       if (r.keeper === 'valve') { const o = map.objects[all('valve')[0]!]!, hit = lead(0) ?? this.shoot(s, o, 300); if (!hit) this.goto = beside(o); return hit; }
       this.goto = map.objects[all('plate')[0]!]!; return lead(0);
     }
