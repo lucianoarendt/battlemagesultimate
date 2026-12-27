@@ -40,7 +40,7 @@ function machine(s: Cine, t: number, i: number, x: number, y: number): void {
 const awakening: Shot[] = [
   { // as máquinas caídas ainda respiram; o gancho desce
     secs: 7, fadeOut: 0.05, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('chain')], [2.85, () => { sfx('grab'); sfx('thud'); }], [3.5, () => sfx('chain')], ...YANK.map((at) => [at, () => { sfx('chain'); sfx('thud'); }] as const)],
-    lines: [[0.4, '— A caldeira está morrendo de fome.', 2.6], [3, '— Este carrega todas as mortes do mundo. Vai queimar para sempre.', 6.9]],
+    lines: [[0.4, '— A caldeira está morrendo de fome.', 2.6, 'operario'], [3, '— Este carrega todas as mortes do mundo. Vai queimar para sempre.', 6.9, 'chefe']],
     draw(s, t) {
       const y = s.H - 46, grab = 2.85, lift = ease(span(t, 3.4, 4.5)), sway = Math.sin(t * 3.4) * (1 - span(t, 2.2, 2.8)) * 26;
       const turn = ease(span(t, 4.1, 5)); // a câmera vira para as máquinas

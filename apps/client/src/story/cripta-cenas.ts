@@ -62,7 +62,7 @@ const arrival: Shot[] = [
 const awakening: Shot[] = [
   {
     secs: 8.4, fadeOut: 0.06, cues: [[0.9, () => sfx('chain')], [3.9, () => sfx('thud')], [4.7, () => sfx('thud')], [6.6, () => { sfx('quake'); sfx('summon'); }]],
-    lines: [[0.8, '— Este aqui ainda está quente. Traz o gancho.', 3.5], [4.2, '— Chefe… ele está empurrando de volta.', 6.5]],
+    lines: [[0.8, '— Este aqui ainda está quente. Traz o gancho.', 3.5, 'chefe'], [4.2, '— Chefe… ele está empurrando de volta.', 6.5, 'operario']],
     draw(s, t) {
       const x = s.W * 0.62, y = s.H - 62, burst = t >= 6.6, k = burst ? 1 : 0.25 + 0.12 * Math.sin(t * 3) + span(t, 3.9, 6.6) * 0.4;
       vault(s, burst ? '#4f8fff' : '#6a4a3a', burst ? 1 : 0.75, burst ? x : s.W * 0.3);
@@ -150,7 +150,7 @@ const escape: Shot[] = [
   },
   {
     secs: 6.4, fadeIn: 0.25, fadeOut: 0.3, cues: [[0.2, () => sfx('clock')], [0.8, () => sfx('clock')], [1.4, () => sfx('clock')], [2, () => sfx('bell')]],
-    lines: [[2.1, '— Três minutos mais cedo do que da última vez.', 4.3], [4.5, '— Interessante.', 6.1]],
+    lines: [[2.1, '— Três minutos mais cedo do que da última vez.', 4.3, 'crona'], [4.5, '— Interessante.', 6.1, 'crona']],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.46, r = Math.min(150, s.H * 0.4), { g } = s; s.glow(x, y, r * 1.5, '#6440a0', 0.8);
       // Uma pessoa no relógio, de costas para nós: só a silhueta.

@@ -14,4 +14,8 @@ describe('legendas das cinemáticas', () => {
   for (const [dungeon, tale] of Object.entries(TALES)) for (const [moment, shots] of Object.entries(tale.scenes) as [string, readonly Shot[]][]) it(`${dungeon}, ${moment}: as frases cabem sem arrastar a cena`, () => {
     expect(shots.filter((s) => stretch(s) > 1.25).map((s) => `${stretch(s).toFixed(2)}: ${s.lines!.map((l) => l[1]).join(' / ')}`)).toEqual([]);
   });
+  it('toda fala com travessão diz de quem é', () => {
+    const mute = Object.values(TALES).flatMap((tale) => (Object.values(tale.scenes) as (readonly Shot[])[]).flat()).flatMap((s) => s.lines ?? []).filter(([, text, , who]) => text.startsWith('— ') && !who);
+    expect(mute).toEqual([]);
+  });
 });

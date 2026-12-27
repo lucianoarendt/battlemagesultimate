@@ -16,7 +16,7 @@ const assembly = (t: number): Partial<Record<DynLimb, DynLoose>> => ({ carro: do
 const awakening: Shot[] = [
   { // a torre se fecha: os andares giram e encaixam uns nos outros
     secs: 6.4, fadeIn: 0.5, fadeOut: 0.06, cues: [[0.4, () => sfx('quake')], ...[1.2, 2, 2.8, 3.6, 4.4].map((at) => [at, () => { sfx('gate'); sfx('thud'); }] as const), [5.2, () => sfx('fuse')]],
-    lines: [[0.6, '— Senhor, eles estão perguntando.', 2.9], [3.2, '— Então mostrem a resposta.', 5.6]],
+    lines: [[0.6, '— Senhor, eles estão perguntando.', 2.9, 'operario'], [3.2, '— Então mostrem a resposta.', 5.6, 'barao']],
     draw(s, t) {
       const x = s.W / 2; look(s, x, mixn(s.H * 0.62, s.H * 0.42, ease(t / 6.4)), mixn(1.15, 1.02, ease(t / 6.4)), () => {
         skyline(s, 120); rain(s, t, 70);
@@ -39,7 +39,7 @@ const awakening: Shot[] = [
     },
   },
   { // o Voltaire escolhe o lugar
-    secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu onde cair,', 2.8], [3, 'e hoje quem escolhe sou eu.', 5]],
+    secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu onde cair,', 2.8, 'voltaire'], [3, 'e hoje quem escolhe sou eu.', 5, 'voltaire']],
     draw(s, t) { const x = s.W * 0.36, k = fade(t, 3.9, 0.6); look(s, s.W / 2, s.H / 2, 1 + t * 0.012, () => { summit(s, 180, 0.35); s.glow(x, s.H * 0.5, 170, '#ffe95e', 0.3 + k * 0.6); if (k > 0) bolt(s, [x + 90, -30], [x + 118, s.H - 40], k, Math.floor(t * 12), 5); s.poster('voltaire', t * 5, x, s.H + 26, { k: 1.3 }); }); rain(s, t, 100); if (k > 0.9) s.shake(0.9); s.flash(k * 0.5, '#fff3a0'); },
   },
   { // o vidro se acende na cara de quem assiste
@@ -56,7 +56,7 @@ const awakening: Shot[] = [
 const blackout: Shot[] = [
   { // a mão no cabo
     secs: 6.6, fadeIn: 0.15, fadeOut: 0.04, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('zap')], [3.4, () => { sfx('grab'); sfx('zap'); }], [4.4, () => sfx('thunder')], [6, () => sfx('nova')]],
-    lines: [[0.5, '— Esta luz toda era pergunta de alguém.', 3.2]],
+    lines: [[0.5, '— Esta luz toda era pergunta de alguém.', 3.2, 'voltaire']],
     draw(s, t) {
       const f = t < 3.4 ? 0 : t < 3.8 ? 1 : 2, x = s.W * 0.5, y = s.H * 0.54, reach = ease(span(t, 0.8, 3.4)), grip = span(t, 3.4, 5.6), hx = mixn(-60, x + 20, reach), buzz = grip > 0 && t < 6 ? Math.sin(t * 90) * 2.4 : 0, dying = 1 - span(t, 5.4, 6);
       look(s, x, y, mixn(1, 1.3, ease(t / 6.6)), () => {
@@ -70,7 +70,7 @@ const blackout: Shot[] = [
     },
   },
   { // a cidade se apaga, da mais longe à mais perto. E então se vê o céu
-    secs: 10.4, fadeIn: 0.1, fadeOut: 0.4, cues: [...[1.2, 1.8, 2.4, 3, 3.6].map((at) => [at, () => { sfx('thud'); }] as const), [4.4, () => sfx('nova')], [6, () => sfx('memory')]], lines: [[6.8, '— Mãe... o que são aquelas luzes?', 9.9]],
+    secs: 10.4, fadeIn: 0.1, fadeOut: 0.4, cues: [...[1.2, 1.8, 2.4, 3, 3.6].map((at) => [at, () => { sfx('thud'); }] as const), [4.4, () => sfx('nova')], [6, () => sfx('memory')]], lines: [[6.8, '— Mãe... o que são aquelas luzes?', 9.9, 'crianca']],
     draw(s, t) {
       const off = span(t, 1, 3.8) * 1.25, sky = ease(span(t, 4.2, 7)), y = mixn(0, 46, ease(span(t, 4, 9))); skyline(s, 130, 0); if (sky > 0) { s.g.save(); s.g.globalAlpha = sky * 0.75; s.g.fillStyle = '#070a24'; s.g.fillRect(0, 0, s.W, s.H); s.g.restore(); }
       if (sky > 0) { for (let i = 0; i < 90; i++) { const q = i / 90, px = s.W * (0.1 + q * 0.9), py = s.H * (0.52 - q * 0.44) + (rnd(i) - 0.5) * 46; s.glow(px, py, 16 + rnd(i + 3) * 22, i % 3 ? '#4a4a9a' : '#7a5aa8', sky * 0.35); } stars(s, t, sky, s.H * 0.72); }
@@ -91,7 +91,7 @@ const blackout: Shot[] = [
 
 const eighth: Shot[] = [
   { // o tempo para, e o raio espera no ar
-    secs: 8.6, fadeIn: 0.2, fadeOut: 0.12, cues: [[0.5, () => { sfx('judgment'); clap(); }], [1.1, () => sfx('clock')], [2, () => sfx('omen')]], lines: [[2.1, '— Então é você.', 3.8], [4, '— Pergunte. Eu já sei qual é.', 6.2], [6.5, '— Eu também.', 8.3]],
+    secs: 8.6, fadeIn: 0.2, fadeOut: 0.12, cues: [[0.5, () => { sfx('judgment'); clap(); }], [1.1, () => sfx('clock')], [2, () => sfx('omen')]], lines: [[2.1, '— Então é você.', 3.8, 'voltaire'], [4, '— Pergunte. Eu já sei qual é.', 6.2, 'raio'], [6.5, '— Eu também.', 8.3, 'voltaire']],
     draw(s, t) {
       const slow = t < 1.1 ? t : 1.1 + (t - 1.1) * 0.012, x = s.W * 0.5, end = s.H - 118; look(s, x, s.H * 0.52, mixn(1, 1.35, ease(span(t, 1.4, 8.6))), () => {
         skyline(s, 120); s.layer('torre_topo', 60); stars(s, 1, 1, s.H * 0.6); shade(s, 0.45); const on = span(t, 0.5, 0.6); if (on > 0) { bolt(s, [x + 90, -60], [x + 8, end], on, 77, 6 + Math.sin(t * 5) * 0.8); s.glow(x + 8, end, 150 + Math.sin(t * 3) * 12, '#ffe95e', on); s.glow(x, s.H - 40, 220, '#fff3a0', on * 0.4); }
@@ -100,7 +100,7 @@ const eighth: Shot[] = [
     },
   },
   { // a resposta está dentro. Ele fecha os dedos
-    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4], [4.5, '— Você não quer saber?', 5.8], [6, '— Eu quis. E ainda quero.', 7.5]],
+    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4, 'raio'], [4.5, '— Você não quer saber?', 5.8, 'necromante'], [6, '— Eu quis. E ainda quero.', 7.5, 'voltaire']],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.55, f = t < 3.3 ? 0 : t < 3.7 ? 1 : 2, closed = f === 2; look(s, x, y, mixn(1.02, 1.24, ease(t / 7.6)), () => {
         s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 4 : -14), by = y + 4; held(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }, () => { s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6); else s.dot(bx, by, 34, '#fff6b0', 1); }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }

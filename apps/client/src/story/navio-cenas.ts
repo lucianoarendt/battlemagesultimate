@@ -24,7 +24,7 @@ const RISE = 1.5;
 const awakening: Shot[] = [
   { // o lago treme, e as lembranças acendem uma por uma
     secs: 8.4, fadeIn: 0.7, fadeOut: 0.1, cues: [[0.5, () => sfx('quake')], ...[1.4, 1.9, 2.4, 2.8, 3.2, 3.6].map((at) => [at, () => sfx('crystal')] as const), [5.2, () => sfx('omen')], [6.4, () => sfx('growl')]],
-    lines: [[1.2, '— O que há embaixo do gelo?', 3.4], [3.8, '— Todo mundo.', 5.6]],
+    lines: [[1.2, '— O que há embaixo do gelo?', 3.4, 'necromante'], [3.8, '— Todo mundo.', 5.6, 'nivea']],
     draw(s, t) {
       const dark = ease(span(t, 0.6, 3)), hull = mixn(-300, s.W + 330, span(t, 5, 8.6)), y = s.H - 52, buzz = t > 0.5 ? Math.sin(t * 50) * 0.9 * (0.4 + span(t, 5, 8)) : 0;
       look(s, s.W / 2 + buzz, s.H * 0.62, mixn(1.02, 1.3, ease(t / 8.4)), () => {
@@ -57,7 +57,7 @@ const awakening: Shot[] = [
   },
   { // a boca mastiga o lago, e a fornalha queima o que estava guardado
     secs: 7.2, fadeIn: 0.08, fadeOut: 0.1, cues: [[0.3, () => sfx('gate')], ...[1, 2, 3, 4].map((at) => [at, () => { sfx('ice'); sfx('block'); }] as const), [4.8, () => sfx('fire')]],
-    lines: [[0.4, '— Capitão, tem gente no gelo.', 2.6], [2.9, '— Tem gelo no gelo. Toda a força.', 5.2]],
+    lines: [[0.4, '— Capitão, tem gente no gelo.', 2.6, 'operario'], [2.9, '— Tem gelo no gelo. Toda a força.', 5.2, 'chefe']],
     draw(s, t) {
       const x = s.W * 0.33, y = s.H - 28, bite = (t % 1), jaw = t < 4.6 ? (bite < 0.75 ? ease(bite / 0.75) : 1 - ease((bite - 0.75) / 0.25)) : 0.1, boil = ease(span(t, 4.6, 5.6));
       look(s, mixn(s.W * 0.6, x, boil), mixn(s.H * 0.58, s.H * 0.62, boil), mixn(1, 1.18, ease(t / 7.2)), () => {

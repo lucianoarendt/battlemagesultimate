@@ -79,7 +79,7 @@ const arrival: Shot[] = [
   },
   { // a barca encosta
     secs: 8.7, fadeIn: 0.5, fadeOut: 0.4, cues: [[0.4, () => sfx('splash')], [4, () => sfx('memory')]],
-    lines: [[0.5, '— Fui eu que levei este vulcão, no dia em que ele morreu.', 3.9], [4.1, '— E ele voltou.', 5.4], [5.5, '— Alguém o acordou, com um calor que eu conhecia.', 8.5]],
+    lines: [[0.5, '— Fui eu que levei este vulcão, no dia em que ele morreu.', 3.9, 'roberson'], [4.1, '— E ele voltou.', 5.4, 'necromante'], [5.5, '— Alguém o acordou, com um calor que eu conhecia.', 8.5, 'roberson']],
     draw(s, t) { zoom(s, s.W / 2, s.H - 120, 1.35, () => { village(s, 90, t, () => 0); shade(s, 0.12); const x = mixn(s.W * 0.2, s.W * 0.44, ease(span(t, 0, 4))), y = s.H - 46 + Math.sin(t * 2) * 1.5; s.mage('roberson', 'idle', t * 5, x, y, { dir: 2, k: 1.6 }); s.mage('necromante', 'idle', t * 4, x - 34, y - 8, { dir: 2, k: 1.6 }); }); embers(s, t, 20, 0.6); },
   },
 ];
@@ -87,7 +87,7 @@ const arrival: Shot[] = [
 const meeting: Shot[] = [
   {
     secs: 10.4, fadeOut: 0.12, cues: [[0.4, () => sfx('fire')], [1.4, () => sfx('charm')], [5, () => sfx('gate')], [7.2, () => sfx('fire')]],
-    lines: [[1.2, '— É VOCÊ! Eu ensaiei um discurso para este dia! Esqueci o discurso!', 4.8], [5, '— A porta está aberta.', 6.6], [6.8, '— Ah, sempre esteve! É que, se eu sair, eles esfriam.', 10.2]],
+    lines: [[1.2, '— É VOCÊ! Eu ensaiei um discurso para este dia! Esqueci o discurso!', 4.8, 'ignara'], [5, '— A porta está aberta.', 6.6, 'necromante'], [6.8, '— Ah, sempre esteve! É que, se eu sair, eles esfriam.', 10.2, 'ignara']],
     draw(s, t) {
       const x = s.W * 0.62, y = s.H - 40, glee = t > 1.2 && t < 4.6 ? Math.abs(Math.sin(t * 9)) * 9 : 0, quiet = ease(span(t, 8, 9.6));
       zoom(s, mixn(s.W / 2, x, quiet * 0.8), s.H * 0.55, mixn(1, 1.3, ease(t / 10.4)), () => {
@@ -104,7 +104,7 @@ const ending: Shot[] = [
   ANVIL_SHOTS.collapse,
   { // as chamas descem, e a vila volta casa por casa
     secs: 10.4, fadeIn: 0.7, fadeOut: 0.5, cues: [[0.5, () => sfx('fire')], [2.4, () => sfx('bell')], [4.4, () => sfx('bell')], [6.6, () => sfx('bell')]],
-    lines: [[0.7, 'Naquela noite, o sino voltou a tocar numa hora qualquer.', 4], [4.3, '— Escuta! Hora do pão!', 6.2], [6.4, 'Uma por uma, as chaminés acreditaram.', 10]],
+    lines: [[0.7, 'Naquela noite, o sino voltou a tocar numa hora qualquer.', 4], [4.3, '— Escuta! Hora do pão!', 6.2, 'ignara'], [6.4, 'Uma por uma, as chaminés acreditaram.', 10]],
     draw(s, t) {
       const x = 90, off = Math.min(x, PAN_W - s.W), vx = 470 - off, vy = s.H - PAN_H + 128, at = (i: number): number => 0.6 + (i / WINDOWS.length) * 6;
       zoom(s, s.W / 2, s.H * 0.62, mixn(1.02, 1.2, ease(t / 10.4)), () => {

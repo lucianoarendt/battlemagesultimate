@@ -30,7 +30,7 @@ const arrival: Shot[] = [
   },
   { // no lugar dele, um corte reto. O assobio se desmancha antes que ela entenda
     secs: 11.4, fadeIn: 0.4, fadeOut: 0.6, cues: [[0.5, () => sfx('thud')], [2.2, () => sfx('omen')], [4.6, () => sfx('crystal')], [6.4, () => sfx('nova')]],
-    lines: [[0.7, '— Era aqui.', 2.6], [6.5, 'Esperou até o óleo acabar, com saudade de alguma coisa que já não tinha nome.', 11.2]],
+    lines: [[0.7, '— Era aqui.', 2.6, 'mulher'], [6.5, 'Esperou até o óleo acabar, com saudade de alguma coisa que já não tinha nome.', 11.2]],
     draw(s, t) {
       const hx = s.W * 0.6, y = s.H - 74, wx = mixn(s.W * 0.26, hx - 84, ease(span(t, 0, 1.4))), low = t > 2 && t < 6.6, dim = 1 - 0.75 * ease(span(t, 6.2, 9.8)), gone = ease(span(t, 4.6, 6.4));
       look(s, mixn(s.W / 2, hx - 26, ease(span(t, 0.6, 3))), s.H * 0.66, mixn(1.1, 1.62, ease(span(t, 0.4, 3.4))) - 0.3 * ease(span(t, 7, 10.4)), () => {
@@ -43,7 +43,7 @@ const arrival: Shot[] = [
   },
   { // quem cortou
     secs: 11, fadeIn: 0.5, fadeOut: 0.4, cues: [[0.3, () => sfx('gate')], ...[1.2, 2.4, 3.6, 5, 6.4].map((at) => [at, () => sfx('slash')] as const), [5.6, () => sfx('chain')], [8.3, () => sfx('thud')]],
-    lines: [[0.5, '— Duzentos e doze blocos. As máquinas esquentam cada vez mais.', 3.8], [4, '— Então corte mais.', 5.6], [6, '— E o nível do lago?', 7.7], [8.7, '— Normal.', 10.6]],
+    lines: [[0.5, '— Duzentos e doze blocos. As máquinas esquentam cada vez mais.', 3.8, 'operario'], [4, '— Então corte mais.', 5.6, 'chefe'], [6, '— E o nível do lago?', 7.7, 'operario'], [8.7, '— Normal.', 10.6, 'chefe']],
     draw(s, t) {
       const near = ease(span(t, 5.6, 7.4)), rx = s.W * 0.72, y = s.H - 30, tap = span(t, 7.9, 8.3); look(s, mixn(s.W * 0.46, rx - 24, near), mixn(s.H * 0.52, s.H * 0.68, near), mixn(1, 1.75, near), () => {
         s.layer('gelo_ceu', 40); s.layer('gelo_obra', 60 + t * 6); shade(s, 0.1);
@@ -75,7 +75,7 @@ const arrival: Shot[] = [
   },
   { // o fogo pisa no gelo
     secs: 9, fadeIn: 0.5, fadeOut: 0.4, cues: [[0.4, () => sfx('thud')], [2.6, () => sfx('ice')], [3.1, () => sfx('boing')], [6, () => sfx('memory')]],
-    lines: [[0.5, '— Que lugar quietinho! Dá até vontade de...', 2.6], [3, '— ...não fazer nada! Não estou fazendo nada!', 5.4], [5.9, '— Eu conheço este frio. Fui eu que o deixei aqui.', 8.7]],
+    lines: [[0.5, '— Que lugar quietinho! Dá até vontade de...', 2.6, 'ignara'], [3, '— ...não fazer nada! Não estou fazendo nada!', 5.4, 'ignara'], [5.9, '— Eu conheço este frio. Fui eu que o deixei aqui.', 8.7, 'necromante']],
     draw(s, t) {
       const y = s.H - 42, jump = span(t, 2.7, 3.3), ix = mixn(mixn(s.W * 0.06, s.W * 0.6, span(t, 0, 2.6)), s.W * 0.47, ease(jump)), near = ease(span(t, 5.4, 7)), nx = mixn(-30, s.W * 0.36, span(t, 0, 3)); look(s, mixn(s.W / 2, s.W * 0.38, near), s.H * 0.64, mixn(1.12, 1.5, near), () => {
         ruins(s, 126); shade(s, 0.12); const hole = ease(span(t, 2.2, 3)); if (hole > 0) { poly(s, [[s.W * 0.6 - 40 * hole, y], [s.W * 0.6 + 34 * hole, y - 5], [s.W * 0.6 + 44 * hole, y + 8], [s.W * 0.6 - 30 * hole, y + 13]], '#0f3558'); steam(s, s.W * 0.6, y, (t - 2.4) % 1.3, 10); } cracks(s, s.W * 0.6, y + 4, span(t, 2.1, 2.8), 70, 9, 0.28);
@@ -89,7 +89,7 @@ const arrival: Shot[] = [
 const meeting: Shot[] = [
   { // duas cadeiras, uma sem neve
     secs: 9.8, fadeIn: 0.5, fadeOut: 0.12, cues: [[0.5, () => sfx('memory')], [3, () => sfx('splash')], [5.4, () => sfx('splash')]],
-    lines: [[0.8, '— ...trezentos e oito, o assobio. Trezentos e nove, a janela aberta...', 4.6], [4.9, '— Com quem ela está falando?', 6.6], [6.9, '— Com todos.', 9.4]],
+    lines: [[0.8, '— ...trezentos e oito, o assobio. Trezentos e nove, a janela aberta...', 4.6, 'nivea'], [4.9, '— Com quem ela está falando?', 6.6, 'ignara'], [6.9, '— Com todos.', 9.4, 'necromante']],
     draw(s, t) {
       const y = s.H - 46, pan = ease(span(t, 0.6, 4.4)), x = s.W * 0.76; look(s, mixn(s.W * 0.3, s.W * 0.52, pan), mixn(s.H * 0.66, s.H * 0.56, pan), mixn(1.7, 1, pan), () => {
         hall(s, 100, 0.22); for (let i = 0; i < 2; i++) prop(s, 'cadeira', i, s.W * (0.25 + i * 0.12), y - 8, { k: 0.95, flip: i > 0 }); // só uma está sem neve
@@ -101,7 +101,7 @@ const meeting: Shot[] = [
   },
   { // ela para de contar
     secs: 6.8, fadeIn: 0.12, fadeOut: 0.12, cues: [[0.5, () => sfx('crystal')], [3.7, () => sfx('ice')]],
-    lines: [[0.9, '— Você veio.', 2.7], [3, '— O gelo está fino desse lado, pise aqui.', 6.4]],
+    lines: [[0.9, '— Você veio.', 2.7, 'nivea'], [3, '— O gelo está fino desse lado, pise aqui.', 6.4, 'nivea']],
     draw(s, t) {
       const x = s.W * 0.66, fy = s.H - 34, path = ease(span(t, 3.5, 4.6)), step = span(t, 4.9, 6); look(s, s.W * 0.52, s.H * 0.5, mixn(1, 1.08, t / 6.8), () => {
         hall(s, 130, 0.3); cased(s, t, x, s.H - 14, 1.3); poly(s, [[s.W * 0.06, fy], [s.W * 0.36, fy - 6], [s.W * 0.4, fy + 24], [s.W * 0.02, fy + 30]], '#1f4a74'); cracks(s, s.W * 0.2, fy + 10, 1, 60, 8, 0.25);
@@ -113,12 +113,12 @@ const meeting: Shot[] = [
   ...mageCard('nivea', { kicker: 'O luto que ele não chorou', epithet: 'A Última Geada', says: 'Está tudo aqui, do jeito que você deixou.', calm: true }),
 ];
 
-const NAMES = [[0.8, '— Anselmo. Ele fazia pão de madrugada.', 3.4], [3.8, '— Teresa. Ela ria antes de contar a piada.', 6.6], [7, '— Um menino. Ele não teve tempo de ganhar um nome.', 10]] as const;
+const NAMES = [[0.8, '— Anselmo. Ele fazia pão de madrugada.', 3.4, 'nivea'], [3.8, '— Teresa. Ela ria antes de contar a piada.', 6.6, 'nivea'], [7, '— Um menino. Ele não teve tempo de ganhar um nome.', 10, 'nivea']] as const;
 const ending: Shot[] = [
   SHIP_SHOTS.collapse,
   { // a neve sai da segunda cadeira
     secs: 9.6, fadeIn: 0.7, fadeOut: 0.5, cues: [[0.5, () => sfx('memory')], [6.2, () => sfx('swing')], [6.7, () => sfx('swing')]],
-    lines: [[0.8, '— Perdemos trinta e uma.', 3], [3.6, '— Diga os nomes.', 5.6]],
+    lines: [[0.8, '— Perdemos trinta e uma.', 3, 'nivea'], [3.6, '— Diga os nomes.', 5.6, 'necromante']],
     draw(s, t) {
       const y = s.H - 50, cx = s.W * 0.5, wipe = span(t, 6.1, 7.1), walk = ease(span(t, 5.2, 6)), sit = ease(span(t, 7.6, 8.8)); look(s, cx, s.H * 0.64, mixn(1.15, 1.55, ease(t / 9.6)), () => {
         hall(s, 100, 0.16); prop(s, 'cadeira', 0, cx - 44, y, { k: 0.95 }); prop(s, 'cadeira', wipe > 0.6 ? 0 : 1, cx + 44, y, { k: 0.95, flip: true });
@@ -141,7 +141,7 @@ const ending: Shot[] = [
   },
   { // ela volta, e desta vez lembra
     secs: 10.2, fadeIn: 0.6, fadeOut: 0.5, cues: [[0.5, () => sfx('thud')], [3, () => sfx('crystal')], [3.6, () => sfx('memory')], [6.4, () => sfx('charm')]],
-    lines: [[5.6, '— Ele errava a última nota.', 8], [8.2, '— Sempre.', 9.9]],
+    lines: [[5.6, '— Ele errava a última nota.', 8, 'mulher'], [8.2, '— Sempre.', 9.9, 'nivea']],
     draw(s, t) {
       const hx = s.W * 0.58, y = s.H - 72, wx = mixn(s.W * 0.2, hx - 74, ease(span(t, 0, 2.4))), a = ease(span(t, 2.8, 3.8)); look(s, mixn(s.W / 2, hx - 30, ease(span(t, 1, 4))), s.H * 0.66, mixn(1.1, 1.65, ease(span(t, 0.6, 4))), () => {
         ruins(s, 120); shade(s, 0.34); s.glow(s.W * 0.5, s.H * 0.4, 280, '#ffb890', 0.4); prop(s, 'regua', 6, hx + 92, y + 8, { k: 0.7 }); s.glow(hx, y - 50, 80, '#5aa0d0', a); prop(s, 'bloco_gelo', 0, hx, y + 10, { k: 0.46 }); if (a > 0) { s.g.save(); s.g.globalAlpha = a * 0.5; s.g.fillStyle = '#143250'; s.g.beginPath(); s.g.ellipse(hx, y - 86, 26, 40, 0, 0, 7); s.g.fill(); s.g.restore(); prop(s, 'guardado', 0, hx, y - 54 - Math.sin(t * 1.5) * 1.5, { k: 0.6, alpha: a }); } whistle(s, t - 3.7, hx + 8, y - 122); whistle(s, t - 6.4, hx + 8, y - 122);
@@ -165,7 +165,7 @@ const ending: Shot[] = [
   },
   { // a máquina que espera
     secs: 7.4, fadeIn: 0.8, fadeOut: 0.6, cues: [[0.5, () => sfx('gate')], [2, () => sfx('omen')], [5, () => sfx('seal')]],
-    lines: [[0.9, '— O segundo encaixe também ficou vazio, senhor.', 3.9], [4.4, '— Vazio, não. Medido.', 6.9]],
+    lines: [[0.9, '— O segundo encaixe também ficou vazio, senhor.', 3.9, 'operario'], [4.4, '— Vazio, não. Medido.', 6.9, 'barao']],
     draw(s, t) {
       const { g, W, H } = s, x = W / 2, y = H * 0.46; g.fillStyle = '#0a0709'; g.fillRect(0, 0, W, H); look(s, x, y, mixn(1, 1.22, ease(t / 7.4)), () => {
         s.glow(x, y, 200, '#b8401a', 0.4 + 0.08 * Math.sin(t * 3)); for (const [r, c, n, v] of [[150, '#1c1418', 24, 0.1], [128, '#2a1e20', 0, 0], [84, '#171013', 16, -0.18]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + t * v; g.save(); g.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); g.rotate(a); g.fillRect(-7, -7, 14, 14); g.restore(); } }

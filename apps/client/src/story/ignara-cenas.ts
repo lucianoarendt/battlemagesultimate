@@ -33,7 +33,7 @@ const LEAP = 1.75, LAND = 2.45;
 const rescue: Shot[] = [
   { // as chamas pulam para a barca, e a barca as leva para casa
     secs: 8.6, fadeIn: 0.3, fadeOut: 0.15, cues: [[0.4, () => sfx('fire')], [1, () => sfx('fire')], [1.6, () => sfx('charm')], [3, () => sfx('splash')], [4.2, () => sfx('charm')], [6.4, () => sfx('memory')]],
-    lines: [[0.5, '— As chamas vêm comigo. Hoje ninguém fica na margem.', 3.6], [3.9, '— Leva devagar, que elas enjoam!', 6], [6.2, '— E você vai pela porta, menina.', 8.4]],
+    lines: [[0.5, '— As chamas vêm comigo. Hoje ninguém fica na margem.', 3.6, 'roberson'], [3.9, '— Leva devagar, que elas enjoam!', 6, 'ignara'], [6.2, '— E você vai pela porta, menina.', 8.4, 'necromante']],
     draw(s, t) {
       const y = s.H - 42, go = ease(span(t, 2.9, 8.6)), hx = s.W * 0.74, bx = mixn(s.W * 0.36, s.W * 0.02, go), rock = Math.sin(t * 2.4) * 2, by = y + 8 + rock, wave = t > 3.8 && t < 6, near = ease(span(t, 6.1, 8.2));
       zoom(s, mixn(mixn(s.W / 2, s.W * 0.44, span(t, 0, 4)), hx, near), mixn(s.H * 0.52, s.H * 0.6, near), mixn(1.04, 1.5, near), () => {
@@ -84,7 +84,7 @@ const rescue: Shot[] = [
   },
   { // ela pega a mão dele e aperta; o frio pula, ela treme, e em vez de soltar, esquenta
     secs: 3.9, fadeIn: 0.03, fadeOut: 0.1, cues: [[0.5, () => sfx('block')], [0.62, () => sfx('crystal')], [2.2, () => sfx('fire')]],
-    lines: [[0.8, '— Nossa, que mão gelada!', 3.7]],
+    lines: [[0.8, '— Nossa, que mão gelada!', 3.7, 'ignara']],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.5, come = ease(span(t, 0, 0.45)), shut = t > 0.45, chill = clamp01((t - 0.6) * 5) * (1 - span(t, 1.7, 2.2)), warm = ease(span(t, 2.1, 3)), hit = t - 0.6;
       const pump = t < 1.5 ? 0 : Math.sin((t - 1.5) * 9) * 7 * Math.exp(-(t - 1.5) * 1.1), hy = y + 4 + pump, shake = Math.sin(t * 52) * 2.2 * chill;
@@ -100,7 +100,7 @@ const rescue: Shot[] = [
   },
   { // o que ele deu, indo embora outra vez
     secs: 4, fadeIn: 0.1, fadeOut: 0.12, cues: [[0.5, () => sfx('memory')], [1.2, () => sfx('nova')]],
-    lines: [[0.4, '— Dei o meu calor embora faz muito tempo.', 3.8]],
+    lines: [[0.4, '— Dei o meu calor embora faz muito tempo.', 3.8, 'necromante']],
     draw(s, t) {
       const cold = ease(span(t, 0.8, 2.6)), x = s.W * 0.4, y = s.H + 62, q = span(t, 0.9, 3.8), e = ease(q), fx = mixn(x + 6, s.W * 0.94, e), fy = mixn(s.H * 0.74, s.H * 0.13, e ** 0.8) + Math.sin(q * 9) * 12;
       zoom(s, s.W * 0.46, s.H * 0.5, mixn(1, 1.12, t / 4), () => {
@@ -114,7 +114,7 @@ const rescue: Shot[] = [
   },
   { // ela mostra o que fez com ele: a vila inteira, desenhada em fogo
     secs: 5.8, fadeIn: 0.08, fadeOut: 0.5, cues: [[0.1, () => sfx('charm')], [1, () => sfx('fire')], [1.6, () => sfx('fire')], [2.3, () => sfx('bell')], [4.7, () => { sfx('fire'); sfx('go'); }]],
-    lines: [[0.2, '— Eu sei! Cuidei bem dele, olha só!', 4.4]],
+    lines: [[0.2, '— Eu sei! Cuidei bem dele, olha só!', 4.4, 'ignara']],
     draw(s, t) {
       const x = s.W * 0.22, cx = s.W * 0.6, cy = s.H * 0.42, at = 0.95, burst = ease(span(t, 4.7, 5.7)), lit = ease(span(t, 1, 3)), hop = t < 0.9 || t > 3.2 ? Math.abs(Math.sin(t * 8)) * 13 : 0;
       zoom(s, mixn(s.W * 0.46, s.W / 2, lit), s.H / 2, mixn(1.14, 1, ease(span(t, 0.6, 2.2))), () => {
@@ -151,7 +151,7 @@ const giving: Shot[] = [
   ANVIL_SHOTS.dying,
   { // ela vê e corre
     secs: 3.5, fadeIn: 0.08, fadeOut: 0.04, cues: [[0.1, () => sfx('fire')], [0.75, () => sfx('block')], [1.6, () => sfx('nova')]],
-    lines: [[0.3, '— São as chamas da vila! Elas estão apagando aí dentro!', 3.4]],
+    lines: [[0.3, '— São as chamas da vila! Elas estão apagando aí dentro!', 3.4, 'ignara']],
     draw(s, t) {
       const run = 1 - (1 - span(t, 0, 0.75)) ** 1.7, x = mixn(-170, s.W * 0.36, run), y = s.H - 16, stop = t - 0.75, ax = s.W * 0.8, ay = s.H - 24, sick = 0.5 + 0.5 * Math.sin(t * 13) * Math.sin(t * 5);
       zoom(s, mixn(s.W * 0.42, s.W * 0.56, ease(span(t, 0.6, 1.8))), s.H * 0.5, mixn(1, 1.16, ease(span(t, 0, 3.5))), () => {
@@ -165,12 +165,12 @@ const giving: Shot[] = [
   },
   { // a pergunta, com a luz dela tremendo no rosto dele
     secs: 2.3, fadeIn: 0.04, fadeOut: 0.04, cues: [[0.1, () => sfx('omen')]],
-    lines: [[0.1, '— Se você der o seu fogo, sobra o quê?', 2.25]],
+    lines: [[0.1, '— Se você der o seu fogo, sobra o quê?', 2.25, 'necromante']],
     draw(s, t) { const k = 0.75 + 0.25 * Math.sin(t * 11) * Math.sin(t * 4); zoom(s, s.W * 0.46, s.H * 0.48, mixn(1.02, 1.2, ease(t / 2.3)), () => { forge(s, 130, t, 0.6); s.glow(s.W * 0.92, s.H * 0.6, 260, '#ff9a3d', 0.9 * k); s.poster('necromante', t * 3, s.W * 0.42, s.H + 104, { k: 1.6, tint: '#ff8a3a', tk: 0.1 * k }); }); embers(s, t, 22); },
   },
   { // a contagem: o fogo da sala inteira vem para ela
     secs: 3.5, fadeIn: 0.04, fadeOut: 0.03, cues: [[0.2, () => sfx('charm')], [1.45, () => sfx('count')], [2.35, () => sfx('count')], [2.5, () => sfx('fuse')]],
-    lines: [[0.1, '— Calor é para isso, ué! Três... dois...', 3.45]],
+    lines: [[0.1, '— Calor é para isso, ué! Três... dois...', 3.45, 'ignara']],
     draw(s, t) {
       const x = s.W / 2, y = s.H - 4, up = ease(span(t, 1.2, 3.3)), beat = Math.max(Math.exp(-Math.abs(t - 1.5) * 9), Math.exp(-Math.abs(t - 2.4) * 9)), f = t < 1.3 ? (t * 7) % 2 : t < 2.35 ? 5 : 3;
       zoom(s, x, s.H * 0.5, 1.02 + up * 0.2 + beat * 0.05, () => {
@@ -200,7 +200,7 @@ const giving: Shot[] = [
   },
   { // a cor vai embora dos pés à cabeça, a chama do cabelo vira fumaça, e o sorriso fica
     secs: 6.6, fadeIn: 0.25, fadeOut: 0.15, cues: [[0.4, () => sfx('nova')], [1.9, () => sfx('fuse')], [3.7, () => sfx('crystal')]],
-    lines: [[1.9, '— Viu? Deu certinho! ...Olha só. Que frio engraçado.', 6.4]],
+    lines: [[1.9, '— Viu? Deu certinho! ...Olha só. Que frio engraçado.', 6.4, 'ignara']],
     draw(s, t) {
       const x = s.W / 2, y = s.H + 4, k = ease(span(t, 0.3, 1.9)), cold = ease(span(t, 1, 2.8)), shiver = t > 3.9 ? Math.sin(t * 46) * 1.6 * (0.4 + 0.6 * Math.abs(Math.sin(t * 2.2))) : 0;
       zoom(s, x, s.H * 0.5, mixn(1.1, 1.32, ease(t / 6.6)), () => {
@@ -214,7 +214,7 @@ const giving: Shot[] = [
   },
   { // agora a mão fria é a dela, e o pouco calor que ela pôs na dele volta: pulso a pulso, a cor retorna e os dedos se fecham
     secs: 5.4, fadeIn: 0.12, fadeOut: 0.12, cues: [[0.75, () => sfx('thud')], ...PULSES.map((at) => [at, () => sfx('memory')] as const), [HOME, () => { sfx('fire'); sfx('ready'); }]],
-    lines: [[0.5, '— Fique acordada.', 3]],
+    lines: [[0.5, '— Fique acordada.', 3, 'necromante']],
     draw(s, t) {
       const x = s.W * 0.48, y = s.H * 0.5, fall = ease(span(t, 0, 0.7)), got = ease(span(t, 0.3, 0.75)), hit = t > 0.75 ? Math.exp((0.75 - t) * 6) * Math.sin((t - 0.75) * 22) * 6 : 0, squeeze = t > HOME + 0.35;
       const herY = mixn(y - 90, y + 14, fall) + hit, hisX = mixn(x - 300, x, got), hisY = mixn(y + 4, y + 14, got) + hit, f = got > 0.95 ? (squeeze ? 1 : 2) : 0, mine = ease(span(t, 1, 1.5)) * (1 - 0.6 * span(t, HOME, HOME + 1)), warm = ease(span(t, HOME, HOME + 1.5)), beat = 1 + Math.sin((t - HOME) * 8) * 0.08 * warm;
@@ -236,7 +236,7 @@ const giving: Shot[] = [
   },
   { // ele se vira para os três fornos, e o manto corta o frio
     secs: 5.2, fadeIn: 0.12, fadeOut: 0.3, cues: [[0.9, () => sfx('go')], [1.5, () => sfx('fire')], [2.2, () => sfx('fire')], [2.9, () => sfx('fire')], [3.4, () => sfx('ready')]],
-    lines: [[0.3, '— Desta vez, quem traz o calor sou eu.', 4.4]],
+    lines: [[0.3, '— Desta vez, quem traz o calor sou eu.', 4.4, 'necromante']],
     draw(s, t) {
       const y = s.H - 54, x0 = s.W * 0.2, rise = t > 0.8, go = ease(span(t, 1.1, 5.2)), nx = mixn(x0 + 58, s.W * 0.72, go), cam = ease(span(t, 1, 3.4));
       zoom(s, mixn(x0 + 60, s.W * 0.52, cam), mixn(y - 40, s.H * 0.55, cam), mixn(1.75, 1.04, cam), () => {
@@ -255,7 +255,7 @@ const giving: Shot[] = [
 export const parting = (village: (s: Cine, x: number, t: number, lit: () => number, smoke: boolean) => void): Shot[] => [
   { // ela oferece calor, e ele já está de saída
     secs: 7.4, fadeIn: 0.6, fadeOut: 0.12, cues: [[0.4, () => sfx('fire')], [3.9, () => sfx('thud')]],
-    lines: [[0.6, '— A sua mão continua gelada! Tudo bem, eu tenho calor de sobra.', 3.7], [4.1, '— Guarde. Não me faz falta.', 6.9]],
+    lines: [[0.6, '— A sua mão continua gelada! Tudo bem, eu tenho calor de sobra.', 3.7, 'ignara'], [4.1, '— Guarde. Não me faz falta.', 6.9, 'necromante']],
     draw(s, t) {
       const y = s.H - 48, off = ease(span(t, 3.7, 4)), go = span(t, 5.1, 7.4), nx = s.W / 2 - 34 - go * 110, hop = t < 3.8 ? Math.abs(Math.sin(t * 6)) * 7 : 0, ix = mixn(s.W * 0.72, s.W / 2 + 24, ease(span(t, 0, 0.8)));
       zoom(s, s.W / 2 - go * 22, y - 56, mixn(1.35, 1.75, ease(t / 7.4)), () => {
@@ -268,7 +268,7 @@ export const parting = (village: (s: Cine, x: number, t: number, lit: () => numb
   },
   { // ele não se vira. O fogo dela baixa, e sobe de novo
     secs: 10.8, fadeIn: 0.12, fadeOut: 0.5, cues: [[4, () => sfx('thud')], [5, () => sfx('nova')], [8.7, () => { sfx('fire'); sfx('charm'); }]],
-    lines: [[0.5, '— ...Você não vai perguntar se eu estou com frio?', 3.6], [4, '— Você é o fogo.', 6], [6.9, '— É... sou, né? Bora!', 10.4]],
+    lines: [[0.5, '— ...Você não vai perguntar se eu estou com frio?', 3.6, 'ignara'], [4, '— Você é o fogo.', 6, 'necromante'], [6.9, '— É... sou, né? Bora!', 10.4, 'ignara']],
     draw(s, t) {
       const y = s.H + 8, low = ease(span(t, 4.6, 5.6)) * (1 - span(t, 8.6, 8.8)), up = t - 8.7, x = s.W * 0.62 - (up > 0.9 ? ease(span(t, 9.6, 10.8)) * s.W * 0.95 : 0), far = span(t, 0, 9.6), nk = mixn(1.9, 0.8, far), nx = mixn(s.W * 0.3, s.W * 0.2, far), ny = s.H - mixn(30, 78, far);
       zoom(s, s.W / 2, s.H * 0.55, mixn(1, 1.12, ease(span(t, 0, 6))) - 0.1 * ease(span(t, 8.6, 9.2)), () => {

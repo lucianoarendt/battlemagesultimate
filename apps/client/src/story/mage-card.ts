@@ -30,7 +30,7 @@ export function mageCard(kind: MageId, who: { kicker: string; epithet: string; s
     secs, fadeIn: 0.12, fadeOut: 0.5,
     cues: [[0.05, () => { enterSound(kind, 1); }], [1.15, () => ultSound(kind)]],
     title: { at: 1.1, until: secs, place: 'lado', kicker: who.kicker, name: def.name, sub: who.epithet, color: def.magic },
-    lines: [[2.7, who.says, until]],
+    lines: [[2.7, who.says, until, kind === 'cronos' ? 'crona' : kind]],
     draw(s: Cine, t: number) {
       const { g, W, H } = s, x = W * 0.75, foot = H - 44, slam = clamp01((t - 1) / 0.25);
       // Faixas diagonais que correm atrás dele, na cor da magia.

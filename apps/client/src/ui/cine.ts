@@ -8,6 +8,7 @@ import { type ShipPose, drawShip } from '../render/quebra-gelo.ts';
 import { drain } from '../render/mage-view.ts';
 import { calm, settings } from '../settings.ts';
 import { h } from './dom.ts';
+import { type Voice, voiceColor, voiceMark } from './voices.ts';
 
 type G = CanvasRenderingContext2D;
 /** Largura e altura dos panoramas de `tools/art/scenes.ts`. */
@@ -18,8 +19,8 @@ export interface Title { at: number; until: number; kicker?: string; name: strin
 export interface Shot {
   secs: number;
   draw(c: Cine, t: number): void;
-  /** Falas: segundo em que entra, texto e segundo em que sai. */
-  lines?: readonly (readonly [at: number, text: string, until: number])[];
+  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. */
+  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice])[];
   cues?: readonly (readonly [at: number, run: () => void])[];
   title?: Title;
   fadeIn?: number; fadeOut?: number;
@@ -39,7 +40,7 @@ export const stretch = (shot: Shot): number => Math.max(1, ...(shot.lines ?? [])
 /** O plano no ritmo da leitura: imagem, som e texto esticam juntos, então nada sai de sincronia. */
 export function paced(shot: Shot): Shot {
   const k = stretch(shot); if (k === 1) return shot;
-  return { ...shot, secs: shot.secs * k, draw: (c, t) => shot.draw(c, t / k), ...(shot.lines && { lines: shot.lines.map(([at, text, until]) => [at * k, text, until * k] as const) }), ...(shot.cues && { cues: shot.cues.map(([at, run]) => [at * k, run] as const) }), ...(shot.title && { title: { ...shot.title, at: shot.title.at * k, until: shot.title.until * k } }) };
+  return { ...shot, secs: shot.secs * k, draw: (c, t) => shot.draw(c, t / k), ...(shot.lines && { lines: shot.lines.map(([at, text, until, who]) => [at * k, text, until * k, who] as const) }), ...(shot.cues && { cues: shot.cues.map(([at, run]) => [at * k, run] as const) }), ...(shot.title && { title: { ...shot.title, at: shot.title.at * k, until: shot.title.until * k } }) };
 }
 
 /**
@@ -58,7 +59,7 @@ export class Cine {
   private readonly shots: readonly Shot[];
   private readonly onEnd: () => void;
   private readonly fit: () => void;
-  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false;
+  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private mark: HTMLElement | undefined;
 
   constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void) {
     this.assets = assets; this.shots = shots.map(paced); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
@@ -88,11 +89,11 @@ export class Cine {
     if (this.t >= shot.secs) { this.t = 0; this.i++; this.shown = ''; this.said = 0; this.titled = false; this.line.textContent = ''; this.card.replaceChildren(); if (this.i >= this.shots.length) this.end(); }
   }
   private speak(s: Shot): void {
-    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), text = now?.[1] ?? '';
-    if (text !== this.shown) { this.shown = text; this.said = 0; this.line.textContent = ''; }
+    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), who = now?.[3], text = (now?.[1] ?? '').replace(who ? /^— / : /^$/, ''); // o símbolo faz o papel do travessão
+    if (text !== this.shown) { this.shown = text; this.said = 0; this.line.textContent = ''; this.line.className = who ? 'fala dita' : 'fala'; this.line.style.setProperty('--voz', who ? voiceColor(who) : ''); this.mark = who && voiceMark(who); }
     if (!now) return;
     const n = calm() ? text.length : Math.min(text.length, Math.floor((this.t - now[0]) * TYPE));
-    if (n !== this.said) { if (Math.floor(n / 3) !== Math.floor(this.said / 3)) sfx('type'); this.said = n; this.line.replaceChildren(h('span', {}, text.slice(0, n)), h('span', { class: 'resto' }, text.slice(n))); }
+    if (n !== this.said) { if (Math.floor(n / 3) !== Math.floor(this.said / 3)) sfx('type'); this.said = n; this.line.replaceChildren(...(this.mark ? [this.mark] : []), h('span', {}, text.slice(0, n)), h('span', { class: 'resto' }, text.slice(n))); }
   }
   private letter({ title: l }: Shot): void {
     const on = !!l && this.t >= l.at && this.t < l.until; if (on === this.titled) return;
