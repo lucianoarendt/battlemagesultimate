@@ -68,7 +68,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   part(dst, (l) => { l.limb(bx - 6, by - 3.4, bx + 6, by - 3.4, 1.1, 1.1, COPPER); if (!back) for (const s of side ? [4] : r.turned ? [-0.6, 4.4] : [-2.8, 2.8]) { l.disc(bx + s, by - 3.8, 2.3, GOLD[1]!); l.disc(bx + s, by - 3.8, 1.4, p.glow > 0.4 ? HOT : ARC); } });
   if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => { arc(l, tx, ty + 2, tx - 8, ty - 7, p.f + 1); arc(l, bx + 8, by, bx + 17, by - 8, p.f + 2); }, null);
   if (!back) rod();
-  strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL);
+  strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang });
   if (side) pauldron(dst, r, 1, STEEL, GOLD, 1.1);
 }
 

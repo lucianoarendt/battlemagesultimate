@@ -1,3 +1,4 @@
+import { fist } from './grip.ts';
 import { MAPS, type MapId, TILE } from '@bm/sim';
 import { gear, saw } from './company.ts';
 import { drawNivea } from './mages/nivea.ts';
@@ -23,11 +24,12 @@ function serrador(l: Img, a: Act, f: number): void {
   piece(l, (q) => { q.limb(x - 11, sh + 2, x - 10, hip - 1, 5.4, 5.4, COPPER); q.rect(x - 16, sh + 7, 11, 3, BRASS[2]!); q.limb(x - 12, sh - 2, x - 12, sh - 10, 1.8, 1.8, IRON); }); puff(l, x - 12, sh - 13, f / 6);
   legs(l, r, hip, 3.2, PARKA, LEATHER, 4);
   // bancada
+  piece(l, (q) => q.limb(13.6 + push, -18 + up, 10.4 + push, -28 + up, 1.4, 1.4, IRON));
   for (const s of [-1, 1]) piece(l, (q) => { q.limb(16 + push, -17 + up, 20 + push + s * step + s * 3, -8 + up * 0.4, 2, 1.8, COPPER); q.limb(20 + push + s * step + s * 3, -8 + up * 0.4, 17 + push + s * step + s * 5, 0, 1.8, 1.5, COPPER); q.rect(14 + push + s * step + s * 5, -1, 7, 2, IRON[2]!); });
   piece(l, (q) => saw(q, 31 + push, -14 + up, 13, turn)); piece(l, (q) => { q.poly([[9 + push, -22 + up], [31 + push, -24 + up], [33 + push, -17 + up], [11 + push, -13 + up]], COPPER[2]!); q.line(9 + push, -22 + up, 31 + push, -24 + up, COPPER[4]!); }); piece(l, (q) => gear(q, 18 + push, -18 + up, 4.6, BRASS, turn, 7));
   if (a === 'hit') for (let i = 0; i < 9; i++) l.disc(40 + push - i * 3, -2 - Math.abs(Math.sin(i * 1.9 + f)) * 13, 1.6, PALE[2 + (i % 3)]!);
   piece(l, (q) => { q.poly([[-8, hip + 6], [9, hip + 6], [x + 9, sh + 5], [x + 5, sh], [x - 6, sh], [x - 9, sh + 5]], (px, py) => PARKA[Math.max(0, Math.min(3, Math.round(2.4 - (px - x) / 7 - (py - sh) / 24)))]!); q.rect(-8, hip + 5, 18, 3, FUR[2]!); q.rect(-7, hip - 2, 16, 3, LEATHER[2]!); });
-  piece(l, (q) => { q.limb(x + 4, sh + 4, x + 8 + push * 0.4, sh + 11, 3.6, 3, PARKA); q.limb(x + 8 + push * 0.4, sh + 11, 13 + push, -20 + up, 2.8, 2.6, PARKA); q.ball(13 + push, -20 + up, 3, 2.8, LEATHER); });
+  piece(l, (q) => { q.limb(x + 4, sh + 4, x + 8 + push * 0.4, sh + 11, 3.6, 3, PARKA); q.limb(x + 8 + push * 0.4, sh + 11, 11 + push, -23 + up, 2.8, 2.2, PARKA); }); piece(l, (q) => fist(q, 12 + push, -23 + up, -1.9, [x + 6 + push * 0.4, sh + 11], 3.2, LEATHER));
   piece(l, (q) => { q.ball(x + 1, sh - 6, 8.6, 8.4, FUR); }); piece(l, (q) => q.ball(x + 3, sh - 5.6, 5.8, 6, SKIN)); piece(l, (q) => { q.poly([[x - 1, sh - 3], [x + 9, sh - 3], [x + 8, sh + 2], [x + 1, sh + 3]], PARKA[1]!); });
   for (const k of [2, 7]) { piece(l, (q) => q.ball(x + k, sh - 7, 2.9, 2.7, BRASS)); l.disc(x + k, sh - 7, 1.5, a === 'walk' ? PALE[2]! : HOT[3]!); }
 }
@@ -68,14 +70,14 @@ function estufa(l: Img, a: Act, f: number): void {
 function fiscal(l: Img, a: Act, f: number): void {
   const r = rig('walk', a === 'walk' ? f : 0), hip = -14 + r.bob, sh = -30 + r.bob, x = a === 'walk' ? 1 : 0, GREY = ramp('#1c1f28', '#343a48', '#555e70', '#838ea2'), blow = a !== 'walk';
   legs(l, { ...r, step: a === 'walk' ? r.step : 0.1 }, hip, 2.4, IRON, LEATHER);
-  piece(l, (q) => { q.limb(x - 6, sh + 10, x - 9, sh - 22, 0.9, 0.9, WOOD); q.poly([[x - 32, sh - 16], [x - 26, sh - 26], [x - 9, sh - 33], [x + 10, sh - 26], [x + 17, sh - 16], [x + 8, sh - 19], [x + 1, sh - 16], [x - 8, sh - 19], [x - 16, sh - 16], [x - 24, sh - 19]], (px, py) => IRON[Math.max(0, Math.min(3, Math.round(2.2 - (px - x + 8) / 14 - (py - sh + 24) / 12)))]!); q.line(x - 9, sh - 33, x - 9, sh - 36, IRON[3]!, 2); });
+  piece(l, (q) => { q.limb(x - 12, sh + 12, x - 9, sh - 22, 0.9, 0.9, WOOD); q.lock(x - 12, sh + 11, x - 12, sh + 17, x - 16, sh + 14, 1.2, WOOD, 0); q.poly([[x - 32, sh - 16], [x - 26, sh - 26], [x - 9, sh - 33], [x + 10, sh - 26], [x + 17, sh - 16], [x + 8, sh - 19], [x + 1, sh - 16], [x - 8, sh - 19], [x - 16, sh - 16], [x - 24, sh - 19]], (px, py) => IRON[Math.max(0, Math.min(3, Math.round(2.2 - (px - x + 8) / 14 - (py - sh + 24) / 12)))]!); q.line(x - 9, sh - 33, x - 9, sh - 36, IRON[3]!, 2); });
   piece(l, (q) => { q.poly([[-8, hip + 8], [-7, hip - 1], [x - 6, sh + 2], [x - 3, sh], [x + 5, sh], [x + 7, sh + 3], [8, hip], [9, hip + 8]], (px, py) => GREY[Math.max(0, Math.min(3, Math.round(2.3 - (px - x) / 6 - (py - sh) / 28)))]!); q.poly([[x + 1, sh + 1], [x + 5, sh + 1], [x + 3, sh + 9]], hex('#f0ece0')); q.line(x + 3, sh + 2, x + 3, sh + 8, hex('#8a2c22')); });
-  piece(l, (q) => { q.limb(x - 4, sh + 4, x - 7, sh + 10, 2.8, 2.4, GREY); q.ball(x - 7, sh + 10, 2.4, 2.3, SKIN); });
-  const hx = blow ? x + 9 : x + 11, hy = blow ? sh - 4 : sh + 11; piece(l, (q) => { q.limb(x + 4, sh + 4, x + 9, sh + 9, 2.8, 2.4, GREY); q.limb(x + 9, sh + 9, hx, hy, 2.4, 2.2, GREY); q.ball(hx, hy, 2.4, 2.3, SKIN); });
-  if (!blow) { piece(l, (q) => { q.poly([[x + 8, sh + 12], [x + 19, sh + 9], [x + 17, sh - 3], [x + 6, sh]], WOOD[3]!); q.poly([[x + 8, sh + 10], [x + 17, sh + 8], [x + 15, sh - 1], [x + 7, sh + 1]], hex('#f4f0e2')); }); for (const k of [2, 4, 6]) l.line(x + 9, sh + 1 + k, x + 14, sh - 0.4 + k, GREY[2]!); }
+  piece(l, (q) => { q.limb(x - 4, sh + 4, x - 7, sh + 10, 2.8, 2.5, GREY); q.limb(x - 7, sh + 10, x - 10, sh + 6, 2.4, 2, GREY); }); piece(l, (q) => fist(q, x - 11.3, sh + 4, -1.48, [x - 7, sh + 10], 2.7, SKIN));
+  const hx = blow ? x + 9 : x + 12, hy = blow ? sh - 4 : sh + 11; if (blow) piece(l, (q) => { q.limb(hx - 2, hy, hx + 6, hy - 1.4, 1.6, 1.8, BRASS); }); piece(l, (q) => { q.limb(x + 4, sh + 4, x + 9, sh + 9, 2.8, 2.4, GREY); q.limb(x + 9, sh + 9, hx, hy, 2.4, 2.2, GREY); }); if (blow) piece(l, (q) => fist(q, hx + 1, hy - 0.5, -0.2, [x + 9, sh + 9], 2.5, SKIN));
+  if (!blow) { piece(l, (q) => { q.poly([[x + 8, sh + 12], [x + 19, sh + 9], [x + 17, sh - 3], [x + 6, sh]], WOOD[3]!); q.poly([[x + 8, sh + 10], [x + 17, sh + 8], [x + 15, sh - 1], [x + 7, sh + 1]], hex('#f4f0e2')); }); for (const k of [2, 4, 6]) l.line(x + 9, sh + 1 + k, x + 14, sh - 0.4 + k, GREY[2]!); piece(l, (q) => fist(q, x + 13, sh + 10, -0.26, [x + 11, sh + 20], 2.6, SKIN)); }
   piece(l, (q) => q.ball(x + 1.5, sh - 6, 5.8, 6, SKIN)); for (const k of [2, 6]) { l.ring(x + k, sh - 6, 2.4, 1, BRASS[3]!); l.set(x + k, sh - 6, INK); } piece(l, (q) => { q.lock(x + 4, sh - 2, x - 1, sh - 1, x - 2, sh - 4, 1.4, LEATHER, 0); q.lock(x + 4, sh - 2, x + 9, sh - 1, x + 10, sh - 4, 1.4, LEATHER, 0); });
   piece(l, (q) => { q.fill(x - 6, sh - 19, x + 9, sh - 10, (px, py) => (((px - x - 1.5) / 6.4) ** 2 + ((py - sh + 10) / 8) ** 2 <= 1 ? IRON[px < x ? 2 : 1]! : null)); q.rect(x - 8, sh - 11, 20, 2, IRON[2]!); q.rect(x - 5, sh - 13, 13, 2, REDLEAD[2]!); });
-  if (blow) { piece(l, (q) => { q.limb(hx, hy, hx + 5, hy - 1, 1.8, 1.8, BRASS); }); if (a === 'hit') for (const k of [-0.5, 0, 0.5]) l.line(hx + 9, hy - 2 + k * 8, hx + 14 + f, hy - 2 + k * 14, hex('#ffffff')); }
+  if (blow) { if (a === 'hit') for (const k of [-0.5, 0, 0.5]) l.line(hx + 9, hy - 2 + k * 8, hx + 14 + f, hy - 2 + k * 14, hex('#ffffff')); }
 }
 
 // ---- o Quebra-Gelo, em peças. Quem monta e move é apps/client/src/render/quebra-gelo.ts; o pivô de cada peça é a junta, e y = 0 é a linha da água.
@@ -251,8 +253,9 @@ function mulher(l: Img, f: number): void {
   piece(l, (q) => q.poly([[-6, sh + 11], [6, sh + 11], [10 + st * 2, -4], [4, -2], [-3, -4], [-10 + st * 2, -2]], (x, y) => SKIRT[Math.max(0, Math.min(3, Math.round(2.2 - x / 7 - (y + 10) / 18 + (Math.round(x + y * 0.2 + 40) % 6 === 0 ? -1 : 0))))]!));
   piece(l, (q) => { q.poly([[-8, sh + 14], [-7, sh + 1], [-2, sh - 3], [4, sh - 2], [8, sh + 4], [8, sh + 13], [1, sh + 18]], (x, y) => WOOL[Math.max(0, Math.min(3, Math.round(2.3 - x / 7 - (y - sh - 6) / 12)))]!); for (let i = 0; i < 5; i++) q.line(-7 + i * 3.4, sh + 15 + (i === 2 ? 3 : 1), -7 + i * 3.4, sh + 18 + (i === 2 ? 3 : 1), WOOL[3]!); });
   piece(l, (q) => { q.ball(1, sh - 8, 6.6, 7, WOOL, 0.05); q.poly([[-6, sh - 5], [-9, sh + 2], [-3, sh - 1]], WOOL[1]!); }); piece(l, (q) => q.ball(3.4, sh - 7.4, 4.8, 5.4, SKIN)); l.lock(1, sh - 13, 6, sh - 13, 7.4, sh - 9, 1.6, HAIR, 0.3); l.rect(5, sh - 8, 2, 2, INK); l.set(7, sh - 4, hex('#8a4a3a'));
-  const low = f === 7, hx = low ? 14 : 12, hy = low ? -3 : sh + 9; piece(l, (q) => { q.limb(4, sh + 4, 9, sh + 8, 2.8, 2.4, WOOL); q.limb(9, sh + 8, hx, hy, 2.2, 2, WOOL); q.ball(hx, hy, 2.2, 2, SKIN); });
-  const lx = low ? -14 : 13, ly = low ? -10 : hy + 3 + Math.abs(st); piece(l, (q) => { q.ring(lx, ly, 3, 1.2, IRON[3]!); q.rect(lx - 4, ly + 3, 9, 2, BRASS[2]!); q.rect(lx - 4, ly + 12, 9, 2, BRASS[1]!); }); l.rect(lx - 3, ly + 5, 7, 7, hex('#ffb04a')); l.rect(lx - 1, ly + 6, 3, 5, hex('#fff6d0')); for (const k of [-4, 4]) l.line(lx + k, ly + 4, lx + k, ly + 12, IRON[2]!);
+  const low = f === 7, hx = low ? 14 : 12, hy = low ? -3 : sh + 9; piece(l, (q) => { q.limb(4, sh + 4, 9, sh + 8, 2.8, 2.4, WOOL); q.limb(9, sh + 8, hx - 1, hy, 2.2, 2, WOOL); if (low) q.ball(hx, hy, 2.2, 2, SKIN); });
+  const lx = low ? -14 : 13, ly = low ? -10 : hy + 2.6; piece(l, (q) => { q.ring(lx, ly, 3, 1.2, IRON[3]!); q.rect(lx - 4, ly + 3, 9, 2, BRASS[2]!); q.rect(lx - 4, ly + 12, 9, 2, BRASS[1]!); }); l.rect(lx - 3, ly + 5, 7, 7, hex('#ffb04a')); l.rect(lx - 1, ly + 6, 3, 5, hex('#fff6d0')); for (const k of [-4, 4]) l.line(lx + k, ly + 4, lx + k, ly + 12, IRON[2]!);
+  if (!low) piece(l, (q) => fist(q, lx, hy, 0, [6, sh + 2], 2.5, SKIN));
 }
 /** Mão pequena da Nívea, de palma para cima. 0 vazia, 1 com a lágrima ainda água, 2 com ela congelada, 3 fechada. */
 function palm(l: Img, f: number): void {

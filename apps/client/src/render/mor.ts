@@ -48,7 +48,8 @@ export function bend([ax, ay]: V, [tx, ty]: V, l1: number, l2: number, side: num
   return { mid, a1, a2: Math.atan2(ty - mid[1], tx - mid[0]), reach: Math.hypot(tx - mid[0], ty - mid[1]) };
 }
 
-export function drawMor(g: G, sheet: Sheet, p: Pose): void {
+/** `inside` desenha quem está preso na caldeira, nas medidas do chefe: na frente do fogo, atrás das portas e sem passar do arco. */
+export function drawMor(g: G, sheet: Sheet, p: Pose, inside?: () => void): void {
   const { img, meta, k } = sheet, off = (l: Limb): Loose => p.loose?.[l] ?? { x: 0, y: 0 };
   const part = (id: string, [x, y]: V, a = 0, sx = 1, sy = sx, f = 0): void => {
     const m = meta[`mor_${id}`]; if (!m) return;
@@ -85,6 +86,7 @@ export function drawMor(g: G, sheet: Sheet, p: Pose): void {
       const h = (y + 60) / 40, v = p.heat * (0.35 + h * 0.75 - Math.abs(x - 5) / 60) + 0.22 * Math.sin(x * 0.35 + p.t * 7) * Math.sin(y * 0.24 + p.t * 11) - 0.12 + noise(Math.floor(p.t * 14) * 7 + x * 3 + y) * 0.12;
       if (v > 0.18) { g.fillStyle = FIRE[Math.min(3, Math.floor(v * 3.1))]!; g.fillRect(x - 1, y - 1, step + 0.6, step + 0.6); }
     }
+    if (inside) { g.beginPath(); g.ellipse(5, -39, 25, 22, 0, Math.PI, 0); g.lineTo(30, -18); g.lineTo(-20, -18); g.clip(); g.rotate(-p.lean); g.translate(-o[0], -o[1]); inside(); }
     g.restore();
     // cada porta gira na dobradiça: encolhe até ficar de perfil e reaparece do lado de fora
     const w = Math.cos(p.open * 2.3); if (Math.abs(w) > 0.06) { part('porta', up(-21, HIP - 40), p.lean, w, 1); part('porta', up(31, HIP - 40), p.lean, -w, 1); }

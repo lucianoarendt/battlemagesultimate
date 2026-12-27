@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const cronos: MageDef = {
   id: 'cronos', name: 'Crona', title: 'A Relojoeira do Vazio',
-  lore: 'Já venceu esta luta. E perdeu. E venceu de novo.',
+  lore: 'Já vi esta luta acabar de todos os jeitos, e voltei para escolher o melhor.',
   color: '#8d5fd3', magic: '#d59bff', speed: 164, manaRegen: 15, prefer: 240,
   abilities: [
     {

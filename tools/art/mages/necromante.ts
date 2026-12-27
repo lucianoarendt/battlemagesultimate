@@ -89,7 +89,7 @@ export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
     spikes(l, r, HAIR, [[-4, -6, -12, -7, 1.7], [-3, -7, -8.5, -12, 1.9], [0, -8, -2, -15, 1.9], [3, -8, 5.5, -13.5, 1.8], [5, -6, 11, -8, 1.6]], drag * 0.3);
   }, INK);
   if (!back) staff();
-  strongArm(dst, r, 1, hx - 1.3, hy, COAT, PLATE);
+  strongArm(dst, r, 1, hx - 1.3, hy, COAT, PLATE, { grip: r.ang });
   if (side) pauldron(dst, r, 1, PLATE, BONE);
   if (p.free > 5) aura(dst, fx - 1, fy - 3, 9, BLUE, p.glow);
 }

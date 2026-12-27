@@ -3,7 +3,7 @@ import { CHEST, DYN, type DynLimb, type DynLoose, type DynPose, dynIdle, dynRoar
 import { type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { blast } from './cripta-cenas.ts';
 import { shade, shadow, sparks, steam } from './mor-cenas.ts';
-import { look, prop, shards } from './neve.ts';
+import { held, look, prop, shards } from './neve.ts';
 import { BLUE, actor, bolt, clap, fade, lights, rain, skyline, stars, summit } from './tempestade.ts';
 
 /** As cenas do Dínamo: a montagem, o apagão, o oitavo raio e a queda. Quem atua é a marionete da luta. */
@@ -16,7 +16,7 @@ const assembly = (t: number): Partial<Record<DynLimb, DynLoose>> => ({ carro: do
 const awakening: Shot[] = [
   { // a torre se fecha: os andares giram e encaixam uns nos outros
     secs: 6.4, fadeIn: 0.5, fadeOut: 0.06, cues: [[0.4, () => sfx('quake')], ...[1.2, 2, 2.8, 3.6, 4.4].map((at) => [at, () => { sfx('gate'); sfx('thud'); }] as const), [5.2, () => sfx('fuse')]],
-    lines: [[0.6, '— Senhor, eles estão perguntando.', 2.9], [3.2, '— Então mostrem a resposta.', 5.6]],
+    lines: [[0.6, '— Senhor, eles estão perguntando.', 2.9, 'operario'], [3.2, '— Então mostrem a resposta.', 5.6, 'barao']],
     draw(s, t) {
       const x = s.W / 2; look(s, x, mixn(s.H * 0.62, s.H * 0.42, ease(t / 6.4)), mixn(1.15, 1.02, ease(t / 6.4)), () => {
         skyline(s, 120); rain(s, t, 70);
@@ -39,7 +39,7 @@ const awakening: Shot[] = [
     },
   },
   { // o Voltaire escolhe o lugar
-    secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu o lugar.', 2.8], [3, '— Hoje escolho eu.', 5]],
+    secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu onde cair,', 2.8, 'voltaire'], [3, 'e hoje quem escolhe sou eu.', 5, 'voltaire']],
     draw(s, t) { const x = s.W * 0.36, k = fade(t, 3.9, 0.6); look(s, s.W / 2, s.H / 2, 1 + t * 0.012, () => { summit(s, 180, 0.35); s.glow(x, s.H * 0.5, 170, '#ffe95e', 0.3 + k * 0.6); if (k > 0) bolt(s, [x + 90, -30], [x + 118, s.H - 40], k, Math.floor(t * 12), 5); s.poster('voltaire', t * 5, x, s.H + 26, { k: 1.3 }); }); rain(s, t, 100); if (k > 0.9) s.shake(0.9); s.flash(k * 0.5, '#fff3a0'); },
   },
   { // o vidro se acende na cara de quem assiste
@@ -56,19 +56,21 @@ const awakening: Shot[] = [
 const blackout: Shot[] = [
   { // a mão no cabo
     secs: 6.6, fadeIn: 0.15, fadeOut: 0.04, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('zap')], [3.4, () => { sfx('grab'); sfx('zap'); }], [4.4, () => sfx('thunder')], [6, () => sfx('nova')]],
-    lines: [[0.5, '— Esta luz toda era pergunta de alguém.', 3.2]],
+    lines: [[0.5, '— Esta luz toda era pergunta de alguém.', 3.2, 'voltaire']],
     draw(s, t) {
-      const f = t < 3.4 ? 0 : t < 3.8 ? 1 : 2, x = s.W * 0.5, y = s.H * 0.54, reach = ease(span(t, 0.8, 3.4)), grip = span(t, 3.4, 5.6), hx = mixn(-60, x - 24, reach), buzz = grip > 0 && t < 6 ? Math.sin(t * 90) * 2.4 : 0, dying = 1 - span(t, 5.4, 6);
+      const f = t < 3.4 ? 0 : t < 3.8 ? 1 : 2, x = s.W * 0.5, y = s.H * 0.54, reach = ease(span(t, 0.8, 3.4)), grip = span(t, 3.4, 5.6), hx = mixn(-60, x + 20, reach), buzz = grip > 0 && t < 6 ? Math.sin(t * 90) * 2.4 : 0, dying = 1 - span(t, 5.4, 6);
       look(s, x, y, mixn(1, 1.3, ease(t / 6.6)), () => {
-        summit(s, 120, 0.62); const cx = x + 44; for (const [w, c] of [[36, '#0c0a18'], [28, '#6b2e1a'], [18, '#d98548'], [6, '#ffc488']] as const) { s.g.fillStyle = c; s.g.fillRect(Math.round(cx - w / 2), -60, w, s.H + 120); } for (let i = 0; i < 16; i++) { s.g.fillStyle = '#33150e'; s.g.fillRect(cx - 18, ((i * 30 + t * 14) % (s.H + 60)) - 40, 36, 3); }
-        if (t < 6) for (let i = 0; i < 4 + grip * 12; i++) { const n = Math.floor(t * 14) + i * 7, yy = grip > 0 ? y + (rnd(n) - 0.5) * 60 : rnd(n) * s.H; bolt(s, [cx, yy], [cx + (rnd(n + 2) - 0.5) * (90 + grip * 260), yy + (rnd(n + 5) - 0.5) * (70 + grip * 160)], 0.9 * dying, n, 1.2 + grip, i % 3 ? BLUE : undefined); }
-        s.glow(cx, y, 120 + grip * 120, '#6fd0ff', (0.5 + grip * 0.6) * dying); prop(s, 'mao_voltaire', f, hx + buzz, y + buzz * 0.6, { k: 1 });
+        summit(s, 120, 0.62); const cx = x + 44, cable = (): void => { for (const [w, c] of [[36, '#0c0a18'], [28, '#6b2e1a'], [18, '#d98548'], [6, '#ffc488']] as const) { s.g.fillStyle = c; s.g.fillRect(Math.round(cx - w / 2), -60, w, s.H + 120); } for (let i = 0; i < 16; i++) { s.g.fillStyle = '#33150e'; s.g.fillRect(cx - 18, ((i * 30 + t * 14) % (s.H + 60)) - 40, 36, 3); }
+          // a luz sai por trás dos dedos, para o punho continuar à vista
+          s.glow(cx, y, 120 + grip * 120, '#6fd0ff', (0.5 + grip * 0.6) * dying); if (t < 6) for (let i = 0; i < 4 + grip * 12; i++) { const n = Math.floor(t * 14) + i * 7, yy = grip > 0 ? y + (rnd(n) - 0.5) * 60 : rnd(n) * s.H; bolt(s, [cx, yy], [cx + (rnd(n + 2) - 0.5) * (90 + grip * 260), yy + (rnd(n + 5) - 0.5) * (70 + grip * 160)], 0.9 * dying, n, 1.2 + grip, i % 3 ? BLUE : undefined); }
+        };
+        held(s, 'mao_voltaire', f, hx + buzz, y + buzz * 0.6, { k: 1 }, cable);
       });
       if (grip > 0 && t < 6) s.shake(0.2 + grip * 0.5); s.flash(0.8 * fade(t, 5.7, 0.4), '#c8f4ff'); if (t > 6) shade(s, 0.9);
     },
   },
   { // a cidade se apaga, da mais longe à mais perto. E então se vê o céu
-    secs: 10.4, fadeIn: 0.1, fadeOut: 0.4, cues: [...[1.2, 1.8, 2.4, 3, 3.6].map((at) => [at, () => { sfx('thud'); }] as const), [4.4, () => sfx('nova')], [6, () => sfx('memory')]], lines: [[6.8, '— Mãe... o que são aquelas luzes?', 9.9]],
+    secs: 10.4, fadeIn: 0.1, fadeOut: 0.4, cues: [...[1.2, 1.8, 2.4, 3, 3.6].map((at) => [at, () => { sfx('thud'); }] as const), [4.4, () => sfx('nova')], [6, () => sfx('memory')]], lines: [[6.8, '— Mãe... o que são aquelas luzes?', 9.9, 'crianca']],
     draw(s, t) {
       const off = span(t, 1, 3.8) * 1.25, sky = ease(span(t, 4.2, 7)), y = mixn(0, 46, ease(span(t, 4, 9))); skyline(s, 130, 0); if (sky > 0) { s.g.save(); s.g.globalAlpha = sky * 0.75; s.g.fillStyle = '#070a24'; s.g.fillRect(0, 0, s.W, s.H); s.g.restore(); }
       if (sky > 0) { for (let i = 0; i < 90; i++) { const q = i / 90, px = s.W * (0.1 + q * 0.9), py = s.H * (0.52 - q * 0.44) + (rnd(i) - 0.5) * 46; s.glow(px, py, 16 + rnd(i + 3) * 22, i % 3 ? '#4a4a9a' : '#7a5aa8', sky * 0.35); } stars(s, t, sky, s.H * 0.72); }
@@ -89,20 +91,19 @@ const blackout: Shot[] = [
 
 const eighth: Shot[] = [
   { // o tempo para, e o raio espera no ar
-    secs: 8.6, fadeIn: 0.2, fadeOut: 0.12, cues: [[0.5, () => { sfx('judgment'); clap(); }], [1.1, () => sfx('clock')], [2, () => sfx('omen')]], lines: [[2.1, '— Então é você.', 3.8], [4, '— Pergunte. Eu já sei qual é.', 6.2], [6.5, '— Eu também.', 8.3]],
+    secs: 10.6, fadeIn: 0.2, fadeOut: 0.12, cues: [[0.5, () => { sfx('judgment'); clap(); }], [1.1, () => sfx('clock')], [2, () => sfx('omen')]], lines: [[2.1, '— Então é você.', 3.8, 'voltaire'], [4, '— Pergunte. Eu já sei qual é.', 6.2, 'raio'], [6.5, '— Aquele que ele enterrou no primeiro duelo... ele morreu mesmo?', 10.4, 'voltaire']],
     draw(s, t) {
-      const slow = t < 1.1 ? t : 1.1 + (t - 1.1) * 0.012, x = s.W * 0.5, end = s.H - 118; look(s, x, s.H * 0.52, mixn(1, 1.35, ease(span(t, 1.4, 8.6))), () => {
+      const slow = t < 1.1 ? t : 1.1 + (t - 1.1) * 0.012, x = s.W * 0.5, end = s.H - 118; look(s, x, s.H * 0.52, mixn(1, 1.35, ease(span(t, 1.4, 10.6))), () => {
         skyline(s, 120); s.layer('torre_topo', 60); stars(s, 1, 1, s.H * 0.6); shade(s, 0.45); const on = span(t, 0.5, 0.6); if (on > 0) { bolt(s, [x + 90, -60], [x + 8, end], on, 77, 6 + Math.sin(t * 5) * 0.8); s.glow(x + 8, end, 150 + Math.sin(t * 3) * 12, '#ffe95e', on); s.glow(x, s.H - 40, 220, '#fff3a0', on * 0.4); }
         actor(s, 'voltaire', t * 0.3, x - 22, s.H - 40, { k: 2 }); actor(s, 'necromante', slow, s.W * 0.2, s.H - 46, { k: 1.6 }); rain(s, slow, 130, 1.4, t > 1.1 ? 0.35 : 1);
       }); if (t > 0.5 && t < 0.6) s.shake(1); s.flash(0.9 * fade(t, 0.5, 0.6), '#fff3a0');
     },
   },
   { // a resposta está dentro. Ele fecha os dedos
-    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4], [4.5, '— Não quer saber?', 5.8], [6, '— Quis. Ainda quero.', 7.5]],
+    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4, 'raio'], [4.5, '— Você não quer saber?', 5.8, 'necromante'], [6, '— Eu quis. E ainda quero.', 7.5, 'voltaire']],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.55, f = t < 3.3 ? 0 : t < 3.7 ? 1 : 2, closed = f === 2; look(s, x, y, mixn(1.02, 1.24, ease(t / 7.6)), () => {
-        s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 36 : 6), by = y - 6; s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6);
-        prop(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }
+        s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 4 : -14), by = y + 4; held(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }, () => { s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6); else s.dot(bx, by, 34, '#fff6b0', 1); }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }
       }); if (closed && t < 3.8) s.shake(0.9); s.flash(0.8 * fade(t, 3.7, 0.5), '#fff3a0');
     },
   },
@@ -123,12 +124,10 @@ const FALL: Readonly<Partial<Record<DynLimb, number>>> = { coroa: 1.2, bobina_d:
 const collapse: Shot = {
   secs: 10.4, fadeIn: 0.3, fadeOut: 0.5, cues: [[0.2, () => sfx('fuse')], ...Object.values(FALL).map((at) => [at, () => { sfx('thud'); sfx('block'); }] as const), [3.6, () => sfx('zap')], [4.6, () => sfx('type')], [5.8, () => { sfx('crystal'); sfx('boom'); }], [7, () => { sfx('boom'); sfx('quake'); }]],
   draw(s, t) {
-    const x = s.W * 0.52, y = s.H - 30, near = ease(span(t, 3.1, 4.4)) * (1 - ease(span(t, 6.2, 7))), burst = t - 5.8, L = (id: DynLimb, dx: number, spin: number): DynLoose => { const k = t - (FALL[id] ?? 99); return k <= 0 ? away(0, 0) : { x: dx * Math.min(1.4, k), y: Math.min(id === 'coroa' ? 170 : 60, 330 * k * k), a: spin * Math.min(1, k * 1.4), hide: k > 1.6 && id !== 'carro' }; };
+    const x = s.W * 0.52, y = s.H - 30, near = ease(span(t, 3.1, 4.4)) * (1 - ease(span(t, 7, 7.6))), burst = t - 5.8, L = (id: DynLimb, dx: number, spin: number): DynLoose => { const k = t - (FALL[id] ?? 99); return k <= 0 ? away(0, 0) : { x: dx * Math.min(1.4, k), y: Math.min(id === 'coroa' ? 170 : 60, 330 * k * k), a: spin * Math.min(1, k * 1.4), hide: k > 1.6 && id !== 'carro' }; };
     look(s, x, mixn(s.H * 0.52, y - 162, near), mixn(1.06, 2.5, near), () => {
-      summit(s, 80, 0.25 + near * 0.3); if (t < 8.4) s.dynamo({ ...(t < 3 ? dynStuck(t) : DYN), t, bob: t > 6.6 ? (t - 6.6) ** 2 * 60 : Math.sin(t * 40) * (1 - near), nod: 0.12 + (t > 6.4 ? 0.4 : 0), broke: burst > 0 ? 2 : 1, rent: true, spear: 1, core: 0.8 * (1 - span(t, 5, 7)), coil: [0, 0], crown: 0.2, ruin: 1, glass: burst > 0 ? 0 : t < 3.6 ? 0.2 : 1, word: t < 3.6 ? '' : 'ELE ES', typed: (t - 4) / 1.5, loose: { coroa: L('coroa', 110, 2.2), bobina_d: L('bobina_d', 80, 1.4), bobina_e: L('bobina_e', -80, -1.4), escovas: L('escovas', 0, 0.3), gerador: L('gerador', -10, 0.5), cabeca: { x: 0, y: t > 6.4 ? Math.min(90, (t - 6.4) ** 2 * 260) : 0, a: t > 6.4 ? Math.min(0.5, (t - 6.4) * 0.8) : 0, hide: t > 7.4 } } }, x, y);
-      if (burst > 0 && burst < 1) { // por um instante, nos cacos, o reflexo de um elmo
-        const { g } = s, k = Math.sin(burst * 3.14), cy = y - 162; g.save(); g.globalAlpha = k * 0.85; g.fillStyle = '#0a0c14'; g.beginPath(); g.moveTo(x - 17, cy + 22); g.lineTo(x - 19, cy - 6); g.quadraticCurveTo(x - 16, cy - 24, x, cy - 26); g.quadraticCurveTo(x + 16, cy - 24, x + 19, cy - 6); g.lineTo(x + 17, cy + 22); g.fill(); g.strokeStyle = '#8a90a8'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#ff5a3a'; g.fillRect(x - 12, cy - 5, 24, 2); g.restore();
-      }
+      summit(s, 80, 0.25 + near * 0.3); if (t < 8.4) s.dynamo({ ...(t < 3 ? dynStuck(t) : DYN), t, bob: t > 6.6 ? (t - 6.6) ** 2 * 60 : Math.sin(t * 40) * (1 - near), nod: 0.12 + (t > 6.4 ? 0.4 : 0), broke: burst > 0 ? 2 : 1, rent: true, spear: 1, core: 0.8 * (1 - span(t, 5, 7)), coil: [0, 0], crown: 0.2, ruin: 1, glass: burst > 0 ? 0 : t < 3.6 ? 0.2 : 1, word: t < 3.6 ? '' : 'ELE\nESTÁ V', typed: (t - 3.9) / 1.4, loose: { coroa: L('coroa', 110, 2.2), bobina_d: L('bobina_d', 80, 1.4), bobina_e: L('bobina_e', -80, -1.4), escovas: L('escovas', 0, 0.3), gerador: L('gerador', -10, 0.5), cabeca: { x: 0, y: t > 6.4 ? Math.min(90, (t - 6.4) ** 2 * 260) : 0, a: t > 6.4 ? Math.min(0.5, (t - 6.4) * 0.8) : 0, hide: t > 7.4 } } }, x, y);
+      if (burst > 0 && burst < 1.4) { const k = Math.min(1, burst * 8, (1.4 - burst) * 3); s.glow(x, y - 160, 60, '#ffb060', 0.5 * k); prop(s, 'barao', 0, x, y - 162, { k: 0.4, alpha: k * 0.95 }); } // por um instante, nos cacos, quem estava do outro lado do vidro
       shards(s, x, y - 162, burst, 46, 170, 6); for (const [i, at] of Object.values(FALL).entries()) { sparks(s, x + (i % 2 ? 1 : -1) * 40, y - 70, t - at, 18, 150); steam(s, x + (i % 2 ? 1 : -1) * 30, y - 40, t - at, 10); } blast(s, x, y - 50, span(t, 7, 8.4), 150);
     });
     for (const at of Object.values(FALL)) if (t > at && t < at + 0.05) s.shake(0.5); if (t > 7 && t < 7.1) s.shake(1); s.flash(0.6 * fade(t, 7, 0.4), '#ffe95e'); rain(s, t, 60, 1 - span(t, 7, 9)); if (t > 7) s.souls(t, 20, 0, s.W, s.H, s.H, ['#ffffff', '#ffe95e', '#fff6b0']);

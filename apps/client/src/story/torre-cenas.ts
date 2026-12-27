@@ -4,8 +4,8 @@ import { beam } from './cripta-cenas.ts';
 import { DYNAMO_SHOTS } from './dinamo-cenas.ts';
 import { eyes } from './mage-card.ts';
 import { shade } from './mor-cenas.ts';
-import { look, prop } from './neve.ts';
-import { actor, bolt, clap, fade, kite, pane, rain, skyline, street, string } from './tempestade.ts';
+import { held, look, prop } from './neve.ts';
+import { actor, bolt, clap, fade, kite, pane, rain, skyline, street, string, strung } from './tempestade.ts';
 import { VOLTAIRE_SHOTS } from './voltaire-cenas.ts';
 
 /** Folhas das cenas da Torre: as da chegada, e as que podem vir baixando durante o jogo. */
@@ -15,20 +15,20 @@ export const STORM = ['cena_torre_sala', 'cena_torre_topo', 'cena_torre_alto', '
 const arrival: Shot[] = [
   { // uma pergunta na rua, e uma resposta pronta
     secs: 9.4, fadeIn: 1.1, fadeOut: 0.3, cues: [[0.8, () => sfx('memory')], [4.9, () => sfx('fuse')], [5.6, () => sfx('type')]],
-    lines: [[1.2, '— Por que o vento só mora lá em cima?', 4.2], [7, '— Não foi isso que eu perguntei.', 9.1]],
+    lines: [[1.2, '— Por que o vento só mora lá em cima?', 4.2, 'menina'], [7, '— Não foi isso que eu perguntei.', 9.1, 'menina']],
     draw(s, t) {
       const x = 380 - s.W / 2, y = s.H - 38, mx = s.W * 0.44; look(s, mixn(s.W * 0.44, s.W * 0.56, ease(span(t, 4.4, 6))), s.H * 0.58, mixn(1.12, 1.3, ease(t / 9.4)), () => {
         street(s, x, 0.18); for (const [id, fx, dy, flip] of [['crianca_a', 0.2, -20, false], ['crianca_b', 0.86, -10, true]] as const) { s.glow(s.W * fx + (flip ? -10 : 10), y + dy - 34, 46, '#7fe0d0', 0.8); prop(s, id, 0, s.W * fx, y + dy, { k: 0.66, flip }); }
-        string(s, [mx + 20, y - 66], [mx + 60, y - 180], 10); kite(s, t, mx + 62, y - 212, 0.42); prop(s, 'menina', t < 4.8 ? 7 : 6, mx, y, { k: 0.78 }); pane(s, s.W * 0.68, y - 14, 0.6, 'VAI CHOVER\nÀS SEIS.', span(t, 5.4, 6.4), t > 4.9 ? 1 : 0);
+        { const drop = ease(span(t, 4.6, 4.9)), hx = mx + 30 - drop * 14, hy = y - 66 + drop * 43; string(s, [hx - 3, hy + 20], [hx, hy], 6); string(s, [hx, hy], [mx + 60, y - 180], 10); } kite(s, t, mx + 62, y - 212, 0.42); prop(s, 'menina', t < 4.8 ? 7 : 6, mx, y, { k: 0.78 }); pane(s, s.W * 0.68, y - 14, 0.6, 'VAI CHOVER\nÀS SEIS.', span(t, 5.4, 6.4), t > 4.9 ? 1 : 0);
       }); rain(s, t, 24, 0.6);
     },
   },
   { // a mão se abre
     secs: 8, fadeIn: 0.3, fadeOut: 0.1, cues: [[3, () => sfx('type')], [5.2, () => sfx('blink')]],
-    lines: [[0.7, 'Ela ia perguntar de novo.', 2.8], [3.3, 'Olhou para o vidro, e não lembrou o quê.', 7]],
+    lines: [[0.8, 'Tinha uma pergunta presa na ponta da linha, mas o vidro brilhou primeiro, e ela esqueceu o que era.', 7]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.62, open = t > 4.8, gone = span(t, 5, 6.4) ** 2; look(s, x, y, 1.02 + t * 0.014, () => {
-        skyline(s, 120); shade(s, 0.45); s.glow(s.W * 0.12, y, 220, '#7fe0d0', 0.5 * span(t, 2.6, 4)); string(s, [x + 10 + gone * 60, y - 6 - gone * 330], [x + 130 + gone * 60, -60 - gone * 330], 18 * (1 - gone)); if (open && gone < 1) string(s, [x + 10 + gone * 60, y - 6 - gone * 330], [x - 6 + gone * 40, y + 50 - gone * 330], 10); prop(s, 'mao_menina', open ? 0 : 1, x + 40, y, { k: 1 });
+        skyline(s, 120); shade(s, 0.45); s.glow(s.W * 0.12, y, 220, '#7fe0d0', 0.5 * span(t, 2.6, 4)); held(s, 'mao_menina', open ? 0 : 1, x + 40, y, { k: 1 }, () => { const gx = x + 28 + gone * 60, gy = y - gone * 330; if (gone < 1) strung(s, [x + 130 + gone * 60, -60 - gone * 330], gx, gy, [gx - 12, gy + 74], 18 * (1 - gone)); });
       }); rain(s, t, 50);
     },
   },
@@ -44,7 +44,7 @@ const arrival: Shot[] = [
   },
   { // quem chega
     secs: 7.4, fadeIn: 0.4, fadeOut: 0.5, cues: [[0.5, () => sfx('thud')], [1.2, () => sfx('thud')]],
-    lines: [[2.6, '— Ninguém olhou para nós.', 4.5], [4.8, '— Ninguém olhou para nada.', 7]],
+    lines: [[2.6, '— Ninguém olhou para nós.', 4.5, 'necromante'], [4.8, '— Ninguém olhou para nada.', 7, 'nivea']],
     draw(s, t) {
       const x = 380 - s.W / 2, y = s.H - 38, go = t < 2.4, px = mixn(-30, s.W * 0.4, ease(span(t, 0, 2.4))); look(s, s.W / 2, s.H * 0.6, mixn(1.08, 1.22, t / 7.4), () => { street(s, x, 0.2); for (const [i, id, fx, flip] of [[0, 'crianca_a', 0.62, true], [1, 'menina_vidro', 0.74, true], [2, 'crianca_b', 0.86, true]] as const) { s.glow(s.W * fx - 8, y - 40, 50, '#7fe0d0', 0.75 + 0.1 * Math.sin(t * 8 + i)); prop(s, id, 0, s.W * fx, y - 8 + (i % 2) * 8, { k: 0.72, flip }); } actor(s, 'necromante', t, px, y - 4, { k: 1.6, go }); actor(s, 'nivea', t, px - 60, y + 4, { k: 1.6, go }); }); rain(s, t, 110);
     },
@@ -56,7 +56,7 @@ const ending: Shot[] = [
   ...VOLTAIRE_SHOTS.dawnless,
   { // a máquina que espera
     secs: 7.4, fadeIn: 0.8, fadeOut: 0.6, cues: [[0.5, () => sfx('gate')], [2, () => sfx('omen')], [5, () => sfx('seal')]],
-    lines: [[0.9, '— Três vazios, senhor. Ele está recusando todos.', 3.9], [4.4, '— Está carregando todos. Para mim.', 6.9]],
+    lines: [[0.9, '— Três vazios, senhor. Ele está recusando todos.', 3.9, 'operario'], [4.4, '— Ele está carregando todos. Para mim.', 6.9, 'barao']],
     draw(s, t) {
       const { g, W, H } = s, x = W / 2, y = H * 0.46; g.fillStyle = '#0a0709'; g.fillRect(0, 0, W, H); look(s, x, y, mixn(1, 1.22, ease(t / 7.4)), () => {
         s.glow(x, y, 200, '#b8401a', 0.45 + 0.08 * Math.sin(t * 3)); for (const [r, c, n, v] of [[150, '#1c1418', 24, 0.14], [128, '#2a1e20', 0, 0], [84, '#171013', 16, -0.24]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + t * v; g.save(); g.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); g.rotate(a); g.fillRect(-7, -7, 14, 14); g.restore(); } }
@@ -71,7 +71,7 @@ const ending: Shot[] = [
   },
   { // a única pergunta que ela faz em casa
     secs: 10.6, fadeIn: 0.7, fadeOut: 0.4, cues: [[0.6, () => sfx('tick')], [2.4, () => sfx('thud')], [3.2, () => sfx('gate')], [5, () => sfx('tick')], [7, () => sfx('tick')], [9, () => sfx('tick')]],
-    lines: [[0.8, '— Pai, que horas você volta?', 3.2], [5.2, 'Três pratos na mesa. O relógio da cozinha só tem duas horas: a de entrar e a de sair.', 10.2]],
+    lines: [[0.8, '— Pai, que horas você volta?', 3.2, 'menina'], [5.2, 'Há três pratos na mesa, mas o relógio da cozinha só conhece duas horas: a de entrar e a de sair.', 10.2]],
     draw(s, t) {
       const x = 380 - s.W / 2, cx = 566 - x, cy = s.H - PAN_H + 104, y = s.H - 34; look(s, mixn(s.W / 2, Math.min(s.W * 0.76, cx), ease(span(t, 5, 9))), mixn(s.H * 0.56, s.H * 0.36, ease(span(t, 5, 9))), mixn(1.04, 1.7, ease(span(t, 5, 9.6))), () => {
         s.layer('torre_lar', x); const out = span(t, 1.8, 4.6); if (out < 1) prop(s, 'pai', out > 0 ? Math.floor(t * 6) % 6 : 0, mixn(s.W * 0.3, -60, out), y, { k: 0.72, flip: true }); prop(s, 'menina', 6, s.W * 0.46, y + 2, { k: 0.72, flip: true }); shade(s, 0.1 + 0.2 * out);

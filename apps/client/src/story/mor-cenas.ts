@@ -40,7 +40,7 @@ function machine(s: Cine, t: number, i: number, x: number, y: number): void {
 const awakening: Shot[] = [
   { // as máquinas caídas ainda respiram; o gancho desce
     secs: 7, fadeOut: 0.05, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('chain')], [2.85, () => { sfx('grab'); sfx('thud'); }], [3.5, () => sfx('chain')], ...YANK.map((at) => [at, () => { sfx('chain'); sfx('thud'); }] as const)],
-    lines: [[0.4, '— A caldeira está morrendo de fome.', 2.6], [3, '— Este carrega todas as mortes do mundo. Vai queimar para sempre.', 6.9]],
+    lines: [[0.4, '— A caldeira está morrendo de fome.', 2.6, 'operario'], [3, '— Este carrega todas as mortes do mundo. Vai queimar para sempre.', 6.9, 'chefe']],
     draw(s, t) {
       const y = s.H - 46, grab = 2.85, lift = ease(span(t, 3.4, 4.5)), sway = Math.sin(t * 3.4) * (1 - span(t, 2.2, 2.8)) * 26;
       const turn = ease(span(t, 4.1, 5)); // a câmera vira para as máquinas
@@ -64,15 +64,12 @@ const awakening: Shot[] = [
       zoom(s, s.W / 2, s.H / 2, mixn(1.25, 1.55, ease(span(t, 0, 5))), () => {
         yard(s, 90, 0.55); s.glow(x + 12, y - 184, 260, '#ff6a1a', 0.55 + 0.45 * shut);
         const pose: Pose = { ...REST, t, open: shut, heat: mixn(1.45, 1, span(t, SLAM, 2.6)), bob: -quake * 4 + Math.sin(t * 60) * quake * 3, loose: { cabeca: { x: 0, y: 0, hide: true }, serra: { x: 0, y: 0, hide: true }, guincho: { x: 0, y: 0, hide: true } } };
-        s.mor(pose, x, y, { k: 2 });
+        const caught = t >= 1.6, push = t > 3.5 && t < 4.2 ? Math.sin(t * 34) * 2.5 : 0, k = ease(span(t, 2.8, 3.4)), near = ease(span(t, 2.4, 3.3)), cx = x + 12;
+        // preso entre o fogo e as portas: a única grade é a delas, e ele ainda tenta sair
+        s.mor(pose, x, y, { k: 2 }, caught ? () => { s.glow(6, -92, 45, '#7dff8a', 0.55 * k); s.mage('roberson', 'idle', t * 8, 6 + push / 2, mixn(-75, -74, near), { dir: 2, k: mixn(0.55, 0.66, near), tint: '#1a0906', tk: 0.5 * span(t, SLAM, 2.4) * (1 - k) }); } : undefined);
         const rx = mixn(s.W * 0.2, x + 12, inside), ry = mixn(s.H * 0.5, y - 150, inside), size = mixn(2.4, 1.1, inside);
-        if (t < 1.6) { hookLine(s, rx - 40 * (1 - inside), -120, rx, ry - 34 * size, 0); s.g.save(); s.g.translate(rx, ry - 30 * size); s.g.rotate(Math.sin(t * 12) * 0.16); s.mage('roberson', 'idle', t * 14, 0, 30 * size, { dir: 2, k: size }); s.g.restore(); } // o gancho o baixa para dentro
-        else { // preso atrás da grade, ainda tenta sair
-          const push = t > 3.5 && t < 4.2 ? Math.sin(t * 34) * 2.5 : 0, k = ease(span(t, 2.8, 3.4)), cx = x + 12;
-          s.glow(cx, y - 180, 90, '#7dff8a', 0.7 * k); s.mage('roberson', 'idle', t * 8, cx + push, y - 150, { dir: 2, k: 1.1, tint: '#1a0906', tk: 0.5 * span(t, SLAM, 2.4) * (1 - k) });
-          if (t > SLAM) for (let b = -2; b <= 2; b++) { s.g.fillStyle = '#14101c'; s.g.fillRect(cx + b * 16 - 3, y - 226, 7, 84); s.g.fillStyle = '#8d93a8'; s.g.fillRect(cx + b * 16 - 1, y - 226, 3, 84); }
-          if (push) sparks(s, cx, y - 190, (t * 3) % 0.8, 10, 90);
-        }
+        if (!caught) { hookLine(s, rx - 40 * (1 - inside), -120, rx, ry - 34 * size, 0); s.g.save(); s.g.translate(rx, ry - 30 * size); s.g.rotate(Math.sin(t * 12) * 0.16); s.mage('roberson', 'idle', t * 14, 0, 30 * size, { dir: 2, k: size }); s.g.restore(); } // o gancho o baixa para dentro
+        if (push) sparks(s, cx, y - 190, (t * 3) % 0.8, 10, 90);
       });
       if (t > SLAM && t < SLAM + 0.05) s.shake(1); sparks(s, s.W / 2, s.H / 2, t - SLAM, 50, 330); embers(s, t, 30);
     },
@@ -131,9 +128,9 @@ const breakout: Shot = {
 /** A queda: ele se desmonta na ordem em que foi montado, ao contrário, e um lampião de cada vez se apaga. */
 const FALL = { serra: 1.1, guincho: 1.9, corpo: 2.9, cabeca: 3.05 } as const, OUT = [4.3, 4.8, 5.4] as const;
 const collapse: Shot = {
-  secs: 9.6, fadeIn: 0.3, fadeOut: 0.7,
+  secs: 11.4, fadeIn: 0.3, fadeOut: 0.7,
   cues: [[0.2, () => sfx('growl')], [FALL.serra, () => sfx('block')], [1.65, () => { sfx('thud'); sfx('slash'); }], [FALL.guincho, () => sfx('chain')], [2.45, () => sfx('thud')], [FALL.corpo, () => { sfx('boom'); sfx('quake'); }], [3.7, () => sfx('thud')], ...OUT.map((at) => [at, () => sfx('tick')] as const), [6.2, () => sfx('leaves')]],
-  lines: [[6.3, 'O ferro esfria. A raiz não tem pressa.', 9.2]],
+  lines: [[6.1, 'O ferro tinha fome, e a raiz tinha tempo: cedo ou tarde, toda fome se deita na terra.', 11.2]],
   draw(s, t) {
     const x = s.W / 2 - 10, y = s.H - 46, burst = t > FALL.corpo, sink = span(t, 0.2, 2.8), k = kneel(t), hx = x + 62, hy = y - 10, near = ease(span(t, 3.9, 6));
     const pose: Pose = { ...k, bob: k.bob + sink * 9, lean: 0.12 + sink * 0.12 + Math.sin(t * 44) * 0.02 * sink, heat: 1.4 + sink * 0.2, eyes: Math.floor(t * 9) % 4 ? [2, 1, 2] : [0, 1, 0], loose: { serra: drop(t, FALL.serra, 62, 118, 0.9), guincho: drop(t, FALL.guincho, 70, -58, -0.8), ...(burst ? { tronco: { x: 0, y: 0, hide: true }, pernas: { x: 0, y: 0, hide: true }, cabeca: { x: 0, y: 0, hide: true } } : {}) } };

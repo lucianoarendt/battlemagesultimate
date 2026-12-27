@@ -1,3 +1,4 @@
+import { fist } from './grip.ts';
 import { gear } from './company.ts';
 import { type Act, BRASS, COAT, INK, IRON, LEATHER, N, SKIN, WOOD, legs, piece, polar, rig, set } from './foes.ts';
 import type { PropSprite } from './props.ts';
@@ -26,10 +27,10 @@ function engenheiro(l: Img, a: Act, f: number): void {
   legs(l, r, hip, 3.4, RUBBER, LEATHER, 4);
   piece(l, (q) => { q.poly([[-9, hip + 9], [10, hip + 9], [x + 9, sh + 5], [x + 5, sh], [x - 6, sh], [x - 8, sh + 5]], (px, py) => COAT[Math.max(0, Math.min(3, Math.round(2.5 - (px - x) / 7 - (py - sh) / 26)))]!); q.poly([[-2, hip + 9], [10, hip + 9], [x + 8, sh + 6], [x + 1, sh + 6]], RUBBER[2]!); q.rect(-8, hip - 2, 18, 3, LEATHER[1]!); q.rect(2, hip - 3, 5, 5, BRASS[2]!); });
   // a estaca: na mão, erguida, fincada
-  const [hx, hy, top] = a === 'walk' ? [x + 12, sh + 13 + r.step * 1.5, -46] as const : a === 'wind' ? [x + 9, sh - 2 - f * 4, -60 - f * 5] as const : [x + 15, sh + [12, 13, 8][f]!, -38] as const, foot = a === 'walk' ? -6 : a === 'wind' ? -18 - f * 5 : 0;
+  const [hx, hy, top] = a === 'walk' ? [x + 13, sh + 7 + r.step * 1.5, -46] as const : a === 'wind' ? [x + 9, sh - 2 - f * 4, -60 - f * 5] as const : [x + 15, sh + [12, 13, 8][f]!, -38] as const, foot = a === 'walk' ? -6 : a === 'wind' ? -18 - f * 5 : 0;
   piece(l, (q) => { q.limb(hx, foot - 6, hx, top, 1.8, 1.8, WOOD); q.poly([[hx - 3, foot - 7], [hx + 4, foot - 7], [hx + 0.5, foot]], IRON[3]!); winding(q, hx, top + 14, 3.6, 9); q.ball(hx, top - 2, 4.4, 4.4, GLASS, 0.1); }); l.disc(hx, top - 2, on ? 2.8 : 1.6, on ? VOLT[3]! : VOLT[1]!);
   if (a === 'hit') for (const k of [-1, 1]) arcs(l, hx, -1, hx + k * (12 + f * 3), -2 - f, f * 3 + k, 3, LIVE); if (a === 'wind') arcs(l, hx - 5, top + 2, hx + 7, top - 9, f + 9, 3);
-  piece(l, (q) => { q.limb(x - 6, sh + 4, x - 5, sh + 12, 3.4, 3, COAT); q.limb(x - 5, sh + 12, hx - 3, hy + 5, 3.4, 3.2, RUBBER); }); piece(l, (q) => { q.limb(x + 6, sh + 4, x + 10, sh + 9, 3.6, 3.2, COAT); q.limb(x + 10, sh + 9, hx, hy, 3.6, 3.4, RUBBER); q.ball(hx, hy, 3.4, 3.2, RUBBER, 0.15); });
+  piece(l, (q) => { q.limb(x - 6, sh + 4, x - 5, sh + 12, 3.4, 3, COAT); q.limb(x - 5, sh + 12, hx - 1, hy + 11, 3.4, 2.6, RUBBER); }); piece(l, (q) => fist(q, hx, hy + 11, -Math.PI / 2, [x - 5, sh + 14], 3.4, RUBBER)); piece(l, (q) => { q.limb(x + 6, sh + 4, x + 10, sh + 9, 3.6, 3.2, COAT); q.limb(x + 10 - (a === 'walk' ? 4 : 0), sh + 9, hx, hy, 3.6, 2.6, RUBBER); }); piece(l, (q) => fist(q, hx, hy, -Math.PI / 2, [x, sh + 6], 3.6, RUBBER));
   piece(l, (q) => q.ball(x + 2, sh - 6, 6.6, 6.8, SKIN)); piece(l, (q) => { q.fill(x - 7, sh - 18, x + 10, sh - 7, (px, py) => (((px - x - 1.5) / 8) ** 2 + ((py - sh + 7) / 9.5) ** 2 <= 1 ? BRASS[px < x ? 2 : px < x + 5 ? 3 : 1]! : null)); q.rect(x - 8, sh - 9, 20, 3, BRASS[1]!); q.limb(x + 1, sh - 16, x + 1, sh - 21, 1.6, 1.2, IRON); });
   for (const k of [2, 7]) { piece(l, (q) => q.ball(x + k, sh - 5.5, 2.9, 2.8, IRON)); l.disc(x + k, sh - 5.5, 1.6, on ? VOLT[2]! : GLASS[3]!); } l.line(x + 3, sh - 1, x + 8, sh - 1, hex('#5a2c1c'));
 }
@@ -127,7 +128,7 @@ function child(l: Img, k: Kid, mood: Mood, f = 0, lit = false, x = 0): void {
   if (k.tail === 'gorro') piece(l, (q) => { q.fill(x - 9, sh - 19, x + 9, sh - 10, (px, py) => (((px - x) / 9.4) ** 2 + ((py - sh + 10) / 8.4) ** 2 <= 1 ? k.coat[px < x ? 3 : 2]! : null)); q.rect(x - 10, sh - 11, 21, 3, CREAM[1]!); q.ball(x, sh - 19, 2.8, 2.6, CREAM); });
   for (const e of [-0.6, 5]) { l.fill(x + e - 1, sh - 7.6 + look, x + e + 1, sh - 3.6 + look, (_x, py) => (lit ? GLASS[3]! : py > sh - 5 + look ? hex('#5a3420') : INK)); l.rect(x + e - 1, sh - 7.4 + look, 1.4, 1.4, hex('#ffffff')); } l.rect(x + 1.6, sh - 1.4 + look * 0.5, mood === 'cima' || mood === 'aponta' ? 2 : 1.6, mood === 'cima' ? 2 : 1, hex('#a84a44')); if (!lit) for (const e of [-3, 6.4]) l.disc(x + e, sh - 2.6, 1.2, hex('#f49a90', 150));
   if (lit) { piece(l, (q) => { q.rect(x - 1, sh + 4, 13, 9, BRASS[2]!); }); l.rect(x + 1, sh + 5, 9, 6, GLASS[4]!); l.fill(x - 5, sh - 5, x + 8, sh + 1, (px, py) => (((px - x - 1.6) / 6.6) ** 2 + ((py - sh + 5.6) / 6.4) ** 2 < 1 && py > sh - 3.4 ? hex('#9fe8d8', 110) : null)); }
-  const up = mood === 'aponta' || mood === 'cima'; piece(l, (q) => { if (lit) { q.limb(x + 5, sh + 3, x + 8, sh + 9, 2, 1.8, k.coat); q.ball(x + 8, sh + 10, 1.8, 1.7, SKIN); } else { const [hx, hy] = up ? [x + 13, sh - 9 + (f % 2)] : [x + 7 - st * 2, sh + 10]; q.limb(x + 5, sh + 3, hx, hy, 2.1, 1.8, k.coat); q.ball(hx, hy, 1.9, 1.8, SKIN); } });
+  const up = mood === 'aponta' || mood === 'cima'; piece(l, (q) => { if (lit) { q.limb(x + 5, sh + 3, x + 12, sh + 6, 2, 1.8, k.coat); q.limb(x - 5, sh + 3, x - 3, sh + 8, 2, 1.8, k.coat); } else { const [hx, hy] = up ? [x + 13, sh - 9 + (f % 2)] : [x + 7 - st * 2, sh + 10]; q.limb(x + 5, sh + 3, hx, hy, 2.1, 1.8, k.coat); if (!up) q.ball(hx, hy, 1.9, 1.8, FACE); } }); if (lit) { piece(l, (q) => fist(q, x + 12, sh + 8.6, -Math.PI / 2, [x + 18, sh + 7], 2.3, FACE)); piece(l, (q) => fist(q, x - 1, sh + 8.6, -Math.PI / 2, [x - 8, sh + 7], 2.3, FACE)); } else if (up) piece(l, (q) => fist(q, x + 13, sh - 9 + (f % 2), -1.3, [x + 5, sh + 3], 2.3, FACE));
 }
 /** Um vidro aceso num pedestal de latão. `word` são as linhas de texto pronto. */
 function screen(l: Img, w: number, h: number, on: number, f = 0): void { piece(l, (q) => { q.limb(0, 0, 0, -10, 4, 3.4, IRON); q.rect(-9, -2, 19, 4, BRASS[1]!); q.rect(-w - 3, -h - 13, w * 2 + 7, h + 6, BRASS[2]!); q.rect(-w - 3, -h - 13, w * 2 + 7, 2, BRASS[3]!); }); l.fill(-w, -h - 10, w, -11, (x, y) => (on ? GLASS[Math.max(1, Math.min(4, Math.round(2.6 - Math.hypot(x / w, (y + 11 + h / 2) / h) * 1.4)))]! : hex('#0c1a1e'))); if (on) for (let i = 0; i * 5 < h - 6; i++) l.rect(-w + 4, -h - 6 + i * 5, (w * 2 - 8) * (0.5 + 0.45 * Math.abs(Math.sin(i * 2.4 + f))), 2, GLASS[0]!); }
@@ -193,8 +194,9 @@ export const TOWER_RELICS: Record<string, (l: Img) => void> = {
 // ---- para as cinemáticas
 /** Pipa de pano remendado, com a rabiola ao vento. */
 function kite(l: Img, f: number): void { const w = Math.sin((f / 4) * TAU) * 4, R = KIDS[0]!.coat; for (let i = 0; i < 5; i++) { const x0 = -2 - i * 6, y0 = 20 + i * 7 + Math.sin(i * 1.2 + f * 1.5) * 4, x1 = -2 - (i + 1) * 6, y1 = 20 + (i + 1) * 7 + Math.sin((i + 1) * 1.2 + f * 1.5) * 4; l.line(x0, y0, x1, y1, CREAM[2]!); l.poly([[x1 - 4, y1 - 3], [x1 + 4, y1 + 3], [x1 + 4, y1 - 3], [x1 - 4, y1 + 3]], i % 2 ? VOLT[1]! : BLUE[3]!); } piece(l, (q) => q.poly([[2 + w * 0.3, -24], [17, -3 + w * 0.4], [-2, 20], [-15, -5 - w * 0.4]], (x, y) => (x * 0.4 + y < -4 ? (x < 0 ? R[3]! : BLUE[2]!) : x < 0 ? VOLT[1]! : R[2]!))); l.line(2 + w * 0.3, -24, -2, 20, WOOD[1]!); l.line(-15, -5 - w * 0.4, 17, -3 + w * 0.4, WOOD[1]!); }
-/** A mão do Voltaire, de luva. 0 aberta, 1 meio fechada, 2 fechada; a linha da pipa dá três voltas no pulso. */
-function hand(l: Img, f: number): void {
+/** A mão do Voltaire, de luva. 0 aberta, 1 meio fechada, 2 fechada; a linha da pipa dá três voltas no pulso.
+ * `front`: só os dedos que passam na frente do que ela segura. A cena desenha a mão, o objeto e, por cima, estes dedos: ver `held`, em apps/client/src/story/neve.ts. */
+function hand(l: Img, f: number, front = false): void {
   const GLOVE = ramp('#1a1626', '#332c44', '#564c6c', '#857a9c', '#b8aed0'), cuff = ramp('#3a2a10', '#8c6a30', '#d8b058', '#fff0b0'), SLEEVE = ramp('#1c1830', '#2e2850', '#4a4278', '#6a60a0'), EDGE = hex('#0b080d');
   type P = readonly [number, number];
   const sleeve = (): void => {
@@ -202,33 +204,35 @@ function hand(l: Img, f: number): void {
     for (const x of [-32, -28, -24]) { for (let t = 0; t <= 1; t += 0.05) l.disc(x + Math.sin(t * Math.PI) * 2.4, -5.4 + t * 15, 1.1, INK); for (let t = 0; t <= 1; t += 0.05) l.disc(x + Math.sin(t * Math.PI) * 2.4, -5.4 + t * 15, 0.6, CREAM[3]!); } for (let t = 0; t <= 1; t += 0.03) l.disc(-24 - t * 8 + Math.sin(t * 5) * 2, 9 + t * 22, 0.6, CREAM[3]!);
   };
   if (f === 2) { // punho: quatro dedos dobrados e o polegar, que na mão aberta está no alto, descendo por cima deles
-    piece(l, (q) => { q.limb(-46, 3, -20, 3, 8, 8.6, GLOVE); q.limb(-20, 3, -4, 2, 8.6, 13, GLOVE); q.ball(3, 1, 16, 14, GLOVE); }, EDGE);
+    if (!front) piece(l, (q) => { q.limb(-46, 3, -20, 3, 8, 8.6, GLOVE); q.limb(-20, 3, -4, 2, 8.6, 13, GLOVE); q.ball(3, 1, 16, 14, GLOVE); }, EDGE);
     for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -10 + i * 6.6, out = [15, 18.6, 18, 14.6][i]!; q.limb(out, y, out - 15, y + 1.4, 4.2, 3.8, GLOVE, 0.12); }, EDGE);
     piece(l, (q) => { q.limb(-15, -4, -3, -11, 5.6, 4.9, GLOVE); q.limb(-3, -11, 10.6, -3.4, 4.9, 3.6, GLOVE, 0.12); }, EDGE);
-    return sleeve();
+    return front ? undefined : sleeve();
   }
   const bend = f ? 1 : 0, tips: readonly (readonly [P, P, P, number])[] = f ? [[[7, -7], [21, -13], [24, -3], 4], [[10, -2], [27, -7], [31, 3], 4.4], [[10, 4], [27, 2], [30, 11], 4.4], [[7, 10], [22, 10], [24, 17], 4]] : [[[7, -7], [23, -13], [36, -17], 4], [[10, -2], [29, -5], [44, -7], 4.4], [[10, 4], [30, 4.4], [45, 4], 4.4], [[7, 10], [26, 13], [38, 14.6], 4]];
+  if (front) { if (f) for (const [, b, c, w] of tips) piece(l, (q) => q.limb(...b, ...c, w * 0.9, w * 0.66, GLOVE, 0.08), EDGE); return; }
   piece(l, (q) => { q.limb(-46, 3, -20, 3, 8, 8.6, GLOVE); q.limb(-20, 3, -6, 2, 8.6, 13, GLOVE); q.ball(-1, 1.6, 16, 14, GLOVE); }, EDGE);
   for (const [a, b, c, w] of tips) piece(l, (q) => { q.limb(...a, ...b, w, w * 0.9, GLOVE); q.limb(...b, ...c, w * 0.9, w * 0.66, GLOVE, 0.08); }, EDGE);
   piece(l, (q) => { q.limb(-13, -5, -1, -16 + bend * 3, 5.4, 4.6, GLOVE); q.limb(-1, -16 + bend * 3, 12 + bend * 3, -21 + bend * 9, 4.6, 3.2, GLOVE, 0.1); }, EDGE);
   l.fill(-13, -7, 11, 12, (x, y) => (((x + 1) / 11.5) ** 2 + ((y - 2.6) / 8.4) ** 2 <= 1 ? GLOVE[1]! : null)); sleeve();
 }
 /** Mão de criança, vinda da direita. 0 aberta, 1 fechada em volta da linha. */
-function smallHand(l: Img, f: number): void {
+function smallHand(l: Img, f: number, front = false): void {
   const S = ramp('#d89a86', '#f2c4ac', '#fde2d0', '#fff6ec'), EDGE = hex('#8a5444'), FOLD = hex('#cf9280'), coat = KIDS[0]!.coat;
-  if (f) { piece(l, (q) => { q.limb(32, 1, 12, 1, 5.4, 6, S); q.ball(3, 1, 11, 9.4, S, 0.1); }, EDGE); for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -6 + i * 4.3, out = [-9.6, -11.6, -11.2, -9][i]!; q.limb(out, y, out + 10, y + 0.8, 2.7, 2.4, S, 0.15); }, FOLD); piece(l, (q) => { q.limb(13, -4, 4.6, -7.6, 3.8, 3.3, S); q.limb(4.6, -7.6, -5, -2, 3.2, 2.4, S, 0.15); }, FOLD); }
+  if (front && !f) return;
+  if (f) { if (!front) piece(l, (q) => { q.limb(32, 1, 12, 1, 5.4, 6, S); q.ball(3, 1, 11, 9.4, S, 0.1); }, EDGE); for (let i = 0; i < 4; i++) piece(l, (q) => { const y = -6 + i * 4.3, out = [-9.6, -11.6, -11.2, -9][i]!; q.limb(out, y, out + 10, y + 0.8, 2.7, 2.4, S, 0.15); }, FOLD); piece(l, (q) => { q.limb(13, -4, 4.6, -7.6, 3.8, 3.3, S); q.limb(4.6, -7.6, -5, -2, 3.2, 2.4, S, 0.15); }, FOLD); }
   else { piece(l, (q) => { q.limb(32, 1, 12, 1, 5.4, 6, S); q.ball(3, 1, 11, 9.4, S, 0.1); for (const [y0, x, y, w] of [[-5, -18, -9, 2.6], [-1, -22, -3, 2.8], [3, -22, 3, 2.8], [6.6, -17, 8.6, 2.5]] as const) q.limb(-3, y0, x, y, w, w * 0.72, S, 0.1); q.limb(8, -6, 0, -13, 3.4, 2.9, S); q.limb(0, -13, -7, -16, 2.9, 2.1, S, 0.1); }, EDGE); l.fill(-5, -4, 10, 7, (x, y) => (((x - 2.6) / 7) ** 2 + ((y - 1.4) / 4.8) ** 2 <= 1 ? S[1]! : null)); }
-  piece(l, (q) => { q.poly([[132, -15], [31, -8], [28, 1], [31, 11], [132, 18]], (_x, y) => coat[y < -3 ? 3 : y < 7 ? 2 : 1]!); q.rect(28, -9, 5, 21, CREAM[2]!); q.rect(28, -9, 5, 6, CREAM[3]!); });
+  if (!front) piece(l, (q) => { q.poly([[132, -15], [31, -8], [28, 1], [31, 11], [132, 18]], (_x, y) => coat[y < -3 ? 3 : y < 7 ? 2 : 1]!); q.rect(28, -9, 5, 21, CREAM[2]!); q.rect(28, -9, 5, 6, CREAM[3]!); });
 }
 /** O pai que chega tarde, para o gancho: de costas para o relógio. 0 a 5 andando. */
 function father(l: Img, f: number): void {
-  const r = rig('walk', f), hip = -16 + r.bob, sh = -34 + r.bob; legs(l, r, hip, 2.8, HULL, LEATHER); piece(l, (q) => q.poly([[-9, hip + 7], [8, hip + 7], [8, sh + 4], [4, sh], [-5, sh], [-8, sh + 4]], (x, y) => BLUE[Math.max(0, Math.min(3, Math.round(2.2 - x / 7 - (y - sh) / 26)))]!)); piece(l, (q) => { q.limb(5, sh + 4, 8, sh + 16, 2.8, 2.4, BLUE); q.rect(3, sh + 17, 12, 8, BRASS[1]!); q.rect(3, sh + 17, 12, 2, BRASS[3]!); });
+  const r = rig('walk', f), hip = -16 + r.bob, sh = -34 + r.bob; legs(l, r, hip, 2.8, HULL, LEATHER); piece(l, (q) => q.poly([[-9, hip + 7], [8, hip + 7], [8, sh + 4], [4, sh], [-5, sh], [-8, sh + 4]], (x, y) => BLUE[Math.max(0, Math.min(3, Math.round(2.2 - x / 7 - (y - sh) / 26)))]!)); piece(l, (q) => { q.limb(5, sh + 4, 8, sh + 14, 2.8, 2.4, BLUE); }); piece(l, (q) => { q.rect(2, sh + 20, 14, 9, BRASS[1]!); q.rect(2, sh + 20, 14, 2, BRASS[3]!); for (const k of [5, 12]) q.rect(k, sh + 17, 1.4, 3, LEATHER[2]!); q.rect(5, sh + 16, 8.4, 1.6, LEATHER[2]!); }); piece(l, (q) => fist(q, 9, sh + 16.6, 0, [8, sh + 6], 2.5, SKIN));
   piece(l, (q) => q.ball(1, sh - 6, 6.2, 6.6, SKIN)); piece(l, (q) => { q.fill(-7, sh - 17, 9, sh - 7, (x, y) => (((x - 0.5) / 7.4) ** 2 + ((y - sh + 8) / 7.6) ** 2 < 1 ? HULL[x < 0 ? 3 : 2]! : null)); q.rect(1, sh - 9, 10, 2, HULL[1]!); }); l.rect(3, sh - 6, 2, 2, INK); l.line(3, sh - 2, 6, sh - 2, hex('#7a4030')); l.line(-1, sh - 3, 1, sh - 1, hex('#b8806a'));
 }
 const grain = noise(17);
 export const TOWER_POSTERS: Record<string, PropSprite> = {
   ...DYNAMO_PARTS(2),
-  pipa: set(76, 96, 42, 32, 4, kite, 3), mao_voltaire: set(208, 80, 148, 40, 3, hand, 3), mao_menina: set(160, 44, 30, 22, 2, smallHand, 3),
+  pipa: set(76, 96, 42, 32, 4, kite, 3), mao_voltaire: set(208, 80, 148, 40, 3, hand, 3), mao_menina: set(160, 44, 30, 22, 2, smallHand, 3), mao_voltaire_dedos: set(72, 64, 32, 32, 3, (l, f) => hand(l, f, true), 3), mao_menina_dedos: set(44, 36, 22, 18, 2, (l, f) => smallHand(l, f, true), 3),
   /** A menina: 0 a 5 andando, 6 olhando o vidro, 7 olhando para cima, 8 e 9 com o braço erguido. */
   menina: set(52, 52, 24, 46, 10, (l, f) => child(l, KIDS[0]!, f < 6 ? 'anda' : f === 6 ? 'olha' : f === 7 ? 'cima' : 'aponta', f), 3),
   crianca_a: set(52, 52, 24, 46, 3, (l, f) => child(l, KIDS[1]!, f === 0 ? 'olha' : f === 1 ? 'cima' : 'aponta', f, f === 0), 3), crianca_b: set(52, 52, 24, 46, 3, (l, f) => child(l, KIDS[2]!, f === 0 ? 'olha' : f === 1 ? 'cima' : 'aponta', f, f === 0), 3), menina_vidro: set(52, 52, 24, 46, 1, (l) => child(l, KIDS[0]!, 'olha', 0, true), 3),

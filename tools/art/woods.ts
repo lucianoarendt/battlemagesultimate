@@ -1,3 +1,7 @@
+import { set } from './foes.ts';
+import { barge } from './mages/barge.ts';
+import { FOOT_X, FOOT_Y, FRAME } from './parts.ts';
+import { pose } from './pose.ts';
 import { MAPS, type MapId, TILE } from '@bm/sim';
 import { gear, saw } from './company.ts';
 import { INK, piece } from './foes.ts';
@@ -75,6 +79,8 @@ function beast(l: Img, who: Beast, pose: number, f: number): void {
   l.disc(hx + 3, hy - 1, 1.2, EDGE);
 }
 const beasts = (who: Beast): PropSprite => strip(68, 72, 32, 62, 16, (l, i) => { l.dith = 0; beast(l, who, Math.floor(i / 4), i % 4); }, null);
+/** A barca do Roberson, sem o Roberson. */
+export const WOOD_POSTERS: Record<string, PropSprite> = { barca: set(FRAME, FRAME, FOOT_X, FOOT_Y, 1, (l) => { const p = pose('idle', 0); barge(l, 'side', p, false); barge(l, 'side', p, true); }, 3) };
 export const BEAST_PROPS: Record<string, PropSprite> = { alma_raposa: beasts('raposa'), alma_cervo: beasts('cervo'), alma_carvalho: beasts('carvalho') };
 
 // ---- o chão

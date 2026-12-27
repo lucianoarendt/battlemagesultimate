@@ -15,12 +15,12 @@ try {
   await page.getByTestId('quick').waitFor();
   const total = await page.evaluate(async ({ scene, dungeon }) => {
     const at = <T>(p: string): Promise<T> => import(p) as Promise<T>, { bm } = window as unknown as { bm: { assets: import('../apps/client/src/render/assets.ts').Assets; frame: unknown } };
-    const { Cine } = await at<typeof import('../apps/client/src/ui/cine.ts')>('/src/ui/cine.ts'), tale = (await at<typeof import('../apps/client/src/story/tales.ts')>('/src/story/tales.ts')).TALES[dungeon];
+    const { Cine, paced } = await at<typeof import('../apps/client/src/ui/cine.ts')>('/src/ui/cine.ts'), tale = (await at<typeof import('../apps/client/src/story/tales.ts')>('/src/story/tales.ts')).TALES[dungeon];
     await bm.assets.ready([...tale.first, ...tale.later]); const who = ['necromante', 'roberson', 'ignara', 'nivea', 'voltaire', 'cronos'] as const; while (who.map((m) => bm.assets.mage(m)).includes(null)) await new Promise((r) => setTimeout(r, 50));
     bm.frame = () => undefined; // o jogo por baixo fica parado
     const shots = tale.scenes[scene]!, cine = new Cine(bm.assets, shots, () => undefined); document.querySelector('#ui')!.replaceChildren(cine.el);
     Object.assign(window, { passo: (s: number) => { for (let t = 0; t < s - 1e-6; t += 1 / 30) cine.tick(1 / 30); } });
-    return shots.reduce((n, s) => n + s.secs, 0);
+    return shots.reduce((n, s) => n + paced(s).secs, 0);
   }, { scene: id, dungeon: dungeon ?? 'cripta' });
   const pics: string[] = [];
   for (let t = Number(every) / 2; t < total; t += Number(every)) { await page.evaluate((s) => (window as unknown as { passo(s: number): void }).passo(s), pics.length ? Number(every) : Number(every) / 2); pics.push((await page.screenshot({ type: 'jpeg', quality: 80 })).toString('base64')); }

@@ -1,3 +1,4 @@
+import { fist, wrist } from './grip.ts';
 import { hold, stride } from './aim.ts';
 import { type Rig, view } from './chibi.ts';
 import type { Dir, Pose } from './pose.ts';
@@ -36,10 +37,11 @@ export function longLegs(dst: Img, r: Rig, p: Pose, leg: Ramp, boot: Ramp): void
   });
 }
 /** Braço com cotovelo e punho armado. `s`: -1 mão livre, 1 cajado. */
-export function strongArm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, glove: Ramp, o: { cuff?: number; claw?: boolean } = {}): void {
+export function strongArm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, glove: Ramp, o: { cuff?: number; claw?: boolean; /** Ângulo do cajado: a mão se fecha nele. */ grip?: number } = {}): void {
   const x0 = s * (r.side ? 2.5 : r.diag ? 6.8 : 8) + r.lx, y0 = r.shY + 3, ex = (x0 + x) / 2 + (r.side ? -2 : s * 2.4), ey = (y0 + y) / 2 + 2.5;
+  const gx = x + s * 1.3, gy = y, grip = o.grip; if (grip !== undefined) [x, y] = wrist(gx, gy, [ex, ey], 3.2);
   part(dst, (l) => { l.limb(x0, y0, ex, ey, 3.2, 2.7, sleeve); l.limb(ex, ey, x, y, 2.6, o.cuff ?? 2.9, sleeve, 0.05); });
-  part(dst, (l) => { l.limb(ex + (x - ex) * 0.6, ey + (y - ey) * 0.6, x, y, 2.3, 2, glove); l.ball(x + s * 0.8, y - 0.2, 2.1, 2, glove); if (o.claw) for (const d of [-1.6, 0, 1.6]) l.limb(x + s, y + d * 0.6, x + s * 3.4, y + d * 1.5 + (r.back ? -0.5 : 1), 0.7, 0.3, glove, 0.2); });
+  part(dst, (l) => { l.limb(ex + (x - ex) * 0.6, ey + (y - ey) * 0.6, x, y, 2.3, 2, glove); if (grip !== undefined) { l.limb(x, y, gx, gy, 1.8, 1.6, glove); fist(l, gx, gy, grip - Math.PI / 2, [ex, ey], 2.5, glove); return; } l.ball(x + s * 0.8, y - 0.2, 2.1, 2, glove); if (o.claw) for (const d of [-1.6, 0, 1.6]) l.limb(x + s, y + d * 0.6, x + s * 3.4, y + d * 1.5 + (r.back ? -0.5 : 1), 0.7, 0.3, glove, 0.2); });
 }
 /** Ombreira em placas com espinhos para cima. */
 export function pauldron(dst: Img, r: Rig, s: number, metal: Ramp, spikes: Ramp, size = 1): void {

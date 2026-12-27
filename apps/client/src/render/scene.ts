@@ -40,8 +40,8 @@ function deepWoods(grid: readonly string[], c: number, r: number): boolean {
   for (let j = 1; j <= 4; j++) for (let i = -2; i <= 2; i++) if ((grid[r - j]?.[c + i] ?? '#') !== '#') return false;
   return true;
 }
-/** No Vulcão, cada trecho tem os próprios enfeites: casas na vila, moldes, lingotes e pilares da fábrica. */
-function forgeSprite(ch: string, c: number, r: number): string { const vila = r < 15 && c < 45; return ch === 'T' ? (vila && c < 23 ? 'tall_vila' : r > 36 && r < 52 && c > 18 ? 'tall_fabrica' : 'tall_vulcao') : vila ? 'low_bigorna' : r > 35 && r < 51 && c > 48 ? 'low_molde' : 'low_lingotes'; }
+/** No Vulcão, cada trecho tem os próprios enfeites: casas na vila, moldes (um deles, de um rosto), lingotes e pilares da fábrica. */
+function forgeSprite(ch: string, c: number, r: number): string { const vila = r < 15 && c < 45; return ch === 'T' ? (vila && c < 23 ? 'tall_vila' : r > 36 && r < 52 && c > 18 ? 'tall_fabrica' : 'tall_vulcao') : vila ? 'low_bigorna' : r > 35 && r < 51 && c > 48 ? (c === 66 && r === 37 ? 'low_rosto' : 'low_molde') : 'low_lingotes'; }
 /** Enfeites do lago: a régua da Companhia, com a palavra pintada mais embaixo em cada sala, e barcos no seco, longe da água de hoje. */
 const LAKE: readonly (readonly [sprite: string, col: number, row: number, frame: number])[] = [
   ['regua', 6, 2.6, 0], ['regua', 33, 2.6, 1], ['regua', 60, 2.6, 2], ['regua', 66, 28.7, 3], ['regua', 24, 28.7, 4], ['regua', 14, 27.8, 5], ['regua', 40, 45.7, 5], ['regua', 30, 62.7, 6], ['regua', 58, 58.8, 6],

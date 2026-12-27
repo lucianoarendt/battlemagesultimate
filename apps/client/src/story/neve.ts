@@ -8,6 +8,8 @@ export type Pt = readonly [number, number];
 export function hall(s: Cine, x: number, dark = 0): void { s.layer('gelo_sala', x); if (dark) shade(s, dark); }
 export function poly(s: Cine, pts: readonly Pt[], c: string, a = 1): void { const { g } = s; g.save(); g.globalAlpha *= a; g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fill(); g.restore(); }
 export function prop(s: Cine, id: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void { s.sprite('posters', POSTERS[id], f, x, y, o); }
+/** Um close de mão segurando algo: a mão, o que ela segura e, por cima, os dedos (o cartaz `<id>_dedos`). `thing` tem de passar pela palma. */
+export function held(s: Cine, id: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5], thing: () => void): void { prop(s, id, f, x, y, o); thing(); prop(s, `${id}_dedos`, f, x, y, o); }
 /** Cacos de gelo que voam e caem, `k` segundos depois do estouro. */
 export function shards(s: Cine, x: number, y: number, k: number, n = 40, force = 260, size = 9): void {
   if (k < 0 || k > 1.6) return;

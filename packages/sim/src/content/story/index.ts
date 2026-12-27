@@ -25,7 +25,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { n: 4, name: 'As Ruínas de Gelo', tease: 'O gelo guardava tudo. Até agora.', frees: 'nivea', dungeon: 'ruinas' },
   { n: 5, name: 'A Torre dos Raios', tease: 'Prometeram a ele o oitavo raio.', frees: 'voltaire', dungeon: 'torre' },
   { n: 6, name: 'O Relógio Partido', tease: 'Você já esteve aqui.', frees: 'cronos' },
-  { n: 7, name: 'O Parque Encantado', tease: 'Todos sorriem. Ninguém sabe por quê.', frees: 'amora' },
+  { n: 7, name: 'O Parque Encantado', tease: 'Todos sorriem, e ninguém sabe por quê.', frees: 'amora' },
   { n: 8, name: 'O Gramado', tease: 'Onde tudo começou.', frees: null },
 ];
 /**

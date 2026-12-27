@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const voltaire: MageDef = {
   id: 'voltaire', name: 'Voltaire', title: 'O Para-Raios',
-  lore: 'Foi atingido por um raio sete vezes. Gostou de seis.',
+  lore: 'Sete raios já me atingiram, e gostei de seis, porque o sétimo me respondeu tudo.',
   color: '#e6c530', magic: '#ffe95e', speed: 176, manaRegen: 15, prefer: 230,
   abilities: [
     {

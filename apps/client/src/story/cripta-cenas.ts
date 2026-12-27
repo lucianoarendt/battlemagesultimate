@@ -2,6 +2,8 @@ import { sfx } from '../audio/sfx.ts';
 import { POSTERS, PROPS } from '../render/assets.ts';
 import { type Cine, type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { eyes, mageCard } from './mage-card.ts';
+import { shade } from './mor-cenas.ts';
+import { priced, valley, vigil } from './vale-cenas.ts';
 
 /** Folhas que as cenas da Cripta usam, além das que o jogo já abriu. */
 export const NIGHT = ['cena_noite_ceu', 'cena_noite_longe', 'cena_noite_perto', 'cena_noite_frente', 'foes', 'posters'] as const;
@@ -28,10 +30,11 @@ function vault(s: Cine, light: string, k: number, x: number): void {
 
 /** Chegada à dungeon: a noite, os saqueadores e o nome do capítulo. */
 const arrival: Shot[] = [
+  ...valley(),
   {
-    secs: 7.6, fadeIn: 1.4, cues: [[0.2, () => sfx('bell')], [4.2, () => sfx('omen')]],
-    lines: [[1.1, 'Faz mil anos que ninguém sobe esta colina.', 4], [4.2, 'No vale, a Companhia Caldeira queima almas para girar engrenagens.', 7.4]],
-    draw(s, t) { const k = ease(span(t, 0, 7.6)); zoom(s, s.W / 2, s.H / 2, mixn(1.14, 1, k), () => night(s, k * 110)); },
+    secs: 6.6, fadeIn: 0.6, cues: [[0.2, () => sfx('bell')], [3.4, () => sfx('omen')]],
+    lines: [[0.7, 'Faz mil anos que ninguém sobe esta colina, onde dorme a alma mais velha de todas.', 6.2]],
+    draw(s, t) { const k = ease(span(t, 0, 6.6)); zoom(s, s.W / 2, s.H / 2, mixn(1.14, 1, k), () => night(s, k * 110)); },
   },
   {
     secs: 6.4, fadeOut: 0.15, cues: [[3.1, () => sfx('fuse')], [4.4, () => { sfx('boom'); sfx('thud'); }]],
@@ -59,7 +62,7 @@ const arrival: Shot[] = [
 const awakening: Shot[] = [
   {
     secs: 8.4, fadeOut: 0.06, cues: [[0.9, () => sfx('chain')], [3.9, () => sfx('thud')], [4.7, () => sfx('thud')], [6.6, () => { sfx('quake'); sfx('summon'); }]],
-    lines: [[0.8, '— Este aqui ainda está quente. Traz o gancho.', 3.5], [4.2, '— Chefe… ele está empurrando de volta.', 6.5]],
+    lines: [[0.8, '— Este aqui ainda está quente. Traz o gancho.', 3.5, 'chefe'], [4.2, '— Chefe… ele está empurrando de volta.', 6.5, 'operario']],
     draw(s, t) {
       const x = s.W * 0.62, y = s.H - 62, burst = t >= 6.6, k = burst ? 1 : 0.25 + 0.12 * Math.sin(t * 3) + span(t, 3.9, 6.6) * 0.4;
       vault(s, burst ? '#4f8fff' : '#6a4a3a', burst ? 1 : 0.75, burst ? x : s.W * 0.3);
@@ -79,18 +82,9 @@ const awakening: Shot[] = [
   ...mageCard('necromante', { kicker: 'Desperta', epithet: 'O Primeiro Mago', says: 'Não lembro meu nome. Mas lembro que esta porta abria para fora.' }),
 ];
 
-/** O Carcereiro, de baixo para cima. */
+/** O Carcereiro: mil anos parado, e o passo que o acorda. */
 const jailer: Shot[] = [
-  {
-    secs: 5.2, fadeOut: 0.05, cues: [[0.3, () => sfx('chain')], [1.3, () => sfx('thud')], [2.4, () => sfx('keys')], [3.6, () => sfx('chain')]],
-    lines: [[0.5, 'Ele foi posto aqui para vigiar um morto.', 2.7], [2.8, 'Em mil anos, nunca precisou se levantar.', 5]],
-    draw(s, t) {
-      const k = ease(span(t, 0.4, 4.9)), y = mixn(s.H * 0.66, s.H + 96, k), x = s.W * 0.52 - k * 14;
-      vault(s, '#2f8f94', 0.55, x); s.glow(x + 6, y - 170, 190, '#4fd6c8', 0.5 + 0.15 * Math.sin(t * 5));
-      s.sprite('posters', POSTERS['carcereiro'], 0, x, y, { tint: '#05060c', tk: mixn(0.72, 0.2, k) });
-      s.souls(t, 20, x - 70, x + 70, y - 100, 240, ['#d6fff6', '#4fd6c8', '#1f7a86']);
-    },
-  },
+  vigil((s, k, x) => vault(s, '#2f8f94', k, x)),
   {
     secs: 4.2, fadeIn: 0.02, fadeOut: 0.35, cues: [[0.1, () => { sfx('growl'); sfx('quake'); }]],
     title: { at: 0.55, until: 4.2, place: 'baixo', kicker: 'Guarda o que nunca deveria sair', name: 'O Carcereiro', color: '#4fd6c8' },
@@ -122,8 +116,8 @@ const HERO_X = 150, CLIFF_Y = 318;
 /** O portão se abre, o mundo mudou, e alguém percebeu. */
 const escape: Shot[] = [
   {
-    secs: 6, fadeOut: 0.7, cues: [[0.4, () => sfx('gate')], [1.1, () => sfx('quake')], [2.6, () => sfx('altar')]],
-    lines: [[1.6, 'As almas que ele guardava passaram primeiro. Eram muitas.', 5.4]],
+    secs: 7, fadeOut: 0.7, cues: [[0.4, () => sfx('gate')], [1.1, () => sfx('quake')], [2.6, () => sfx('altar')]],
+    lines: [[1.1, 'As almas que ele guardava passaram primeiro, e uma noite inteira não bastou para contá-las.', 6.6]],
     draw(s, t) {
       const x = s.W / 2, w = ease(span(t, 0.8, 4.4)) * s.W * 0.24, top = s.H * 0.16, { g } = s;
       g.fillStyle = '#07060d'; g.fillRect(0, 0, s.W, s.H);
@@ -137,24 +131,26 @@ const escape: Shot[] = [
     },
   },
   {
-    secs: 8.4, fadeIn: 0.9, cues: [[0.3, () => sfx('bell')]],
-    lines: [[1.4, 'Mil anos depois, o mundo ainda estava lá.', 4.3], [4.6, 'Só que alguém tinha colocado preço nele.', 8]],
-    draw(s, t) { const k = ease(span(t, 1, 8.4)), x = k * 120; dawn(s, x); const pan = Math.max(0, Math.min(760 - s.W, x * 1.15)); s.mage('necromante', 'idle', t * 5, HERO_X - pan, s.H - 400 + CLIFF_Y + 1, { dir: 2, tint: '#2a1230', tk: 0.25 }); },
+    secs: 4.6, fadeIn: 0.9, fadeOut: 0.3, cues: [[0.3, () => sfx('bell')]],
+    lines: [[1.2, 'Mil anos depois, o mundo ainda estava lá.', 4.5]],
+    draw(s, t) { const k = ease(span(t, 0.6, 4.6)), x = k * 70; dawn(s, x); const pan = Math.max(0, Math.min(760 - s.W, x * 1.15)); s.mage('necromante', 'idle', t * 5, HERO_X - pan, s.H - 400 + CLIFF_Y + 1, { dir: 2, tint: '#2a1230', tk: 0.25 }); },
   },
-  {
-    secs: 5.8, fadeOut: 0.5, cues: [[0.3, () => sfx('fuse')], [1.2, () => sfx('thud')], [2.2, () => sfx('thud')], [3.4, () => sfx('roots')]],
-    lines: [[0.5, 'As máquinas comem a floresta pela beirada.', 3.1], [3.4, 'E, no meio das árvores, uma luz verde se recusa a apagar.', 5.6]],
+  priced((s, x) => { s.layer('aurora_ceu', x * 0.4); s.layer('aurora_longe', x); }),
+  { // duas metades: primeiro só a máquina; depois a mata escurece e a luz acende, quase apaga e volta mais forte
+    secs: 8.6, fadeOut: 0.5, cues: [[0.3, () => sfx('fuse')], [1.2, () => sfx('thud')], [2.2, () => sfx('thud')], [4.3, () => sfx('roots')], [6.5, () => sfx('altar')]],
+    lines: [[0.5, 'As máquinas comem a floresta pela beirada.', 3.6], [4.3, 'Mas no meio das árvores uma luz verde se recusa a apagar.', 8.3]],
     draw(s, t) {
-      const pan = Math.min(120, 760 - s.W), y = s.H - 400;
-      zoom(s, mixn(545, 602, ease(span(t, 2.9, 4.4))) - pan, y + mixn(276, 266, ease(span(t, 2.9, 4.4))), 2.05, () => {
-        dawn(s, pan); s.glow(532 - pan, y + 253, 30, '#ffd76b', 0.5 + 0.4 * Math.sin(t * 8));
-        const k = span(t, 3.2, 4), gx = 664 - pan - t * 3, gy = y + 262 + Math.sin(t * 4) * 1.5; if (k > 0) { s.glow(gx, gy, 34 * k, '#7dff8a', 0.9 * k); s.dot(gx, gy, 4, '#eaffd8', k); }
+      const pan = Math.min(120, 760 - s.W), y = s.H - 400, go = ease(span(t, 3.5, 5)), gx = 652 - pan, gy = y + 262 + Math.sin(t * 3) * 1.5;
+      const lit = ease(span(t, 4.2, 4.9)) * (1 - 0.72 * ease(span(t, 5.5, 6.1))) + 0.95 * ease(span(t, 6.4, 7)), flick = t > 5.4 && t < 6.4 ? 0.75 + 0.25 * Math.sin(t * 45) : 1, k = lit * flick;
+      zoom(s, mixn(545, 612, go) - pan, y + mixn(276, 264, go), mixn(2.05, 2.3, go), () => {
+        dawn(s, pan); s.glow(532 - pan, y + 253, 30, '#ffd76b', (0.5 + 0.4 * Math.sin(t * 8)) * (1 - go * 0.6)); shade(s, 0.45 * go);
+        if (k > 0) { s.glow(gx, gy, 62 * k, '#7dff8a', Math.min(1, 0.8 * k)); s.glow(gx, gy, 24 * k, '#eaffd8', Math.min(1, k)); s.dot(gx, gy, 5, '#ffffff', Math.min(1, k)); for (let i = 0; i < 22; i++) { const q = (t * 0.35 + rnd(i)) % 1; s.dot(gx + (rnd(i + 4) - 0.5) * 60 + Math.sin(t * 2 + i) * 3, gy + 8 - q * 46, 2, i % 2 ? '#eaffd8' : '#7dff8a', Math.min(1, k) * Math.sin(q * 3.14)); } }
       });
     },
   },
   {
     secs: 6.4, fadeIn: 0.25, fadeOut: 0.3, cues: [[0.2, () => sfx('clock')], [0.8, () => sfx('clock')], [1.4, () => sfx('clock')], [2, () => sfx('bell')]],
-    lines: [[2.1, '— Três minutos mais cedo do que da última vez.', 4.3], [4.5, '— Interessante.', 6.1]],
+    lines: [[2.1, '— Três minutos mais cedo do que da última vez.', 4.3, 'crona'], [4.5, '— Interessante.', 6.1, 'crona']],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.46, r = Math.min(150, s.H * 0.4), { g } = s; s.glow(x, y, r * 1.5, '#6440a0', 0.8);
       // Uma pessoa no relógio, de costas para nós: só a silhueta.

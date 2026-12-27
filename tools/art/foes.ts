@@ -1,3 +1,4 @@
+import { fist } from './grip.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, mix, ramp } from './raster.ts';
 
@@ -41,7 +42,7 @@ function ossudo(l: Img, a: Act, f: number): void {
   piece(l, (q) => { q.limb(x - 3, sh + 1, x - 7, sh + 8, 1.4, 1.2, BONE); q.limb(x - 7, sh + 8, x - 2, sh + 13, 1.2, 1.1, BONE); });
   const [ex, ey] = polar(x + 2, sh + 1, r.arm + 0.35, 6.5), [hx, hy] = polar(ex, ey, r.arm - 0.25, 6.5), [tx, ty] = polar(hx, hy, r.arm - 0.7, 19);
   piece(l, (q) => { q.limb(hx, hy, tx, ty, 1.9, 1.1, RUST, 0.15); const [gx, gy] = polar(hx, hy, r.arm - 0.7, 3.5); q.line(gx + 3 * Math.sin(r.arm - 0.7), gy - 3 * Math.cos(r.arm - 0.7), gx - 3 * Math.sin(r.arm - 0.7), gy + 3 * Math.cos(r.arm - 0.7), IRON[2]!, 2); });
-  piece(l, (q) => { q.limb(x + 2, sh + 1, ex, ey, 1.6, 1.3, BONE); q.limb(ex, ey, hx, hy, 1.3, 1.3, BONE); });
+  piece(l, (q) => { q.limb(x + 2, sh + 1, ex, ey, 1.6, 1.3, BONE); q.limb(ex, ey, hx, hy, 1.3, 1.2, BONE); }); piece(l, (q) => fist(q, hx, hy, r.arm - 0.7, [ex, ey], 2.4, BONE));
   skull(l, x + 1.5, sh - 6, 5.6);
   piece(l, (q) => { q.poly([[x - 5, sh - 8], [x + 8, sh - 7.5], [x + 6, sh - 12], [x + 1, sh - 14], [x - 4, sh - 12]], RUST[2]!); q.line(x - 5, sh - 8, x + 9, sh - 7, RUST[3]!); });
 }
@@ -70,7 +71,7 @@ function guardiao(l: Img, a: Act, f: number): void {
   const [ex, ey] = polar(x + 1, sh + 3, r.arm + 0.3, 11), [hx, hy] = polar(ex, ey, r.arm - 0.2, 9), [tx, ty] = polar(hx, hy, r.arm - 0.6, 20);
   piece(l, (q) => q.limb(hx, hy, tx, ty, 1.8, 1.8, WOOD));
   piece(l, (q) => { q.ball(tx, ty, 7.5, 7, IRON); for (let i = 0; i < 6; i++) { const [px, py] = polar(tx, ty, (i / 6) * TAU + 0.3, 7), [qx, qy] = polar(tx, ty, (i / 6) * TAU + 0.3, 11); q.limb(px, py, qx, qy, 1.8, 0.4, IRON, 0.2); } });
-  piece(l, (q) => { q.ball(x - 4, sh + 4, 8, 7, TOMB, 0.05); }); piece(l, (q) => { q.limb(x + 1, sh + 3, ex, ey, 4.4, 3.8, TOMB); q.limb(ex, ey, hx, hy, 4, 4.4, TOMB, 0.08); });
+  piece(l, (q) => { q.ball(x - 4, sh + 4, 8, 7, TOMB, 0.05); }); piece(l, (q) => { q.limb(x + 1, sh + 3, ex, ey, 4.4, 3.8, TOMB); q.limb(ex, ey, hx, hy, 4, 3, TOMB, 0.08); }); piece(l, (q) => fist(q, hx, hy, r.arm - 0.6, [ex, ey], 4.6, TOMB));
   piece(l, (q) => { q.ball(x + 2, sh - 5, 8, 8.4, TOMB, 0.1); q.poly([[x - 5, sh - 9], [x + 1, sh - 18], [x + 4, sh - 9]], TOMB[2]!); });
   l.rect(x + 1, sh - 6, 9, 3, INK); l.rect(x + 3, sh - 5, 2, 1, EVIL); l.rect(x + 7, sh - 5, 2, 1, EVIL); l.line(x + 5, sh - 3, x + 5, sh + 1, TOMB[1]!);
 }
@@ -83,7 +84,7 @@ function saqueador(l: Img, a: Act, f: number): void {
   const [ex, ey] = polar(x + 2, sh + 2, r.arm + 0.35, 7), [hx, hy] = polar(ex, ey, r.arm - 0.2, 6.5), pa = r.arm - 0.8, [tx, ty] = polar(hx, hy, pa, 16);
   piece(l, (q) => q.limb(hx - Math.cos(pa) * 4, hy - Math.sin(pa) * 4, tx, ty, 1.3, 1.3, WOOD));
   piece(l, (q) => { const nx = -Math.sin(pa), ny = Math.cos(pa); q.lock(tx, ty, tx + nx * 7 + Math.cos(pa) * 2, ty + ny * 7 + Math.sin(pa) * 2, tx + nx * 12 - Math.cos(pa) * 3, ty + ny * 12 - Math.sin(pa) * 3, 2, IRON, 0.4); q.lock(tx, ty, tx - nx * 5, ty - ny * 5, tx - nx * 8, ty - ny * 8, 1.8, IRON, 0.3); });
-  piece(l, (q) => { q.limb(x + 2, sh + 2, ex, ey, 3, 2.6, COAT); q.limb(ex, ey, hx, hy, 2.4, 2.4, LEATHER); });
+  piece(l, (q) => { q.limb(x + 2, sh + 2, ex, ey, 3, 2.6, COAT); q.limb(ex, ey, hx, hy, 2.4, 2, LEATHER); }); piece(l, (q) => fist(q, hx, hy, pa, [ex, ey], 2.9, LEATHER));
   piece(l, (q) => { q.ball(x + 2, sh - 5, 6, 6, SKIN); }); piece(l, (q) => { q.ball(x + 6.5, sh - 2.4, 3.6, 3, BRASS); }); l.rect(x + 5, sh - 3, 4, 1, BRASS[0]!); l.rect(x + 5, sh - 1, 4, 1, BRASS[0]!);
   piece(l, (q) => { q.ball(x + 5, sh - 7, 3, 2.6, ramp('#1f5f5a', '#37a08f', '#8ff0d8', '#e6fff6')); });
   piece(l, (q) => { q.fill(x - 6, sh - 16, x + 8, sh - 8, (px, py) => (((px - x - 1) / 7) ** 2 + ((py - sh + 9) / 7) ** 2 <= 1 ? COAT[px < x - 1 ? 3 : px > x + 4 ? 1 : 2]! : null)); q.rect(x - 6, sh - 9, 17, 2, COAT[3]!); });
@@ -99,7 +100,7 @@ function bacamarte(l: Img, a: Act, f: number): void {
   piece(l, (q) => { q.limb(gx - 6, gy + 1, gx + 6, gy + 1, 2.4, 2, WOOD); q.limb(gx + 2, gy, end[0] - 3, end[1], 2.6, 2.8, BRASS); q.limb(end[0] - 4, end[1], end[0] + 2, end[1], 3, 5.6, BRASS, 0.1); }); l.disc(end[0] + 2, end[1], 2.6, INK);
   if (a === 'wind') { l.disc(end[0] + 2, end[1], 2.4 + f, hex('#ff8a2a')); l.disc(end[0] + 2, end[1], 1.2 + f * 0.6, hex('#fff3b0')); }
   if (a === 'hit' && f === 0) { for (let i = -3; i <= 3; i++) l.limb(end[0] + 3, end[1], end[0] + 15 - Math.abs(i) * 2, end[1] + i * 4, 2.2, 0.5, ramp('#e2481c', '#ff8a2a', '#ffc64a', '#fff3b0'), 0.2); }
-  piece(l, (q) => { q.limb(x + 3, sh + 4, gx + 6, gy + 2, 3.4, 2.6, COAT); q.ball(gx + 7, gy + 2, 2.8, 2.6, LEATHER); }); piece(l, (q) => { q.limb(x - 5, sh + 4, x - 2, gy + 5, 3.4, 2.8, COAT); q.limb(x - 2, gy + 5, gx - 4, gy + 2, 2.8, 2.6, LEATHER); });
+  piece(l, (q) => { q.limb(x + 3, sh + 4, gx + 6, gy + 2, 3.4, 2.6, COAT); }); piece(l, (q) => fist(q, gx + 8, gy + 1, tilt, [x + 3, sh + 14], 3.1, LEATHER)); piece(l, (q) => { q.limb(x - 5, sh + 4, x - 2, gy + 5, 3.4, 2.8, COAT); q.limb(x - 2, gy + 5, gx - 4, gy + 2, 2.8, 2.2, LEATHER); }); piece(l, (q) => fist(q, gx - 3, gy + 1, tilt, [x - 2, gy + 6], 2.9, LEATHER));
   piece(l, (q) => q.ball(x + 1, sh - 5, 7, 7, SKIN)); piece(l, (q) => { q.poly([[x - 1, sh - 3], [x + 9, sh - 4], [x + 8, sh + 4], [x + 3, sh + 7], [x - 1, sh + 3]], hex('#7a3a1c')); q.line(x + 1, sh, x + 3, sh + 5, hex('#a85a2c')); });
   l.rect(x + 3, sh - 7, 2, 2, INK); l.rect(x + 7, sh - 7, 2, 2, INK); l.line(x + 2, sh - 9, x + 5, sh - 8, hex('#7a3a1c'));
   piece(l, (q) => { q.fill(x - 7, sh - 18, x + 9, sh - 9, (px) => (px < x - 5 || px > x + 7 ? null : IRON[px < x - 1 ? 3 : 2]!)); q.rect(x - 9, sh - 11, 20, 3, IRON[1]!); q.rect(x - 5, sh - 14, 13, 2, RUST[2]!); });

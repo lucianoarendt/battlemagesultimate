@@ -15,7 +15,7 @@ const BREAK = 5.2;
 const rescue: Shot[] = [
   { // as duas metades do mesmo homem se veem
     secs: 7, fadeIn: 0.3, fadeOut: 0.1, cues: [[0.4, () => sfx('memory')], [4, () => sfx('fire')]],
-    lines: [[0.6, '— Então foi com você que ficou o calor.', 3.7], [4, '— Foi! Dá para dividir!', 6.7]],
+    lines: [[0.6, '— Então foi com você que ficou o calor.', 3.7, 'nivea'], [4, '— Foi! Dá para dividir!', 6.7, 'ignara']],
     draw(s, t) {
       const hot = ease(span(t, 3.8, 4.6)), hop = t > 4 ? Math.abs(Math.sin(t * 8)) * 8 : 0; look(s, mixn(s.W * 0.56, s.W * 0.46, hot), s.H * 0.5, mixn(1, 1.1, t / 7), () => {
         hall(s, 120, 0.25); s.glow(s.W * 0.22, s.H * 0.6, 200, '#ff8a2a', 0.6 + hot * 0.3); cased(s, t, s.W * 0.7, s.H - 16, 1.25);
@@ -30,7 +30,7 @@ const rescue: Shot[] = [
         hall(s, 130, 0.25); s.glow(x - 40, s.H * 0.5, 260 * melt, '#ff9a3d', melt * 0.9);
         if (open < 0) { cased(s, t, x + buzz, y, k, melt); cracks(s, x - 34, s.H * 0.52, span(t, 2.4, BREAK), 150, 12, 1); } else s.glow(x, s.H * 0.5, 210, '#ffd7a0', 0.8 * Math.exp(-open));
         if (run < 1) for (let i = 0; i < 30; i++) flameAt(s, t + i, ix - 40 - rnd(i) * 160, y - rnd(i + 3) * 190, 0.9 * (1 - rnd(i)));
-        s.poster('ignara', run < 1 ? t * 15 : 3, ix + (t > 0.75 ? Math.sin(t * 5) * 1.5 : 0), y - (run < 1 ? Math.abs(Math.sin(t * 16)) * 10 : 0), { anim: 'enter', k }); if (open >= 0) s.poster('nivea', t * 3, x - 14, y, { k });
+        s.poster('ignara', run < 1 ? t * 15 : 3, ix + (t > 0.75 ? Math.sin(t * 5) * 1.5 : 0), y - (run < 1 ? Math.abs(Math.sin(t * 16)) * 10 : 0), { anim: 'enter', k }); if (open >= 0) { s.poster('nivea', t * 3, x - 14, y, { k }); prop(s, 'abraco', 0, x - 14, y, { k }); }
         for (let i = 0; i < 4; i++) steam(s, x - 60 + i * 40, s.H * 0.6, (t * 0.7 + i * 0.33) % 1.3 + (t < 1.2 || open > 1 ? 9 : 0), 12);
         shards(s, x, s.H * 0.45, open, 90, 460, 17);
       });
@@ -39,10 +39,10 @@ const rescue: Shot[] = [
   },
   { // ela não se afasta
     secs: 5.4, fadeIn: 0.1, fadeOut: 0.4, cues: [[0.5, () => sfx('memory')]],
-    lines: [[1.5, '— Você está quente.', 4.4]],
+    lines: [[1.5, '— Você está quente.', 4.4, 'nivea']],
     draw(s, t) {
       const x = s.W * 0.56, y = s.H - 4, k = 1.4, lean = ease(span(t, 3, 4.6)); look(s, x - 30, s.H * 0.48, mixn(1.02, 1.12, ease(t / 5.4)), () => {
-        hall(s, 130, 0.35); s.glow(x - 40, s.H * 0.5, 250, '#ffb060', 0.65 + 0.1 * Math.sin(t * 2)); s.poster('ignara', 3, x - 112 + Math.sin(t * 2) * 1.5, y, { anim: 'enter', k }); s.poster('nivea', t * 2.4, x - 4 - lean * 12, y, { k }); });
+        hall(s, 130, 0.35); s.glow(x - 40, s.H * 0.5, 250, '#ffb060', 0.65 + 0.1 * Math.sin(t * 2)); s.poster('ignara', 3, x - 112 + Math.sin(t * 2) * 1.5, y, { anim: 'enter', k }); s.poster('nivea', t * 2.4, x - 4 - lean * 12, y, { k }); prop(s, 'abraco', 0, x - 6 - lean * 5 + Math.sin(t * 2) * 1.5, y, { k }); });
       for (let i = 0; i < 26; i++) { const q = (t * 0.12 + rnd(i)) % 1, near = clamp01(1.3 - q * 1.5); s.dot(rnd(i + 5) * s.W + Math.sin(t + i) * 10, q * s.H * 0.9, 5 * near, '#ffffff', near * 0.9); } // a neve derrete antes de chegar às duas
     },
   },
@@ -61,7 +61,7 @@ const rescue: Shot[] = [
   },
   { // a Ignara vai embora correndo. O manto já está nos ombros dela
     secs: 8.4, fadeIn: 0.5, fadeOut: 0.12, cues: [[0.4, () => sfx('fire')], [3.4, () => sfx('charm')], [5.6, () => sfx('go')]],
-    lines: [[0.5, '— Tem caldeira acesa na margem inteira! Vou lá apagar uma por uma!', 3.8], [4.1, '— A de vocês dois eu deixo acesa. A de dentro!', 7]],
+    lines: [[0.5, '— Tem caldeira acesa na margem inteira! Vou lá apagar uma por uma!', 3.8, 'ignara'], [4.1, '— A de vocês dois eu deixo acesa. A de dentro!', 7, 'ignara']],
     draw(s, t) {
       const y = s.H - 44, go = span(t, 5.5, 7.6), ix = mixn(s.W * 0.5, s.W * 1.2, go ** 1.3), hop = t < 5.5 ? Math.abs(Math.sin(t * 7)) * 7 : Math.abs(Math.sin(t * 13)) * 6, k = 2.1; look(s, s.W * 0.5, s.H * 0.62, mixn(1.02, 1.14, ease(t / 8.4)), () => {
         hall(s, 90, 0.2); for (let i = 0; i < 2; i++) prop(s, 'cadeira', i, s.W * (0.09 + i * 0.09), y - 14, { k: 0.75 });
@@ -73,7 +73,7 @@ const rescue: Shot[] = [
   },
   { // alguém vem por trás dele, e o gelo chega antes
     secs: 6.8, fadeIn: 0.05, fadeOut: 0.3, cues: [[0.3, () => sfx('swing')], [1.25, () => sfx('slash')], [1.5, () => { sfx('ice'); sfx('crystal'); }], [1.6, () => sfx('block')]],
-    lines: [[2.7, '— Ainda tem mais dois.', 5]],
+    lines: [[2.7, '— Ainda tem mais dois.', 5, 'nivea']],
     title: { at: 3.2, until: 6.8, place: 'lado', kicker: 'Agora são dois', name: 'Nívea', sub: 'Ela faz chão onde há água, e prende o que toca.', color: '#8ccbe6' },
     draw(s, t) {
       const y = s.H - 40, wall = ease(span(t, 1.35, 1.6)), hit = t - 1.5, sx = mixn(-100, s.W * 0.3, ease(span(t, 0.1, 1.4))) - (hit > 0 ? 26 * ease(span(hit, 0, 0.3)) : 0), nk = ease(span(t, 2.2, 3)); look(s, mixn(s.W * 0.42, s.W * 0.5, nk), s.H * 0.6, mixn(1.4, 1, ease(span(t, 1.8, 3))), () => {

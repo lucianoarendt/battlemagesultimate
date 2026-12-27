@@ -35,7 +35,7 @@ const AT = { pernas: 1.3, tronco: 2.8, martelo: 4, tenaz: 4.8, cadinho: 5.6, sin
 const awakening: Shot[] = [
   { // tudo o que a vila fez, para dentro do metal
     secs: 9.2, fadeIn: 0.5, fadeOut: 0.05, cues: [[0.3, () => sfx('chain')], ...[1, 1.8, 2.6, 3.4, 4.2, 5].map((at) => [at + 0.7, () => { sfx('splash'); sfx('fire'); }] as const), [6, () => sfx('chain')], [7.4, () => sfx('bell')]],
-    lines: [[0.4, '— Portões, arados, berços. Quinhentos anos de ferro.', 3.4], [3.7, '— Derreta tudo. Menos o sino.', 5.8], [6, '— Ela vai precisar de voz.', 8.8]],
+    lines: [[0.4, '— Portões, arados, berços. Quinhentos anos de ferro.', 3.4, 'operario'], [3.7, '— Derreta tudo. Menos o sino.', 5.8, 'chefe'], [6, '— Ela vai precisar de voz.', 8.8, 'chefe']],
     draw(s, t) {
       const x = s.W / 2, y = s.H - 52, look = ease(span(t, 5.6, 7)); zoom(s, x, mixn(s.H * 0.56, s.H * 0.36, look), mixn(1.05, 1.4, look), () => {
         pit(s, 60, t, 0.3); pool(s, x, y, 128 + Math.min(26, t * 5), t); s.foe('capataz_walk', 0, s.W * 0.12, y + 12, { k: 2 }); s.foe('capataz_walk', 1, s.W * 0.22, y + 22, { k: 2, tint: '#0c070c', tk: 0.4 });
@@ -62,8 +62,8 @@ const awakening: Shot[] = [
     },
   },
   { // o sino reconhecido
-    secs: 4.4, fadeIn: 0.15, fadeOut: 0.12, cues: [[0.2, () => sfx('memory')]],
-    lines: [[0.3, '— Esse é o sino da vila! Ele tocava na hora do pão.', 3], [3.1, '— Vamos buscar de volta!', 4.3]],
+    secs: 5.1, fadeIn: 0.15, fadeOut: 0.12, cues: [[0.2, () => sfx('memory')]],
+    lines: [[0.3, '— Esse é o sino da vila! Ele tocava na hora do pão.', 3, 'ignara'], [3.1, '— Vamos buscar ele de volta!', 5, 'ignara']],
     draw(s, t) { pit(s, 90, t, 0.45); s.glow(s.W * 0.62, s.H * 0.5, 190, '#ff9a3d', 0.7); s.poster('necromante', t * 4, s.W * 0.24, s.H + 40, { k: 1.05, tint: '#1a0906', tk: 0.3 }); s.poster('ignara', t * (t < 2.8 ? 3 : 7), s.W * 0.62, s.H + 26 - (t > 3 ? Math.abs(Math.sin(t * 8)) * 7 : 0), { k: 1.2, flip: true }); embers(s, t, 36); },
   },
   { // a badalada na cara de quem assiste
@@ -80,7 +80,7 @@ const awakening: Shot[] = [
 /** Metade: as placas caíram, a forja do peito enfraquece, e dá para ver quem arde lá dentro. */
 const dying: Shot = {
   secs: 5.6, fadeIn: 0.1, fadeOut: 0.12, cues: [[0.1, () => { sfx('crystal'); sfx('quake'); }], [1.6, () => sfx('nova')], [2.8, () => sfx('nova')], [4, () => sfx('nova')]],
-  lines: [[1.4, 'A armadura abriu. Lá dentro, o fogo tinha rosto.', 5.3]],
+  lines: [[1.4, 'Quando a armadura se abriu, o fogo lá dentro tinha rosto.', 5.3]],
   draw(s, t) {
     const near = ease(span(t, 1, 3.4)), k = 2, x = s.W / 2, y = s.H / 2 + 230, p = stagger(t * 0.4, 3), fade = span(t, 1.4, 5);
     zoom(s, s.W / 2, s.H / 2, mixn(1, 1.7, near), () => {
@@ -97,7 +97,7 @@ const FALL = { martelo: 1, tenaz: 1.7, cadinho: 2.3, corpo: 3.2, sino: 3.35 } as
 const collapse: Shot = {
   secs: 10.2, fadeIn: 0.3, fadeOut: 0.7,
   cues: [[0.1, () => sfx('crystal')], [1.5, () => { sfx('thud'); sfx('quake'); }], [2.2, () => sfx('thud')], [2.9, () => sfx('splash')], [FALL.corpo, () => { sfx('boom'); sfx('quake'); }], [RING, () => sfx('bell')], [5.4, () => sfx('fire')], [6.4, () => sfx('charm')]],
-  lines: [[6, 'Do ferro ficou o silêncio. Do fogo, ficou todo mundo.', 9.8]],
+  lines: [[6, 'Quando o ferro se calou, cada chama lembrou o caminho de casa.', 9.8]],
   draw(s, t) {
     const x = s.W / 2 - 10, y = s.H - 46, burst = t > FALL.corpo, sink = span(t, 0.2, 3), near = ease(span(t, 4, 5.6)), out = ease(span(t, 5.6, 7)), w = stagger(t, 3), bx = x + 34, look = near * (1 - out);
     zoom(s, mixn(x, bx, look), mixn(s.H - 140, y - 40, look), mixn(1.12, 1.9, look), () => {

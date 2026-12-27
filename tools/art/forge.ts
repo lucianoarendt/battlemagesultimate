@@ -1,3 +1,4 @@
+import { fist } from './grip.ts';
 import { MAPS, type MapId, TILE } from '@bm/sim';
 import { gear } from './company.ts';
 import { type Act, BRASS, COAT, INK, IRON, LEATHER, N, RUST, SKIN, WOOD, legs, piece, polar, rig, set } from './foes.ts';
@@ -36,7 +37,7 @@ function ferreiro(l: Img, a: Act, f: number): void {
   const arm = r.arm, [ex, ey] = polar(x + 7, sh + 5, arm + 0.3, 9), [hx, hy] = polar(ex, ey, arm - 0.3, 8), pa = arm - (a === 'walk' ? 1.2 : 0.5), [tx, ty] = polar(hx, hy, pa, 15), nx = -Math.sin(pa), ny = Math.cos(pa), c = Math.cos(pa), s = Math.sin(pa);
   piece(l, (q) => { q.limb(x - 9, sh + 5, x - 12, sh + 14, 4, 3.4, STEEL); q.ball(x - 12, sh + 16, 3.4, 3.2, IRON); });
   piece(l, (q) => q.limb(hx - c * 5, hy - s * 5, tx, ty, 1.6, 1.6, WOOD)); piece(l, (q) => { q.poly([[tx - c * 4.5 + nx * 9, ty - s * 4.5 + ny * 9], [tx + c * 4.5 + nx * 9, ty + s * 4.5 + ny * 9], [tx + c * 4.5 - nx * 7, ty + s * 4.5 - ny * 7], [tx - c * 4.5 - nx * 7, ty - s * 4.5 - ny * 7]], IRON[3]!); q.line(tx - c * 4.5 + nx * 9, ty - s * 4.5 + ny * 9, tx + c * 4.5 + nx * 9, ty + s * 4.5 + ny * 9, STEEL[4]!, 2); });
-  piece(l, (q) => { q.limb(x + 7, sh + 5, ex, ey, 4, 3.4, STEEL); q.limb(ex, ey, hx, hy, 3, 3, IRON); q.ball(hx, hy, 3.6, 3.4, IRON, 0.1); });
+  piece(l, (q) => { q.limb(x + 7, sh + 5, ex, ey, 4, 3.4, STEEL); q.limb(ex, ey, hx, hy, 3, 2.4, IRON); }); piece(l, (q) => fist(q, hx, hy, pa, [ex, ey], 3.8, IRON));
   for (const k of [-9, 8]) piece(l, (q) => { q.ball(x + k, sh + 3, 6, 5, STEEL, 0.05); }); rivets(l, [[x + 6, sh + 2], [x + 10, sh + 3]]);
   // elmo cego: uma chapa lisa, com a solda no meio
   piece(l, (q) => { q.fill(x - 7, sh - 16, x + 9, sh + 2, (px, py) => { const u = (px - x - 1) / 7.6; return Math.abs(u) > 1 || py < sh - 8 - Math.sqrt(Math.max(0, 1 - u * u)) * 8 ? null : STEEL[Math.max(0, Math.min(4, Math.round(2.6 - u * 1.6)))]!; }); q.rect(x - 7, sh - 1, 17, 2, BRASS[2]!); }); l.line(x + 4, sh - 15, x + 4, sh - 2, STEEL[0]!); rivets(l, [[x + 7, sh - 9], [x + 7, sh - 4], [x, sh - 9], [x, sh - 4]], STEEL); l.line(x + 1, sh - 7, x + 7, sh - 7, STEEL[1]!);
@@ -77,7 +78,7 @@ function capataz(l: Img, a: Act, f: number): void {
   piece(l, (q) => { q.poly([[-10, hip + 8], [-8, hip - 1], [x - 9, sh + 3], [x - 5, sh], [x + 6, sh], [x + 9, sh + 4], [9, hip], [11, hip + 8], [3, hip + 6], [0, hip + 9], [-4, hip + 6]], (px, py) => OIL[Math.max(0, Math.min(3, Math.round(2.4 - (px - x) / 7 - (py - sh) / 26)))]!); q.rect(-8, hip - 2, 17, 3, LEATHER[1]!); q.rect(-1, hip - 3, 5, 5, BRASS[3]!); q.line(x + 1, sh + 2, 1, hip - 3, OIL[0]!); });
   const arm = a === 'walk' ? 0.4 : a === 'wind' ? -1.1 - f * 0.2 : [0.2, 0.7, 0.8][f]!, [ex, ey] = polar(x + 5, sh + 4, arm + 0.4, 8), [hx, hy] = polar(ex, ey, arm - 0.2, 7), pa = a === 'walk' ? -0.9 : arm - 0.1, [bx, by] = polar(hx, hy, pa + Math.PI, 10), [tx, ty] = polar(hx, hy, pa, 19);
   piece(l, (q) => q.limb(bx, by, tx, ty, 1.3, 1.3, IRON)); piece(l, (q) => { q.poly([[tx - 6, ty - 3], [tx + 6, ty - 3], [tx + 4, ty + 6], [tx - 4, ty + 6]], IRON[2]!); q.line(tx - 6, ty - 3, tx + 6, ty - 3, IRON[4]!); }); l.rect(tx - 4, ty - 4, 9, 2, HOT[3]!); l.disc(tx, ty - 5, 1.6, HOT[4]!);
-  piece(l, (q) => { q.limb(x + 5, sh + 4, ex, ey, 3.6, 3, OIL); q.limb(ex, ey, hx, hy, 2.8, 2.8, LEATHER); q.ball(hx, hy, 3, 2.8, LEATHER, 0.1); });
+  piece(l, (q) => { q.limb(x + 5, sh + 4, ex, ey, 3.6, 3, OIL); q.limb(ex, ey, hx, hy, 2.8, 2.2, LEATHER); }); piece(l, (q) => fist(q, hx, hy, pa, [ex, ey], 3.3, LEATHER));
   piece(l, (q) => q.ball(x + 1, sh - 6, 6.6, 6.8, SKIN)); piece(l, (q) => { q.ball(x + 6, sh - 3, 4.6, 4.2, LEATHER); q.ball(x + 9, sh - 2, 2.6, 2.6, BRASS, 0.1); q.lock(x + 5, sh, x + 2, sh + 8, x - 6, sh + 4, 1.8, LEATHER, 0.2); }); l.disc(x + 9.5, sh - 2, 1.2, INK);
   piece(l, (q) => { q.ball(x + 4.5, sh - 8.4, 3.4, 3, BRASS); q.disc(x + 5, sh - 8.4, 2, HOT[3]!); }); l.set(x + 4, sh - 9, HOT[4]!);
   piece(l, (q) => { q.fill(x - 8, sh - 19, x + 10, sh - 10, (px, py) => (((px - x - 1) / 7.8) ** 2 + ((py - sh + 10) / 8) ** 2 <= 1 ? COAT[px < x - 1 ? 3 : px > x + 4 ? 1 : 2]! : null)); q.rect(x - 9, sh - 11, 20, 2, COAT[3]!); }); piece(l, (q) => q.ball(x + 6, sh - 14, 2.2, 2.2, BRASS, 0.3), null);
@@ -132,28 +133,25 @@ const SMALL = { ferreiro, fole, escoria, vagonete, capataz, lasca: (l: Img, a: A
 export const FORGE_SPRITES: Record<string, PropSprite> = {};
 for (const [id, draw] of Object.entries(SMALL)) for (const a of ['walk', 'wind', 'hit'] as const) FORGE_SPRITES[`${id}_${a}`] = set(id === 'lasca' ? 44 : 96, id === 'lasca' ? 36 : 76, id === 'lasca' ? 22 : 42, id === 'lasca' ? 30 : 68, N[a], (l, f) => draw(l, a, f));
 Object.assign(FORGE_SPRITES, BIG_PARTS(1));
-/** Mãos em close. A dele vem da esquerda, de ferro e couro; a dela vem da direita, apontando (0) ou aberta (1). */
-const GLOVE = ramp('#121118', '#24232e', '#3b3a48', '#5a5a6c'), ROBE = ramp('#2a0a10', '#541420', '#8a2030', '#b8384a'), CREAM = ramp('#b9824a', '#f0c98e', '#fff0cf', '#ffffff'), HAND = ramp('#8a4a34', '#d08d66', '#f3bd93', '#ffe2c4');
-function gauntlet(l: Img): void {
-  piece(l, (q) => { q.poly([[-124, -17], [-62, -13], [-52, -17], [-55, -6], [-49, 2], [-56, 9], [-52, 19], [-64, 15], [-124, 21]], (_, y) => ROBE[y < -8 ? 3 : y < 4 ? 2 : 1]!); q.line(-122, 6, -62, 5, ROBE[0]!); q.line(-122, -5, -64, -4, ROBE[1]!); });
-  piece(l, (q) => q.limb(-20, -5, -2, -9, 4.2, 3.4, GLOVE)); piece(l, (q) => { q.limb(-2, -9, 7, -5, 3.2, 2, IRON); }); // polegar
-  piece(l, (q) => { q.limb(-56, 1, -34, 2, 9, 8.5, GLOVE); q.ball(-22, 3, 15, 9.4, GLOVE); });
-  piece(l, (q) => { q.poly([[-58, -11], [-34, -9], [-30, 3], [-36, 12], [-58, 13]], (x, y) => IRON[Math.max(0, Math.min(4, 3 - Math.round((y + 8) / 7) + (x > -36 ? 1 : 0)))]!); for (const y of [-6, 8]) q.disc(-52, y, 1.6, BRASS[2]!); });
-  for (const [i, len] of [[3, 17], [2, 22], [1, 24], [0, 21]] as const) { const y = 9 - i * 3.4, x = -11; piece(l, (q) => q.limb(x, y, x + len * 0.55, y + 2.4, 3.6, 3.2, GLOVE)); piece(l, (q) => { q.limb(x + len * 0.55, y + 2.4, x + len, y - 0.4, 3.2, 1.5, IRON); q.disc(x + len * 0.55, y + 2, 2, BRASS[1]!); }); }
-}
-function littleHand(l: Img, f: number): void {
-  piece(l, (q) => { q.poly([[124, -20], [50, -12], [46, -2], [50, 10], [124, 20]], (_, y) => CREAM[y < -6 ? 3 : y < 7 ? 2 : 1]!); q.line(120, 3, 60, 3, CREAM[1]!); }, EDGE); piece(l, (q) => q.limb(48, -11, 48, 10, 3.6, 3.6, BRASS), EDGE);
-  piece(l, (q) => { q.limb(46, 0, 34, 0, 6.6, 6.4, HAND); q.ball(28, 0, 10.4, 8.8, HAND); }, EDGE);
-  if (f === 0) { for (const y of [5, 1.6]) piece(l, (q) => q.ball(20, y, 5.4, 3.4, HAND), EDGE); piece(l, (q) => q.limb(22, -4.4, 3, -3, 3.4, 2.7, HAND), EDGE); piece(l, (q) => q.limb(27, -6, 17, -9.6, 3, 2.6, HAND), EDGE); }
-  else { for (const [y, x] of [[7, 9], [3, 5], [-1.2, 4], [-5, 8]] as const) piece(l, (q) => q.limb(22, y * 0.8, x, y * 1.1, 3.2, 2.7, HAND), EDGE); piece(l, (q) => q.limb(28, -6, 20, -14, 3.2, 2.6, HAND), EDGE); }
-}
 /** Pingentes de gelo no beiral das ruínas: a gota é da cena. */
 function icicles(l: Img): void {
   const ice = ramp('#2a5a80', '#5a9cc4', '#a4dcf0', '#e4f8ff', '#ffffff');
   for (const [x, w, h] of [[-46, 7, 34], [-32, 5, 22], [-17, 8, 46], [0, 10, 74], [18, 7, 40], [31, 5, 25], [45, 8, 50]] as const) piece(l, (q) => { q.fill(x - w, 0, x + w, h, (a, b) => { const t = b / h, r = w * (1 - t) ** 0.8 * (0.9 + 0.1 * Math.sin(b * 0.9)), d = (a - x) / Math.max(0.6, r); return Math.abs(d) > 1 ? null : ice[Math.max(0, Math.min(4, Math.round(2.6 - d * 1.7)))]!; }); }, hex('#1a3a58'));
   piece(l, (q) => q.fill(-60, -12, 60, 3, (x, y) => ice[y < -8 ? 4 : y < -3 ? 3 : (x + 60) % 9 < 5 ? 2 : 1]!), hex('#1a3a58'));
 }
-export const FORGE_POSTERS: Record<string, PropSprite> = { ignara_so: set(FRAME, FRAME, FOOT_X, FOOT_Y, 2, (l, f) => drawIgnara(l, 'down', { ...pose('idle', f ? 4 : 0), sad: true }), 3), sincelo: set(124, 92, 62, 14, 1, icicles, 3), mao_dele: set(140, 48, 124, 24, 1, (l) => gauntlet(l), 3), mao_dela: set(130, 48, 4, 24, 2, littleHand, 3), ...BIG_PARTS(2), ferreiro: set(88, 72, 40, 64, 6, (l, f) => ferreiro(l, 'walk', f), 3), capataz: set(88, 72, 36, 64, 1, (l) => capataz(l, 'walk', 1), 3) };
+/** Máscara mortuária de bronze: olhos fechados, boca em paz, nenhum furo. */
+export function deathMask(l: Img, x: number, y: number, k: number): void {
+  piece(l, (q) => q.fill(x - 12 * k, y - 15 * k, x + 12 * k, y + 16 * k, (a, b) => { const u = (a - x) / (11 * k), v = (b - y) / (14.5 * k), w = v > 0 ? 1 - v * v * 0.42 : 1; return (u / w) ** 2 + v * v > 1 ? null : BRONZE[Math.max(0, Math.min(4, Math.round(2.9 - u * 1.5 - v * 0.9)))]!; }));
+  for (const s of [-1, 1]) { l.line(x + s * 2.6 * k, y - 4.6 * k, x + s * 8 * k, y - 5.6 * k, BRONZE[1]!, k); l.lock(x + s * 2.4 * k, y - 0.6 * k, x + s * 5 * k, y + 1.8 * k, x + s * 8 * k, y - 0.4 * k, 0.9 * k, [BRONZE[0]!, BRONZE[0]!, BRONZE[0]!, BRONZE[0]!], 0); }
+  l.line(x + 0.6 * k, y - 4 * k, x + 1.6 * k, y + 4 * k, BRONZE[1]!, k); l.line(x - 1.2 * k, y - 4 * k, x - 1 * k, y + 3 * k, BRONZE[4]!, k); l.line(x - 1.6 * k, y + 5 * k, x + 1.8 * k, y + 5 * k, BRONZE[1]!, k);
+  l.lock(x - 4 * k, y + 8.6 * k, x, y + 9.6 * k, x + 4 * k, y + 8.6 * k, 0.8 * k, [BRONZE[0]!, BRONZE[0]!, BRONZE[0]!, BRONZE[0]!], 0);
+}
+/** O dono da Companhia, como o vidro o reflete: a máscara, a aba da cartola e a gola. */
+function baron(l: Img): void {
+  piece(l, (q) => q.poly([[-22, 30], [-15, 14], [15, 14], [22, 30]], SLAG[1]!)); piece(l, (q) => { q.poly([[-15, 14], [-5, 17], [-9, 24]], SLAG[2]!); q.poly([[15, 14], [5, 17], [9, 24]], SLAG[2]!); });
+  deathMask(l, 0, 2, 1); piece(l, (q) => { q.rect(-11, -34, 22, 24, SLAG[1]!); q.rect(-11, -34, 4, 24, SLAG[2]!); q.rect(-11, -15, 22, 4, COPPER[1]!); }); piece(l, (q) => q.ball(0, -10, 18, 2.8, SLAG));
+}
+export const FORGE_POSTERS: Record<string, PropSprite> = { barao: set(52, 70, 26, 38, 1, baron, 3), ignara_so: set(FRAME, FRAME, FOOT_X, FOOT_Y, 2, (l, f) => drawIgnara(l, 'down', { ...pose('idle', f ? 4 : 0), sad: true }), 3), sincelo: set(124, 92, 62, 14, 1, icicles, 3), ...BIG_PARTS(2), ferreiro: set(88, 72, 40, 64, 6, (l, f) => ferreiro(l, 'walk', f), 3), capataz: set(88, 72, 36, 64, 1, (l) => capataz(l, 'walk', 1), 3) };
 
 // ---- as chamas da vila: pequenas, com braços de fogo e um martelo cada uma
 type Kid = 'vela' | 'lareira' | 'brasa';
@@ -165,11 +163,26 @@ function kid(l: Img, who: Kid, pose: number, f: number): void {
   const ex = -2 + bow, ey = y - tall * 0.36; for (const s of [-2.6, 3]) { if (f === 3 && pose === 0) l.line(ex + s - 1, ey, ex + s + 1, ey, EDGE); else l.disc(ex + s, ey, 1.4, EDGE); } l.line(ex - 0.6, ey + 3.4, ex + 1.4, ey + 3.4, EDGE);
   const hx = pose === 2 ? 11 : up ? 6 : 13, hy = pose === 2 ? y - 22 : up ? y - 27 : y - 15;
   piece(l, (q) => { q.limb(3, y - 9, hx, hy, 2.2, 1.7, FLAME); if (pose !== 2) q.limb(-7, y - 9, -10, y - 5, 2, 1.5, FLAME); else q.limb(-5, y - 9, 7, hy + 1, 2, 1.5, FLAME); }, EDGE);
-  if (pose === 0 || hit) piece(l, (q) => { const a = up ? -1.9 : hit ? 0.5 : -1.2, [tx, ty] = polar(hx, hy, a, 8); q.limb(hx, hy, tx, ty, 1, 1, WOOD); q.limb(tx - Math.sin(a) * 4, ty + Math.cos(a) * 4, tx + Math.sin(a) * 4, ty - Math.cos(a) * 4, 2.4, 2.4, IRON, 0.1); });
+  if (pose === 0 || hit) piece(l, (q) => { const a = up ? -1.9 : hit ? 0.5 : -1.2, [tx, ty] = polar(hx, hy, a, 9), [bx, by] = polar(hx, hy, a + Math.PI, 4); q.limb(bx, by, tx, ty, 1, 1, WOOD); q.limb(tx - Math.sin(a) * 4, ty + Math.cos(a) * 4, tx + Math.sin(a) * 4, ty - Math.cos(a) * 4, 2.4, 2.4, IRON, 0.1); }); if (pose === 0 || hit) piece(l, (q) => fist(q, hx + 0.6, hy, up ? -1.9 : hit ? 0.5 : -1.2, [3, y - 9], 2.2, FLAME), EDGE);
   if (hit && !up) for (let i = 0; i < 6; i++) { const a = -2.7 + i * 0.44; l.line(17 + Math.cos(a) * 4, -12 + Math.sin(a) * 4, 17 + Math.cos(a) * (9 + (i % 2) * 4), -12 + Math.sin(a) * (9 + (i % 2) * 4), HOT[i % 2 ? 4 : 3]!); }
 }
 const kids = (who: Kid): PropSprite => strip(68, 64, 30, 54, 16, (l, i) => kid(l, who, Math.floor(i / 4), i % 4), null);
 
+/** A avó na cadeira e a criança no joelho dela. */
+function hearthside(l: Img, f: number): void {
+  const warm = f === 1 || f === 2, DRESS = warm ? ramp('#2c1410', '#5a2a1c', '#8a4628', '#c27038', '#f0b060') : ramp('#141828', '#232a44', '#38446a', '#56669a', '#8398cc'), PALE = warm ? ramp('#8a5038', '#c08058', '#eab488', '#ffdcb4') : ramp('#2c3558', '#4a5888', '#7288bc', '#a8bce4'), SHAWL = warm ? ramp('#4a1220', '#7a2230', '#b03c3c', '#e07050') : ramp('#1a1a30', '#2c2c50', '#454674', '#6668a0'), GREY = warm ? ramp('#6a5a58', '#94827a', '#c0b0a0', '#e8dcc8') : DRESS;
+  piece(l, (q) => { q.rect(-22, -54, 5, 56, WOOD[0]!); q.rect(-22, -20, 34, 5, WOOD[1]!); q.rect(8, -18, 4, 20, WOOD[0]!); for (const y of [-50, -40]) q.rect(-22, y, 5, 3, WOOD[2]!); });
+  piece(l, (q) => { q.limb(-6, -18, 13, -18, 7, 6, DRESS); q.limb(13, -18, 14, -3, 5, 4, DRESS); q.rect(9, -4, 13, 5, WOOD[0]!); });
+  piece(l, (q) => { q.poly([[-17, -16], [6, -16], [5, -34], [0, -41], [-10, -42], [-16, -35]], (x, y) => SHAWL[Math.max(0, Math.min(3, Math.round(2.2 - (x + 6) / 9 - (y + 30) / 18)))]!); q.line(-14, -20, 4, -20, SHAWL[3]!); });
+  piece(l, (q) => { q.ball(-4, -50, 8.6, 9, PALE); q.fill(-14, -62, 6, -46, (x, y) => (((x + 5) / 9.4) ** 2 + ((y + 52) / 9.6) ** 2 <= 1 && (y < -54 || x < -8) ? GREY[x < -6 ? 2 : 1]! : null)); q.ball(-13, -52, 4, 4.4, GREY); });
+  const dull = hex('#eef4ff');
+  if (warm) { for (const x of [-3, 2]) l.rect(x - 1, -49, 3, 1, INK); if (f === 1) l.rect(-1, -45, 3, 2, PALE[0]!); else l.line(-2, -44, 2, -44, PALE[0]!); } else { for (const x of [-3, 2]) { l.rect(x - 1, -50, 3, 3, dull); l.set(x, -49, INK); } l.line(-2, -44, 1, -44, PALE[0]!); }
+  const [ex, ey, hx, hy] = [[4, -29, 12, -22], [9, -33, 14, -45], [10, -30, 21, -40], [10, -30, 21, -40]][f] as [number, number, number, number];
+  piece(l, (q) => { q.limb(0, -34, ex, ey, 3.6, 3.2, SHAWL); q.limb(ex, ey, hx, hy, 3.2, 2.4, SHAWL); q.ball(hx, hy, 3, 2.6, PALE); });
+  const up = f ? -1 : 0; // quem ouve uma história levanta o rosto
+  piece(l, (q) => { q.poly([[15, 0], [29, 0], [27, -17], [18, -17]], (x) => DRESS[x < 21 ? 3 : 2]!); q.limb(19, -13, 13, -19, 2, 1.8, DRESS); q.ball(21, -23 + up, 6.6, 6.8, PALE); q.fill(13, -34, 30, -20, (x, y) => (((x - 22) / 7.4) ** 2 + ((y + 25 - up) / 7.4) ** 2 <= 1 && (y < -26 + up || x > 25) ? WOOD[x > 24 ? 0 : 1]! : null)); });
+  for (const x of [18, 22]) { l.rect(x - 1, -24 + up, 2, 3, warm ? INK : dull); l.set(x - 1, -23 + up, warm ? dull : INK); } if (f === 1) l.rect(19, -19, 2, 1, PALE[0]!);
+}
 export const FORGE_PROPS: Record<string, PropSprite> = {
   chama_vela: kids('vela'), chama_lareira: kids('lareira'), chama_brasa: kids('brasa'),
   /** 0 a 3 aceso, 4 sem fogo. */
@@ -199,21 +212,13 @@ export const FORGE_PROPS: Record<string, PropSprite> = {
     piece(l, (q) => { q.fill(-19, -54, 19, 2, (x, y) => BRICK[Math.max(0, Math.min(4, Math.round(2.6 - (x + 19) / 24 - ((y + 200) % 9 === 0 || (x + (Math.floor((y + 200) / 9) % 2) * 7 + 38) % 14 === 0 ? 1 : 0))))]!); }); piece(l, (q) => { q.rect(8, -86, 11, 30, BRICK[2]!); q.rect(6, -88, 15, 4, BRICK[4]!); });
     piece(l, (q) => { q.poly([[-26, -50], [0, -80], [26, -50]], (x, y) => TILES[Math.max(0, Math.min(3, Math.round(2.2 - x / 18 - ((y + 200) % 6 === 0 ? 1 : 0))))]!); }); piece(l, (q) => { q.rect(-14, -26, 14, 28, WOOD[1]!); q.rect(-14, -26, 14, 2, WOOD[3]!); }); l.disc(-3, -11, 1.4, BRASS[3]!); l.rect(5, -34, 11, 12, hex('#0c1420')); l.rect(5, -34, 11, 1, WOOD[3]!); l.rect(10, -34, 1, 12, WOOD[2]!); l.set(7, -31, hex('#7fa0c0')); piece(l, (q) => { q.poly([[-17, -40], [-3, -40], [-6, -35], [-14, -35]], IRON[3]!); });
   }),
-  /** Quem ficou sem fogo: na cadeira, de olhos abertos, com a criança encostada no joelho. */
-  morador: strip(72, 84, 34, 74, 1, (l) => {
-    const COLD = ramp('#141828', '#232a44', '#38446a', '#56669a', '#8398cc'), PALE = ramp('#2c3558', '#4a5888', '#7288bc', '#a8bce4'), SHAWL = ramp('#1a1a30', '#2c2c50', '#454674', '#6668a0');
-    piece(l, (q) => { q.rect(-22, -54, 5, 56, WOOD[0]!); q.rect(-22, -20, 34, 5, WOOD[1]!); q.rect(8, -18, 4, 20, WOOD[0]!); for (const y of [-50, -40]) q.rect(-22, y, 5, 3, WOOD[2]!); });
-    piece(l, (q) => { q.limb(-6, -18, 13, -18, 7, 6, COLD); q.limb(13, -18, 14, -3, 5, 4, COLD); q.rect(9, -4, 13, 5, WOOD[0]!); });
-    piece(l, (q) => { q.poly([[-17, -16], [6, -16], [5, -34], [0, -41], [-10, -42], [-16, -35]], (x, y) => SHAWL[Math.max(0, Math.min(3, Math.round(2.2 - (x + 6) / 9 - (y + 30) / 18)))]!); q.line(-14, -20, 4, -20, SHAWL[3]!); });
-    piece(l, (q) => { q.ball(-4, -50, 8.6, 9, PALE); q.fill(-14, -62, 6, -46, (x, y) => (((x + 5) / 9.4) ** 2 + ((y + 52) / 9.6) ** 2 <= 1 && (y < -54 || x < -8) ? COLD[x < -6 ? 2 : 1]! : null)); q.ball(-13, -52, 4, 4.4, COLD); });
-    for (const x of [-3, 2]) { l.rect(x - 1, -50, 3, 3, hex('#eef4ff')); l.set(x, -49, INK); } l.line(-2, -44, 1, -44, PALE[0]!);
-    piece(l, (q) => { q.limb(0, -34, 9, -24, 3.6, 3, SHAWL); q.ball(12, -22, 3, 2.6, PALE); });
-    piece(l, (q) => { q.poly([[15, 0], [29, 0], [27, -17], [18, -17]], (x) => COLD[x < 21 ? 3 : 2]!); q.limb(19, -13, 13, -19, 2, 1.8, COLD); q.ball(21, -23, 6.6, 6.8, PALE); q.fill(13, -33, 30, -20, (x, y) => (((x - 22) / 7.4) ** 2 + ((y + 25) / 7.4) ** 2 <= 1 && (y < -26 || x > 25) ? WOOD[x > 24 ? 0 : 1]! : null)); });
-    for (const x of [18, 22]) { l.rect(x - 1, -24, 2, 3, hex('#eef4ff')); l.set(x - 1, -23, INK); }
-  }),
+  /** A avó e a neta junto ao forno: 0 sem fogo, 1 e 2 no meio de uma história, 3 sem fogo, com o gesto pela metade. */
+  morador: strip(72, 84, 34, 74, 4, hearthside),
   low_bigorna: strip(48, 40, 24, 32, 1, (l) => { piece(l, (q) => q.limb(0, 0, 0, -9, 10, 9, WOOD)); piece(l, (q) => { q.poly([[-7, -9], [7, -9], [5, -14], [9, -19], [20, -22], [18, -25], [-14, -25], [-15, -20], [-7, -17], [-5, -14]], (x, y) => IRON[Math.max(0, Math.min(4, Math.round(2.4 - x / 14 - (y + 17) / 6)))]!); q.line(-14, -25, 18, -25, IRON[4]!); }); }),
   /** Molde de elmo aberto ao meio. */
   low_molde: strip(48, 40, 24, 30, 1, (l) => { piece(l, (q) => { q.poly([[-20, 2], [20, 2], [17, -14], [-17, -14]], BRICK[2]!); q.rect(-18, -15, 36, 4, BRICK[4]!); }); l.ball(0, -12, 11, 3.6, SLAG); l.ball(0, -12, 8, 2.4, HOT, 0.1); piece(l, (q) => { q.fill(-9, -28, 9, -14, (x, y) => { const u = x / 8; return Math.abs(u) > 1 || y < -20 - Math.sqrt(1 - u * u) * 7 ? null : HOT[Math.max(1, Math.min(4, Math.round(2.4 - u + (y + 20) / 8)))]!; }); }); }),
+  /** Um molde só é diferente: o rosto sereno de alguém que dorme. */
+  low_rosto: strip(48, 52, 24, 42, 1, (l) => { piece(l, (q) => { q.poly([[-20, 2], [20, 2], [17, -12], [-17, -12]], BRICK[2]!); q.rect(-18, -13, 36, 4, BRICK[4]!); }); l.ball(0, -10, 14, 4, SLAG); deathMask(l, 0, -24, 1); }),
   low_lingotes: strip(52, 40, 26, 30, 1, (l) => { for (const [x, y] of [[-11, 0], [11, 0], [0, -9]] as const) piece(l, (q) => { q.poly([[x - 11, y + 1], [x + 11, y + 1], [x + 8, y - 7], [x - 8, y - 7]], STEEL[2]!); q.rect(x - 8, y - 8, 17, 2, STEEL[4]!); }); }),
   /** A fornalha-mãe. A porta está aberta. Quem está dentro é desenhada entre as duas peças. */
   fornalha_mae: strip(150, 150, 75, 132, 1, (l) => {

@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const amora: MageDef = {
   id: 'amora', name: 'Amora', title: 'A Maga do Amor',
-  lore: 'Manda cartinha para o rival antes da luta. E depois também.',
+  lore: 'Mando uma cartinha para o rival antes da luta e outra depois, para ele não ficar triste!',
   color: '#f06a9c', magic: '#ff9cc4', speed: 164, manaRegen: 15, prefer: 250,
   abilities: [
     {

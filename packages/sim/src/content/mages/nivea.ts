@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const nivea: MageDef = {
   id: 'nivea', name: 'Nívea', title: 'A Última Geada',
-  lore: 'Fala baixo e anda devagar. Quem corre dela escorrega.',
+  lore: 'Eu ando devagar, porque aqui quem corre escorrega.',
   color: '#8fd3ea', magic: '#aef0ff', speed: 156, manaRegen: 17, prefer: 270,
   abilities: [
     {

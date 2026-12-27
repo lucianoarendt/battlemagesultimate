@@ -19,7 +19,7 @@ export interface Tale {
   /** Quem oferece as relíquias, como a tela os chama. */ givers: { offer: string; near: string; wait: string };
   /** O que se lê quando as almas se ajoelham, uma frase por oferta. */ souls: readonly string[];
   /** A última súplica de cada alma do cortejo, na ordem de `COURT` em `soul-view.ts`: uma por oferta. */ pleas?: readonly (readonly string[])[];
-  letter: { title: string; lines: readonly string[]; sign: string };
+  letter: { title: string; lines: readonly string[]; sign: string; /** A borda do papel chegou queimada. */ burnt?: boolean };
   /** Dicas por sala: ao entrar, ou quando ela é vencida. */
   enter: Record<string, string>; clear: Record<string, string>;
   /** Dicas dos momentos próprios da dungeon: depois do resgate e da metade do chefe, a ponte que cresce, e onde está quem o chefe tirou da luta. */
@@ -30,61 +30,61 @@ export interface Tale {
 const SOULS = { offer: 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da alma para aceitar', wait: 'As almas esperam' };
 export const TALES: Record<DungeonId, Tale> = {
   cripta: {
-    cut: '',
+    cut: 'cripta4:',
     entering: 'Descendo à cripta…', first: NIGHT, later: DAWN, scenes: CRIPTA, boss: { name: 'O Carcereiro', music: 6 },
     givers: SOULS, rescue: '', half: '', bridge: '', away: '',
-    souls: ['“Esse passo... nós conhecemos esse passo.”', '“É ele. O rei acordou.”', '“Majestade. Isto sempre foi seu.”', '“Leve, meu rei. E abra o portão por nós.”'],
+    souls: ['“Esse passo... nós conhecemos esse passo.”', '“É ele. O rei acordou.”', '“Guardamos isto desde o seu enterro, majestade, porque sempre foi seu.”', '“Leve, meu rei, e abra o portão que não se abre para nós.”'],
     letter: { title: 'Uma carta, com cheiro de morango', lines: ['Achei um jeito de entrar aqui sem acordar ninguém. Só você consegue dormir com tanta corrente em volta.', 'Quando sair, procura a luz verde na floresta. Ele finge que não, mas está com saudade de conversar com alguém vivo. Ou quase.'], sign: 'Sem assinatura. Só um coração.' },
     enter: { altares: 'Fique ao lado de um altar até ele acender. Os dois precisam estar acesos.' },
     clear: { altares: 'Dois caminhos: pelo oeste, o ossário. Pelo sul, a galeria dos espinhos, mais dura e com uma relíquia rara.' },
     bed: 'Levantar no caixão', fallen: 'A morte já tentou isso antes.',
   },
   floresta: {
-    cut: 'floresta2:',
+    cut: 'floresta4:',
     entering: 'Entrando na mata…', first: DUSK, later: MILL, scenes: FLORESTA, boss: { name: 'O Lenhador-Mor', music: 6 },
     givers: SOULS, rescue: 'Agora são dois.', half: 'A couraça segura tudo. Prenda as pernas dele com as raízes do Roberson, e a caldeira se abre.', bridge: 'A mata abriu passagem', away: 'na caldeira',
     souls: ['Elas não sabem ir embora sem que alguém escute.', 'Roberson pergunta: “O que ficou por fazer?”'],
     pleas: [
       [ // a raposa
-        '“Três filhotes, na toca debaixo da pedra. Que alguém cace por eles até a neve.”', '“Apague o meu rastro. Eles ainda seguem o cheiro da mãe.”', '“Roubei a vida inteira. Que esta última coisa seja dada.”',
-        '“Não conte aos meus que eu tive medo.”', '“Quebre a armadilha. A próxima pata pode ser pequena.”', '“Quero correr uma vez sem nada atrás de mim.”',
+        '“Três filhotes, na toca debaixo da pedra. Que alguém cace por eles até a neve.”', '“Apague o meu rastro, porque eles ainda seguem o cheiro da mãe.”', '“Roubei a vida inteira, e queria que esta última coisa fosse dada.”',
+        '“Não conte aos meus que eu tive medo.”', '“Quebre a armadilha antes que venha uma pata menor.”', '“Quero correr uma vez sem nada atrás de mim.”',
       ],
       [ // o carvalho
-        '“Plante uma semente onde eu caí. Não precisa ser minha.”', '“Quem me cortou brincou à minha sombra. Que ele ainda encontre outra.”', '“Havia um ninho no galho do norte. Diga à mãe que eu tentei cair devagar.”',
-        '“Não me deixe virar cabo de machado.”', '“Trezentos invernos escritos em mim. Que alguém os leia antes do fogo.”', '“Deixe o toco. Quem vier cansado ainda pode se sentar.”',
+        '“Plante uma semente onde eu caí, mesmo que não seja minha.”', '“Quem me cortou brincou à minha sombra. Espero que ele ainda encontre outra.”', '“Havia um ninho no galho do norte. Diga à mãe que eu tentei cair devagar.”',
+        '“Não me deixe virar cabo de machado.”', '“Conte os anéis do meu tronco antes do fogo, para que alguém saiba quanto eu vivi.”', '“Deixe o toco, para que quem vier cansado ainda tenha onde se sentar.”',
       ],
       [ // o cervo
-        '“Alguém precisa lembrar o caminho da nascente. Só eu sabia.”', '“Eu corri, e a manada ficou. Diga a ela que eu voltei.”', '“Espere o meu filho. Ele vem logo atrás, e tem medo de água.”',
-        '“Que o último som não seja o da serra. Cante qualquer coisa.”', '“Feche os meus olhos. A mata ainda queima dentro deles.”', '“Deixe a lanterna acesa. Tem muitos de nós no escuro.”',
+        '“Alguém precisa lembrar o caminho da nascente, que só eu sabia.”', '“Eu corri, e a manada ficou. Diga a ela que eu voltei.”', '“Espere o meu filho, que vem logo atrás e tem medo de água.”',
+        '“Cante qualquer coisa, para que o último som não seja o da serra.”', '“Feche os meus olhos. A mata ainda queima dentro deles.”', '“Deixe a lanterna acesa até o último de nós sair do escuro.”',
       ],
     ],
     letter: { title: 'Uma carta, com cheiro de framboesa', lines: ['Vim contando os tocos pelo caminho. Parei no trezentos, porque já estava dando nome a eles.', 'O barqueiro está na serraria. Ele carregou a dor de todo mundo por tanto tempo que esqueceu que também pesa. Quando abrir a jaula, não diga nada. Só fique.', 'Um dia eu também vou precisar da barca. Guarda um lugar do seu lado?'], sign: 'Sem assinatura. Dois corações, um deles apagado e refeito.' },
     enter: { trilha: 'A armadura a vapor segura golpes de frente. Ataque a caldeira nas costas, ou logo depois do golpe dele.', margem: 'Conduza o Roberson até a água: a barca atravessa, com os dois a bordo.', comportas: 'Três placas no chão, e vocês são dois. Os mortos do Necromante também têm peso.' },
     clear: { serraria: 'Um broto dorme na beira do barranco. As raízes do Roberson o acordam.', beira: 'Ao sul fica a margem do rio.', fornalha: 'Outro broto dorme na beira do fosso. Raízes nele.' },
-    bed: 'Levantar na clareira', fallen: 'O rio viu você chegar. E devolveu.',
+    bed: 'Levantar na clareira', fallen: 'O rio viu você chegar e o devolveu à margem.',
   },
   vulcao: {
-    cut: 'vulcao2:',
+    cut: 'vulcao4:',
     entering: 'Subindo o vulcão…', first: ASH, later: FORGE, scenes: VULCAO, boss: { name: 'A Bigorna', music: 6 },
     givers: { offer: 'Cada chama forja uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da chama para aceitar', wait: 'As chamas esperam' },
     rescue: 'A Ignara põe o ferro em brasa. Estoure um tonel perto dele, e ele racha.',
     half: 'Pegue uma chama num forno e leve até a Ignara antes que apague. São três.', bridge: 'A ponte arde: atravesse já!', away: 'sem fogo',
-    souls: ['As chamas soltas não fogem. Elas procuram uma bigorna.', 'Cada uma forja com o que lembra de casa.'],
+    souls: ['As chamas soltas não fogem, porque procuram uma bigorna.', 'Cada uma forja com o que lembra de casa.'],
     pleas: [
       [ // a vela do quarto das crianças
-        '“Eu era a luz do corredor. A menina tem medo do escuro, e finge que não.”', '“Ela me deu um nome. Nome de gente.”', '“Eu dormia por último na casa. Alguém precisava.”',
-        '“Guardei o desejo de aniversário dela. Contou só para mim.”', '“Iluminei um parto e um velório na mesma semana. Tremi igual nos dois.”', '“Já me apagaram com um sopro. Com uma armadura, foi a primeira vez.”', '“Se ela perguntar por mim, diga que eu só fui ali.”',
+        '“Eu era a luz do corredor de uma menina que finge não ter medo do escuro.”', '“Ela me deu um nome de gente, e eu queimava mais firme por causa dele.”', '“Eu era a última a dormir na casa, porque alguém precisava ser.”',
+        '“Guardo o desejo de aniversário que ela só contou para mim.”', '“Iluminei um parto e um velório na mesma semana, e tremi igual nos dois.”', '“Toda noite ela me apagava com um sopro, mas desta vez quem me apagou foi uma armadura.”', '“Se ela perguntar por mim, diga que eu só fui ali.”',
       ],
       [ // a lareira da sala
-        '“Cinco cadeiras em volta de mim. Uma está vazia, e ainda a puxam para perto.”', '“Eu fazia a sopa demorar. Era o meu jeito de todos ficarem.”', '“As brigas daquela casa terminavam olhando para mim.”',
-        '“Conheço o riso de cada um pelo jeito que o ar me mexe.”', '“Queimei a carta que ele não teve coragem de mandar. Ainda sei de cor.”', '“Trezentos invernos sem uma noite de folga. Eu nunca pedi.”', '“A casa continua de pé. Só falta alguém acender.”',
+        '“Das cinco cadeiras em volta de mim, uma está vazia, e ainda a puxam para perto.”', '“Eu fazia a sopa demorar, que era o meu jeito de todos ficarem.”', '“As brigas daquela casa terminavam olhando para mim.”',
+        '“Conheço o riso de cada um pelo jeito que o ar me mexe.”', '“Queimei a carta que ele não teve coragem de mandar, e ainda a sei de cor.”', '“Foram trezentos invernos sem uma noite de folga, e eu nunca pedi uma.”', '“A casa continua de pé, esperando que alguém a acenda.”',
       ],
       [ // a brasa da oficina
-        '“Fiz o anel da avó. Fiz o da neta com o mesmo ouro.”', '“O velho cuspia em mim para ouvir o chiado. Ria toda vez.”', '“Ferradura, panela e chave. Espada, nunca. Ele não deixava.”',
-        '“O filho não quis o ofício. Vinha me ver assim mesmo.”', '“Puseram-me num peito sem ninguém dentro. Nunca senti tanto frio.”', '“Fui eu que fundi o sino da vila. Conheço aquela voz.”', '“Esta é a última peça que eu faço longe de casa.”',
+        '“Fiz o anel da avó e, com o mesmo ouro, o da neta.”', '“O velho cuspia em mim para ouvir o chiado, e ria toda vez.”', '“Fiz ferradura, panela e chave, mas espada ele nunca deixou.”',
+        '“O filho não quis o ofício, mas vinha me ver assim mesmo.”', '“Puseram-me num peito sem ninguém dentro, e nunca senti tanto frio.”', '“Fui eu que fundi o sino da vila, e reconheço aquela voz de longe.”', '“Esta é a última peça que eu faço longe de casa.”',
       ],
     ],
-    letter: { title: 'Uma carta, com cheiro de cereja', lines: ['Desculpa a borda queimada. Ela me abraçou enquanto eu escrevia.', 'Ela vai te abraçar sem avisar. Deixa. E depois pergunta se ela está com frio. Ninguém nunca pergunta.', 'No meio dos moldes tem um de elmo, com um bilhete: “Não fazer furos para respirar. O cliente não precisa.” Eu li três vezes. Você que não dorme, me diz: eles sonham?'], sign: 'Sem assinatura. Três corações, um deles chamuscado.' },
+    letter: { title: 'Uma carta, com cheiro de cereja', burnt: true, lines: ['Desculpa a borda queimada, mas ela me abraçou enquanto eu escrevia, e eu não tive coragem de pedir que ela me soltasse.', 'Ela vai te abraçar também, e sem avisar. Deixa ela. Só não esquece de perguntar se ela está com frio, porque ela aquece todo mundo e ninguém nunca pergunta isso a ela.', 'No meio dos moldes tem um de um rosto dormindo, e o bilhete preso nele diz: “Não fazer furos para respirar. O cliente não precisa.” Eu li aquilo três vezes. Você, que já dormiu mil anos, me diz: quem dorme assim ainda sonha?'], sign: 'Sem assinatura. Três corações, um deles chamuscado.' },
     enter: {
       vila: 'Ferro frio quase não sente golpe. Perto de um forno aceso ele fica em brasa e amolece. Estoure um tonel ao lado dele, e ele racha.',
       moldes: 'Três placas no chão, e as prensas não param. Os mortos do Necromante também têm peso.',
@@ -96,10 +96,10 @@ export const TALES: Record<DungeonId, Tale> = {
       mae: 'Dois caminhos: ao sul, a têmpera. A oeste, o veio vivo, mais duro e com uma relíquia rara.',
       linha: 'Quando o sino tocar, só um pilar ou o metal que ela derramou seguram o som.',
     },
-    bed: 'Levantar na vila', fallen: 'Ele sempre teve as mãos frias. Isso não prova nada.',
+    bed: 'Levantar na vila', fallen: 'Mãos frias ele sempre teve, mas isso nunca provou nada.',
   },
   ruinas: {
-    cut: 'gelo2:',
+    cut: 'gelo4:',
     entering: 'Atravessando a neve…', first: SHORE, later: FROST, scenes: RUINAS, boss: { name: 'O Quebra-Gelo', music: 6 },
     givers: { offer: 'O lago ergue três lembranças. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado do bloco para levar emprestado', wait: 'As lembranças esperam' },
     rescue: 'A Nívea faz chão onde só há água.',
@@ -107,19 +107,19 @@ export const TALES: Record<DungeonId, Tale> = {
     souls: ['O gelo guarda o que as pessoas não conseguiram levar para casa.', '“Alguém vem buscar no inverno.”'],
     pleas: [
       [ // um assobio
-        '“Deixei aqui o assobio dele. Venho ouvir todo inverno.”', '“Era assim que ele avisava que estava chegando. Ainda ponho a água para ferver.”', '“Meu filho aprendeu a música. Nunca contei de quem era.”',
-        '“Ele errava a última nota. Eu daria tudo para ouvir errado de novo.”', '“O cachorro escuta antes de mim, e corre até a margem.”', '“Três notas. É tudo o que eu tenho da voz dele.”', '“No ano passado estava mais baixo. Achei que era o meu ouvido.”',
+        '“Deixei aqui o assobio dele, e venho ouvi-lo todo inverno.”', '“Era assim que ele avisava que estava chegando, e eu ainda ponho a água para ferver.”', '“Meu filho aprendeu a música, mas eu nunca contei de quem era.”',
+        '“Ele errava a última nota, e eu daria tudo para ouvi-la errada de novo.”', '“O cachorro escuta antes de mim, e corre até a margem.”', '“Três notas são tudo o que eu tenho da voz dele.”', '“No ano passado ele estava mais baixo, e eu achei que era o meu ouvido.”',
       ],
       [ // uma briga
-        '“É a nossa última briga. Também era ele.”', '“Eu tinha razão. Venho aqui todo ano ter razão sozinha.”', '“Foi por causa de uma janela aberta. Hoje durmo com ela aberta.”',
-        '“Ela bateu a porta e voltou para buscar o guarda-chuva. Guardei a volta.”', '“Meu pai nunca pediu desculpa. Consertou a minha bicicleta. Está aí, no gelo.”', '“Só guardei os gritos. Do que era mesmo que a gente falava?”', '“Não quero a parte bonita. A parte bonita todo mundo lembra.”',
+        '“Guardei a nossa última briga, porque isso também era ele.”', '“Eu tinha razão, e venho aqui todo ano ter razão sozinha.”', '“Foi por causa de uma janela aberta, e hoje eu durmo com ela aberta.”',
+        '“Ela bateu a porta e voltou para buscar o guarda-chuva. Guardei a volta.”', '“Meu pai nunca pediu desculpa, mas consertou a minha bicicleta sem dizer nada.”', '“Guardei os gritos, mas do que era mesmo que a gente falava?”', '“Da parte bonita todo mundo lembra, então vim guardar a outra.”',
       ],
       [ // um casaco
-        '“O casaco dela, com a forma dos ombros. Não lavei.”', '“No bolso tem uma lista de compras. Comprei tudo. Faltava ela.”', '“Serviu na minha filha neste inverno. Ela riu das mangas.”',
-        '“A manga ainda dobra onde ela dobrava o braço.”', '“Trouxe para cá para parar de abraçar. Venho abraçar aqui.”', '“Falta um botão. Eu sei onde ele está, e não vou contar.”', '“Tinha um cheiro. Eu sabia dizer qual era.”',
+        '“O casaco ainda tem a forma dos ombros dela, porque eu não o lavei.”', '“No bolso tem uma lista de compras. Comprei tudo. Faltava ela.”', '“Ele serviu na minha filha neste inverno, e ela riu das mangas.”',
+        '“A manga ainda dobra onde ela dobrava o braço.”', '“Eu o trouxe para cá para parar de abraçá-lo. Mas é aqui que eu venho abraçá-lo.”', '“Falta um botão que eu sei onde está, e não conto a ninguém.”', '“Ele tinha um cheiro que, até o ano passado, eu sabia dizer qual era.”',
       ],
     ],
-    letter: { title: 'Uma carta, com cheiro de groselha', lines: ['Escrevi de luvas, então a letra está horrível. A sua sempre foi pior.', 'Ela vai dizer que não esperou por ninguém. Conta quantas cadeiras tem na sala dela.', 'Procurei no lago alguma coisa sua. Tem uma, lá embaixo, onde a luz não chega. Eu não mexi. Mas ela me pareceu vazia, e isso me deu mais medo do que se estivesse cheia.'], sign: 'Sem assinatura. Quatro corações, um deles desenhado no vidro gelado.' },
+    letter: { title: 'Uma carta, com cheiro de groselha', lines: ['Escrevi de luvas, então a letra está horrível, mas a sua sempre foi pior.', 'Ela vai dizer que não esperou por ninguém, mas conta quantas cadeiras tem na sala dela.', 'Procurei no lago alguma coisa sua e achei uma, lá embaixo, onde a luz não chega. Eu não mexi nela, mas ela me pareceu vazia, e isso me deu mais medo do que se estivesse cheia.'], sign: 'Sem assinatura. Quatro corações, um deles desenhado no vidro gelado.' },
     enter: {
       margem: 'O gelo fino racha debaixo de quem para. Continue andando.',
       fino: 'Três placas no chão, e o chão não aguenta muito. Os mortos do Necromante pesam menos.',
@@ -131,14 +131,14 @@ export const TALES: Record<DungeonId, Tale> = {
       cadeiras: 'Dois caminhos: ao sul, o canal. A oeste, a fenda, mais dura e com uma relíquia rara.',
       estaleiro: 'No lago, o gelo da Nívea ergue de novo as pilastras quebradas. Deixe o navio investir contra uma, e ele encalha.',
     },
-    bed: 'Levantar na margem', fallen: 'O frio reconheceu você. Ainda não é a hora.',
+    bed: 'Levantar na margem', fallen: 'O frio reconheceu você, mas ainda não quis guardá-lo.',
   },
   torre: {
-    cut: 'torre2:',
+    cut: 'torre4:',
     entering: 'Subindo a torre…', first: RAINFALL, later: STORM, scenes: TORRE, boss: { name: 'O Dínamo', music: 6 },
     givers: { offer: 'Três lâmpadas descem do teto. Chegue perto para ver; você leva só uma.', near: 'Fique embaixo da lâmpada para desenroscar', wait: 'As perguntas esperam' },
     rescue: 'O Voltaire liga o que está desligado.', half: 'No escuro, ele só vê o que brilha. Lance uma magia e saia do lugar.', bridge: 'A ponte desceu', away: 'na torre',
-    souls: ['Cada lâmpada queima uma pergunta que alguém não terminou de fazer.', '“Eu ia dizer uma coisa. O vidro disse antes.”'],
+    souls: ['Cada lâmpada queima uma pergunta que alguém não terminou de fazer.', '“Eu ia dizer uma coisa, mas o vidro disse antes.”'],
     pleas: [
       [ // o escuro
         '“Para onde vai o escuro quando acende a luz?”', '“O medo também dorme?”', '“Quando eu fecho os olhos, o quarto continua lá?”', '“Se eu não contar a ninguém, aconteceu?”',
@@ -153,7 +153,7 @@ export const TALES: Record<DungeonId, Tale> = {
         '“Qual era o meu nome antes de eu ter um?”', '“Dá para ter saudade do que não aconteceu?”', '“O que eu ia perguntar mesmo?”',
       ],
     ],
-    letter: { title: 'Uma carta, com cheiro de mirtilo', lines: ['Perguntei ao vidro quem você é. Ele respondeu na hora e errou tudo.', 'O moço do chapéu vai dizer que só subiu pelo raio. Repara no que ele leva enrolado no pulso.', 'Tem uma coisa que eu nunca perguntei a você, porque a resposta ia mudar o jeito de a gente andar lado a lado. Quando a chuva passar, talvez.'], sign: 'Sem assinatura. Cinco corações, um deles com um ponto de interrogação dentro.' },
+    letter: { title: 'Uma carta, com cheiro de mirtilo', lines: ['Perguntei ao vidro quem você é, e ele respondeu na hora e errou tudo.', 'O moço do chapéu vai dizer que só subiu pelo raio, mas repara no que ele leva enrolado no pulso.', 'Tem uma coisa que eu nunca perguntei a você, porque a resposta ia mudar o jeito de a gente andar lado a lado. Talvez eu pergunte quando a chuva passar.'], sign: 'Sem assinatura. Cinco corações, um deles com um ponto de interrogação dentro.' },
     enter: {
       escola: 'O cobre fica âmbar antes de dar choque. O gelo da Nívea corta a corrente.',
       cisterna: 'Água conduz. Água congelada, não: a Nívea abre caminho.',
