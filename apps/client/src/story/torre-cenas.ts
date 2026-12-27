@@ -4,8 +4,8 @@ import { beam } from './cripta-cenas.ts';
 import { DYNAMO_SHOTS } from './dinamo-cenas.ts';
 import { eyes } from './mage-card.ts';
 import { shade } from './mor-cenas.ts';
-import { look, prop } from './neve.ts';
-import { actor, bolt, clap, fade, kite, pane, rain, skyline, street, string } from './tempestade.ts';
+import { held, look, prop } from './neve.ts';
+import { actor, bolt, clap, fade, kite, pane, rain, skyline, street, string, strung } from './tempestade.ts';
 import { VOLTAIRE_SHOTS } from './voltaire-cenas.ts';
 
 /** Folhas das cenas da Torre: as da chegada, e as que podem vir baixando durante o jogo. */
@@ -19,16 +19,16 @@ const arrival: Shot[] = [
     draw(s, t) {
       const x = 380 - s.W / 2, y = s.H - 38, mx = s.W * 0.44; look(s, mixn(s.W * 0.44, s.W * 0.56, ease(span(t, 4.4, 6))), s.H * 0.58, mixn(1.12, 1.3, ease(t / 9.4)), () => {
         street(s, x, 0.18); for (const [id, fx, dy, flip] of [['crianca_a', 0.2, -20, false], ['crianca_b', 0.86, -10, true]] as const) { s.glow(s.W * fx + (flip ? -10 : 10), y + dy - 34, 46, '#7fe0d0', 0.8); prop(s, id, 0, s.W * fx, y + dy, { k: 0.66, flip }); }
-        string(s, [mx + 20, y - 66], [mx + 60, y - 180], 10); kite(s, t, mx + 62, y - 212, 0.42); prop(s, 'menina', t < 4.8 ? 7 : 6, mx, y, { k: 0.78 }); pane(s, s.W * 0.68, y - 14, 0.6, 'VAI CHOVER\nÀS SEIS.', span(t, 5.4, 6.4), t > 4.9 ? 1 : 0);
+        { const drop = ease(span(t, 4.6, 4.9)), hx = mx + 30 - drop * 14, hy = y - 66 + drop * 43; string(s, [hx - 3, hy + 20], [hx, hy], 6); string(s, [hx, hy], [mx + 60, y - 180], 10); } kite(s, t, mx + 62, y - 212, 0.42); prop(s, 'menina', t < 4.8 ? 7 : 6, mx, y, { k: 0.78 }); pane(s, s.W * 0.68, y - 14, 0.6, 'VAI CHOVER\nÀS SEIS.', span(t, 5.4, 6.4), t > 4.9 ? 1 : 0);
       }); rain(s, t, 24, 0.6);
     },
   },
   { // a mão se abre
     secs: 8, fadeIn: 0.3, fadeOut: 0.1, cues: [[3, () => sfx('type')], [5.2, () => sfx('blink')]],
-    lines: [[0.7, 'Ela ia perguntar de novo.', 2.8], [3.3, 'Olhou para o vidro, e não lembrou o quê.', 7]],
+    lines: [[0.8, 'Tinha uma pergunta presa na ponta da linha, mas o vidro brilhou primeiro, e ela esqueceu o que era.', 7]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.62, open = t > 4.8, gone = span(t, 5, 6.4) ** 2; look(s, x, y, 1.02 + t * 0.014, () => {
-        skyline(s, 120); shade(s, 0.45); s.glow(s.W * 0.12, y, 220, '#7fe0d0', 0.5 * span(t, 2.6, 4)); string(s, [x + 10 + gone * 60, y - 6 - gone * 330], [x + 130 + gone * 60, -60 - gone * 330], 18 * (1 - gone)); if (open && gone < 1) string(s, [x + 10 + gone * 60, y - 6 - gone * 330], [x - 6 + gone * 40, y + 50 - gone * 330], 10); prop(s, 'mao_menina', open ? 0 : 1, x + 40, y, { k: 1 });
+        skyline(s, 120); shade(s, 0.45); s.glow(s.W * 0.12, y, 220, '#7fe0d0', 0.5 * span(t, 2.6, 4)); held(s, 'mao_menina', open ? 0 : 1, x + 40, y, { k: 1 }, () => { const gx = x + 28 + gone * 60, gy = y - gone * 330; if (gone < 1) strung(s, [x + 130 + gone * 60, -60 - gone * 330], gx, gy, [gx - 12, gy + 74], 18 * (1 - gone)); });
       }); rain(s, t, 50);
     },
   },

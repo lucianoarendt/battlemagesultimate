@@ -2,8 +2,8 @@ import { sfx } from '../audio/sfx.ts';
 import { type Cine, type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { mageCard } from './mage-card.ts';
 import { shade, shadow } from './mor-cenas.ts';
-import { look, prop } from './neve.ts';
-import { BLUE, actor, asks, bolt, clap, fade, kite, lights, rain, room, skyline, stars, string } from './tempestade.ts';
+import { held, look, prop } from './neve.ts';
+import { BLUE, actor, asks, bolt, clap, fade, kite, lights, rain, room, skyline, stars, string, strung } from './tempestade.ts';
 
 /** As cenas do Voltaire: o encontro na ponta do para-raios, a escolha de descer, e a rua depois que a luz acabou. */
 /** O para-raios em pé no vão da sala, com ele na ponta. `turn`: 0 de costas, 1 com o rosto virado, 2 de frente para quem chegou. */
@@ -40,7 +40,7 @@ const rescue: Shot[] = [
   },
   { // a cidade, vista de cima. Cada luz é um rosto baixo
     secs: 9, fadeIn: 0.4, fadeOut: 0.3, cues: [[0.4, () => sfx('memory')], [6.2, () => sfx('thunder')]],
-    lines: [[4.4, '— Eu sabia que havia um preço.', 6.4], [6.7, '— Não perguntei de quem.', 8.8]],
+    lines: [[3.4, '— Discuti o preço como um sábio, e só não perguntei, por vergonha de já saber, quem o pagaria.', 8.8]],
     draw(s, t) {
       look(s, s.W / 2, s.H * 0.6, mixn(1, 1.16, ease(t / 9)), () => { skyline(s, 120); s.layer('torre_alto', 60, 0); lights(s, 60, 0, t, () => 1); shade(s, 0.12); });
       const k = ease(span(t, 1, 2)) * (1 - ease(span(t, 7.6, 8.6))); if (k > 0) for (const [i, id] of (['crianca_a', 'menina_vidro', 'crianca_b'] as const).entries()) { const own = clamp01(k * 1.6 - i * 0.3), x = s.W * (0.24 + i * 0.26), y = s.H * 0.72 + (1 - own) * 20, { g } = s; g.save(); g.globalAlpha = own; g.fillStyle = '#0a0c1e'; g.fillRect(x - 70, y - 150, 140, 164); g.strokeStyle = '#2a8a8a'; g.lineWidth = 2; g.strokeRect(x - 70, y - 150, 140, 164); g.restore(); s.glow(x, y - 40, 84, '#7fe0d0', own * (0.7 + 0.1 * Math.sin(t * 7 + i))); prop(s, id, 0, x, y, { k: 0.95, alpha: own }); }
@@ -52,7 +52,7 @@ const rescue: Shot[] = [
     draw(s, t) {
       const x = s.W * 0.46, y = s.H * 0.6, f = t < 2.6 ? 0 : t < 3 ? 1 : 2, hx = mixn(-80, x, ease(span(t, 0.6, 2.6))), pull = ease(span(t, 3.2, 5)), kx = mixn(s.W * 0.8, s.W * 0.72, pull), ky = mixn(s.H * 0.3, s.H * 0.34, pull); look(s, s.W / 2, s.H / 2, 1.03 + t * 0.014, () => {
         skyline(s, 150); for (const [w, c] of [[10, '#0c0a18'], [6, '#8a4428'], [2, '#ffc488']] as const) { s.g.strokeStyle = c; s.g.lineWidth = w; s.g.beginPath(); s.g.moveTo(-20, s.H * 0.16); s.g.quadraticCurveTo(s.W * 0.6, s.H * 0.4, s.W + 20, s.H * 0.2); s.g.stroke(); }
-        string(s, [kx, ky], [hx + 10, y - 16], t < 2.6 ? 60 : mixn(60, 8, pull)); kite(s, t * (1 - pull * 0.5), kx, ky, 0.8, 0.5 - pull * 0.3); s.glow(hx + 20, y, 110, '#ffe95e', 0.35 + pull * 0.4); prop(s, 'mao_voltaire', f, hx, y, { k: 0.95 });
+        kite(s, t * (1 - pull * 0.5), kx, ky, 0.8, 0.5 - pull * 0.3); s.glow(hx + 20, y, 110, '#ffe95e', 0.35 + pull * 0.4); held(s, 'mao_voltaire', f, hx, y, { k: 0.95 }, () => { const gx = x + 22, sway = f < 2 ? Math.sin(t * 3) * 8 : 0; if (f < 2) string(s, [kx, ky], [gx - 34 + sway, y + 96], 34); else strung(s, [kx, ky], gx, y + 4, [gx - 10, y + 96], mixn(50, 6, pull)); });
       }); rain(s, t, 80);
     },
   },
@@ -78,7 +78,7 @@ const dawnless: Shot[] = [
     draw(s, t) {
       const x = 380 - s.W / 2, mx = s.W * 0.38, vx = s.W * 0.58, y = s.H - 38; look(s, s.W / 2, s.H * 0.64, mixn(1.02, 1.3, ease(t / 9.6)), () => {
         night(s, t, x); prop(s, 'crianca_a', 1, s.W * 0.16, y - 26, { k: 0.62 }); prop(s, 'crianca_b', 1, s.W * 0.84, y - 28, { k: 0.62, flip: true }); shadow(s, vx, y + 2, 26); s.glow(vx, y - 50, 120, '#ffe95e', 0.4); s.mage('voltaire', 'idle', t * 4, vx, y, { k: 1.7, flip: true }); actor(s, 'necromante', t, s.W * 0.73, y - 14, { k: 1.55, flip: true });
-        const walk = t < 3.4; prop(s, 'menina', walk ? Math.floor(t * 7) % 6 : 7, mixn(s.W * 0.1, mx, ease(span(t, 0.4, 3.4))), y + 2, { k: 0.74 }); string(s, [vx - 14, y - 36], [vx + 16, y - 150], 6, 0.9); kite(s, t, vx + 18, y - 190, 0.36);
+        const walk = t < 3.4; prop(s, 'menina', walk ? Math.floor(t * 7) % 6 : 7, mixn(s.W * 0.1, mx, ease(span(t, 0.4, 3.4))), y + 2, { k: 0.74 }); { const hx = vx + 13, hy = y - 30; string(s, [hx, hy], [vx + 20, y - 150], 8, 0.9); string(s, [hx - 2, hy + 18], [hx, hy], 4, 0.9); } kite(s, t, vx + 18, y - 190, 0.36);
       });
     },
   },
@@ -86,9 +86,13 @@ const dawnless: Shot[] = [
     secs: 10.4, fadeIn: 0.3, fadeOut: 0.4, cues: [[1, () => sfx('zap')], [4.6, () => sfx('fuse')]],
     lines: [[0.7, '— Segure. Depois me conte.', 3.2], [3.7, '— Dói?', 5.1], [5.5, '— Dói. Em todas.', 7.4], [7.9, '— ...Posso ficar com ela?', 10]],
     draw(s, t) {
-      const x = s.W * 0.5, y = s.H * 0.56, give = ease(span(t, 0.3, 2.4)), held = t > 3.2, hum = held ? Math.sin(t * 70) * 0.9 : 0; look(s, x, y, 1.02 + t * 0.012, () => {
-        s.g.fillStyle = '#080a20'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t, 0.8, s.H); s.glow(x, y, 180, '#ffe95e', 0.45); prop(s, 'mao_menina', held ? 1 : 0, x + 44 + (1 - give) * 90, y + 26 + hum, { k: 0.92 }); prop(s, 'mao_voltaire', 0, x - 56 - (1 - give) * 90 - ease(span(t, 3.4, 5)) * 60, y - 22, { k: 0.92 }); string(s, [x + 14, y + 20 + hum], [x + 150, -30], 14 + hum * 3);
-        if (held) for (let i = 0; i < 3; i++) { const n = Math.floor(t * 9) + i * 7, q = (t * 0.6 + i / 3) % 1; s.dot(mixn(x + 14, x + 150, q), mixn(y + 20, -30, q), 4, '#ffe95e', Math.sin(q * 3.14)); if (rnd(n) > 0.6) bolt(s, [x + 14, y + 20], [x + 14 + (rnd(n + 1) - 0.5) * 50, y + 20 - rnd(n + 2) * 40], 0.8, n, 0.8); }
+      const x = s.W * 0.5, y = s.H * 0.56, give = ease(span(t, 0.3, 2.4)), closed = t > 3.2, hum = t > 3.9 ? Math.sin(t * 70) * 0.9 : 0; look(s, x, y, 1.02 + t * 0.012, () => {
+        s.g.fillStyle = '#080a20'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t, 0.8, s.H); s.glow(x, y, 180, '#ffe95e', 0.45); // ele traz a linha no punho; ela fecha a mão na sobra; só então ele solta
+        const grip = t < 3.5 ? 2 : t < 3.75 ? 1 : 0, vx = x - 50 - (1 - give) * 60 - ease(span(t, 3.9, 5.4)) * 90, vy = y - 40, mx = x + 46 + (1 - give) * 120, my = y + 34 + hum, gx = x + 35, gy = my, slip = ease(span(t, 3.75, 4.1)), far = [x + 150, -30] as const, hx = mixn(vx + 22, gx, slip), hy = mixn(vy + 3, gy, slip);
+        held(s, 'mao_voltaire', grip, vx, vy, { k: 0.92 }, () => { if (slip < 1) string(s, [...far], [hx, hy], 14 * (1 - slip)); });
+        held(s, 'mao_menina', closed ? 1 : 0, mx, my, { k: 0.92 }, () => { if (slip < 1) string(s, [hx, hy], [gx, gy], 22 * (1 - slip)); else string(s, [...far], [gx, gy], 14 + hum * 3); string(s, [gx, gy], [gx - 8, gy + 84], 8); });
+        if (slip < 1) prop(s, 'mao_voltaire_dedos', grip, vx, vy, { k: 0.92 });
+        if (t > 4.1) for (let i = 0; i < 3; i++) { const n = Math.floor(t * 9) + i * 7, q = (t * 0.6 + i / 3) % 1; s.dot(mixn(x + 35, x + 150, q), mixn(y + 34, -30, q), 4, '#ffe95e', Math.sin(q * 3.14)); if (rnd(n) > 0.6) bolt(s, [x + 35, y + 20], [x + 35 + (rnd(n + 1) - 0.5) * 60, y + 10 - rnd(n + 2) * 40], 0.8, n, 0.8); }
       });
     },
   },
@@ -97,7 +101,7 @@ const dawnless: Shot[] = [
     lines: [[0.4, '— O trovão chega atrasado por quê? — E a lua? — E antes do primeiro dia?', 4], [4.4, '— Ele ainda não respondeu nenhuma.', 6.3], [6.5, '— Ele está sorrindo.', 8.7]],
     draw(s, t) {
       const x = 380 - s.W / 2, y = s.H - 34; look(s, s.W / 2, s.H * 0.6, 1.24 - t * 0.02, () => {
-        night(s, t, x); s.glow(s.W / 2, y - 40, 230, '#ffe95e', 0.5); shadow(s, s.W / 2, y, 30); s.mage('voltaire', 'idle', t * 4, s.W / 2, y - 6, { k: 1.8, dir: 0 }); kite(s, t, s.W * 0.4 + Math.sin(t) * 8, s.H * 0.24, 0.34); string(s, [s.W * 0.4, s.H * 0.31], [s.W * 0.36, y - 48], 16);
+        night(s, t, x); s.glow(s.W / 2, y - 40, 230, '#ffe95e', 0.5); shadow(s, s.W / 2, y, 30); s.mage('voltaire', 'idle', t * 4, s.W / 2, y - 6, { k: 1.8, dir: 0 }); kite(s, t, s.W * 0.4 + Math.sin(t) * 8, s.H * 0.24, 0.34); { const hop = Math.max(0, Math.sin(t * 5 + 1.7)) * 5, hx = s.W * 0.37 + 27, hy = y - 55 - hop + (Math.floor(t * 5) % 2) * 2; string(s, [s.W * 0.4 + Math.sin(t) * 8, s.H * 0.31], [hx, hy], 16); string(s, [hx, hy], [hx - 4, hy + 20], 5); }
         for (const [i, id, fx] of [[0, 'crianca_a', 0.27], [1, 'menina', 0.37], [2, 'crianca_b', 0.63], [3, 'crianca_a', 0.75], [4, 'crianca_b', 0.17]] as const) { const hop = Math.max(0, Math.sin(t * 5 + i * 1.7)) * 5; prop(s, id, id === 'menina' ? 8 + (Math.floor(t * 5) % 2) : 1 + (Math.floor(t * 5 + i) % 2), s.W * fx, y - 4 - hop + (i % 2) * 10, { k: 0.7, flip: fx > 0.5 }); }
         actor(s, 'necromante', t, s.W * 0.92, y - 20, { k: 1.5, flip: true }); actor(s, 'nivea', t, s.W * 0.84, y - 12, { k: 1.5, flip: true });
       }); asks(s, t, 16, ease(span(t, 0.5, 2.5)));

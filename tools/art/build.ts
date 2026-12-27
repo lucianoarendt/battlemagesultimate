@@ -75,7 +75,7 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
   return meta;
 }
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS }, 'props'), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES }, 'foes', 2048), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS }, 'posters', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES }, 'foes', 2048), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS }, 'posters', 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }

@@ -131,9 +131,9 @@ const breakout: Shot = {
 /** A queda: ele se desmonta na ordem em que foi montado, ao contrário, e um lampião de cada vez se apaga. */
 const FALL = { serra: 1.1, guincho: 1.9, corpo: 2.9, cabeca: 3.05 } as const, OUT = [4.3, 4.8, 5.4] as const;
 const collapse: Shot = {
-  secs: 9.6, fadeIn: 0.3, fadeOut: 0.7,
+  secs: 11.4, fadeIn: 0.3, fadeOut: 0.7,
   cues: [[0.2, () => sfx('growl')], [FALL.serra, () => sfx('block')], [1.65, () => { sfx('thud'); sfx('slash'); }], [FALL.guincho, () => sfx('chain')], [2.45, () => sfx('thud')], [FALL.corpo, () => { sfx('boom'); sfx('quake'); }], [3.7, () => sfx('thud')], ...OUT.map((at) => [at, () => sfx('tick')] as const), [6.2, () => sfx('leaves')]],
-  lines: [[6.3, 'O ferro esfria. A raiz não tem pressa.', 9.2]],
+  lines: [[6.1, 'O ferro tinha fome, e a raiz tinha tempo: cedo ou tarde, toda fome se deita na terra.', 11.2]],
   draw(s, t) {
     const x = s.W / 2 - 10, y = s.H - 46, burst = t > FALL.corpo, sink = span(t, 0.2, 2.8), k = kneel(t), hx = x + 62, hy = y - 10, near = ease(span(t, 3.9, 6));
     const pose: Pose = { ...k, bob: k.bob + sink * 9, lean: 0.12 + sink * 0.12 + Math.sin(t * 44) * 0.02 * sink, heat: 1.4 + sink * 0.2, eyes: Math.floor(t * 9) % 4 ? [2, 1, 2] : [0, 1, 0], loose: { serra: drop(t, FALL.serra, 62, 118, 0.9), guincho: drop(t, FALL.guincho, 70, -58, -0.8), ...(burst ? { tronco: { x: 0, y: 0, hide: true }, pernas: { x: 0, y: 0, hide: true }, cabeca: { x: 0, y: 0, hide: true } } : {}) } };

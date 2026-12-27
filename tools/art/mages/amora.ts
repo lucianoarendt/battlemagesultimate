@@ -61,7 +61,7 @@ export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
   if (back) { curl(-1); curl(1); }
   if (p.free > 6) { aura(dst, fx - 1, fy - 5, 8, ROSE, 1); part(dst, (l) => heart(l, fx - 1, fy - 5 - (p.f % 2), 3.2, LOVE), EDGE); }
   if (!back || dir === 'up') wand();
-  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 2.6, LOVE[2]); capelet();
+  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 2.6, LOVE[2], r.ang); capelet();
 }
 
 /** Seleção: um coração de luz cresce atrás dela e chovem corações. */

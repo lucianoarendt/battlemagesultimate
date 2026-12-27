@@ -60,7 +60,7 @@ const arrival: Shot[] = [
   },
   { // dentro de uma casa: a lareira fria, e alguém de olhos abertos
     secs: 5.6, fadeIn: 0.6, fadeOut: 0.6, cues: [[0.4, () => sfx('omen')]],
-    lines: [[0.7, 'Nas casas, ninguém dorme. Ninguém acorda.', 5.2]],
+    lines: [[0.7, 'Sem o fogo, as casas já não dormem nem acordam, e ninguém estranha.', 5.2]],
     draw(s, t) {
       const { g, W, H } = s, y = H - 70; g.fillStyle = '#0a0c16'; g.fillRect(0, 0, W, H);
       zoom(s, W / 2, H / 2, mixn(1, 1.16, t / 5.6), () => {

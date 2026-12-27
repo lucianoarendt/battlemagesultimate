@@ -1,3 +1,4 @@
+import { fist } from './grip.ts';
 import { MAPS, type MapId, TILE } from '@bm/sim';
 import { gear } from './company.ts';
 import { type Act, BRASS, COAT, INK, IRON, LEATHER, N, RUST, SKIN, WOOD, legs, piece, polar, rig, set } from './foes.ts';
@@ -36,7 +37,7 @@ function ferreiro(l: Img, a: Act, f: number): void {
   const arm = r.arm, [ex, ey] = polar(x + 7, sh + 5, arm + 0.3, 9), [hx, hy] = polar(ex, ey, arm - 0.3, 8), pa = arm - (a === 'walk' ? 1.2 : 0.5), [tx, ty] = polar(hx, hy, pa, 15), nx = -Math.sin(pa), ny = Math.cos(pa), c = Math.cos(pa), s = Math.sin(pa);
   piece(l, (q) => { q.limb(x - 9, sh + 5, x - 12, sh + 14, 4, 3.4, STEEL); q.ball(x - 12, sh + 16, 3.4, 3.2, IRON); });
   piece(l, (q) => q.limb(hx - c * 5, hy - s * 5, tx, ty, 1.6, 1.6, WOOD)); piece(l, (q) => { q.poly([[tx - c * 4.5 + nx * 9, ty - s * 4.5 + ny * 9], [tx + c * 4.5 + nx * 9, ty + s * 4.5 + ny * 9], [tx + c * 4.5 - nx * 7, ty + s * 4.5 - ny * 7], [tx - c * 4.5 - nx * 7, ty - s * 4.5 - ny * 7]], IRON[3]!); q.line(tx - c * 4.5 + nx * 9, ty - s * 4.5 + ny * 9, tx + c * 4.5 + nx * 9, ty + s * 4.5 + ny * 9, STEEL[4]!, 2); });
-  piece(l, (q) => { q.limb(x + 7, sh + 5, ex, ey, 4, 3.4, STEEL); q.limb(ex, ey, hx, hy, 3, 3, IRON); q.ball(hx, hy, 3.6, 3.4, IRON, 0.1); });
+  piece(l, (q) => { q.limb(x + 7, sh + 5, ex, ey, 4, 3.4, STEEL); q.limb(ex, ey, hx, hy, 3, 2.4, IRON); }); piece(l, (q) => fist(q, hx, hy, pa, [ex, ey], 3.8, IRON));
   for (const k of [-9, 8]) piece(l, (q) => { q.ball(x + k, sh + 3, 6, 5, STEEL, 0.05); }); rivets(l, [[x + 6, sh + 2], [x + 10, sh + 3]]);
   // elmo cego: uma chapa lisa, com a solda no meio
   piece(l, (q) => { q.fill(x - 7, sh - 16, x + 9, sh + 2, (px, py) => { const u = (px - x - 1) / 7.6; return Math.abs(u) > 1 || py < sh - 8 - Math.sqrt(Math.max(0, 1 - u * u)) * 8 ? null : STEEL[Math.max(0, Math.min(4, Math.round(2.6 - u * 1.6)))]!; }); q.rect(x - 7, sh - 1, 17, 2, BRASS[2]!); }); l.line(x + 4, sh - 15, x + 4, sh - 2, STEEL[0]!); rivets(l, [[x + 7, sh - 9], [x + 7, sh - 4], [x, sh - 9], [x, sh - 4]], STEEL); l.line(x + 1, sh - 7, x + 7, sh - 7, STEEL[1]!);
@@ -77,7 +78,7 @@ function capataz(l: Img, a: Act, f: number): void {
   piece(l, (q) => { q.poly([[-10, hip + 8], [-8, hip - 1], [x - 9, sh + 3], [x - 5, sh], [x + 6, sh], [x + 9, sh + 4], [9, hip], [11, hip + 8], [3, hip + 6], [0, hip + 9], [-4, hip + 6]], (px, py) => OIL[Math.max(0, Math.min(3, Math.round(2.4 - (px - x) / 7 - (py - sh) / 26)))]!); q.rect(-8, hip - 2, 17, 3, LEATHER[1]!); q.rect(-1, hip - 3, 5, 5, BRASS[3]!); q.line(x + 1, sh + 2, 1, hip - 3, OIL[0]!); });
   const arm = a === 'walk' ? 0.4 : a === 'wind' ? -1.1 - f * 0.2 : [0.2, 0.7, 0.8][f]!, [ex, ey] = polar(x + 5, sh + 4, arm + 0.4, 8), [hx, hy] = polar(ex, ey, arm - 0.2, 7), pa = a === 'walk' ? -0.9 : arm - 0.1, [bx, by] = polar(hx, hy, pa + Math.PI, 10), [tx, ty] = polar(hx, hy, pa, 19);
   piece(l, (q) => q.limb(bx, by, tx, ty, 1.3, 1.3, IRON)); piece(l, (q) => { q.poly([[tx - 6, ty - 3], [tx + 6, ty - 3], [tx + 4, ty + 6], [tx - 4, ty + 6]], IRON[2]!); q.line(tx - 6, ty - 3, tx + 6, ty - 3, IRON[4]!); }); l.rect(tx - 4, ty - 4, 9, 2, HOT[3]!); l.disc(tx, ty - 5, 1.6, HOT[4]!);
-  piece(l, (q) => { q.limb(x + 5, sh + 4, ex, ey, 3.6, 3, OIL); q.limb(ex, ey, hx, hy, 2.8, 2.8, LEATHER); q.ball(hx, hy, 3, 2.8, LEATHER, 0.1); });
+  piece(l, (q) => { q.limb(x + 5, sh + 4, ex, ey, 3.6, 3, OIL); q.limb(ex, ey, hx, hy, 2.8, 2.2, LEATHER); }); piece(l, (q) => fist(q, hx, hy, pa, [ex, ey], 3.3, LEATHER));
   piece(l, (q) => q.ball(x + 1, sh - 6, 6.6, 6.8, SKIN)); piece(l, (q) => { q.ball(x + 6, sh - 3, 4.6, 4.2, LEATHER); q.ball(x + 9, sh - 2, 2.6, 2.6, BRASS, 0.1); q.lock(x + 5, sh, x + 2, sh + 8, x - 6, sh + 4, 1.8, LEATHER, 0.2); }); l.disc(x + 9.5, sh - 2, 1.2, INK);
   piece(l, (q) => { q.ball(x + 4.5, sh - 8.4, 3.4, 3, BRASS); q.disc(x + 5, sh - 8.4, 2, HOT[3]!); }); l.set(x + 4, sh - 9, HOT[4]!);
   piece(l, (q) => { q.fill(x - 8, sh - 19, x + 10, sh - 10, (px, py) => (((px - x - 1) / 7.8) ** 2 + ((py - sh + 10) / 8) ** 2 <= 1 ? COAT[px < x - 1 ? 3 : px > x + 4 ? 1 : 2]! : null)); q.rect(x - 9, sh - 11, 20, 2, COAT[3]!); }); piece(l, (q) => q.ball(x + 6, sh - 14, 2.2, 2.2, BRASS, 0.3), null);
@@ -134,7 +135,8 @@ for (const [id, draw] of Object.entries(SMALL)) for (const a of ['walk', 'wind',
 Object.assign(FORGE_SPRITES, BIG_PARTS(1));
 /** Mãos em close. A dele vem da esquerda, de ferro e couro; a dela vem da direita, apontando (0) ou aberta (1). */
 const GLOVE = ramp('#121118', '#24232e', '#3b3a48', '#5a5a6c'), ROBE = ramp('#2a0a10', '#541420', '#8a2030', '#b8384a'), CREAM = ramp('#b9824a', '#f0c98e', '#fff0cf', '#ffffff'), HAND = ramp('#8a4a34', '#d08d66', '#f3bd93', '#ffe2c4');
-function gauntlet(l: Img): void {
+function gauntlet(l: Img, thumb = false): void {
+  if (thumb) { piece(l, (q) => q.limb(-22, -4, -6, -6, 4.6, 3.8, GLOVE)); piece(l, (q) => { q.limb(-6, -6, 5, 0, 3.6, 2.2, IRON); q.disc(-6, -6, 1.8, BRASS[1]!); }); return; }
   piece(l, (q) => { q.poly([[-124, -17], [-62, -13], [-52, -17], [-55, -6], [-49, 2], [-56, 9], [-52, 19], [-64, 15], [-124, 21]], (_, y) => ROBE[y < -8 ? 3 : y < 4 ? 2 : 1]!); q.line(-122, 6, -62, 5, ROBE[0]!); q.line(-122, -5, -64, -4, ROBE[1]!); });
   piece(l, (q) => q.limb(-20, -5, -2, -9, 4.2, 3.4, GLOVE)); piece(l, (q) => { q.limb(-2, -9, 7, -5, 3.2, 2, IRON); }); // polegar
   piece(l, (q) => { q.limb(-56, 1, -34, 2, 9, 8.5, GLOVE); q.ball(-22, 3, 15, 9.4, GLOVE); });
@@ -153,7 +155,7 @@ function icicles(l: Img): void {
   for (const [x, w, h] of [[-46, 7, 34], [-32, 5, 22], [-17, 8, 46], [0, 10, 74], [18, 7, 40], [31, 5, 25], [45, 8, 50]] as const) piece(l, (q) => { q.fill(x - w, 0, x + w, h, (a, b) => { const t = b / h, r = w * (1 - t) ** 0.8 * (0.9 + 0.1 * Math.sin(b * 0.9)), d = (a - x) / Math.max(0.6, r); return Math.abs(d) > 1 ? null : ice[Math.max(0, Math.min(4, Math.round(2.6 - d * 1.7)))]!; }); }, hex('#1a3a58'));
   piece(l, (q) => q.fill(-60, -12, 60, 3, (x, y) => ice[y < -8 ? 4 : y < -3 ? 3 : (x + 60) % 9 < 5 ? 2 : 1]!), hex('#1a3a58'));
 }
-export const FORGE_POSTERS: Record<string, PropSprite> = { ignara_so: set(FRAME, FRAME, FOOT_X, FOOT_Y, 2, (l, f) => drawIgnara(l, 'down', { ...pose('idle', f ? 4 : 0), sad: true }), 3), sincelo: set(124, 92, 62, 14, 1, icicles, 3), mao_dele: set(140, 48, 124, 24, 1, (l) => gauntlet(l), 3), mao_dela: set(130, 48, 4, 24, 2, littleHand, 3), ...BIG_PARTS(2), ferreiro: set(88, 72, 40, 64, 6, (l, f) => ferreiro(l, 'walk', f), 3), capataz: set(88, 72, 36, 64, 1, (l) => capataz(l, 'walk', 1), 3) };
+export const FORGE_POSTERS: Record<string, PropSprite> = { ignara_so: set(FRAME, FRAME, FOOT_X, FOOT_Y, 2, (l, f) => drawIgnara(l, 'down', { ...pose('idle', f ? 4 : 0), sad: true }), 3), sincelo: set(124, 92, 62, 14, 1, icicles, 3), mao_dele: set(140, 48, 124, 24, 1, (l) => gauntlet(l), 3), mao_dele_dedos: set(44, 28, 30, 16, 1, (l) => gauntlet(l, true), 3), mao_dela: set(130, 48, 4, 24, 2, littleHand, 3), ...BIG_PARTS(2), ferreiro: set(88, 72, 40, 64, 6, (l, f) => ferreiro(l, 'walk', f), 3), capataz: set(88, 72, 36, 64, 1, (l) => capataz(l, 'walk', 1), 3) };
 
 // ---- as chamas da vila: pequenas, com braços de fogo e um martelo cada uma
 type Kid = 'vela' | 'lareira' | 'brasa';
@@ -165,7 +167,7 @@ function kid(l: Img, who: Kid, pose: number, f: number): void {
   const ex = -2 + bow, ey = y - tall * 0.36; for (const s of [-2.6, 3]) { if (f === 3 && pose === 0) l.line(ex + s - 1, ey, ex + s + 1, ey, EDGE); else l.disc(ex + s, ey, 1.4, EDGE); } l.line(ex - 0.6, ey + 3.4, ex + 1.4, ey + 3.4, EDGE);
   const hx = pose === 2 ? 11 : up ? 6 : 13, hy = pose === 2 ? y - 22 : up ? y - 27 : y - 15;
   piece(l, (q) => { q.limb(3, y - 9, hx, hy, 2.2, 1.7, FLAME); if (pose !== 2) q.limb(-7, y - 9, -10, y - 5, 2, 1.5, FLAME); else q.limb(-5, y - 9, 7, hy + 1, 2, 1.5, FLAME); }, EDGE);
-  if (pose === 0 || hit) piece(l, (q) => { const a = up ? -1.9 : hit ? 0.5 : -1.2, [tx, ty] = polar(hx, hy, a, 8); q.limb(hx, hy, tx, ty, 1, 1, WOOD); q.limb(tx - Math.sin(a) * 4, ty + Math.cos(a) * 4, tx + Math.sin(a) * 4, ty - Math.cos(a) * 4, 2.4, 2.4, IRON, 0.1); });
+  if (pose === 0 || hit) piece(l, (q) => { const a = up ? -1.9 : hit ? 0.5 : -1.2, [tx, ty] = polar(hx, hy, a, 9), [bx, by] = polar(hx, hy, a + Math.PI, 4); q.limb(bx, by, tx, ty, 1, 1, WOOD); q.limb(tx - Math.sin(a) * 4, ty + Math.cos(a) * 4, tx + Math.sin(a) * 4, ty - Math.cos(a) * 4, 2.4, 2.4, IRON, 0.1); }); if (pose === 0 || hit) piece(l, (q) => fist(q, hx + 0.6, hy, up ? -1.9 : hit ? 0.5 : -1.2, [3, y - 9], 2.2, FLAME), EDGE);
   if (hit && !up) for (let i = 0; i < 6; i++) { const a = -2.7 + i * 0.44; l.line(17 + Math.cos(a) * 4, -12 + Math.sin(a) * 4, 17 + Math.cos(a) * (9 + (i % 2) * 4), -12 + Math.sin(a) * (9 + (i % 2) * 4), HOT[i % 2 ? 4 : 3]!); }
 }
 const kids = (who: Kid): PropSprite => strip(68, 64, 30, 54, 16, (l, i) => kid(l, who, Math.floor(i / 4), i % 4), null);

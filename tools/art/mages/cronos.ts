@@ -30,7 +30,7 @@ export function drawCronos(dst: Img, dir: Dir, p: Pose): void {
     aura(dst, cx, cy, 12, VOID, 0.15 + p.glow * 0.85);
     part(dst, (l) => { l.ring(...along(tip, 0, 2), 3.2, 1.4, GOLD[3]!); l.poly([along(tip, -3.5, 6), along(tip, 0, 17), along(tip, 3.5, 6), along(tip, 0, 4)], (x) => GOLD[x < cx ? 3 : 1]!); });
   };
-  const sleeve = (s: number, x: number, y: number): void => { part(dst, (l) => { l.poly([[x - 3, y - 1], [x + 3, y - 1], [x - s * 1.5 + p.sway, Math.min(0, y + 8)]], ROBE[1]!); }, EDGE); arm(dst, r, s, x, y, ROBE, SKIN, 3.6, GOLD[2]); };
+  const sleeve = (s: number, x: number, y: number): void => { part(dst, (l) => { l.poly([[x - 3, y - 1], [x + 3, y - 1], [x - s * 1.5 + p.sway, Math.min(0, y + 8)]], ROBE[1]!); }, EDGE); arm(dst, r, s, x, y, ROBE, SKIN, 3.6, GOLD[2], s > 0 ? r.ang : undefined); };
 
   if (!back) halo();
   if (back && dir !== 'up') staff();

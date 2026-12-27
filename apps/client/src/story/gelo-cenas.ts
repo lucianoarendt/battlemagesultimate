@@ -29,8 +29,8 @@ const arrival: Shot[] = [
     },
   },
   { // no lugar dele, um corte reto. O assobio se desmancha antes que ela entenda
-    secs: 10.4, fadeIn: 0.4, fadeOut: 0.6, cues: [[0.5, () => sfx('thud')], [2.2, () => sfx('omen')], [4.6, () => sfx('crystal')], [6.4, () => sfx('nova')]],
-    lines: [[0.7, '— Era aqui.', 2.6], [6.9, 'Ela ficou até o óleo acabar. Não soube dizer o que tinha vindo ouvir.', 10.1]],
+    secs: 11.4, fadeIn: 0.4, fadeOut: 0.6, cues: [[0.5, () => sfx('thud')], [2.2, () => sfx('omen')], [4.6, () => sfx('crystal')], [6.4, () => sfx('nova')]],
+    lines: [[0.7, '— Era aqui.', 2.6], [6.5, 'Esperou até o óleo acabar, com saudade de alguma coisa que já não tinha nome.', 11.2]],
     draw(s, t) {
       const hx = s.W * 0.6, y = s.H - 74, wx = mixn(s.W * 0.26, hx - 84, ease(span(t, 0, 1.4))), low = t > 2 && t < 6.6, dim = 1 - 0.75 * ease(span(t, 6.2, 9.8)), gone = ease(span(t, 4.6, 6.4));
       look(s, mixn(s.W / 2, hx - 26, ease(span(t, 0.6, 3))), s.H * 0.66, mixn(1.1, 1.62, ease(span(t, 0.4, 3.4))) - 0.3 * ease(span(t, 7, 10.4)), () => {
@@ -55,11 +55,11 @@ const arrival: Shot[] = [
     },
   },
   { // um prato a menos
-    secs: 8.2, fadeIn: 0.7, fadeOut: 0.7, cues: [[0.6, () => sfx('memory')], [4, () => sfx('splash')], [5.2, () => sfx('nova')]],
-    lines: [[0.9, 'Naquela noite, em alguma casa, alguém pôs a mesa.', 3.7], [4.7, 'Um prato a menos. E ninguém sentiu falta.', 7.9]],
+    secs: 9.8, fadeIn: 0.7, fadeOut: 0.6, cues: [[0.6, () => sfx('memory')], [2.4, () => sfx('splash')], [3.8, () => sfx('nova')]],
+    lines: [[2.9, 'Naquela noite, em alguma casa, a mesa foi posta com um prato a menos, e a saudade não soube a quem chamar.', 9.5]],
     draw(s, t) {
-      const { g, W, H } = s, y = H - 104, melt = ease(span(t, 3.4, 5.2)), cx = W / 2; g.fillStyle = '#171017'; g.fillRect(0, 0, W, H);
-      look(s, cx + 60 * ease(span(t, 2.6, 5)), H * 0.55, mixn(1, 1.3, ease(t / 8.2)), () => {
+      const { g, W, H } = s, y = H - 104, melt = ease(span(t, 2, 3.8)), cx = W / 2; g.fillStyle = '#171017'; g.fillRect(0, 0, W, H);
+      look(s, cx + 60 * ease(span(t, 1.4, 3.8)), H * 0.55, mixn(1, 1.3, ease(t / 9.8)), () => {
         for (let r = 0; r < 14; r++) { g.fillStyle = r % 2 ? '#241820' : '#2a1c24'; g.fillRect(-60 + r * 64, -40, 62, H); } g.fillStyle = '#1c1218'; g.fillRect(-80, y + 32, W + 160, 200); poly(s, [[cx - 64, 40], [cx + 64, 40], [cx + 64, 130], [cx - 64, 130]], '#0d2036'); for (let i = 0; i < 22; i++) { const q = (t * 0.12 + rnd(i)) % 1; s.dot(cx - 60 + rnd(i + 3) * 120, 44 + q * 82, 3, i % 2 ? '#8c8690' : '#d8e6f2', 0.9); } g.fillStyle = '#4a3024'; g.fillRect(cx - 3, 40, 6, 90); g.fillRect(cx - 64, 82, 128, 5); for (const [a, b, c, d] of [[-70, 34, 140, 8], [-70, 128, 140, 8], [-70, 34, 8, 100], [62, 34, 8, 100]] as const) g.fillRect(cx + a, b, c, d);
         for (let i = 0; i < 4; i++) { const px = cx - 168 + i * 112, off = i === 2 ? melt : 0; prop(s, 'cadeira', 0, px, y + 22, { k: 0.85, tint: '#100a10', tk: 0.35 + off * 0.45 }); }
         poly(s, [[cx - 230, y], [cx + 230, y], [cx + 262, y + 46], [cx - 262, y + 46]], '#6a4430'); poly(s, [[cx - 262, y + 46], [cx + 262, y + 46], [cx + 262, y + 58], [cx - 262, y + 58]], '#3a2318'); for (const d of [-236, 224]) { g.fillStyle = '#3a2318'; g.fillRect(cx + d, y + 58, 14, 70); }

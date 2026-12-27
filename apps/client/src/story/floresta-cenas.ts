@@ -92,11 +92,11 @@ const arrival: Shot[] = [
 const caged = (s: Cine, x: number, y: number, t: number, o: { k: number; open?: boolean }): void => { s.glow(x, y - 100, 170, '#7dff8a', 0.55 + 0.15 * Math.sin(t * 3)); s.sprite('props', PROPS['jaula'], 0, x, y, { k: o.k }); s.mage('roberson', 'idle', t * 5, x, y - 6 * o.k, { dir: 0, k: o.k * 0.9 }); s.sprite('props', PROPS['jaula_grade'], o.open ? 1 : 0, x, y, { k: o.k }); };
 const meeting: Shot[] = [
   {
-    secs: 7.6, fadeOut: 0.12, cues: [[0.4, () => sfx('chain')], [2.2, () => sfx('fuse')], [4.6, () => sfx('chain')]],
-    lines: [[0.5, 'Acorrentaram o barqueiro. A margem encheu, e ninguém mais atravessou.', 3.9], [4.1, '— Você veio andando, velho amigo. Então ainda não é a sua travessia.', 7.5]],
-    draw(s, t) { const x = s.W * 0.56, k = ease(span(t, 0, 7.6)); zoom(s, x, s.H * 0.58, mixn(1, 1.25, k), () => { mill(s, x, '#6a9a4a', 0.75); beam(s, x, 40, 120, '#2f8f4a', 0.5); caged(s, x + Math.sin(t * 1.3) * 3, s.H - 44, t, { k: 2 }); s.mage('necromante', 'idle', t * 5, s.W * 0.2, s.H - 38, { dir: 2, k: 2, tint: '#0a120a', tk: 0.3 }); }); s.souls(t, 24, x - 90, x + 90, s.H - 60, 230, SOULS); },
+    secs: 10, fadeOut: 0.12, cues: [[0.4, () => sfx('chain')], [2.2, () => sfx('fuse')], [4.6, () => sfx('chain')]],
+    lines: [[0.5, 'Desde que acorrentaram o barqueiro, a margem se enche de almas que não têm como atravessar.', 6], [6.3, '— Você veio andando, velho amigo. Então ainda não é a sua travessia.', 9.8]],
+    draw(s, t) { const x = s.W * 0.56, k = ease(span(t, 0, 10)); zoom(s, x, s.H * 0.58, mixn(1, 1.25, k), () => { mill(s, x, '#6a9a4a', 0.75); beam(s, x, 40, 120, '#2f8f4a', 0.5); caged(s, x + Math.sin(t * 1.3) * 3, s.H - 44, t, { k: 2 }); s.mage('necromante', 'idle', t * 5, s.W * 0.2, s.H - 38, { dir: 2, k: 2, tint: '#0a120a', tk: 0.3 }); }); s.souls(t, 24, x - 90, x + 90, s.H - 60, 230, SOULS); },
   },
-  ...mageCard('roberson', { kicker: 'Nunca deixou uma alma na margem', epithet: 'O Barqueiro', says: 'Eu não comando a mata. Só escutei tudo o que morreu nela. Hoje, ela me escuta.' }),
+  ...mageCard('roberson', { kicker: 'Nunca deixou uma alma na margem', epithet: 'O Barqueiro', says: 'Nunca mandei na mata, mas ouvi as súplicas de tudo que nela perece, e agora que a súplica é minha, é ela quem me ouve.' }),
 ];
 const rescue: Shot[] = [
   {

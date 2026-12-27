@@ -27,6 +27,8 @@ export function pane(s: Cine, x: number, y: number, k: number, text: string, typ
 }
 /** A linha da pipa, com a barriga que o vento faz. */
 export function string(s: Cine, a: V, b: V, sag: number, k = 1): void { const { g } = s; g.save(); g.globalAlpha *= k; for (const [c, w] of [['#1a1630', 3], ['#f4f0e0', 1.4]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2 + sag * 0.6, (a[1] + b[1]) / 2 + sag, ...b); g.stroke(); } g.restore(); }
+/** A linha que passa por dentro de uma mão em (x, y): entra vinda de `far` e sobra em `tail`. */
+export function strung(s: Cine, far: V, x: number, y: number, tail: V, sag: number, k = 1): void { string(s, far, [x, y], sag, k); string(s, [x, y], tail, 8, k); }
 export function kite(s: Cine, t: number, x: number, y: number, k: number, a = 0): void { s.g.save(); s.g.translate(x, y); s.g.rotate(a + Math.sin(t * 2.3) * 0.09); s.g.translate(-x, -y); prop(s, 'pipa', Math.floor(t * 6) % 4, x, y, { k }); s.g.restore(); }
 /** Um mago do tamanho do jogo, com sombra. */
 export function actor(s: Cine, id: MageId, t: number, x: number, y: number, o: Parameters<Cine['mage']>[5] & { go?: boolean } = {}): void { shadow(s, x, y + 2, 16 * (o.k ?? 1)); s.mage(id, o.go ? 'walk' : 'idle', t * (o.go ? 9 : 4), x, y, o); }

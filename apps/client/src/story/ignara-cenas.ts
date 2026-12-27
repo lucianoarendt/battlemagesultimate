@@ -93,7 +93,7 @@ const rescue: Shot[] = [
         s.sprite('posters', POSTERS['mao_dele'], 0, x, y + 24 + Math.sin(t * 1.6) * 2, { tint: warm > 0.02 ? '#ff9a3d' : '#5a8ad0', tk: warm > 0.02 ? warm * 0.16 : 0.18 });
         s.sprite('posters', POSTERS['mao_dela'], away > 0.3 ? 1 : 0, hx + (chill && away > 0.6 ? Math.sin(t * 48) * 4 : 0), y + 14 - away * 34);
         const hit = t - 0.6; if (hit > 0 && hit < 0.7) for (let i = 0; i < 40; i++) { const a = rnd(i) * 6.28, v = hit * (90 + rnd(i + 9) * 220); s.dot(x - 8 + Math.cos(a) * v, y + 6 + Math.sin(a) * v * 0.7, 8 * (1 - hit / 0.7), i % 2 ? '#ffffff' : '#a8e4ff', 1 - hit / 0.7); }
-        if (warm > 0) { flameAt(s, t, x - 34, y + 4, 1.7 * warm + 0.12 * Math.sin(t * 10)); steam(s, x - 60, y, (t - 2.05) % 1.3, 9); }
+        if (warm > 0) { flameAt(s, t, x - 34, y + 8, 1.7 * warm + 0.12 * Math.sin(t * 10)); s.sprite('posters', POSTERS['mao_dele_dedos'], 0, x, y + 24 + Math.sin(t * 1.6) * 2, { tint: '#ff9a3d', tk: warm * 0.16 }); steam(s, x - 60, y, (t - 2.05) % 1.3, 9); }
       });
       if (hit0(t)) s.shake(0.4);
     },
@@ -213,7 +213,7 @@ const giving: Shot[] = [
       const x = s.W * 0.48, y = s.H * 0.5, fall = ease(span(t, 0, 0.7)), got = ease(span(t, 0.3, 0.75)), hit = t > 0.75 ? Math.exp((0.75 - t) * 6) * Math.sin((t - 0.75) * 22) * 6 : 0;
       zoom(s, x, y, mixn(1.02, 1.14, t / 2.5), () => {
         forge(s, 110, t, 0.74); s.glow(x + 120, y, 200, '#5a8ad0', 0.5);
-        s.sprite('posters', POSTERS['mao_dela'], 1, x - 14, mixn(y - 74, y + 8, fall) + hit, { gray: 1, tint: COLD, tk: 0.35 }); s.sprite('posters', POSTERS['mao_dele'], 0, mixn(x - 280, x, got), y + 34 + hit);
+        const hx = mixn(x - 240, x + 40, got); s.sprite('posters', POSTERS['mao_dele'], 0, hx, y + 34 + hit); s.sprite('posters', POSTERS['mao_dela'], 1, x - 42, mixn(y - 74, y + 26, fall) + hit, { gray: 1, tint: COLD, tk: 0.35 }); s.sprite('posters', POSTERS['mao_dele_dedos'], 0, hx, y + 34 + hit);
         for (let i = 0; i < 36; i++) { const q = (t * 0.17 + rnd(i)) % 1; s.dot(x - 300 + rnd(i + 4) * 600, y - 130 + q * 270, 2 + rnd(i + 2) * 3, i % 2 ? '#c8d4ec' : '#8a86a0', 0.7 * Math.sin(q * 3.14)); }
       });
     },

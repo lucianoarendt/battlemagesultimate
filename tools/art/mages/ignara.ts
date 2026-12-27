@@ -57,7 +57,7 @@ export function drawIgnara(dst: Img, dir: Dir, p: Pose): void {
   if (back) { tail(-1); tail(1); }
   if (p.free > 6) { aura(dst, fx - 1, fy - 4, 9, FIRE[2]!, 1); part(dst, (l) => flame(l, fx - 1.5, fy - 1, 2.8, 9, p.ph + p.f * 1.3), EDGE); }
   if (!back || dir === 'up') hammer();
-  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 3, GOLD[2]);
+  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 3, GOLD[2], r.ang);
 }
 
 /** Seleção: um anel de fogo nasce no chão e sobe em volta dela. */

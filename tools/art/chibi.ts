@@ -1,3 +1,4 @@
+import { fist, wrist } from './grip.ts';
 import { hold, stride } from './aim.ts';
 import type { Dir, Pose } from './pose.ts';
 import { Img, type RGBA, type Ramp, hex, mix } from './raster.ts';
@@ -173,13 +174,14 @@ export function legs(dst: Img, r: Rig, p: Pose, leg: Ramp, boot: Ramp): void {
   });
 }
 
-/** Manga e mão. `s` é o lado: -1 livre, 1 cajado. */
-export function arm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, skin: Ramp, cuff = 3.2, trim?: RGBA): void {
+/** Manga e mão. `s` é o lado: -1 livre, 1 cajado. Com `grip`, o ângulo do cajado, a mão se fecha em volta dele em (x + 1.3, y). */
+export function arm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, skin: Ramp, cuff = 3.2, trim?: RGBA, grip?: number): void {
+  const sx = s * (r.side ? 1.5 : r.diag ? 3.9 : 4.6) + r.lx, sy = r.shY + 2.5, gx = x + s * 1.3, gy = y; if (grip !== undefined) [x, y] = wrist(gx, gy, [sx, sy], 3.4);
   part(dst, (l) => {
-    l.limb(s * (r.side ? 1.5 : r.diag ? 3.9 : 4.6) + r.lx, r.shY + 2.5, x, y, 2.4, cuff, sleeve);
+    l.limb(sx, sy, x, y, 2.4, cuff, sleeve);
     if (trim) { const a = Math.atan2(y - r.shY - 2, x - s * 4), n: [number, number] = [-Math.sin(a), Math.cos(a)]; l.line(x + n[0] * cuff, y + n[1] * cuff, x - n[0] * cuff, y - n[1] * cuff, trim); }
   });
-  part(dst, (l) => l.ball(x + s * 1.3, y - 0.3, 1.9, 1.9, skin));
+  part(dst, (l) => { if (grip === undefined) l.ball(x + s * 1.3, y - 0.3, 1.9, 1.9, skin); else { l.limb(x, y, gx, gy, 1.5, 1.4, skin, -0.05); fist(l, gx, gy, grip - Math.PI / 2, [sx, sy], 2.3, skin); } });
 }
 
 /** Coração cheio, com brilho. */

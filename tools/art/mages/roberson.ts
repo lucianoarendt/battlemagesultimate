@@ -1,5 +1,5 @@
 import { BONE, GLOW, barge, wreck } from './barge.ts';
-import { type Dir, INK, type Img, type Pose, type Rig, aura, bell, cape, grimRig, hex, part, ramp, shaft } from './kit.ts';
+import { fist, wrist, type Dir, INK, type Img, type Pose, type Rig, aura, bell, cape, grimRig, hex, part, ramp, shaft } from './kit.ts';
 
 const ROBE = ramp('#050509', '#0f0f16', '#1c1c27', '#323242');
 const ROOT = ramp('#1f1612', '#43321f', '#6b5138', '#a08058');
@@ -70,6 +70,8 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
     part(dst, (l) => { if (p.aim === null) vine(l, hx + 1, hy + 5, -1.9, 0.12, 18, Math.min(1, grow), p.ph); else vine(l, hx, hy, tilt - 1.9, 0.16, 11, Math.min(1, grow), p.ph); }, VINE[0]!);
   };
   const hand = (x: number, y: number, s: number): void => part(dst, (l) => { l.ball(x, y, 2.4, 2, BONE); for (const d of [-1.5, 0, 1.5]) { l.limb(x + s * 0.8, y + d * 0.6, x + s * 3.2, y + d + 0.6, 0.75, 0.6, BONE); l.limb(x + s * 3.2, y + d + 0.6, x + s * 4.4, y + d + 2.8, 0.6, 0.2, BONE); } });
+  /** Os ossos fechados em volta do cajado. */
+  const elbow = [(side ? 2 : 8) + lx, r.shY + 4] as const, cuff = wrist(hx, hy, elbow, 4), grasp = (): void => part(dst, (l) => { l.limb(...wrist(hx, hy, elbow, 2.6), hx, hy, 1.2, 1.2, BONE); fist(l, hx, hy, tilt - Math.PI / 2, elbow, 2.7, BONE); });
   /** Manga em farrapos que pende do pulso. */
   const sleeve = (s: number, x: number, y: number): void => part(dst, (l) => { const sx = (side ? 2 : 8 * s) + lx, sy = r.shY + 4, mx = (sx + x) / 2 + (side ? -1 : s * 2), my = (sy + y) / 2 + 2; l.limb(sx, sy, mx, my, 3.8, 3.6, ROBE, 0.14); l.limb(mx, my, x, y, 3.5, 3.3, ROBE, 0.14); for (const d of [-2, 0.4, 2.6]) l.limb(x + d - s, y + 1, x + d - s * 2.4 + p.sway * 0.4, y + 7 + d * 0.5, 1.4, 0.3, ROBE, 0.05); });
   const free = (): void => { const s = side ? 1 : back ? 1 : -1, ex = side ? 9 + lx - p.free * 0.2 : (15 + p.free * 0.2) * s, ey = r.fy; sleeve(s, ex, ey); hand(ex + s * 2, ey + 1, s); };
@@ -94,6 +96,6 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
   if (p.anim === 'select' && p.f > 4) part(dst, (l) => { for (const [x, a, c] of [[-22, -1.9, 0.05], [-13, -1.4, -0.09], [14, -1.8, 0.09], [23, -1.3, -0.05]] as const) vine(l, x, 0, a, c, 46, Math.min(1, (p.f - 4) / 5), p.ph, 1.9); }, VINE[0]!);
   skull(dst, r, p, grow);
   if (side) free();
-  if (p.aim === null || back) { if (!back) staff(); sleeve(1, hx - 1.5, hy); hand(hx, hy, 1); barge(dst, dir, p, true); return; }
-  barge(dst, dir, p, true); staff(); sleeve(1, hx - 1.5, hy); hand(hx, hy, 1); // mirando, o cajado passa por cima da proa
+  if (p.aim === null || back) { if (!back) staff(); sleeve(1, ...cuff); grasp(); barge(dst, dir, p, true); return; }
+  barge(dst, dir, p, true); staff(); sleeve(1, ...cuff); grasp(); // mirando, o cajado passa por cima da proa
 }

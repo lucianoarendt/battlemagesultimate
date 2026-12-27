@@ -82,10 +82,10 @@ const awakening: Shot[] = [
 /** O Carcereiro, de baixo para cima. */
 const jailer: Shot[] = [
   {
-    secs: 5.2, fadeOut: 0.05, cues: [[0.3, () => sfx('chain')], [1.3, () => sfx('thud')], [2.4, () => sfx('keys')], [3.6, () => sfx('chain')]],
-    lines: [[0.5, 'Ele foi posto aqui para vigiar um morto.', 2.7], [2.8, 'Em mil anos, nunca precisou se levantar.', 5]],
+    secs: 6.6, fadeOut: 0.05, cues: [[0.3, () => sfx('chain')], [1.3, () => sfx('thud')], [2.4, () => sfx('keys')], [3.6, () => sfx('chain')]],
+    lines: [[0.5, 'Foi posto aqui para vigiar um morto que, em mil anos, nunca lhe deu motivo para se levantar.', 6.4]],
     draw(s, t) {
-      const k = ease(span(t, 0.4, 4.9)), y = mixn(s.H * 0.66, s.H + 96, k), x = s.W * 0.52 - k * 14;
+      const k = ease(span(t, 0.6, 6.2)), y = mixn(s.H * 0.66, s.H + 96, k), x = s.W * 0.52 - k * 14;
       vault(s, '#2f8f94', 0.55, x); s.glow(x + 6, y - 170, 190, '#4fd6c8', 0.5 + 0.15 * Math.sin(t * 5));
       s.sprite('posters', POSTERS['carcereiro'], 0, x, y, { tint: '#05060c', tk: mixn(0.72, 0.2, k) });
       s.souls(t, 20, x - 70, x + 70, y - 100, 240, ['#d6fff6', '#4fd6c8', '#1f7a86']);

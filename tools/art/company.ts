@@ -1,3 +1,4 @@
+import { fist } from './grip.ts';
 import { type Act, BRASS, COAT, INK, IRON, LEATHER, N, RUST, SKIN, WOOD, legs, piece, polar, rig, set } from './foes.ts';
 import type { PropSprite } from './props.ts';
 import { type Img, type RGBA, type Ramp, hex, mix, ramp } from './raster.ts';
@@ -48,7 +49,7 @@ function lenhador(l: Img, a: Act, f: number): void {
   const arm = a === 'hit' ? r.arm - 0.25 : r.arm - 0.1, [ex, ey] = polar(x + 3, sh + 3, arm + 0.3, 8), [hx, hy] = polar(ex, ey, arm - 0.2, 7), pa = arm - (a === 'walk' ? 1.15 : 0.55), [bx, by] = polar(hx, hy, pa + Math.PI, 8), [tx, ty] = polar(hx, hy, pa, 19), nx = -Math.sin(pa), ny = Math.cos(pa);
   piece(l, (q) => q.limb(bx, by, tx, ty, 1.6, 1.5, WOOD));
   piece(l, (q) => { const c = Math.cos(pa), s = Math.sin(pa); for (const d of [1, -0.62]) q.poly([[tx - c * 3, ty - s * 3], [tx + c * 3, ty + s * 3], [tx + c * 7 + nx * 11 * d, ty + s * 7 + ny * 11 * d], [tx + nx * 13 * d, ty + ny * 13 * d], [tx - c * 7 + nx * 11 * d, ty - s * 7 + ny * 11 * d]], d > 0 ? STEEL[3]! : STEEL[1]!); q.line(tx + c * 7 + nx * 11, ty + s * 7 + ny * 11, tx - c * 7 + nx * 11, ty - s * 7 + ny * 11, STEEL[4]!, 2); q.ball(tx, ty, 2.6, 2.6, BRASS); });
-  piece(l, (q) => { q.limb(x + 3, sh + 3, ex, ey, 3.8, 3.2, PLAID); q.limb(ex, ey, hx, hy, 2.8, 2.6, SKIN); q.ball(hx, hy, 2.9, 2.7, LEATHER); });
+  piece(l, (q) => { q.limb(x + 3, sh + 3, ex, ey, 3.8, 3.2, PLAID); q.limb(ex, ey, hx, hy, 2.8, 2, SKIN); }); piece(l, (q) => fist(q, hx, hy, pa, [ex, ey], 3.3, LEATHER));
   piece(l, (q) => q.ball(x + 2, sh - 6, 6.6, 6.6, SKIN)); piece(l, (q) => { q.poly([[x - 3, sh - 5], [x + 3, sh - 3], [x + 9.5, sh - 4.5], [x + 9, sh + 2], [x + 5, sh + 7], [x, sh + 4]], (px, py) => BEARD[Math.max(0, Math.min(2, Math.round(1.4 - (px - x - 4) / 6 - (py - sh) / 9)))]!); });
   l.rect(x + 4, sh - 8, 2, 2, INK); l.rect(x + 8, sh - 8, 1, 2, INK); l.line(x + 3, sh - 10, x + 6, sh - 9, BEARD[0]!);
   piece(l, (q) => { q.fill(x - 6, sh - 17, x + 10, sh - 9, (px, py) => (((px - x - 1.5) / 7.4) ** 2 + ((py - sh + 9) / 7) ** 2 <= 1 ? COAT[px < x - 1 ? 3 : px > x + 5 ? 1 : 2]! : null)); q.rect(x - 7, sh - 10, 19, 2, COAT[3]!); }); piece(l, (q) => q.ball(x + 7, sh - 13, 2.3, 2.3, BRASS, 0.3), null);

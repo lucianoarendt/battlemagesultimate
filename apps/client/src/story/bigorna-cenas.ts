@@ -97,7 +97,7 @@ const FALL = { martelo: 1, tenaz: 1.7, cadinho: 2.3, corpo: 3.2, sino: 3.35 } as
 const collapse: Shot = {
   secs: 10.2, fadeIn: 0.3, fadeOut: 0.7,
   cues: [[0.1, () => sfx('crystal')], [1.5, () => { sfx('thud'); sfx('quake'); }], [2.2, () => sfx('thud')], [2.9, () => sfx('splash')], [FALL.corpo, () => { sfx('boom'); sfx('quake'); }], [RING, () => sfx('bell')], [5.4, () => sfx('fire')], [6.4, () => sfx('charm')]],
-  lines: [[6, 'Do ferro ficou o silêncio. Do fogo, ficou todo mundo.', 9.8]],
+  lines: [[6, 'Quando o ferro se calou, cada chama lembrou o caminho de casa.', 9.8]],
   draw(s, t) {
     const x = s.W / 2 - 10, y = s.H - 46, burst = t > FALL.corpo, sink = span(t, 0.2, 3), near = ease(span(t, 4, 5.6)), out = ease(span(t, 5.6, 7)), w = stagger(t, 3), bx = x + 34, look = near * (1 - out);
     zoom(s, mixn(x, bx, look), mixn(s.H - 140, y - 40, look), mixn(1.12, 1.9, look), () => {

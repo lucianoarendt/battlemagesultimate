@@ -30,7 +30,7 @@ export interface Tale {
 const SOULS = { offer: 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da alma para aceitar', wait: 'As almas esperam' };
 export const TALES: Record<DungeonId, Tale> = {
   cripta: {
-    cut: '',
+    cut: 'cripta2:',
     entering: 'Descendo à cripta…', first: NIGHT, later: DAWN, scenes: CRIPTA, boss: { name: 'O Carcereiro', music: 6 },
     givers: SOULS, rescue: '', half: '', bridge: '', away: '',
     souls: ['“Esse passo... nós conhecemos esse passo.”', '“É ele. O rei acordou.”', '“Majestade. Isto sempre foi seu.”', '“Leve, meu rei. E abra o portão por nós.”'],
@@ -40,7 +40,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar no caixão', fallen: 'A morte já tentou isso antes.',
   },
   floresta: {
-    cut: 'floresta2:',
+    cut: 'floresta3:',
     entering: 'Entrando na mata…', first: DUSK, later: MILL, scenes: FLORESTA, boss: { name: 'O Lenhador-Mor', music: 6 },
     givers: SOULS, rescue: 'Agora são dois.', half: 'A couraça segura tudo. Prenda as pernas dele com as raízes do Roberson, e a caldeira se abre.', bridge: 'A mata abriu passagem', away: 'na caldeira',
     souls: ['Elas não sabem ir embora sem que alguém escute.', 'Roberson pergunta: “O que ficou por fazer?”'],
@@ -64,7 +64,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na clareira', fallen: 'O rio viu você chegar. E devolveu.',
   },
   vulcao: {
-    cut: 'vulcao2:',
+    cut: 'vulcao3:',
     entering: 'Subindo o vulcão…', first: ASH, later: FORGE, scenes: VULCAO, boss: { name: 'A Bigorna', music: 6 },
     givers: { offer: 'Cada chama forja uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da chama para aceitar', wait: 'As chamas esperam' },
     rescue: 'A Ignara põe o ferro em brasa. Estoure um tonel perto dele, e ele racha.',
@@ -99,7 +99,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na vila', fallen: 'Ele sempre teve as mãos frias. Isso não prova nada.',
   },
   ruinas: {
-    cut: 'gelo2:',
+    cut: 'gelo3:',
     entering: 'Atravessando a neve…', first: SHORE, later: FROST, scenes: RUINAS, boss: { name: 'O Quebra-Gelo', music: 6 },
     givers: { offer: 'O lago ergue três lembranças. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado do bloco para levar emprestado', wait: 'As lembranças esperam' },
     rescue: 'A Nívea faz chão onde só há água.',
@@ -134,7 +134,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na margem', fallen: 'O frio reconheceu você. Ainda não é a hora.',
   },
   torre: {
-    cut: 'torre2:',
+    cut: 'torre3:',
     entering: 'Subindo a torre…', first: RAINFALL, later: STORM, scenes: TORRE, boss: { name: 'O Dínamo', music: 6 },
     givers: { offer: 'Três lâmpadas descem do teto. Chegue perto para ver; você leva só uma.', near: 'Fique embaixo da lâmpada para desenroscar', wait: 'As perguntas esperam' },
     rescue: 'O Voltaire liga o que está desligado.', half: 'No escuro, ele só vê o que brilha. Lance uma magia e saia do lugar.', bridge: 'A ponte desceu', away: 'na torre',

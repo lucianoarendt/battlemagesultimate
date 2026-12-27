@@ -3,7 +3,7 @@ import { CHEST, DYN, type DynLimb, type DynLoose, type DynPose, dynIdle, dynRoar
 import { type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { blast } from './cripta-cenas.ts';
 import { shade, shadow, sparks, steam } from './mor-cenas.ts';
-import { look, prop, shards } from './neve.ts';
+import { held, look, prop, shards } from './neve.ts';
 import { BLUE, actor, bolt, clap, fade, lights, rain, skyline, stars, summit } from './tempestade.ts';
 
 /** As cenas do Dínamo: a montagem, o apagão, o oitavo raio e a queda. Quem atua é a marionete da luta. */
@@ -58,11 +58,13 @@ const blackout: Shot[] = [
     secs: 6.6, fadeIn: 0.15, fadeOut: 0.04, cues: [[0.3, () => sfx('fuse')], [1.6, () => sfx('zap')], [3.4, () => { sfx('grab'); sfx('zap'); }], [4.4, () => sfx('thunder')], [6, () => sfx('nova')]],
     lines: [[0.5, '— Esta luz toda era pergunta de alguém.', 3.2]],
     draw(s, t) {
-      const f = t < 3.4 ? 0 : t < 3.8 ? 1 : 2, x = s.W * 0.5, y = s.H * 0.54, reach = ease(span(t, 0.8, 3.4)), grip = span(t, 3.4, 5.6), hx = mixn(-60, x - 24, reach), buzz = grip > 0 && t < 6 ? Math.sin(t * 90) * 2.4 : 0, dying = 1 - span(t, 5.4, 6);
+      const f = t < 3.4 ? 0 : t < 3.8 ? 1 : 2, x = s.W * 0.5, y = s.H * 0.54, reach = ease(span(t, 0.8, 3.4)), grip = span(t, 3.4, 5.6), hx = mixn(-60, x + 20, reach), buzz = grip > 0 && t < 6 ? Math.sin(t * 90) * 2.4 : 0, dying = 1 - span(t, 5.4, 6);
       look(s, x, y, mixn(1, 1.3, ease(t / 6.6)), () => {
-        summit(s, 120, 0.62); const cx = x + 44; for (const [w, c] of [[36, '#0c0a18'], [28, '#6b2e1a'], [18, '#d98548'], [6, '#ffc488']] as const) { s.g.fillStyle = c; s.g.fillRect(Math.round(cx - w / 2), -60, w, s.H + 120); } for (let i = 0; i < 16; i++) { s.g.fillStyle = '#33150e'; s.g.fillRect(cx - 18, ((i * 30 + t * 14) % (s.H + 60)) - 40, 36, 3); }
-        if (t < 6) for (let i = 0; i < 4 + grip * 12; i++) { const n = Math.floor(t * 14) + i * 7, yy = grip > 0 ? y + (rnd(n) - 0.5) * 60 : rnd(n) * s.H; bolt(s, [cx, yy], [cx + (rnd(n + 2) - 0.5) * (90 + grip * 260), yy + (rnd(n + 5) - 0.5) * (70 + grip * 160)], 0.9 * dying, n, 1.2 + grip, i % 3 ? BLUE : undefined); }
-        s.glow(cx, y, 120 + grip * 120, '#6fd0ff', (0.5 + grip * 0.6) * dying); prop(s, 'mao_voltaire', f, hx + buzz, y + buzz * 0.6, { k: 1 });
+        summit(s, 120, 0.62); const cx = x + 44, cable = (): void => { for (const [w, c] of [[36, '#0c0a18'], [28, '#6b2e1a'], [18, '#d98548'], [6, '#ffc488']] as const) { s.g.fillStyle = c; s.g.fillRect(Math.round(cx - w / 2), -60, w, s.H + 120); } for (let i = 0; i < 16; i++) { s.g.fillStyle = '#33150e'; s.g.fillRect(cx - 18, ((i * 30 + t * 14) % (s.H + 60)) - 40, 36, 3); }
+          // a luz sai por trás dos dedos, para o punho continuar à vista
+          s.glow(cx, y, 120 + grip * 120, '#6fd0ff', (0.5 + grip * 0.6) * dying); if (t < 6) for (let i = 0; i < 4 + grip * 12; i++) { const n = Math.floor(t * 14) + i * 7, yy = grip > 0 ? y + (rnd(n) - 0.5) * 60 : rnd(n) * s.H; bolt(s, [cx, yy], [cx + (rnd(n + 2) - 0.5) * (90 + grip * 260), yy + (rnd(n + 5) - 0.5) * (70 + grip * 160)], 0.9 * dying, n, 1.2 + grip, i % 3 ? BLUE : undefined); }
+        };
+        held(s, 'mao_voltaire', f, hx + buzz, y + buzz * 0.6, { k: 1 }, cable);
       });
       if (grip > 0 && t < 6) s.shake(0.2 + grip * 0.5); s.flash(0.8 * fade(t, 5.7, 0.4), '#c8f4ff'); if (t > 6) shade(s, 0.9);
     },
@@ -101,8 +103,7 @@ const eighth: Shot[] = [
     secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4], [4.5, '— Não quer saber?', 5.8], [6, '— Quis. Ainda quero.', 7.5]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.55, f = t < 3.3 ? 0 : t < 3.7 ? 1 : 2, closed = f === 2; look(s, x, y, mixn(1.02, 1.24, ease(t / 7.6)), () => {
-        s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 36 : 6), by = y - 6; s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6);
-        prop(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }
+        s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 4 : -14), by = y + 4; held(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }, () => { s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6); else s.dot(bx, by, 34, '#fff6b0', 1); }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }
       }); if (closed && t < 3.8) s.shake(0.9); s.flash(0.8 * fade(t, 3.7, 0.5), '#fff3a0');
     },
   },
