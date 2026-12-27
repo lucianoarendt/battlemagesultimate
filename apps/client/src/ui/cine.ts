@@ -32,6 +32,16 @@ export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k
 /** Acaso fixo: o mesmo índice dá sempre o mesmo número. */
 export const rnd = (i: number): number => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 
+/** Letras por segundo de quem lê sem pressa, com a cena acontecendo ao fundo. */
+const PACE = 17;
+/** Quanto um plano precisa ser esticado para cada frase ficar na tela o tempo de ser lida. 1 é "já cabe". */
+export const stretch = (shot: Shot): number => Math.max(1, ...(shot.lines ?? []).map(([at, text, until], i, all) => text.length / PACE / (Math.min(until, shot.secs, all[i + 1]?.[0] ?? Infinity) - at)));
+/** O plano no ritmo da leitura: imagem, som e texto esticam juntos, então nada sai de sincronia. */
+export function paced(shot: Shot): Shot {
+  const k = stretch(shot); if (k === 1) return shot;
+  return { ...shot, secs: shot.secs * k, draw: (c, t) => shot.draw(c, t / k), ...(shot.lines && { lines: shot.lines.map(([at, text, until]) => [at * k, text, until * k] as const) }), ...(shot.cues && { cues: shot.cues.map(([at, run]) => [at * k, run] as const) }), ...(shot.title && { title: { ...shot.title, at: shot.title.at * k, until: shot.title.until * k } }) };
+}
+
 /**
  * Toca uma sequência de planos por cima do jogo parado. Cada plano é função do tempo, então dá para pular, repetir e gravar.
  * Pular pede dois toques: quem ainda martelava o ataque não perde a cena sem querer.
@@ -51,7 +61,7 @@ export class Cine {
   private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false;
 
   constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void) {
-    this.assets = assets; this.shots = shots; this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
+    this.assets = assets; this.shots = shots.map(paced); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
     this.el = h('section', { class: 'screen cine', onclick: () => this.press() }, this.canvas, h('i', { class: 'tarja alto' }), h('i', { class: 'tarja baixo' }), this.card, this.line, this.hint);
     this.fit = () => {
       const dpr = Math.min(3, devicePixelRatio || 1), pw = innerWidth * dpr, ph = innerHeight * dpr;

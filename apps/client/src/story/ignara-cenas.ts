@@ -33,7 +33,7 @@ const LEAP = 1.75, LAND = 2.45;
 const rescue: Shot[] = [
   { // as chamas pulam para a barca, e a barca as leva para casa
     secs: 8.6, fadeIn: 0.3, fadeOut: 0.15, cues: [[0.4, () => sfx('fire')], [1, () => sfx('fire')], [1.6, () => sfx('charm')], [3, () => sfx('splash')], [4.2, () => sfx('charm')], [6.4, () => sfx('memory')]],
-    lines: [[0.5, '— As chamas vêm comigo. Hoje ninguém fica na margem.', 3.6], [3.9, '— Leva devagar, que elas enjoam!', 6], [6.2, '— E você vai pela porta, menina.', 8.4]],
+    lines: [[0.5, '— As chamas vêm comigo, que hoje ninguém fica na margem.', 3.6], [3.9, '— Leva devagar, que elas enjoam!', 6], [6.2, '— E você vai pela porta, menina.', 8.4]],
     draw(s, t) {
       const y = s.H - 42, go = ease(span(t, 2.9, 8.6)), hx = s.W * 0.74, bx = mixn(s.W * 0.36, s.W * 0.02, go), rock = Math.sin(t * 2.4) * 2, by = y + 8 + rock, wave = t > 3.8 && t < 6, near = ease(span(t, 6.1, 8.2));
       zoom(s, mixn(mixn(s.W / 2, s.W * 0.44, span(t, 0, 4)), hx, near), mixn(s.H * 0.52, s.H * 0.6, near), mixn(1.04, 1.5, near), () => {
@@ -82,18 +82,18 @@ const rescue: Shot[] = [
       if (stop > 0 && stop < 0.05) s.shake(0.5); embers(s, t, 50);
     },
   },
-  { // a mão dele: um toque, o susto com o frio, e uma chama deixada na palma
-    secs: 3.5, fadeIn: 0.03, fadeOut: 0.1, cues: [[0.62, () => { sfx('crystal'); }], [2.05, () => sfx('fire')]],
-    lines: [[0.8, '— Nossa, que mão gelada!', 3.3]],
+  { // ela pega a mão dele e aperta; o frio pula, ela treme, e em vez de soltar, esquenta
+    secs: 3.9, fadeIn: 0.03, fadeOut: 0.1, cues: [[0.5, () => sfx('block')], [0.62, () => sfx('crystal')], [2.2, () => sfx('fire')]],
+    lines: [[0.8, '— Nossa, que mão gelada!', 3.7]],
     draw(s, t) {
-      const x = s.W * 0.47, y = s.H * 0.5, poke = ease(span(t, 0.1, 0.6)), away = ease(span(t, 0.64, 0.8)) - ease(span(t, 1.6, 2)), warm = ease(span(t, 2.05, 2.8)), hx = x - 12 + (1 - poke) * 260 + away * 92, chill = t > 0.6 && t < 1.7;
-      zoom(s, x, y, mixn(1.02, 1.16, t / 3.5), () => {
-        forge(s, 110, t, 0.66); s.glow(x - 130, y, 190, '#5a8ad0', 0.55 * (1 - warm)); s.glow(x + 170, y, 190, '#ff8a2a', 0.6); s.glow(x - 40, y - 10, 150 * warm, '#ffb04a', warm);
-        for (let i = 0; i < 40; i++) { const q = (t * 0.16 + rnd(i)) % 1; s.dot(x - 280 + rnd(i + 4) * 280 + Math.sin(t + i) * 8, y - 90 + q * 190, 2 + rnd(i + 2) * 3, i % 3 ? '#cfeaff' : '#ffffff', Math.sin(q * 3.14) * 0.8 * (1 - warm)); }
-        s.sprite('posters', POSTERS['mao_dele'], 0, x, y + 24 + Math.sin(t * 1.6) * 2, { tint: warm > 0.02 ? '#ff9a3d' : '#5a8ad0', tk: warm > 0.02 ? warm * 0.16 : 0.18 });
-        s.sprite('posters', POSTERS['mao_dela'], away > 0.3 ? 1 : 0, hx + (chill && away > 0.6 ? Math.sin(t * 48) * 4 : 0), y + 14 - away * 34);
-        const hit = t - 0.6; if (hit > 0 && hit < 0.7) for (let i = 0; i < 40; i++) { const a = rnd(i) * 6.28, v = hit * (90 + rnd(i + 9) * 220); s.dot(x - 8 + Math.cos(a) * v, y + 6 + Math.sin(a) * v * 0.7, 8 * (1 - hit / 0.7), i % 2 ? '#ffffff' : '#a8e4ff', 1 - hit / 0.7); }
-        if (warm > 0) { flameAt(s, t, x - 34, y + 8, 1.7 * warm + 0.12 * Math.sin(t * 10)); s.sprite('posters', POSTERS['mao_dele_dedos'], 0, x, y + 24 + Math.sin(t * 1.6) * 2, { tint: '#ff9a3d', tk: warm * 0.16 }); steam(s, x - 60, y, (t - 2.05) % 1.3, 9); }
+      const x = s.W * 0.5, y = s.H * 0.5, come = ease(span(t, 0, 0.45)), shut = t > 0.45, chill = clamp01((t - 0.6) * 5) * (1 - span(t, 1.7, 2.2)), warm = ease(span(t, 2.1, 3)), hit = t - 0.6;
+      const pump = t < 1.5 ? 0 : Math.sin((t - 1.5) * 9) * 7 * Math.exp(-(t - 1.5) * 1.1), hy = y + 4 + pump, shake = Math.sin(t * 52) * 2.2 * chill;
+      zoom(s, x, y, mixn(1, 1.14, ease(t / 3.9)), () => {
+        forge(s, 110, t, 0.66); s.glow(x - 150, y, 190, '#5a8ad0', 0.55 * (1 - warm)); s.glow(x + 170, y, 190, '#ff8a2a', 0.6); s.glow(x, y, 210 * warm, '#ffb04a', warm);
+        for (let i = 0; i < 40; i++) { const q = (t * 0.16 + rnd(i)) % 1; s.dot(x - 290 + rnd(i + 4) * 280 + Math.sin(t + i) * 8, y - 90 + q * 190, 2 + rnd(i + 2) * 3, i % 3 ? '#cfeaff' : '#ffffff', Math.sin(q * 3.14) * 0.8 * (1 - warm)); }
+        clasp(s, x - (1 - come) * 40, x + (1 - come) * 250 + shake, hy, shut ? 1 : 0, warm > 0.02 ? { tint: '#ff9a3d', tk: warm * 0.18 } : { tint: '#5a8ad0', tk: 0.16 }, {});
+        if (hit > 0 && hit < 0.7) for (let i = 0; i < 40; i++) { const a = rnd(i) * 6.28, v = hit * (110 + rnd(i + 9) * 240); s.dot(x + Math.cos(a) * v, y + Math.sin(a) * v * 0.7, 8 * (1 - hit / 0.7), i % 2 ? '#ffffff' : '#a8e4ff', 1 - hit / 0.7); }
+        if (warm > 0) { for (let i = 0; i < 30; i++) { const q = (t * 0.9 + rnd(i)) % 1; s.dot(x + (rnd(i + 5) - 0.5) * 130, hy - 44 - q * 80, 11 * (1 - q), FIRE[i % 3]!, warm * (1 - q)); } s.glow(x, hy - 10, 80, '#ffd76b', warm * 0.5); steam(s, x - 70, hy - 30, (t - 2.2) % 1.3, 9); }
       });
       if (hit0(t)) s.shake(0.4);
     },
@@ -130,6 +130,10 @@ const rescue: Shot[] = [
     },
   },
 ];
+/** As duas mãos em close, em camadas: a palma dela atrás, a mão dele no meio, os dedos dela na frente. `f`: 0 abertas, 1 apertadas, 2 a dela sem força. */
+function clasp(s: Cine, hisX: number, herX: number, y: number, f: 0 | 1 | 2, his: Parameters<Cine['sprite']>[5], her: Parameters<Cine['sprite']>[5], hisY = y): void {
+  const shut = f ? 1 : 0; s.sprite('posters', POSTERS['aperto_dela'], shut, herX, y, her); s.sprite('posters', POSTERS['aperto_dele'], shut, hisX, hisY, his); s.sprite('posters', POSTERS['aperto_dela_dedos'], f, herX, y, her);
+}
 function hit0(t: number): boolean { return t > 0.6 && t < 0.65; }
 
 /** Ela dá o próprio fogo às chamas presas no peito da Bigorna, rindo, e o cabelo se apaga. As falas são de Luciano: não mudar. */
@@ -213,7 +217,7 @@ const giving: Shot[] = [
       const x = s.W * 0.48, y = s.H * 0.5, fall = ease(span(t, 0, 0.7)), got = ease(span(t, 0.3, 0.75)), hit = t > 0.75 ? Math.exp((0.75 - t) * 6) * Math.sin((t - 0.75) * 22) * 6 : 0;
       zoom(s, x, y, mixn(1.02, 1.14, t / 2.5), () => {
         forge(s, 110, t, 0.74); s.glow(x + 120, y, 200, '#5a8ad0', 0.5);
-        const hx = mixn(x - 240, x + 40, got); s.sprite('posters', POSTERS['mao_dele'], 0, hx, y + 34 + hit); s.sprite('posters', POSTERS['mao_dela'], 1, x - 42, mixn(y - 74, y + 26, fall) + hit, { gray: 1, tint: COLD, tk: 0.35 }); s.sprite('posters', POSTERS['mao_dele_dedos'], 0, hx, y + 34 + hit);
+        clasp(s, mixn(x - 300, x, got), x, mixn(y - 90, y + 14, fall) + hit, got > 0.95 ? 2 : 0, {}, { gray: 1, tint: COLD, tk: 0.35 }, mixn(y + 4, y + 14, got) + hit);
         for (let i = 0; i < 36; i++) { const q = (t * 0.17 + rnd(i)) % 1; s.dot(x - 300 + rnd(i + 4) * 600, y - 130 + q * 270, 2 + rnd(i + 2) * 3, i % 2 ? '#c8d4ec' : '#8a86a0', 0.7 * Math.sin(q * 3.14)); }
       });
     },

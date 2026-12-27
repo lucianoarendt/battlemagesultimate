@@ -2,6 +2,7 @@ import { sfx } from '../audio/sfx.ts';
 import { POSTERS, PROPS } from '../render/assets.ts';
 import { type Cine, type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { eyes, mageCard } from './mage-card.ts';
+import { priced, valley, vigil } from './vale-cenas.ts';
 
 /** Folhas que as cenas da Cripta usam, além das que o jogo já abriu. */
 export const NIGHT = ['cena_noite_ceu', 'cena_noite_longe', 'cena_noite_perto', 'cena_noite_frente', 'foes', 'posters'] as const;
@@ -28,10 +29,11 @@ function vault(s: Cine, light: string, k: number, x: number): void {
 
 /** Chegada à dungeon: a noite, os saqueadores e o nome do capítulo. */
 const arrival: Shot[] = [
+  ...valley(),
   {
-    secs: 7.6, fadeIn: 1.4, cues: [[0.2, () => sfx('bell')], [4.2, () => sfx('omen')]],
-    lines: [[1.1, 'Faz mil anos que ninguém sobe esta colina.', 4], [4.2, 'No vale, a Companhia Caldeira queima almas para girar engrenagens.', 7.4]],
-    draw(s, t) { const k = ease(span(t, 0, 7.6)); zoom(s, s.W / 2, s.H / 2, mixn(1.14, 1, k), () => night(s, k * 110)); },
+    secs: 6.6, fadeIn: 0.6, cues: [[0.2, () => sfx('bell')], [3.4, () => sfx('omen')]],
+    lines: [[0.7, 'Faz mil anos que ninguém sobe esta colina, onde dorme a alma mais velha de todas.', 6.2]],
+    draw(s, t) { const k = ease(span(t, 0, 6.6)); zoom(s, s.W / 2, s.H / 2, mixn(1.14, 1, k), () => night(s, k * 110)); },
   },
   {
     secs: 6.4, fadeOut: 0.15, cues: [[3.1, () => sfx('fuse')], [4.4, () => { sfx('boom'); sfx('thud'); }]],
@@ -76,21 +78,12 @@ const awakening: Shot[] = [
       s.souls(t, burst ? 60 : 12, x - 60, x + 60, y - 20, burst ? 330 : 130); s.flash(burst ? 1 - span(t, 6.6, 7.1) : 0, '#8fc0ff');
     },
   },
-  ...mageCard('necromante', { kicker: 'Desperta', epithet: 'O Primeiro Mago', says: 'Não lembro meu nome. Mas lembro que esta porta abria para fora.' }),
+  ...mageCard('necromante', { kicker: 'Desperta', epithet: 'O Primeiro Mago', says: 'Esqueci o meu nome, mas não que esta porta abria para fora.' }),
 ];
 
-/** O Carcereiro, de baixo para cima. */
+/** O Carcereiro: mil anos parado, e o passo que o acorda. */
 const jailer: Shot[] = [
-  {
-    secs: 6.6, fadeOut: 0.05, cues: [[0.3, () => sfx('chain')], [1.3, () => sfx('thud')], [2.4, () => sfx('keys')], [3.6, () => sfx('chain')]],
-    lines: [[0.5, 'Foi posto aqui para vigiar um morto que, em mil anos, nunca lhe deu motivo para se levantar.', 6.4]],
-    draw(s, t) {
-      const k = ease(span(t, 0.6, 6.2)), y = mixn(s.H * 0.66, s.H + 96, k), x = s.W * 0.52 - k * 14;
-      vault(s, '#2f8f94', 0.55, x); s.glow(x + 6, y - 170, 190, '#4fd6c8', 0.5 + 0.15 * Math.sin(t * 5));
-      s.sprite('posters', POSTERS['carcereiro'], 0, x, y, { tint: '#05060c', tk: mixn(0.72, 0.2, k) });
-      s.souls(t, 20, x - 70, x + 70, y - 100, 240, ['#d6fff6', '#4fd6c8', '#1f7a86']);
-    },
-  },
+  vigil((s, k, x) => vault(s, '#2f8f94', k, x)),
   {
     secs: 4.2, fadeIn: 0.02, fadeOut: 0.35, cues: [[0.1, () => { sfx('growl'); sfx('quake'); }]],
     title: { at: 0.55, until: 4.2, place: 'baixo', kicker: 'Guarda o que nunca deveria sair', name: 'O Carcereiro', color: '#4fd6c8' },
@@ -122,8 +115,8 @@ const HERO_X = 150, CLIFF_Y = 318;
 /** O portão se abre, o mundo mudou, e alguém percebeu. */
 const escape: Shot[] = [
   {
-    secs: 6, fadeOut: 0.7, cues: [[0.4, () => sfx('gate')], [1.1, () => sfx('quake')], [2.6, () => sfx('altar')]],
-    lines: [[1.6, 'As almas que ele guardava passaram primeiro. Eram muitas.', 5.4]],
+    secs: 7, fadeOut: 0.7, cues: [[0.4, () => sfx('gate')], [1.1, () => sfx('quake')], [2.6, () => sfx('altar')]],
+    lines: [[1.1, 'As almas que ele guardava passaram primeiro, e uma noite inteira não bastou para contá-las.', 6.6]],
     draw(s, t) {
       const x = s.W / 2, w = ease(span(t, 0.8, 4.4)) * s.W * 0.24, top = s.H * 0.16, { g } = s;
       g.fillStyle = '#07060d'; g.fillRect(0, 0, s.W, s.H);
@@ -137,13 +130,14 @@ const escape: Shot[] = [
     },
   },
   {
-    secs: 8.4, fadeIn: 0.9, cues: [[0.3, () => sfx('bell')]],
-    lines: [[1.4, 'Mil anos depois, o mundo ainda estava lá.', 4.3], [4.6, 'Só que alguém tinha colocado preço nele.', 8]],
-    draw(s, t) { const k = ease(span(t, 1, 8.4)), x = k * 120; dawn(s, x); const pan = Math.max(0, Math.min(760 - s.W, x * 1.15)); s.mage('necromante', 'idle', t * 5, HERO_X - pan, s.H - 400 + CLIFF_Y + 1, { dir: 2, tint: '#2a1230', tk: 0.25 }); },
+    secs: 4.6, fadeIn: 0.9, fadeOut: 0.3, cues: [[0.3, () => sfx('bell')]],
+    lines: [[1.2, 'Adormeceu num mundo que era de todos,', 4.5]],
+    draw(s, t) { const k = ease(span(t, 0.6, 4.6)), x = k * 70; dawn(s, x); const pan = Math.max(0, Math.min(760 - s.W, x * 1.15)); s.mage('necromante', 'idle', t * 5, HERO_X - pan, s.H - 400 + CLIFF_Y + 1, { dir: 2, tint: '#2a1230', tk: 0.25 }); },
   },
+  priced((s, x) => { s.layer('aurora_ceu', x * 0.4); s.layer('aurora_longe', x); }),
   {
-    secs: 5.8, fadeOut: 0.5, cues: [[0.3, () => sfx('fuse')], [1.2, () => sfx('thud')], [2.2, () => sfx('thud')], [3.4, () => sfx('roots')]],
-    lines: [[0.5, 'As máquinas comem a floresta pela beirada.', 3.1], [3.4, 'E, no meio das árvores, uma luz verde se recusa a apagar.', 5.6]],
+    secs: 7, fadeOut: 0.5, cues: [[0.3, () => sfx('fuse')], [1.2, () => sfx('thud')], [2.2, () => sfx('thud')], [3.4, () => sfx('roots')]],
+    lines: [[0.4, 'As máquinas comem a floresta pela beirada, mas no meio das árvores uma luz verde se recusa a apagar.', 6.8]],
     draw(s, t) {
       const pan = Math.min(120, 760 - s.W), y = s.H - 400;
       zoom(s, mixn(545, 602, ease(span(t, 2.9, 4.4))) - pan, y + mixn(276, 266, ease(span(t, 2.9, 4.4))), 2.05, () => {

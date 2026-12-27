@@ -20,7 +20,7 @@ function lantern(s: Cine, t: number, x: number, y: number, f: number, k: number,
 const arrival: Shot[] = [
   { // o caminho de todo inverno
     secs: 8.8, fadeIn: 1.2, fadeOut: 0.4, cues: [[0.6, () => sfx('memory')], [2, () => sfx('thud')], [3.4, () => sfx('thud')], [4.8, () => sfx('thud')]],
-    lines: [[0.9, 'Todo inverno, ela atravessa o lago.', 3.9], [4.4, 'Vem ouvir um assobio que deixou guardado no gelo.', 8.4]],
+    lines: [[0.9, 'Todo inverno, ela atravessa o lago', 3.9], [4.4, 'para ouvir um assobio que deixou guardado no gelo.', 8.4]],
     draw(s, t) {
       const x = mixn(-40, s.W * 0.52, span(t, 0, 8.8)), y = s.H - 46; look(s, mixn(s.W * 0.42, x + 50, ease(span(t, 2, 8.8))), s.H * 0.56, mixn(1.12, 1.4, ease(t / 8.8)), () => {
         ruins(s, 80 + t * 5); shade(s, 0.28); for (let px = -30; px < x - 14; px += 26) { s.dot(px, y + 1 + ((px / 26) & 1) * 5, 5, '#2a5478', 0.55); } // as pegadas
@@ -70,7 +70,7 @@ const arrival: Shot[] = [
   },
   {
     secs: 4.6, fadeIn: 0.3, fadeOut: 0.5, cues: [[0.35, () => sfx('versus')], [0.5, () => sfx('ice')]],
-    title: { at: 0.35, until: 4.6, kicker: 'Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo guardava tudo. Até agora.', color: '#8ccbe6' },
+    title: { at: 0.35, until: 4.6, kicker: 'Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo lembrava por todos, até começar a pingar.', color: '#8ccbe6' },
     draw(s, t) { beam(s, s.W / 2, 30 + t * 6, 130 + t * 30, '#2f6a94', 0.7); flakes(s, t * 1.5, 120, { soot: 0.5 }); },
   },
   { // o fogo pisa no gelo
@@ -110,7 +110,7 @@ const meeting: Shot[] = [
       }); flakes(s, t, 24, { size: 0.7 });
     },
   },
-  ...mageCard('nivea', { kicker: 'O luto que ele não chorou', epithet: 'A Última Geada', says: 'Está tudo aqui. Eu não mexi em nada.', calm: true }),
+  ...mageCard('nivea', { kicker: 'O luto que ele não chorou', epithet: 'A Última Geada', says: 'Está tudo aqui, do jeito que você deixou.', calm: true }),
 ];
 
 const NAMES = [[0.8, '— Anselmo. Fazia pão de madrugada.', 3.4], [3.8, '— Teresa. Ria antes de contar a piada.', 6.6], [7, '— Um menino. Não deu tempo de ter nome.', 10]] as const;

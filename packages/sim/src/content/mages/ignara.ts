@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const ignara: MageDef = {
   id: 'ignara', name: 'Ignara', title: 'A Forja Viva',
-  lore: 'Nasceu na boca do vulcão. O cabelo nunca apagou.',
+  lore: 'Nasci na boca do vulcão com o cabelo pegando fogo, e nunca vi motivo para apagar!',
   color: '#e8622c', magic: '#ff9a3d', speed: 166, manaRegen: 15, prefer: 200,
   abilities: [
     {

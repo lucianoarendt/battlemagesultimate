@@ -30,7 +30,7 @@ const rescue: Shot[] = [
         hall(s, 130, 0.25); s.glow(x - 40, s.H * 0.5, 260 * melt, '#ff9a3d', melt * 0.9);
         if (open < 0) { cased(s, t, x + buzz, y, k, melt); cracks(s, x - 34, s.H * 0.52, span(t, 2.4, BREAK), 150, 12, 1); } else s.glow(x, s.H * 0.5, 210, '#ffd7a0', 0.8 * Math.exp(-open));
         if (run < 1) for (let i = 0; i < 30; i++) flameAt(s, t + i, ix - 40 - rnd(i) * 160, y - rnd(i + 3) * 190, 0.9 * (1 - rnd(i)));
-        s.poster('ignara', run < 1 ? t * 15 : 3, ix + (t > 0.75 ? Math.sin(t * 5) * 1.5 : 0), y - (run < 1 ? Math.abs(Math.sin(t * 16)) * 10 : 0), { anim: 'enter', k }); if (open >= 0) s.poster('nivea', t * 3, x - 14, y, { k });
+        s.poster('ignara', run < 1 ? t * 15 : 3, ix + (t > 0.75 ? Math.sin(t * 5) * 1.5 : 0), y - (run < 1 ? Math.abs(Math.sin(t * 16)) * 10 : 0), { anim: 'enter', k }); if (open >= 0) { s.poster('nivea', t * 3, x - 14, y, { k }); prop(s, 'abraco', 0, x - 14, y, { k }); }
         for (let i = 0; i < 4; i++) steam(s, x - 60 + i * 40, s.H * 0.6, (t * 0.7 + i * 0.33) % 1.3 + (t < 1.2 || open > 1 ? 9 : 0), 12);
         shards(s, x, s.H * 0.45, open, 90, 460, 17);
       });
@@ -42,7 +42,7 @@ const rescue: Shot[] = [
     lines: [[1.5, '— Você está quente.', 4.4]],
     draw(s, t) {
       const x = s.W * 0.56, y = s.H - 4, k = 1.4, lean = ease(span(t, 3, 4.6)); look(s, x - 30, s.H * 0.48, mixn(1.02, 1.12, ease(t / 5.4)), () => {
-        hall(s, 130, 0.35); s.glow(x - 40, s.H * 0.5, 250, '#ffb060', 0.65 + 0.1 * Math.sin(t * 2)); s.poster('ignara', 3, x - 112 + Math.sin(t * 2) * 1.5, y, { anim: 'enter', k }); s.poster('nivea', t * 2.4, x - 4 - lean * 12, y, { k }); });
+        hall(s, 130, 0.35); s.glow(x - 40, s.H * 0.5, 250, '#ffb060', 0.65 + 0.1 * Math.sin(t * 2)); s.poster('ignara', 3, x - 112 + Math.sin(t * 2) * 1.5, y, { anim: 'enter', k }); s.poster('nivea', t * 2.4, x - 4 - lean * 12, y, { k }); prop(s, 'abraco', 0, x - 6 - lean * 5 + Math.sin(t * 2) * 1.5, y, { k }); });
       for (let i = 0; i < 26; i++) { const q = (t * 0.12 + rnd(i)) % 1, near = clamp01(1.3 - q * 1.5); s.dot(rnd(i + 5) * s.W + Math.sin(t + i) * 10, q * s.H * 0.9, 5 * near, '#ffffff', near * 0.9); } // a neve derrete antes de chegar às duas
     },
   },

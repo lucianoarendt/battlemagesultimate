@@ -1,5 +1,5 @@
 import { sfx } from '../audio/sfx.ts';
-import { PROPS } from '../render/assets.ts';
+import { POSTERS, PROPS } from '../render/assets.ts';
 import { type Cine, type Shot, clamp01, ease, mixn, rnd, span } from '../ui/cine.ts';
 import { beam, zoom } from './cripta-cenas.ts';
 import { MOR } from './mor-cenas.ts';
@@ -91,26 +91,43 @@ const arrival: Shot[] = [
 
 const caged = (s: Cine, x: number, y: number, t: number, o: { k: number; open?: boolean }): void => { s.glow(x, y - 100, 170, '#7dff8a', 0.55 + 0.15 * Math.sin(t * 3)); s.sprite('props', PROPS['jaula'], 0, x, y, { k: o.k }); s.mage('roberson', 'idle', t * 5, x, y - 6 * o.k, { dir: 0, k: o.k * 0.9 }); s.sprite('props', PROPS['jaula_grade'], o.open ? 1 : 0, x, y, { k: o.k }); };
 const meeting: Shot[] = [
+  { // Mensagem: a morte continua chegando ao rio, e quem a levava não está lá. A barca puxa a corrente, e o lampião dela se apaga.
+    secs: 8, fadeIn: 0.5, fadeOut: 0.5, cues: [[0.4, () => sfx('splash')], [2.2, () => sfx('chain')], [4.4, () => sfx('chain')], [6.2, () => sfx('omen')]],
+    lines: [[1.6, 'Desde que acorrentaram o barqueiro, a margem se enche de almas que não têm como atravessar.', 7.7]],
+    draw(s, t) {
+      const { g, W, H } = s, who = ['alma_cervo', 'alma_raposa', 'alma_carvalho'] as const, dim = 1 - ease(span(t, 4.6, 6.6)), tug = Math.sin(t * 1.4), bx = W * 0.74 + tug * 9, by = H * 0.72 + Math.sin(t * 2) * 2, px = W * 0.94, py = H * 0.6;
+      zoom(s, mixn(W * 0.5, W * 0.54, ease(t / 8)), H * 0.56, mixn(1.02, 1.14, ease(t / 8)), () => {
+        river(s, 90 - ease(t / 8) * 30); g.save(); g.globalAlpha = 0.45; g.fillStyle = '#081018'; g.fillRect(-60, -60, W + 120, H + 120); g.restore();
+        s.glow(bx, by - 30, 110, '#7dff8a', 0.6 * dim); s.sprite('posters', POSTERS['barca'], 0, bx, by, { k: 0.86, tint: '#0a1418', tk: 0.55 - dim * 0.35 }); // vazia
+        for (let i = 0; i <= 12; i++) { const q = i / 12, cx = mixn(bx + 40, px, q), cy = mixn(by - 12, py, q) + Math.sin(q * 3.14) * (15 - tug * 11); s.dot(cx, cy, i % 2 ? 5 : 8, i % 2 ? '#8d92a6' : '#5c6072'); } g.fillStyle = '#2a2018'; g.fillRect(px - 6, py - 26, 13, 60); g.fillStyle = '#c8a040'; g.fillRect(px - 9, py - 6, 19, 6);
+        g.fillStyle = '#0b120e'; g.beginPath(); g.moveTo(-60, H * 0.64); g.quadraticCurveTo(W * 0.3, H * 0.64, W * 0.5, H * 0.8); g.lineTo(W * 0.62, H + 60); g.lineTo(-60, H + 60); g.fill();
+        for (let i = 0; i < 26; i++) { // chegam sem parar, e ninguém sai
+          const row = i % 3, n = Math.floor(i / 3), k = 0.9 + row * 0.35, stop = W * (0.46 - n * 0.055) + row * 16, x = mixn(-70 - n * 30, stop, ease(clamp01((t + 3.4 - n * 0.75 - row * 0.2) / 3))), y = H * 0.7 + row * 20 + Math.max(0, x - W * 0.3) * 0.16 + Math.sin(t * 2 + i) * 1.5; s.glow(x, y - 18 * k, 26 * k, '#6fe0b0', 0.4); s.sprite('props', PROPS[who[(i + row) % 3]!], (t * 4 + i) % 4, x, y, { k, alpha: 0.88 });
+        }
+      });
+      const low = g.createLinearGradient(0, H * 0.7, 0, H * 0.86); low.addColorStop(0, 'rgba(4,10,12,0)'); low.addColorStop(1, 'rgba(4,10,12,0.85)'); g.fillStyle = low; g.fillRect(0, H * 0.7, W, H * 0.3); // a fila some no escuro, e a frase se lê
+    },
+  },
   {
-    secs: 10, fadeOut: 0.12, cues: [[0.4, () => sfx('chain')], [2.2, () => sfx('fuse')], [4.6, () => sfx('chain')]],
-    lines: [[0.5, 'Desde que acorrentaram o barqueiro, a margem se enche de almas que não têm como atravessar.', 6], [6.3, '— Você veio andando, velho amigo. Então ainda não é a sua travessia.', 9.8]],
-    draw(s, t) { const x = s.W * 0.56, k = ease(span(t, 0, 10)); zoom(s, x, s.H * 0.58, mixn(1, 1.25, k), () => { mill(s, x, '#6a9a4a', 0.75); beam(s, x, 40, 120, '#2f8f4a', 0.5); caged(s, x + Math.sin(t * 1.3) * 3, s.H - 44, t, { k: 2 }); s.mage('necromante', 'idle', t * 5, s.W * 0.2, s.H - 38, { dir: 2, k: 2, tint: '#0a120a', tk: 0.3 }); }); s.souls(t, 24, x - 90, x + 90, s.H - 60, 230, SOULS); },
+    secs: 5.4, fadeIn: 0.4, fadeOut: 0.12, cues: [[0.4, () => sfx('chain')], [2.2, () => sfx('fuse')]],
+    lines: [[0.8, '— Você veio andando, velho amigo, então ainda não é a sua travessia.', 5.1]],
+    draw(s, t) { const x = s.W * 0.56, k = ease(span(t, 0, 5.4)); zoom(s, x, s.H * 0.58, mixn(1, 1.25, k), () => { mill(s, x, '#6a9a4a', 0.75); beam(s, x, 40, 120, '#2f8f4a', 0.5); caged(s, x + Math.sin(t * 1.3) * 3, s.H - 44, t, { k: 2 }); s.mage('necromante', 'idle', t * 5, s.W * 0.2, s.H - 38, { dir: 2, k: 2, tint: '#0a120a', tk: 0.3 }); }); s.souls(t, 24, x - 90, x + 90, s.H - 60, 230, SOULS); },
   },
   ...mageCard('roberson', { kicker: 'Nunca deixou uma alma na margem', epithet: 'O Barqueiro', says: 'Nunca mandei na mata, mas ouvi as súplicas de tudo que nela perece, e agora que a súplica é minha, é ela quem me ouve.' }),
 ];
 const rescue: Shot[] = [
   {
-    secs: 4.6, fadeOut: 0.08, cues: [[0.3, () => sfx('roots')], [1.4, () => sfx('roots')], [2.6, () => { sfx('quake'); sfx('crystal'); }]],
-    lines: [[0.2, 'Ele não chamou. As raízes vieram assim mesmo.', 2.6]],
+    secs: 6, fadeOut: 0.08, cues: [[0.3, () => sfx('roots')], [1.6, () => sfx('roots')], [2.9, () => sfx('roots')], [4.2, () => { sfx('quake'); sfx('crystal'); }]],
+    lines: [[0.2, 'Ele não chamou ninguém, mas a raiz conhece a voz de quem a escutou.', 4.2]],
     draw(s, t) {
-      const x = s.W * 0.5, y = s.H - 40, open = t >= 2.6; mill(s, x, open ? '#9be878' : '#6a9a4a', open ? 1 : 0.75); caged(s, x + (t > 1.6 && !open ? Math.sin(t * 70) * 3 : 0), y, t, { k: 2, open });
-      for (let i = 0; i < 8; i++) vine(s, i % 2 ? s.W + 10 : -10, s.H * (0.1 + rnd(i) * 0.85), x + (i % 2 ? 60 : -60) * (0.6 + rnd(i + 4) * 0.7), y - 30 - rnd(i + 20) * 190, ease(span(t, 0.3 + i * 0.12, 2.3)), i, 10);
-      if (open) { if (t < 2.65) s.shake(1); const q = span(t, 2.6, 4); for (let i = 0; i < 26; i++) { const a = rnd(i) * 6.28; s.dot(x + Math.cos(a) * q * 330, y - 110 + Math.sin(a) * q * 230 + q * q * 90, 11 * (1 - q * 0.5), i % 3 ? '#8d92a6' : '#d9a23a', 1 - q); } s.flash(1 - span(t, 2.6, 3.1), '#c8ff9a'); }
+      const x = s.W * 0.5, y = s.H - 40, open = t >= 4.2; mill(s, x, open ? '#9be878' : '#6a9a4a', open ? 1 : 0.75); caged(s, x + (t > 2.8 && !open ? Math.sin(t * 70) * 3 : 0), y, t, { k: 2, open });
+      for (let i = 0; i < 8; i++) vine(s, i % 2 ? s.W + 10 : -10, s.H * (0.1 + rnd(i) * 0.85), x + (i % 2 ? 60 : -60) * (0.6 + rnd(i + 4) * 0.7), y - 30 - rnd(i + 20) * 190, ease(span(t, 0.3 + i * 0.12, 3.8)), i, 10);
+      if (open) { if (t < 4.25) s.shake(1); const q = span(t, 4.2, 5.6); for (let i = 0; i < 26; i++) { const a = rnd(i) * 6.28; s.dot(x + Math.cos(a) * q * 330, y - 110 + Math.sin(a) * q * 230 + q * q * 90, 11 * (1 - q * 0.5), i % 3 ? '#8d92a6' : '#d9a23a', 1 - q); } s.flash(1 - span(t, 4.2, 4.7), '#c8ff9a'); }
     },
   },
   {
-    secs: 9.6, fadeIn: 0.1, cues: [[0.2, () => sfx('memory')]],
-    lines: [[3.1, '— Tem gente na margem desde o primeiro machado. Preciso de mãos.', 5.9], [6.1, '— As minhas só sabem chamar os mortos de volta.', 8.1], [8.2, '— Hoje servem.', 9.5]],
+    secs: 12.4, fadeIn: 0.1, cues: [[0.2, () => sfx('memory')]],
+    lines: [[3.1, '— Há quem me espere na margem desde o primeiro machado, e eu só tenho duas mãos.', 7.9], [8.1, '— As minhas só sabem chamar os mortos de volta.', 11], [11.1, '— Hoje servem.', 12.3]],
     title: { at: 0.2, until: 2.9, kicker: 'Agora são dois', name: 'Roberson', sub: 'Troque de mago quando quiser. Quem você solta continua lutando.', color: '#7dff8a' },
     draw(s, t) { mill(s, s.W / 2, '#9be878', 0.9); beam(s, s.W / 2, 90, 200, '#2f8f4a', 0.6); const k = ease(span(t, 0, 0.7)); s.poster('necromante', t * 4, mixn(-120, s.W * 0.2, k), s.H + 26, { k: 1.1 }); s.poster('roberson', t * 4, mixn(s.W + 120, s.W * 0.8, k), s.H + 26, { k: 1.1, flip: true }); s.souls(t, 40, 0, s.W, s.H, s.H, SOULS); },
   },
@@ -120,7 +137,7 @@ const rescue: Shot[] = [
 const plea: Shot[] = [
   {
     secs: 6, fadeIn: 0.1, fadeOut: 0.1, cues: [[0.2, () => sfx('fire')], [3.2, () => sfx('memory')]],
-    lines: [[0.5, '— Ouvi o último pedido de tudo o que já viveu.', 2.9], [3.2, '— Ninguém nunca perguntou o meu.', 5.8]],
+    lines: [[0.5, '— Ouvi a última súplica de tudo o que já viveu,', 2.9], [3.2, 'e nunca ninguém quis saber qual seria a minha.', 5.8]],
     draw(s, t) { const { g } = s; g.fillStyle = '#160604'; g.fillRect(0, 0, s.W, s.H); for (let i = 0; i < 90; i++) { const q = (t * (0.4 + rnd(i) * 0.5) + rnd(i + 3)) % 1; s.dot(rnd(i + 50) * s.W, s.H - q * s.H * 0.8, 26 * (1 - q), ['#ff8a2a', '#c2380f', '#ffd76b'][i % 3]!, 0.75 * (1 - q)); } s.glow(s.W / 2, s.H, s.W * 0.6, '#ff6a1a', 0.7); s.poster('roberson', 0, s.W / 2, s.H + 56 - t * 3, { k: 1.5, tint: '#120604', tk: mixn(0.85, 0.35, span(t, 3, 5)) }); s.glow(s.W / 2, s.H * 0.4, 120, '#7dff8a', span(t, 3, 5)); g.fillStyle = '#0b0a10'; for (let i = 0; i < 7; i++) g.fillRect(s.W * (i / 6) - 7, 0, 14, s.H); },
   },
   eyes('roberson', 1.5), MOR.breakout,
@@ -129,10 +146,10 @@ const plea: Shot[] = [
 const ending: Shot[] = [
   MOR.collapse,
   {
-    secs: 9, fadeIn: 0.9, fadeOut: 0.6, cues: [[0.4, () => sfx('splash')], [2.8, () => sfx('memory')], [6.4, () => sfx('splash')]],
-    lines: [[0.8, 'Naquela noite, a barca fez todas as viagens que devia.', 3.6], [3.9, '— O que ficou por fazer?', 5.7], [5.9, 'O cervo pediu que alguém lembrasse o caminho da nascente. Ele prometeu.', 8.9]],
+    secs: 12.2, fadeIn: 0.9, fadeOut: 0.6, cues: [[0.4, () => sfx('splash')], [3.6, () => sfx('memory')], [7.4, () => sfx('splash')]],
+    lines: [[0.8, 'Naquela noite, a barca fez todas as viagens que devia.', 4], [4.2, '— O que ficou por fazer?', 6], [6.2, 'O cervo pediu que alguém lembrasse o caminho da nascente, e agora o rio inteiro o sabe de cor.', 11.9]],
     draw(s, t) {
-      const go = ease(span(t, 2.6, 9)), x = mixn(s.W * 0.36, s.W * 0.7, go), y = s.H - 76 - go * 22 + Math.sin(t * 2) * 2; river(s, 40);
+      const go = ease(span(t, 2.6, 12)), x = mixn(s.W * 0.36, s.W * 0.7, go), y = s.H - 76 - go * 22 + Math.sin(t * 2) * 2; river(s, 40);
       const who = ['alma_raposa', 'alma_carvalho', 'alma_cervo'] as const; who.forEach((id, i) => { const b = ease(span(t, 0.8 + i * 0.6, 1.8 + i * 0.6)), k = mixn(1.5, 1.2, go); s.sprite('props', PROPS[id], t * 4 % 4, mixn(s.W * (0.04 + i * 0.07), x - 46 + i * 24, b), mixn(s.H - 50 + i * 5, y - 10, b) - Math.sin(b * 3.14) * 40, { k, alpha: 0.85 }); });
       s.mage('roberson', 'idle', t * 5, x + 26, y, { dir: 2, k: mixn(2, 1.5, go) }); s.mage('necromante', 'idle', t * 4, s.W * 0.08, s.H - 30, { dir: 3, k: 2, tint: '#12202a', tk: 0.25 });
       s.souls(t, 30, x - 60, x + 40, y + 8, 120, SOULS); s.glow(x, y - 30, 90, '#7dff8a', 0.5);

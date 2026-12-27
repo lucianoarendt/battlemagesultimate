@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const necromante: MageDef = {
   id: 'necromante', name: 'Necromante', title: 'O Primeiro Mago',
-  lore: 'Manto cor de sangue, olhar de quem já morreu uma vez. O orbe azul é o mesmo de sempre.',
+  lore: 'Já morri uma vez, e de lá só trouxe o manto cor de sangue e este orbe, que ainda é o mesmo.',
   color: '#9d2a25', magic: '#6fb7ff', speed: 160, manaRegen: 15, prefer: 250,
   abilities: [
     {

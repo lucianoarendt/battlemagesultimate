@@ -2,7 +2,7 @@ import type { MageDef } from '../types.ts';
 
 export const roberson: MageDef = {
   id: 'roberson', name: 'Roberson', title: 'O Barqueiro Corcunda',
-  lore: 'Leva embora as almas de tudo o que é vivo e atende a última súplica de cada uma. Por isso, quando ele pede, a natureza escuta.',
+  lore: 'Levo as almas de tudo o que é vivo e ouço a última súplica de cada uma, e por isso a natureza ouve as minhas.',
   color: '#c9c9c9', magic: '#5fc77b', speed: 164, manaRegen: 16, prefer: 220, sails: true,
   abilities: [
     {

@@ -104,7 +104,7 @@ const FALLS = { verga: 1.6, chamines: 2.3, cabine: 3, helice: 1.1, proa: 3.9, ca
 /** A queda: o lago fecha a mão, o casco parte, e o que ele tinha engolido volta. */
 const collapse: Shot = {
   secs: 10.6, fadeIn: 0.3, fadeOut: 0.8, cues: [[0.2, () => sfx('ice')], [1, () => sfx('gate')], ...Object.values(FALLS).map((at) => [at, () => { sfx('thud'); sfx('ice'); }] as const), [4.4, () => { sfx('boom'); sfx('ice'); }], [5, () => sfx('splash')], [6.6, () => sfx('crystal')], [7.6, () => sfx('crystal')]],
-  lines: [[6.2, 'O frio voltou para o lago. Quase tudo voltou com ele.', 10.2]],
+  lines: [[6.2, 'Quando o frio voltou para o lago, quase tudo voltou com ele.', 10.2]],
   draw(s, t) {
     const x = s.W * 0.47, y = s.H - 60, split = t - 4.4, grip = ease(span(t, 0, 1.2)), quiet = ease(span(t, 5.4, 7)), out = span(t, 1, 4.4);
     look(s, s.W / 2, s.H * 0.62, mixn(1.3, 1, ease(span(t, 4, 6.2))), () => {

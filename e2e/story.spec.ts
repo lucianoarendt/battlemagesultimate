@@ -59,7 +59,7 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
 async function enter(page: Page, dungeon: 'floresta' | 'vulcao' | 'ruinas' | 'torre', at: string, col: number, row: number, solto = true): Promise<string[]> {
   const rooms = DUNGEONS[dungeon].rooms, map = MAPS[dungeonMap(dungeon)], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
   const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: solto ? pick('cage', 'letter', 'sprout') : pick('letter', 'sprout'), frag: 0, uc: 0, duo: true };
-  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4].slice(0, { floresta: 1, vulcao: 2, ruinas: 3, torre: 4 }[d]), seen: ['chefe', 'metade'].map((m) => ({ floresta: 'floresta:', vulcao: 'vulcao2:', ruinas: 'gelo2:', torre: '' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
+  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4].slice(0, { floresta: 1, vulcao: 2, ruinas: 3, torre: 4 }[d]), seen: ['chefe', 'metade'].map((m) => ({ floresta: 'floresta4:', vulcao: 'vulcao4:', ruinas: 'gelo4:', torre: 'torre4:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(true);
   return errors;
 }
@@ -69,7 +69,7 @@ test('floresta: cada alma diz a sua última súplica', async ({ page }, info) =>
   const errors = await forest(page, 'beira', 27, 26), at = DUNGEONS.floresta.rooms.findIndex((r) => r.id === 'beira');
   await page.evaluate((i) => { const s = (window as unknown as Debug).bm.session!.state, st = s.story!; s.sums = []; s.zones = []; st.rooms[i] = 1; st.at = i; st.wave = 9; }, at);
   const gift = page.locator('.oferta'); await expect(gift).toContainText('O que ficou por fazer?', { timeout: 10_000 }); await expect.poll(async () => (await state(page))!.story!.offer![0]!.v).toBe(0);
-  for (const [i, plea] of ['última coisa seja dada', 'tentei cair devagar', 'tem medo de água'].entries()) {
+  for (const [i, plea] of ['última coisa fosse dada', 'tentei cair devagar', 'tem medo de água'].entries()) {
     await page.evaluate((n) => { const s = (window as unknown as Debug).bm.session!.state, o = s.story!.offer![n]!; Object.assign(s.mages[0], { x: o.x, y: o.y + 54 }); }, i);
     await expect(gift).toContainText(plea); await page.screenshot({ path: info.outputPath(`suplica-${i}.png`) });
   }

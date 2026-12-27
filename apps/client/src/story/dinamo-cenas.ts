@@ -39,7 +39,7 @@ const awakening: Shot[] = [
     },
   },
   { // o Voltaire escolhe o lugar
-    secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu o lugar.', 2.8], [3, '— Hoje escolho eu.', 5]],
+    secs: 5.2, fadeIn: 0.1, fadeOut: 0.08, cues: [[1.2, () => sfx('omen')], [3.9, clap]], lines: [[0.4, '— Sete vezes o céu escolheu onde cair,', 2.8], [3, 'e hoje quem escolhe sou eu.', 5]],
     draw(s, t) { const x = s.W * 0.36, k = fade(t, 3.9, 0.6); look(s, s.W / 2, s.H / 2, 1 + t * 0.012, () => { summit(s, 180, 0.35); s.glow(x, s.H * 0.5, 170, '#ffe95e', 0.3 + k * 0.6); if (k > 0) bolt(s, [x + 90, -30], [x + 118, s.H - 40], k, Math.floor(t * 12), 5); s.poster('voltaire', t * 5, x, s.H + 26, { k: 1.3 }); }); rain(s, t, 100); if (k > 0.9) s.shake(0.9); s.flash(k * 0.5, '#fff3a0'); },
   },
   { // o vidro se acende na cara de quem assiste
@@ -124,12 +124,10 @@ const FALL: Readonly<Partial<Record<DynLimb, number>>> = { coroa: 1.2, bobina_d:
 const collapse: Shot = {
   secs: 10.4, fadeIn: 0.3, fadeOut: 0.5, cues: [[0.2, () => sfx('fuse')], ...Object.values(FALL).map((at) => [at, () => { sfx('thud'); sfx('block'); }] as const), [3.6, () => sfx('zap')], [4.6, () => sfx('type')], [5.8, () => { sfx('crystal'); sfx('boom'); }], [7, () => { sfx('boom'); sfx('quake'); }]],
   draw(s, t) {
-    const x = s.W * 0.52, y = s.H - 30, near = ease(span(t, 3.1, 4.4)) * (1 - ease(span(t, 6.2, 7))), burst = t - 5.8, L = (id: DynLimb, dx: number, spin: number): DynLoose => { const k = t - (FALL[id] ?? 99); return k <= 0 ? away(0, 0) : { x: dx * Math.min(1.4, k), y: Math.min(id === 'coroa' ? 170 : 60, 330 * k * k), a: spin * Math.min(1, k * 1.4), hide: k > 1.6 && id !== 'carro' }; };
+    const x = s.W * 0.52, y = s.H - 30, near = ease(span(t, 3.1, 4.4)) * (1 - ease(span(t, 7, 7.6))), burst = t - 5.8, L = (id: DynLimb, dx: number, spin: number): DynLoose => { const k = t - (FALL[id] ?? 99); return k <= 0 ? away(0, 0) : { x: dx * Math.min(1.4, k), y: Math.min(id === 'coroa' ? 170 : 60, 330 * k * k), a: spin * Math.min(1, k * 1.4), hide: k > 1.6 && id !== 'carro' }; };
     look(s, x, mixn(s.H * 0.52, y - 162, near), mixn(1.06, 2.5, near), () => {
       summit(s, 80, 0.25 + near * 0.3); if (t < 8.4) s.dynamo({ ...(t < 3 ? dynStuck(t) : DYN), t, bob: t > 6.6 ? (t - 6.6) ** 2 * 60 : Math.sin(t * 40) * (1 - near), nod: 0.12 + (t > 6.4 ? 0.4 : 0), broke: burst > 0 ? 2 : 1, rent: true, spear: 1, core: 0.8 * (1 - span(t, 5, 7)), coil: [0, 0], crown: 0.2, ruin: 1, glass: burst > 0 ? 0 : t < 3.6 ? 0.2 : 1, word: t < 3.6 ? '' : 'ELE ES', typed: (t - 4) / 1.5, loose: { coroa: L('coroa', 110, 2.2), bobina_d: L('bobina_d', 80, 1.4), bobina_e: L('bobina_e', -80, -1.4), escovas: L('escovas', 0, 0.3), gerador: L('gerador', -10, 0.5), cabeca: { x: 0, y: t > 6.4 ? Math.min(90, (t - 6.4) ** 2 * 260) : 0, a: t > 6.4 ? Math.min(0.5, (t - 6.4) * 0.8) : 0, hide: t > 7.4 } } }, x, y);
-      if (burst > 0 && burst < 1) { // por um instante, nos cacos, o reflexo de um elmo
-        const { g } = s, k = Math.sin(burst * 3.14), cy = y - 162; g.save(); g.globalAlpha = k * 0.85; g.fillStyle = '#0a0c14'; g.beginPath(); g.moveTo(x - 17, cy + 22); g.lineTo(x - 19, cy - 6); g.quadraticCurveTo(x - 16, cy - 24, x, cy - 26); g.quadraticCurveTo(x + 16, cy - 24, x + 19, cy - 6); g.lineTo(x + 17, cy + 22); g.fill(); g.strokeStyle = '#8a90a8'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#ff5a3a'; g.fillRect(x - 12, cy - 5, 24, 2); g.restore();
-      }
+      if (burst > 0 && burst < 1.4) { const k = Math.min(1, burst * 8, (1.4 - burst) * 3); s.glow(x, y - 160, 60, '#ffb060', 0.5 * k); prop(s, 'barao', 0, x, y - 162, { k: 0.4, alpha: k * 0.95 }); } // por um instante, nos cacos, quem estava do outro lado do vidro
       shards(s, x, y - 162, burst, 46, 170, 6); for (const [i, at] of Object.values(FALL).entries()) { sparks(s, x + (i % 2 ? 1 : -1) * 40, y - 70, t - at, 18, 150); steam(s, x + (i % 2 ? 1 : -1) * 30, y - 40, t - at, 10); } blast(s, x, y - 50, span(t, 7, 8.4), 150);
     });
     for (const at of Object.values(FALL)) if (t > at && t < at + 0.05) s.shake(0.5); if (t > 7 && t < 7.1) s.shake(1); s.flash(0.6 * fade(t, 7, 0.4), '#ffe95e'); rain(s, t, 60, 1 - span(t, 7, 9)); if (t > 7) s.souls(t, 20, 0, s.W, s.H, s.H, ['#ffffff', '#ffe95e', '#fff6b0']);

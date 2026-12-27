@@ -12,7 +12,7 @@ function perch(s: Cine, t: number, x: number, y: number, k: number, turn: number
 const meeting: Shot[] = [
   { // de costas para a porta, de pé na ponta do ferro
     secs: 8.4, fadeIn: 0.6, fadeOut: 0.05, cues: [[0.6, () => sfx('thunder')], [2.6, () => sfx('thud')], [5.2, () => sfx('zap')], [8, clap]],
-    lines: [[2.9, '— Desça daí. Esse ferro está vivo.', 5.2], [5.5, '— Eu sei. Estou contando quanto tempo ele aguenta.', 8.3]],
+    lines: [[2.9, '— Desça daí. Esse ferro está vivo.', 5.2], [5.5, '— Eu sei, e estou contando quanto tempo ele aguenta.', 8.3]],
     draw(s, t) {
       const x = s.W * 0.56, y = s.H - 40, px = mixn(-30, s.W * 0.2, ease(span(t, 0.8, 2.8))); look(s, mixn(x - 40, x - 20, t / 8), mixn(s.H * 0.4, s.H * 0.5, ease(span(t, 0, 3))), mixn(1.6, 1.08, ease(span(t, 0, 3))), () => {
         const away = fade(t, 0.6, 0.5); room(s, 380 - x, 0.1); bolt(s, [x + 90, -20], [x + 130, 230], away, 21, 2); s.glow(x, 130, 150, '#8a5cff', 0.35 + away * 0.6);
@@ -23,19 +23,19 @@ const meeting: Shot[] = [
   },
   { // o raio cai a um palmo. Ele nem se mexe; só depois olha para trás
     secs: 5.4, fadeIn: 0.03, fadeOut: 0.15, cues: [[0.1, () => sfx('judgment')], [2.4, () => sfx('omen')]],
-    lines: [[2.7, '— Seis segundos. Prometeram dez.', 5.1]],
+    lines: [[2.7, '— Seis segundos, e me prometeram dez.', 5.1]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H + 50, k = fade(t, 0.05, 1.3); look(s, x, s.H * 0.42, mixn(1.12, 1.3, ease(t / 5.4)), () => { room(s, 380 - x, 0.2); s.glow(x, 170, 220, '#ffe95e', 0.25 + k); if (k > 0) bolt(s, [x + 120, -60], [x + 52, y - 160], k, Math.floor(t * 9), 7); perch(s, t, x, y, 2, t > 2.3 ? 1 : 0, 0.3 + k * 0.7); for (let i = 0; i < 20; i++) { const q = t * 0.9 + rnd(i) * 0.3; if (q < 1) s.dot(x + 52 + (rnd(i + 4) - 0.5) * 200 * q, y - 160 - rnd(i + 8) * 90 * q + 200 * q * q, 3, '#ffe95e', 1 - q); } });
       if (t < 0.2) s.shake(1); s.flash(0.95 * fade(t, 0.05, 0.9), '#fff3a0'); rain(s, t, 70);
     },
   },
-  ...mageCard('voltaire', { kicker: 'Aquele que escuta o céu', epithet: 'Sete raios, e ainda uma pergunta', says: '— Chegue mais perto. Daí você só ouve o trovão.' }),
+  ...mageCard('voltaire', { kicker: 'Aquele que escuta o céu', epithet: 'Sete raios, e ainda uma pergunta', says: '— Chegue mais perto, que daí você só ouve o trovão.' }),
 ];
 
 const rescue: Shot[] = [
   { // o Necromante não discute: aponta para baixo
     secs: 7.6, fadeIn: 0.4, fadeOut: 0.3, cues: [[0.4, () => sfx('zap')], [2, () => sfx('omen')]],
-    lines: [[0.6, '— Falta um. Prometeram o oitavo.', 3], [3.4, '— Quando foi a última vez que alguém lá embaixo perguntou alguma coisa?', 7.3]],
+    lines: [[0.4, '— Falta o oitavo, e prometeram que ele cairia aqui.', 3.2], [3.4, '— Quando foi a última vez que alguém lá embaixo perguntou alguma coisa?', 7.3]],
     draw(s, t) { const x = s.W * 0.62, y = s.H - 40; look(s, mixn(s.W * 0.56, s.W * 0.4, ease(span(t, 2.6, 5))), s.H * 0.55, mixn(1.15, 1.36, ease(t / 7.6)), () => { room(s, 380 - x, 0.15); perch(s, t, x, y, 1.2, t > 5.6 ? 2 : 1, 0.6); s.glow(x, 130, 120, '#ffe95e', 0.3); shadow(s, s.W * 0.32, s.H - 42, 24); s.mage('necromante', t > 3.2 ? 'cast' : 'idle', t > 3.2 ? 1 : t * 4, s.W * 0.32, s.H - 44, { k: 1.5, dir: 1 }); actor(s, 'nivea', t, s.W * 0.22, s.H - 34, { k: 1.5 }); }); rain(s, t, 50); },
   },
   { // a cidade, vista de cima. Cada luz é um rosto baixo
@@ -57,8 +57,8 @@ const rescue: Shot[] = [
     },
   },
   { // e pula
-    secs: 6.8, fadeIn: 0.1, fadeOut: 0.5, cues: [[1, () => sfx('blink')], [1.9, () => { clap(); sfx('quake'); }], [4.2, () => sfx('crystal')]],
-    lines: [[3.3, '— Vão. Eu seguro a água.', 5], [5.1, '— Conte até dez. Desta vez vai dar.', 6.7]],
+    secs: 7.4, fadeIn: 0.1, fadeOut: 0.5, cues: [[1, () => sfx('blink')], [1.9, () => { clap(); sfx('quake'); }], [4.2, () => sfx('crystal')]],
+    lines: [[3.3, '— Vão. Eu seguro a água.', 5], [5.1, '— Conte até dez. Desta vez vai dar.', 7.3]],
     draw(s, t) {
       const x = s.W * 0.62, y = s.H - 40, q = span(t, 1, 1.9), land = t > 1.9, vx = mixn(x, s.W * 0.45, q), vy = mixn(y - 116, s.H - 40, q * q) - Math.sin(q * 3.14) * 50, hit = fade(t, 1.9, 0.9); look(s, mixn(x - 20, s.W * 0.42, ease(q)), s.H * 0.55, 1.2, () => {
         room(s, 380 - x, 0.12); prop(s, 'pararaio', t > 1 ? 1 : 0, x, y, { k: 1.2 }); if (hit > 0) for (let i = 0; i < 7; i++) bolt(s, [vx, s.H - 60], [vx + Math.cos(i * 0.9) * 170, s.H - 40 + Math.sin(i * 0.9) * 34], hit, Math.floor(t * 15) + i * 9, 2);
@@ -84,7 +84,7 @@ const dawnless: Shot[] = [
   },
   { // ele põe a linha na mão dela
     secs: 10.4, fadeIn: 0.3, fadeOut: 0.4, cues: [[1, () => sfx('zap')], [4.6, () => sfx('fuse')]],
-    lines: [[0.7, '— Segure. Depois me conte.', 3.2], [3.7, '— Dói?', 5.1], [5.5, '— Dói. Em todas.', 7.4], [7.9, '— ...Posso ficar com ela?', 10]],
+    lines: [[0.7, '— Segure. Depois me conte.', 3.2], [3.7, '— Dói?', 5.1], [5.5, '— Dói, todas as vezes.', 7.4], [7.9, '— ...Posso ficar com ela?', 10]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.56, give = ease(span(t, 0.3, 2.4)), closed = t > 3.2, hum = t > 3.9 ? Math.sin(t * 70) * 0.9 : 0; look(s, x, y, 1.02 + t * 0.012, () => {
         s.g.fillStyle = '#080a20'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t, 0.8, s.H); s.glow(x, y, 180, '#ffe95e', 0.45); // ele traz a linha no punho; ela fecha a mão na sobra; só então ele solta
@@ -109,12 +109,12 @@ const dawnless: Shot[] = [
   },
   { // os dois, no degrau
     secs: 9.6, fadeIn: 0.5, fadeOut: 0.6, cues: [[0.6, () => sfx('memory')]],
-    lines: [[0.8, '— Eu sei o que você quer perguntar.', 3.1], [3.7, '— Então não pergunte por mim.', 6], [6.6, '— Fica comigo, então. Até você querer ouvir.', 9.2]],
+    lines: [[0.8, '— Eu sei o que você quer perguntar.', 3.1], [3.7, '— Então não pergunte por mim.', 6], [6.6, '— Então a resposta fica comigo, até você querer ouvir.', 9.2]],
     draw(s, t) { const x = 380 - s.W / 2; look(s, s.W * 0.5, s.H * 0.6, mixn(1.4, 1.52, t / 9.6), () => { night(s, t, x); shadow(s, s.W * 0.43, s.H - 48, 24); shadow(s, s.W * 0.57, s.H - 48, 24); s.mage('necromante', 'idle', t * 4, s.W * 0.43, s.H - 50, { k: 1.6, dir: 4 }); s.mage('voltaire', 'idle', t * 4, s.W * 0.57, s.H - 50, { k: 1.6, dir: t > 6.4 ? 3 : 4, flip: t > 6.4 }); }); },
   },
   {
     secs: 5, fadeIn: 0.3, fadeOut: 0.5, cues: [[0.3, () => { sfx('versus'); clap(); }]],
-    title: { at: 0.4, until: 5, place: 'lado', kicker: 'Livre · agora também no x1', name: 'Voltaire', sub: '“Fique em campo aberto. Quero ver uma coisa.”', color: '#ffe95e' },
+    title: { at: 0.4, until: 5, place: 'lado', kicker: 'Livre · agora também no x1', name: 'Voltaire', sub: '“Fique em campo aberto, que eu quero ver uma coisa.”', color: '#ffe95e' },
     draw(s, t) { skyline(s, 60 + t * 4); shade(s, 0.3); const x = mixn(-120, s.W * 0.28, ease(span(t, 0, 0.8))); s.glow(x, s.H * 0.5, 190, '#ffe95e', 0.5); if (t > 0.8) { const n = Math.floor(t * 8); bolt(s, [x + 60 + rnd(n) * 60, -20], [x + 70, s.H * 0.7], rnd(n) > 0.5 ? 0.9 : 0, n, 3); } s.poster('voltaire', t * 5, x, s.H + 26, { k: 1.25 }); rain(s, t, 70); },
   },
 ];

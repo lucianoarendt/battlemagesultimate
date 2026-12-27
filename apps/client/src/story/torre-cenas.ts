@@ -71,7 +71,7 @@ const ending: Shot[] = [
   },
   { // a única pergunta que ela faz em casa
     secs: 10.6, fadeIn: 0.7, fadeOut: 0.4, cues: [[0.6, () => sfx('tick')], [2.4, () => sfx('thud')], [3.2, () => sfx('gate')], [5, () => sfx('tick')], [7, () => sfx('tick')], [9, () => sfx('tick')]],
-    lines: [[0.8, '— Pai, que horas você volta?', 3.2], [5.2, 'Três pratos na mesa. O relógio da cozinha só tem duas horas: a de entrar e a de sair.', 10.2]],
+    lines: [[0.8, '— Pai, que horas você volta?', 3.2], [5.2, 'Há três pratos na mesa, mas o relógio da cozinha só conhece duas horas: a de entrar e a de sair.', 10.2]],
     draw(s, t) {
       const x = 380 - s.W / 2, cx = 566 - x, cy = s.H - PAN_H + 104, y = s.H - 34; look(s, mixn(s.W / 2, Math.min(s.W * 0.76, cx), ease(span(t, 5, 9))), mixn(s.H * 0.56, s.H * 0.36, ease(span(t, 5, 9))), mixn(1.04, 1.7, ease(span(t, 5, 9.6))), () => {
         s.layer('torre_lar', x); const out = span(t, 1.8, 4.6); if (out < 1) prop(s, 'pai', out > 0 ? Math.floor(t * 6) % 6 : 0, mixn(s.W * 0.3, -60, out), y, { k: 0.72, flip: true }); prop(s, 'menina', 6, s.W * 0.46, y + 2, { k: 0.72, flip: true }); shade(s, 0.1 + 0.2 * out);

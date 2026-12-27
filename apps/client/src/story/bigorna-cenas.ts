@@ -80,7 +80,7 @@ const awakening: Shot[] = [
 /** Metade: as placas caíram, a forja do peito enfraquece, e dá para ver quem arde lá dentro. */
 const dying: Shot = {
   secs: 5.6, fadeIn: 0.1, fadeOut: 0.12, cues: [[0.1, () => { sfx('crystal'); sfx('quake'); }], [1.6, () => sfx('nova')], [2.8, () => sfx('nova')], [4, () => sfx('nova')]],
-  lines: [[1.4, 'A armadura abriu. Lá dentro, o fogo tinha rosto.', 5.3]],
+  lines: [[1.4, 'Quando a armadura se abriu, o fogo lá dentro tinha rosto.', 5.3]],
   draw(s, t) {
     const near = ease(span(t, 1, 3.4)), k = 2, x = s.W / 2, y = s.H / 2 + 230, p = stagger(t * 0.4, 3), fade = span(t, 1.4, 5);
     zoom(s, s.W / 2, s.H / 2, mixn(1, 1.7, near), () => {

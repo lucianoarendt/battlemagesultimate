@@ -27,7 +27,7 @@ function village(s: Cine, x: number, t: number, lit: (i: number) => number, smok
 const arrival: Shot[] = [
   { // o calor cai do céu, e o vulcão morto acorda
     secs: 8.4, fadeIn: 1.2, fadeOut: 0.3, cues: [[0.4, () => sfx('memory')], [2.6, () => sfx('fire')], [4.3, () => { sfx('boom'); sfx('quake'); }], [5.2, () => sfx('fire')]],
-    lines: [[0.8, 'A primeira coisa de que ele abriu mão foi o calor.', 3.9], [4.6, 'Caiu num vulcão morto. E o vulcão acordou rindo.', 8.2]],
+    lines: [[0.8, 'A primeira coisa de que ele abriu mão foi o calor.', 3.9], [4.6, 'Ele caiu num vulcão morto, que acordou rindo.', 8.2]],
     draw(s, t) {
       const x = 150, vx = 470 - Math.min(x, PAN_W - s.W), vy = s.H - PAN_H + 128, k = ease(span(t, 1, 4.3)) ** 1.4, up = t - 4.3;
       zoom(s, mixn(s.W / 2, vx, 0.5 * k), mixn(s.H / 2, vy + 70, 0.6 * k), mixn(1, 1.3, k), () => {
@@ -40,7 +40,7 @@ const arrival: Shot[] = [
   },
   { // uma chama para cada criança
     secs: 7.4, fadeIn: 0.4, fadeOut: 0.3, cues: [[0.6, () => sfx('charm')], [2, () => sfx('fire')], [3.4, () => sfx('fire')]],
-    lines: [[0.6, 'A cada criança que nascia, ela descia com uma chama nova.', 3.8], [4, 'Uma lareira para a vida inteira.', 7.1]],
+    lines: [[0.6, 'A cada criança que nascia, ela descia com uma chama nova,', 3.8], [4, 'para que ninguém ali soubesse o que é ter frio.', 7.1]],
     draw(s, t) {
       const x = 90, vx = 470 - Math.min(x, PAN_W - s.W), vy = s.H - PAN_H + 128, at = (i: number): number => 0.8 + rnd(i + 3) * 3.6;
       zoom(s, s.W / 2, s.H * 0.6, mixn(1.05, 1.22, ease(t / 7.4)), () => {
@@ -49,27 +49,27 @@ const arrival: Shot[] = [
       });
     },
   },
-  { // a Companhia leva as chamas dentro de armaduras
-    secs: 8.6, fadeIn: 0.4, fadeOut: 0.4, cues: [[0.4, () => sfx('gate')], [1.6, () => sfx('nova')], [2.6, () => sfx('nova')], [3.8, () => sfx('chain')], [5.4, () => sfx('chain')]],
-    lines: [[0.5, '— E os moradores?', 2.1], [2.3, '— Respiram. Só não sentem mais frio.', 4.6], [4.9, '— Nem mais nada. Marche.', 6.8]],
+  { // Mensagem: levaram o calor de casa, e com ele o que as pessoas eram umas para as outras. A avó para no meio da história.
+    secs: 10.4, fadeIn: 0.5, fadeOut: 0.6, cues: [[0.4, () => sfx('fire')], [2.3, () => sfx('gate')], [3, () => sfx('thud')], [3.7, () => sfx('thud')], [4.4, () => sfx('chain')], [5.2, () => sfx('nova')]],
+    lines: [[5.9, 'Sem o fogo, as casas já não dormem nem acordam, e ninguém estranha.', 10.1]],
     draw(s, t) {
-      village(s, 120, t, (i) => 1 - span(t, 0.8 + rnd(i) * 2.8, 1.1 + rnd(i) * 2.8)); shade(s, 0.3 * span(t, 0.5, 4)); const y = s.H - 34;
-      for (let i = 0; i < 6; i++) { const x = s.W * 1.05 - i * 118 + ((t * 26) % 118) * -1 + 60; s.glow(x + 6, y - 50, 46, '#ff8a2a', 0.6); s.foe('ferreiro_walk', t * 7 + i * 2, x, y, { k: 2, flip: true, tint: '#0c070c', tk: 0.35 }); flameAt(s, t + i, x - 6, y - 40, 0.55 + 0.1 * Math.sin(t * 9 + i)); }
-      s.foe('capataz_walk', t * 6, s.W * 0.12 - t * 6, y + 14, { k: 2.4, flip: true, tint: '#0c070c', tk: 0.4 }); embers(s, t, 16, 0.6);
+      const { g, W, H } = s, y = H - 66, fx = W * 0.4, gx = W * 0.62, cold = ease(span(t, 4.9, 5.7)), warm = 1 - cold, ax = t < 4.6 ? mixn(-150, fx - 74, ease(span(t, 2.5, 3.9))) : mixn(fx - 74, -150, ease(span(t, 5.6, 7.6))), lift = ease(span(t, 4.2, 5));
+      zoom(s, mixn(W / 2, gx + 14, ease(span(t, 6.2, 10))), mixn(H / 2, H * 0.56, ease(span(t, 6.2, 10))), mixn(1.02, 1.5, ease(span(t, 5.8, 10.4))), () => {
+        for (let r = -2; r < 14; r++) for (let c = -2; c < W / 44 + 1; c++) { const d = clamp01(1 - Math.hypot(c * 44 - fx, r * 24 - y + 60) / (W * 0.6)); g.fillStyle = (r + c) % 3 ? '#121524' : '#161a2c'; g.fillRect(c * 44 + (r % 2) * 22, r * 24, 42, 22); g.globalAlpha = Math.round(d * warm * 8) / 13; g.fillStyle = (r + c) % 3 ? '#8a4a2a' : '#a05a30'; g.fillRect(c * 44 + (r % 2) * 22, r * 24, 42, 22); g.globalAlpha = 1; } g.fillStyle = cold > 0.5 ? '#080913' : '#1c0f0c'; g.fillRect(-60, y, W + 120, 160);
+        beam(s, W * 0.76, 26, 130, '#3a5a9a', 0.55 * cold); s.sprite('props', PROPS['forno'], cold > 0.2 ? 4 : Math.floor(t * 6) % 4, fx, y + 10, { k: 2.6, tint: '#10162a', tk: 0.55 * cold }); s.glow(fx, y - 40, 200, '#ff9a3d', warm * (0.7 + 0.08 * Math.sin(t * 8)));
+        const story = Math.floor(t * 1.1) % 2 ? 1 : 2; s.sprite('props', PROPS['morador'], cold > 0.35 ? 3 : t > 4.2 ? 2 : story, gx, y + 12, { k: 2.4, tint: '#e8f0ff', tk: 0.25 * Math.sin(cold * 3.14) });
+        if (warm > 0) for (let i = 0; i < 9; i++) { const q = (t * 0.22 + i / 9) % 1, a = q * 5 + i; s.dot(gx + 60 + Math.cos(a) * (16 + q * 26), y - 110 - q * 90 + Math.sin(a) * 8, 4, i % 2 ? '#ffd76b' : '#ff9a3d', Math.sin(q * 3.14) * warm * 0.8); } // a história sobe em fagulhas
+        if (ax > -149) { const away = t > 5.6; s.foe('ferreiro_walk', (t > 2.5 && t < 3.9) || away ? t * 7 : 0, ax, y + 20, { k: 2.6, flip: away, tint: '#0c070c', tk: 0.35 }); if (t > 4.2) flameAt(s, t, mixn(fx - 4, ax + (away ? -8 : 8), lift), mixn(y - 26, y - 62, lift) - Math.sin(lift * 3.14) * 34, 1.1); }
+      });
+      if (t > 5 && t < 5.05) s.shake(0.4); embers(s, t, Math.round(14 * warm), 0.5);
     },
   },
-  { // dentro de uma casa: a lareira fria, e alguém de olhos abertos
-    secs: 5.6, fadeIn: 0.6, fadeOut: 0.6, cues: [[0.4, () => sfx('omen')]],
-    lines: [[0.7, 'Sem o fogo, as casas já não dormem nem acordam, e ninguém estranha.', 5.2]],
+  { // casa por casa, a vila se apaga atrás da fila
+    secs: 5.6, fadeIn: 0.5, fadeOut: 0.6, cues: [[0.4, () => sfx('nova')], [1.6, () => sfx('chain')], [2.6, () => sfx('nova')], [3.8, () => sfx('chain')]],
     draw(s, t) {
-      const { g, W, H } = s, y = H - 70; g.fillStyle = '#0a0c16'; g.fillRect(0, 0, W, H);
-      zoom(s, W / 2, H / 2, mixn(1, 1.16, t / 5.6), () => {
-        for (let r = 0; r < 12; r++) for (let c = -1; c < W / 44; c++) { g.fillStyle = (r + c) % 3 ? '#121524' : '#161a2c'; g.fillRect(c * 44 + (r % 2) * 22, r * 24, 42, 22); } g.fillStyle = '#080913'; g.fillRect(-40, y, W + 80, 140);
-        s.sprite('props', PROPS['forno'], 4, W * 0.32, y + 10, { k: 2.6, tint: '#10162a', tk: 0.55 });
-        beam(s, W * 0.7, 26, 130, '#3a5a9a', 0.55); // o luar da janela
-        s.sprite('props', PROPS['morador'], 0, W * 0.62, y + 12, { k: 2.4 }); // ninguém pisca
-        for (let i = 0; i < 18; i++) { const q = (t * 0.06 + rnd(i)) % 1; s.dot(W * 0.62 + (rnd(i + 5) - 0.5) * 200, q * H, 2, '#8fa8d8', 0.4 * Math.sin(q * 3.14)); }
-      });
+      village(s, 120, t, (i) => 1 - span(t, 0.5 + rnd(i) * 3.4, 0.8 + rnd(i) * 3.4)); shade(s, 0.35 * span(t, 0.5, 4)); const y = s.H - 34;
+      for (let i = 0; i < 7; i++) { const x = s.W * 1.05 - i * 118 + ((t * 26) % 118) * -1 + 60; s.glow(x + 6, y - 50, 46, '#ff8a2a', 0.6); s.foe('ferreiro_walk', t * 7 + i * 2, x, y, { k: 2, flip: true, tint: '#0c070c', tk: 0.35 }); flameAt(s, t + i, x - 6, y - 40, 0.55 + 0.1 * Math.sin(t * 9 + i)); }
+      s.foe('capataz_walk', t * 6, s.W * 0.12 - t * 6, y + 14, { k: 2.4, flip: true, tint: '#0c070c', tk: 0.4 }); embers(s, t, 16, 0.6);
     },
   },
   {
@@ -78,8 +78,8 @@ const arrival: Shot[] = [
     draw(s, t) { beam(s, s.W / 2, 30 + t * 4, 110 + t * 26, '#b8401a', 0.6); s.glow(s.W / 2, s.H, s.W * 0.45, '#ff6a1a', 0.7); embers(s, t + 3, 70); },
   },
   { // a barca encosta
-    secs: 7.6, fadeIn: 0.5, fadeOut: 0.4, cues: [[0.4, () => sfx('splash')], [3, () => sfx('memory')]],
-    lines: [[0.5, '— Eu levei este vulcão, no dia em que ele morreu.', 3], [3.2, '— E ele voltou.', 4.6], [4.8, '— Alguém o acordou, com um calor que eu conhecia.', 7.4]],
+    secs: 8.7, fadeIn: 0.5, fadeOut: 0.4, cues: [[0.4, () => sfx('splash')], [4, () => sfx('memory')]],
+    lines: [[0.5, '— Fui eu que levei este vulcão, no dia em que ele morreu.', 3.9], [4.1, '— E ele voltou.', 5.4], [5.5, '— Alguém o acordou, com um calor que eu conhecia.', 8.5]],
     draw(s, t) { zoom(s, s.W / 2, s.H - 120, 1.35, () => { village(s, 90, t, () => 0); shade(s, 0.12); const x = mixn(s.W * 0.2, s.W * 0.44, ease(span(t, 0, 4))), y = s.H - 46 + Math.sin(t * 2) * 1.5; s.mage('roberson', 'idle', t * 5, x, y, { dir: 2, k: 1.6 }); s.mage('necromante', 'idle', t * 4, x - 34, y - 8, { dir: 2, k: 1.6 }); }); embers(s, t, 20, 0.6); },
   },
 ];
@@ -104,7 +104,7 @@ const ending: Shot[] = [
   ANVIL_SHOTS.collapse,
   { // as chamas descem, e a vila volta casa por casa
     secs: 10.4, fadeIn: 0.7, fadeOut: 0.5, cues: [[0.5, () => sfx('fire')], [2.4, () => sfx('bell')], [4.4, () => sfx('bell')], [6.6, () => sfx('bell')]],
-    lines: [[0.7, 'Naquela noite, o sino voltou a tocar numa hora qualquer.', 4], [4.3, '— Escuta! Hora do pão!', 6.2], [6.4, 'Uma por uma, as chaminés acreditaram.', 10]],
+    lines: [[0.7, 'Naquela noite, o sino tocou fora de hora, e ninguém achou ruim.', 4], [4.3, '— Escuta! Hora do pão!', 6.2], [6.4, 'Uma por uma, as chaminés acreditaram.', 10]],
     draw(s, t) {
       const x = 90, off = Math.min(x, PAN_W - s.W), vx = 470 - off, vy = s.H - PAN_H + 128, at = (i: number): number => 0.6 + (i / WINDOWS.length) * 6;
       zoom(s, s.W / 2, s.H * 0.62, mixn(1.02, 1.2, ease(t / 10.4)), () => {
@@ -124,7 +124,7 @@ const ending: Shot[] = [
   eyes('nivea', 2.1),
   {
     secs: 5, fadeIn: 0.3, fadeOut: 0.7, cues: [[0.3, () => sfx('versus')]],
-    title: { at: 0.4, until: 5, kicker: 'Em breve · Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo guardava tudo. Até agora.', color: '#8ccbe6' },
+    title: { at: 0.4, until: 5, kicker: 'Em breve · Capítulo 4', name: 'As Ruínas de Gelo', sub: 'O gelo lembrava por todos, até começar a pingar.', color: '#8ccbe6' },
     draw(s, t) { beam(s, s.W / 2, 30 + t * 6, 130 + t * 30, '#2f6a94', 0.7); for (let i = 0; i < 90; i++) { const q = (t * (0.12 + rnd(i) * 0.16) + rnd(i + 5)) % 1; s.dot(rnd(i + 60) * s.W + Math.sin(t + i) * 14, q * s.H, 2 + rnd(i) * 3, i % 3 ? '#d8f5fd' : '#ffffff', Math.sin(q * 3.14)); } },
   },
 ];
