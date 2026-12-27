@@ -72,18 +72,27 @@ function lift(l: Img, f: number): void {
   const d: Do = [{ squat: 1, lean: 5, near: [15, 10] as V, bow: 0.3 }, { squat: 0.6, lean: 3, near: [15, 6] as V, bow: 0.2 }, { lean: -2, near: [15, -4] as V, bob: -1 }, { lean: -3, near: [14, -10] as V, bob: -2 }, { lean: -2, near: [12, 4] as V }, { lean: -2, near: [12, 5] as V, bob: 1 }][f]!, at = [[17, 0], [16, -9], [14, -26], [13, -33], [12, -20], [12, -19]][f]!;
   adult(l, NONATO, { ...d, far: [-4, 14] }, () => within(l, at[0]!, at[1]!, () => girl(l, 0, f > 1 ? 'cima' : 'reta', 0)));
 }
-/** A Dalva de nove anos, dormindo no colo: a cabeça no ombro dele e as pernas compridas soltas. */
-function limp(l: Img, x: number, y: number, sway: number, drop = 0): void {
-  for (const s of [0, 1]) piece(l, (q) => { const kx = x + 7 + s * 2, ky = y + 19; q.limb(x + 3, y + 14, kx, ky, 2.6, 2.3, FACE); q.limb(kx, ky, x + 5 + s * 3 + sway * (1 + s * 0.4), y + 31 + drop, 2.2, 1.9, FACE); q.limb(x + 5 + s * 3 + sway, y + 28 + drop, x + 5 + s * 3 + sway * 1.1, y + 31 + drop, 2.2, 2.1, CREAM); q.rect(x + 3 + s * 3 + sway * 1.1, y + 32 + drop, 6, 3, LEATHER[1]!); });
-  piece(l, (q) => q.poly([[x - 5, y + 1], [x + 4, y], [x + 9, y + 17], [x - 2, y + 18]], shaded(DRESS, x, y + 8, 7, 14)));
-  piece(l, (q) => q.lock(x - 1, y - 7, x + 7, y - 2, x + 6 + sway * 0.6, y + 8, 3, HAIR, 0.3)); piece(l, (q) => q.ball(x - 3, y - 6, 8.2, 7.8, HAIR)); piece(l, (q) => q.ball(x - 5, y - 4, 5.4, 5.4, FACE, 0.16)); l.fill(x - 12, y - 14, x + 5, y - 6, (px, py) => (((px - x + 3) / 8.2) ** 2 + ((py - y + 6) / 7.8) ** 2 < 1 && py < y - 6.4 + Math.abs(((px + 40) % 5) - 2.5) * 0.6 ? HAIR[px < x - 4 ? 3 : 2]! : null)); l.line(x - 9, y - 3.6, x - 6.6, y - 2.8, INK); l.line(x - 4, y - 2.8, x - 1.6, y - 3.6, INK); l.rect(x - 6, y - 0.4, 1.8, 1, hex('#a84a44')); for (const d of [-9, -1.6]) l.disc(x + d, y - 1, 1.2, hex('#f49a90', 170)); piece(l, (q) => q.lock(x - 10, y - 8, x - 14, y - 2, x - 11 + sway * 0.5, y + 8, 2.8, HAIR, 0.3));
+/** A Dalva de nove anos, dormindo no colo, peito com peito: a cabeça no ombro dele, o braço por cima, e as pernas compridas soltas. (x, y) é o ombro dele; `sway` balança o que pende. */
+function limp(l: Img, x: number, y: number, sway: number, fold = 0): void {
+  for (const s of [1, 0]) piece(l, (q) => { const hx = x + 12 - s, kx = x + 16.4 + s * 2.6 + sway * 0.25 - fold * 2, ky = y + 23.5 - s - fold * 2, fx = kx - 3.4 + sway + fold * 9, fy = y + 30.5 - s - fold * 6; q.limb(hx, y + 18, kx, ky, 3, 2.6, FACE); q.limb(kx, ky, fx, fy, 2.4, 2, FACE); q.limb(kx + (fx - kx) * 0.55, ky + (fy - ky) * 0.55, fx, fy, 2.3, 2.2, CREAM); q.limb(fx - 0.6, fy + 0.8, fx + 1.6 + fold, fy + 3.4 - fold * 2, 2.1, 1.5, LEATHER); });
+  piece(l, (q) => q.poly([[x + 4, y + 3], [x + 11, y + 1], [x + 17, y + 6], [x + 19, y + 16], [x + 17, y + 23], [x + 6, y + 23], [x + 4, y + 14]], shaded(DRESS, x + 11, y + 10, 8, 15)));
+  x += 3.4; y += 2.6; // a cabeça escorrega do ombro, e o rosto dele fica à vista
+  piece(l, (q) => q.lock(x + 15, y - 7, x + 21, y - 4, x + 20 + sway * 0.5, y + 7, 3, HAIR, 0.3));
+  piece(l, (q) => q.ball(x + 9.5, y - 5.5, 8.2, 7.8, HAIR)); piece(l, (q) => q.ball(x + 7.6, y - 3, 5.6, 5, FACE, 0.16));
+  l.fill(x, y - 14, x + 18, y - 3, (px, py) => (((px - x - 9.5) / 8.2) ** 2 + ((py - y + 5.5) / 7.8) ** 2 < 1 && py < y - 6.6 + (px - x - 7) * 0.22 + Math.abs(((px + 40) % 5) - 2.5) * 0.6 ? HAIR[px < x + 9 ? 3 : 2]! : null));
+  for (const [ex, ey] of [[4, -3.4], [8.8, -2.4]] as const) { l.line(x + ex, y + ey, x + ex + 1.4, y + ey + 0.9, INK); l.line(x + ex + 1.4, y + ey + 0.9, x + ex + 3, y + ey + 0.5, INK); } l.rect(x + 6.6, y + 0.4, 1.8, 1, hex('#a84a44')); for (const [ex, ey] of [[3.6, -0.8], [11.4, 0.4]] as const) l.disc(x + ex, y + ey, 1.2, hex('#f49a90', 170));
 }
-/** 0 a 2: tenta com um braço, e não dá. 3 e 4: põe os dois e fica de pé. 5: para e olha para ela. */
+/** A mão dele nas costas dela, e o braço dela por cima do ombro dele. */
+function clasped(l: Img, x: number, y: number, sway: number): void {
+  piece(l, (q) => { q.limb(x + 17, y + 9, x + 13, y + 10, 2.4, 2, SKIN); });
+  piece(l, (q) => { q.limb(x + 5, y + 4, x - 5, y + 2, 2.4, 2.2, DRESS); q.limb(x - 5, y + 2, x - 8.4 + sway * 0.3, y + 10, 2.2, 1.9, DRESS); q.ball(x - 8.6 + sway * 0.4, y + 12, 2, 2, FACE); });
+}
+/** 0 e 1: passa um braço só por baixo dela e puxa. 2: se endireita e olha. 3: abaixa e pega com os dois. 4: fica de pé. 5: para e encosta o rosto. */
 function heft(l: Img, f: number): void {
-  const d: Do[] = [{ squat: 0.8, lean: 6, near: [15, 11], far: [-6, 12] }, { squat: 0.6, lean: 4, near: [15, 9], far: [-7, 10], bob: -1 }, { squat: 0.85, lean: 6, near: [15, 12], far: [-3, 14], bow: 0.35 }, { squat: 0.7, lean: 5, near: [15, 12], far: [14, 5] }, { lean: -3, near: [16, 15], far: [15, 6], bob: 1 }, { lean: -3, near: [16, 14], far: [15, 6], bow: 0.5 }], y = [-33, -35, -32, -33, -37, -38][f]!;
-  adult(l, WORN, d[f]!, ([, sh]) => limp(l, f < 4 ? 19 : 18, f < 4 ? y : sh + 7, 0, f < 4 ? -4 : 0));
+  const d: Do[] = [{ squat: 0.5, lean: 6, near: [21, 17], far: [-5, 13], bow: 0.5 }, { squat: 0.3, lean: 3, near: [21, 13], far: [-8, 9], bow: 0.4, bob: -1 }, { lean: 1, near: [10, 9], far: [6, 13], bow: 0.7 }, { squat: 0.9, lean: 5, near: [17, 17], far: [13, 8] }, { lean: -4, near: [18, 18], far: [13, 8], bob: 1, bow: -0.3 }, { lean: -3, near: [18, 18], far: [13, 8], bow: 0.12, shut: true }]; let at: V = [0, 0];
+  adult(l, WORN, d[f]!, f > 2 ? (sh) => { at = sh; limp(l, sh[0], sh[1], 0, f === 3 ? 1 : 0); } : undefined); if (f > 2) clasped(l, at[0], at[1], 0);
 }
-const carry = (l: Img, f: number): void => { const d = stroll(f, 0.62); adult(l, WORN, { ...d, lean: -2, near: [16, 14], far: [15, 6], bow: 0.12 }, ([, sh]) => limp(l, 18, sh + 7, -Math.sin((f / 6) * TAU - 0.7) * 2.6)); };
+const carry = (l: Img, f: number): void => { const sway = -Math.sin((f / 6) * TAU - 0.7) * 2; let at: V = [0, 0]; adult(l, WORN, { ...stroll(f, 0.62), lean: -3, near: [18, 18], far: [13, 8], bow: -0.2 }, (sh) => { at = sh; limp(l, sh[0], sh[1], sway); }); clasped(l, at[0], at[1], sway); };
 const shoes = (q: Img, x: number, y: number): void => { for (const k of [0, 6]) { q.limb(x + k - 2, y, x + k + 3, y + 0.4, 2, 1.7, LEATHER); q.ball(x + k - 2, y - 1.4, 2, 2, LEATHER); q.set(x + k + 0.6, y - 1.6, DRESS[3]!); } };
 /** Fila de gente da fábrica, cada um com o seu casaco e os mesmos três anos na barba. */
 const CREW: readonly Look[] = [{ coat: LEATHER, legs: SLATE, hat: 'bone', beard: 2 }, { coat: MOSS, legs: BLUE, hat: 'lenco', beard: 0, skirt: true }, { coat: SLATE, legs: BLUE, hat: 'bone', beard: 0 }];

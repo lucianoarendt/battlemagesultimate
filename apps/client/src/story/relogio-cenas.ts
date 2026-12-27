@@ -228,9 +228,9 @@ const ending: Shot[] = [
   { // como no primeiro dia, com um braço só. E não dá
     secs: 12.4, fadeIn: 0.06, fadeOut: 0.3, cues: [[1.6, () => sfx('grab')], [2.7, () => sfx('grab')], [4.6, () => sfx('grab')], [6.1, () => sfx('heartfall')], [8.4, () => sfx('tick')]],
     draw(s, t) {
-      const walk = span(t, 0, 1.3), f = act(t, [0, 0], [1.75, 1], [2.1, 0], [2.7, 1], [3.05, 0], [3.3, 2], [4.5, 3], [5, 4], [6, 5]), go = t > 8.4, x = go ? mixn(556, 330, span(t, 8.4, 12.6)) : 556, shake = t > 1.75 && t < 3.1 ? Math.sin(t * 40) * 0.9 : 0;
-      stage(s, camera(t, [0, [540, 250, 1.8]], [1.4, [530, 252, 2.2]], [4.6, [530, 250, 2.3]], [5.8, [534, 256, 2.2]], [7, [514, 342, 2.7]], [8.2, [514, 342, 2.7]], [9.4, [480, 250, 1.6]], [12.4, [400, 250, 1.5]]), () => kitchen(s, { t, hour: 22.2, plates: [1, 1, 1], candle: 3, lit: false, door: 1, front: () => {
-        if (t < 1.4) { put(s, 'dalva_dorme', Math.floor(t * 0.9) % 2, 500, 306, { flip: true }); person(s, walk < 1 ? 'nonato_volta' : 'nonato_volta', walk < 1 ? act(t, [0, steps(6), 8]) : 0, mixn(640, 556, ease(walk)), FLOOR + 10, { flip: true }); } else person(s, go ? 'nonato_colo' : 'nonato_tenta', go ? act(t, [8.4, steps(6), 6]) : f, x + shake, FLOOR + 10, { flip: true, sq: 1 + 0.03 * spark(t, 5, 0.4) }); s.glow(x - 30, 260, 130, '#6a7ae0', 0.5);
+      const f = act(t, [0, 0], [1.5, 0], [1.8, 1], [2.1, 0], [2.7, 1], [3.05, 0], [3.4, 2], [4.5, 3], [5.1, 4], [6, 5]), go = t > 8.4, held = t > 4.5, x = go ? mixn(520, 330, span(t, 8.4, 12.6)) : held ? 520 : 542, pull = t < 3.05 ? Math.max(spark(t, 1.8, 0.3), spark(t, 2.7, 0.35)) : 0, shake = pull > 0 ? Math.sin(t * 40) * 0.9 : 0;
+      stage(s, camera(t, [0, [540, 250, 1.8]], [1.4, [516, 262, 2.1]], [4.6, [512, 262, 2.2]], [5.8, [512, 296, 1.9]], [7, [502, 342, 2.7]], [8.2, [502, 342, 2.7]], [9.4, [450, 262, 1.6]], [12.4, [390, 262, 1.5]]), () => kitchen(s, { t, hour: 22.2, plates: [1, 1, 1], candle: 3, lit: false, door: 1, front: () => {
+        if (t < 1.4) person(s, 'nonato_volta', act(t, [0, steps(6), 8], [1.3, 0]), mixn(640, 542, ease(span(t, 0, 1.3))), FLOOR + 10, { flip: true }); else person(s, go ? 'nonato_colo' : 'nonato_tenta', go ? act(t, [8.4, steps(6), 6]) : f, x, FLOOR + 10, { flip: true, sq: 1 + 0.03 * spark(t, 5.1, 0.4) }); if (!held) put(s, 'dalva_dorme', Math.floor(t * 0.9) % 2, 500 + shake, 306 - pull * 5, { flip: true }); s.glow(x - 30, 260, 130, '#6a7ae0', 0.5);
       } }));
     },
   },
