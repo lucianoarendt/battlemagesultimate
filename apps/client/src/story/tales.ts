@@ -174,7 +174,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na praça', fallen: 'O vidro disse que você não voltaria.',
   },
   relogio: {
-    cut: 'relogio2:',
+    cut: 'relogio3:',
     entering: 'Atravessando a rua das mesas…', first: KITCHEN, later: TOWER, scenes: RELOGIO, boss: { name: 'O Cronômetro', music: 6 },
     givers: { offer: 'A gaveta se abre, e três relógios saem dela. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do relógio para levá-lo', wait: 'Os relógios esperam' },
     rescue: 'A Crona reergue o que caiu e freia o que não para.', half: 'Ela não vê mais o futuro. Desviem por conta própria.', bridge: 'A ponte ficou', away: '',
