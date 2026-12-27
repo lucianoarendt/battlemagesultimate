@@ -5,7 +5,7 @@ import { Player } from './player.ts';
 type Win = { bm: { inspect(): { s: MatchState }; session: { state: MatchState } } };
 const state = (p: Page): Promise<MatchState> => p.evaluate(() => (window as unknown as Win).bm.inspect().s);
 const fight = async (p: Page): Promise<void> => { await expect.poll(async () => (await state(p)).phase).toBe('fight'); };
-const done = async (p: Page): Promise<void> => { await p.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5] })); }); };
+const done = async (p: Page): Promise<void> => { await p.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); }); };
 /** Onde o mago i aparece em cada quadro, enquanto o tempo está parado. Os primeiros quadros ainda terminam de desenhar o passo anterior. */
 const watch = (p: Page, i: 0 | 1): Promise<{ xs: number[]; hp: number[]; n: number; secs: number }> => p.evaluate((who) => new Promise((ok) => {
   const w = window as unknown as Win, xs: number[] = [], hp: number[] = []; let n = 0, from = 0;

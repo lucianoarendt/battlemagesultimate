@@ -18,7 +18,7 @@ const finish = async (page: Page, step: (s: MatchState) => Promise<unknown>): Pr
 };
 
 test('cópias de PS2 e de PS4: assistente, entrada, magos e partida inteira só nos controles', async ({ page }, info) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5] })); }); // com a história vencida, ninguém preso
+  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); }); // com a história vencida, ninguém preso
   const errors = await open(page), a = await connect(page, 0, 'ps2'), b = await connect(page, 1, 'ps4');
   // Do menu até a luta sem encostar no teclado.
   for (let i = 0; i < 8 && !(await page.getByTestId('duo').evaluate((e) => e === document.activeElement)); i++) await a.tap('down');
