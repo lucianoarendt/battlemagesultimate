@@ -41,7 +41,7 @@ function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number)
   body(g);
   if (sm.s === 'quebra_gelo' && aground(sm)) wash('#ff6a1a', 0.12 + 0.06 * Math.sin(time * 0.5));
   if (iron(sm) === 'hot') wash('#ff6a1a', 0.32 + 0.1 * Math.sin(time * 0.3));
-  if (time - e.hurt < 3) wash('#ffffff', 0.45); // clarão do golpe
+  if (time - e.hurt < 3) wash('#ffffff', bear ? 0.2 : 0.45); // clarão do golpe
   g.restore();
 }
 

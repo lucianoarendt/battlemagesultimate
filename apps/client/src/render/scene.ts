@@ -132,7 +132,7 @@ export class Scene {
   show(session: Session | null, wholeMap: MapId | null = null): void {
     this.session = session; this.map = null; muffle(false); this.ps.hold(false); this.coming = null; this.ps.clear(); this.cam.reset();
     this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null; this.face[0] = this.face[1] = null; this.born.clear();
-    this.cam.wide = false; this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
+    this.cam.wide = 0; this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
     this.resize();
   }
 
@@ -248,11 +248,13 @@ export class Scene {
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
     if (foe && !foe.ghost && !s.story && !dividing(s, v === 0 ? 1 : 0)) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
-    const wide = boss?.s === 'cronometro' || boss?.s === 'ursao'; if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
-    if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - 90 - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
+    const wide = boss?.s === 'cronometro' ? 480 : boss?.s === 'ursao' ? 600 : 0;
+    // No Ursão, a tela tem de mostrar o rosto e os dois braços.
+    if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
+    if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - (boss.s === 'ursao' ? 170 : 90) - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
     const court = s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
-    this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : boss?.s === 'cronometro' ? 110 : 0); // os dois são altos, e a arena deles encosta na beira do mapa
+    this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : wide ? 110 : 0); // eles são altos, e a arena encosta na beira do mapa
   }
 
   /** Quem está andando de verdade (vale para o rival interpolado também) e o que isso levanta do chão. */

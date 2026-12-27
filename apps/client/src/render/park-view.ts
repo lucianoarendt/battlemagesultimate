@@ -3,6 +3,7 @@ import { ATLAS, FOES as SPRITES, PROPS, type SpriteMeta, blit } from './assets.t
 import { drawMage } from './mage-view.ts';
 import type { Sheet } from './mor.ts';
 import type { Stage } from './ult-view.ts';
+import { drawUrsao, ursHug } from './ursao.ts';
 import { drawHugArms, drawHugReach } from './ursao-fight.ts';
 
 /** O que só o Parque Encantado tem na tela: a névoa, os rostos, o clique das câmeras, o guarda na guarita e os braços do Ursão. */
@@ -110,7 +111,11 @@ export function parkMarks(stage: Stage, later: Later): void {
   }
   const kisser = s.mages.some((m) => m.kind === 'amora' && !m.dead) && (st.duo || s.mages[st.lead].kind === 'amora');
   for (const sm of s.sums) { const e = sm.e, def = FOES[sm.s]!; if (!e || !def.heart || e.rise > 0 || !cam.sees(sm.x, sm.y, 60) || lidded(sm)) continue; const y = sm.y - (sm.s === 'cavalinho' ? 84 : sm.s === 'caixa' ? 50 : 66); later(sm.y + 40, () => { if (smiling(sm)) grin(g, sm.x, y, clock); else { if (sour(sm)) scowl(g, sm.x, y, clock); if (kisser && !e.st.some((q) => q.k === 'charm')) kissHeart(g, sm.x, y - (sour(sm) ? 15 : 0), clock + sm.id, 5); } }); }
-  const bear = bearOf(s), sheet = sheetOf(stage); if (!bear || !sheet) return;
+  const bear = bearOf(s), sheet = sheetOf(stage), hug = st.hug; if (!sheet) return;
+  if (!bear && st.over === 'vitoria' && hug?.part === 3) { // ele fica sentado, com quem entrou no abraço entre os braços
+    later(hug.y + 30, () => { g.save(); g.translate(Math.round(hug.x), Math.round(hug.y)); drawUrsao(g, sheet, { ...ursHug(clock * 0.5, 1), eyes: 1, smile: 0, heat: 0, spent: true }); g.restore(); }); light.add(hug.x, hug.y - 90, 260, '#ffd0e4', 0.9);
+  }
+  if (!bear) return;
   const arm = drawHugReach(g, sheet, s, bear, frac); if (arm) later(arm.y, arm.draw);
   if (bending(s)) later(bear.y + 60, () => kissHeart(g, bear.x, bear.y - 300 + Math.sin(clock * 4) * 4, clock, 15));
   light.add(bear.x, bear.y - 138, chestOpen(s) ? 230 : 120, '#ff9a5a', chestOpen(s) ? 1 : 0.6);

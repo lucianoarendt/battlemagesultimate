@@ -44,7 +44,7 @@ export class StoryMode {
   private cine: Cine | null = null;
   private panel: HTMLElement | null = null;
   private hall: Santuario | null = null;
-  private queue: { t: number; run: () => void }[] = [];
+  private queue: { t: number; run: () => void; /** Conversa pelo caminho: se cala quando outra sala começa. */ said?: boolean }[] = [];
   private dungeon: DungeonId = 'cripta';
   /** Fragmentos desta dungeon que já estão no bolso. */
   private banked = 0; private earned = 0; private falls = 0; private spent = 0;
@@ -132,7 +132,7 @@ export class StoryMode {
   /** Uma conversa pelo caminho: cada fala fica o tempo de ser lida. */
   private talk(lines: readonly Said[] | undefined, wait = 0): void {
     if (!lines?.length) return; let t = wait;
-    for (const [who, text] of lines) { this.later(t, () => this.hud?.talk(who, text)); t += 1.6 + text.length * 0.055; }
+    for (const [who, text] of lines) { this.queue.push({ t, run: () => this.hud?.talk(who, text), said: true }); t += 1.6 + text.length * 0.055; }
     this.later(t, () => this.hud?.talk());
   }
   /** O mago salvo avisa uma vez quando o herói está quase caindo. */
@@ -162,6 +162,7 @@ export class StoryMode {
   private beat(b: StoryBeat, v: number): void {
     const s = this.session!, st = s.state.story!, hud = this.hud!, def = dungeonOf(st), { tale } = this;
     if (b === 'room') {
+      this.queue = this.queue.filter((q) => !q.said);
       const r = def.rooms[v]!, last = v === def.rooms.length - 1, fight = (): void => { playMusic(tale.boss.music); hud.announce(r.forms === undefined ? tale.boss.name : r.name, r.forms === undefined ? 'bad' : 'lugar', 1800); };
       if (last) { if (r.forms === undefined) this.once('chefe', fight); else fight(); return; }
       if (v > 0) hud.announce(r.name, 'lugar', 1900);

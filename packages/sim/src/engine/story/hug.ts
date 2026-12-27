@@ -85,7 +85,7 @@ export function stepHug(c: Ctx, sm: Summon & { e: Foe }): void {
   const st = c.s.story!, e = sm.e, h = (st.hug ??= fresh(sm));
   const pace = h.part === 2 && h.to > 0 ? 1 : 0.07; h.w = Math.abs(h.to - h.w) < pace ? h.to : q(h.w + Math.sign(h.to - h.w) * pace);
   hem(c, h);
-  if (h.part === 3) { come(c, sm, 46); if (c.s.mages.some((m) => targetable(m) && dist2(m.x, m.y, sm.x, sm.y) < REACHED ** 2)) { beat(c, 'embrace', sm.id); sm.hp = 0; } return; }
+  if (h.part === 3) { come(c, sm, 46); if (c.s.mages.some((m) => targetable(m) && dist2(m.x, m.y, sm.x, sm.y) < REACHED ** 2)) { beat(c, 'embrace', sm.id); h.x = sm.x; h.y = sm.y; sm.hp = 0; } return; }
   if (e.phase > 1 && e.inv <= 0 && sm.hp <= 1.01) { lull(c, sm, h); return; }
   if (h.open > 0) h.open--;
   if (e.inv > 0) return;

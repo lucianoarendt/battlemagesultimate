@@ -3,6 +3,8 @@ import { Img, type RGBA, type Ramp, hex, mix, noise, ramp, seeded, tone } from '
 
 /** O chão do Parque: a calçada de bala, o depósito, o carrossel, os túneis, a cozinha das cartas e, no meio, a colcha do Ursão. */
 const TAU = Math.PI * 2;
+/** Pedra lilás, sem cor forte: quem luta em cima dela usa cor-de-rosa. */
+const STONE = ramp('#362c42', '#54465e', '#75627c', '#968299', '#bcaabc'), PALE = ramp('#5a4c5c', '#7c6a78', '#a08c94', '#c4aeb0', '#e4d2cc');
 const ROSE = ramp('#5c2a48', '#8c4a68', '#b87490', '#dca0b0', '#f4ccd0'), CREAM = ramp('#7a5460', '#a88084', '#d0aca4', '#ecd4c4', '#fff0e0'), WOOD = ramp('#30161e', '#54302e', '#7c5040', '#a07458', '#c49a78'), LAWN = ramp('#2c4644', '#44685a', '#64906c', '#8cb484', '#b8d4a0');
 const NIGHT = ramp('#1a1030', '#2c1c48', '#442e64', '#604684', '#8466a4'), TILES = ramp('#5a4458', '#80667a', '#a88c9c', '#ccb4bc', '#ecdcdc'), SYRUP = ramp('#3c0c34', '#701c54', '#a83c78', '#e070a0', '#ffb8d0'), GOLD = ramp('#5a3a10', '#a8741c', '#e8b84a', '#fff0a8'), PIT = hex('#1c0a1a'), CHALK = hex('#fff4ec');
 const PATCH: readonly Ramp[] = [ROSE, ramp('#2c3a60', '#44588a', '#6480ac', '#90aacc', '#c0d4e8'), CREAM, ramp('#40284c', '#604070', '#845e94', '#a888b4', '#d0b8d8'), LAWN, ramp('#602830', '#904044', '#bc6860', '#d89888', '#f0c8b4')];
@@ -18,14 +20,14 @@ export function bakePark(id: MapId): Img {
   const at = (x: number, y: number): string => grid[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] ?? '#', solid = (x: number, y: number): boolean => '#:v'.includes(at(x, y));
   const checks = (x: number, y: number, a: Ramp, b: Ramp, s: number): RGBA => { const i = Math.floor(x / s), j = Math.floor(y / s), sx = x % s, sy = y % s; let v = 0.5 + (n(i * 3.1, j * 4.7) - 0.5) * 0.3 + (fine(x / 4, y / 4) - 0.5) * 0.12; if (sx < 1 || sy < 1) v = 0.08; else if (sx < 2.5 || sy < 2.5) v += 0.14; return tone((i + j) % 2 ? a : b, v, x, y, 0.35); };
   const boards = (x: number, y: number, r: Ramp, w: number, len: number): RGBA => { const row = Math.floor(y / w), sx = (x + row * 41) % len, sy = y % w; let v = 0.46 + (n(Math.floor((x + row * 41) / len) * 5.1, row * 3.3) - 0.5) * 0.46 + (fine(x / 14, y / 1.6) - 0.5) * 0.2; if (sy < 1 || sx < 1) v = 0.03; return tone(r, v, x, y, 0.4); };
-  const cobble = (x: number, y: number): RGBA => { const row = Math.floor(y / 13), o = (row % 2) * 10 + Math.floor(n(row * 5.1, 2) * 9), sx = (x + o) % 20, sy = y % 13, k = n(Math.floor((x + o) / 20) * 3.1, row * 4.3); return tone(k > 0.8 ? CREAM : ROSE, sx < 1.5 || sy < 1.5 ? 0.06 : 0.42 + (k - 0.5) * 0.26 + (fine(x / 3, y / 3) - 0.5) * 0.14, x, y, 0.35); };
+  const cobble = (x: number, y: number): RGBA => { const row = Math.floor(y / 13), o = (row % 2) * 10 + Math.floor(n(row * 5.1, 2) * 9), sx = (x + o) % 20, sy = y % 13, k = n(Math.floor((x + o) / 20) * 3.1, row * 4.3); return tone(k > 0.86 ? ROSE : k > 0.76 ? PALE : STONE, sx < 1.5 || sy < 1.5 ? 0.06 : 0.42 + (k - 0.5) * 0.26 + (fine(x / 3, y / 3) - 0.5) * 0.14, x, y, 0.35); };
   const grass = (x: number, y: number): RGBA => tone(LAWN, 0.42 + (n(x / 40, y / 40) - 0.5) * 0.4 + (fine(x / 3, y / 5) - 0.5) * 0.34, x, y, 0.5);
   /** A colcha: retalhos tortos com pesponto claro. */
   const quilt = (x: number, y: number): RGBA => { const s = 96, wx = x + Math.sin(y / 47) * 7, wy = y + Math.sin(x / 53) * 7, i = Math.floor(wx / s), j = Math.floor(wy / s), sx = ((wx % s) + s) % s, sy = ((wy % s) + s) % s, e = Math.min(sx, sy, s - sx, s - sy), k = Math.floor(n(i * 7.3, j * 5.9) * 5.99), r = PATCH[k]!; if (e < 1.5) return r[0]!; if (e > 6 && e < 8 && (sx + sy) % 11 < 6) return CREAM[4]!; let v = 0.42 + (n(x / 30, y / 30) - 0.5) * 0.24 + ((Math.floor(x) + Math.floor(y)) % 3 === 0 ? 0.05 : 0); if (k === 0 && Math.hypot((sx % 24) - 12, (sy % 24) - 12) < 4) v += 0.24; if (k === 1 && sx % 16 < 5) v += 0.16; if (k === 3 && (sx + sy) % 20 < 6) v += 0.14; if (e < 5) v -= 0.1; return mix(tone(r, v, x, y, 0.35), PIT, 0.24); };
   const floor = (x: number, y: number): RGBA => {
     switch (zone(x, y)) {
-      case 'portao': return checks(x, y, ROSE, CREAM, 48); case 'avenida': return cobble(x, y); case 'deposito': return boards(x, y, WOOD, 15, 112); case 'carrossel': return grass(x, y); case 'fogueira': return grass(x, y);
-      case 'tunel': return checks(x, y, NIGHT, NIGHT, 40); case 'feira': return checks(x, y, CREAM, ROSE, 32); case 'cartas': return checks(x, y, TILES, CREAM, 32); case 'lojinha': return boards(x, y, WOOD, 13, 80); case 'ursao': return quilt(x, y); default: return cobble(x, y);
+      case 'portao': return checks(x, y, STONE, PALE, 48); case 'avenida': return cobble(x, y); case 'deposito': return boards(x, y, WOOD, 15, 112); case 'carrossel': return grass(x, y); case 'fogueira': return grass(x, y);
+      case 'tunel': return checks(x, y, NIGHT, NIGHT, 40); case 'feira': return checks(x, y, PALE, STONE, 32); case 'cartas': return checks(x, y, TILES, CREAM, 32); case 'lojinha': return boards(x, y, WOOD, 13, 80); case 'ursao': return quilt(x, y); default: return cobble(x, y);
     }
   };
   for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
