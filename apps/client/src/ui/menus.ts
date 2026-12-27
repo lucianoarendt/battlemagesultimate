@@ -54,7 +54,7 @@ export function options(back: () => void, leave: (() => void) | null, pad: PadLi
   return h('section', { class: 'screen center shade options' },
     h('h1', {}, leave ? 'Pausa' : 'Ajustes'),
     h('div', { class: 'settings' }, slider('Efeitos', 'sound'), slider('Música', 'music'), check('Mudo (N)', 'muted'), check('Tremor de tela', 'shake'), check('Ajuda de mira no controle', 'assist'), check('Vibração do controle', 'rumble')),
-    more, btn('Testar e configurar controle', 'pads', pad.open), keys, show, close, leave ? btn('Abandonar partida', 'leave', leave) : null);
+    leave ? more : null, btn('Testar e configurar controle', 'pads', pad.open), keys, show, leave ? null : more, close, leave ? btn('Abandonar partida', 'leave', leave) : null);
 }
 
 export interface ResultInfo { title: string; sub: string; winner: 0 | 1; mages: [MageId, MageId]; names: [string, string]; score: [number, number]; damage: [number, number]; casts: [number, number]; good: boolean }

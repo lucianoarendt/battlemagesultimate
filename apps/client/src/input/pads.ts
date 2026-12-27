@@ -21,10 +21,10 @@ export type UiAct = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'start' |
 
 interface Live { pad: Pad; down: boolean[]; /** Apertados que não valem até soltar. */ dull: boolean[]; first: Map<number, number>; tapped: Set<number>; oct: number | null; dir: UiAct | null; again: number }
 export interface Store { load(): Record<string, Profile>; save(all: Record<string, Profile>): void }
-const KEY = 'bm:controles';
+export const PADS_KEY = 'bm:controles';
 const BROWSER: Store = {
-  load: () => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Profile>; } catch { return {}; } },
-  save: (all) => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* navegação privada: vale só nesta visita */ } },
+  load: () => { try { return JSON.parse(localStorage.getItem(PADS_KEY) ?? '{}') as Record<string, Profile>; } catch { return {}; } },
+  save: (all) => { try { localStorage.setItem(PADS_KEY, JSON.stringify(all)); } catch { /* navegação privada: vale só nesta visita */ } },
 };
 const ON = 0.5, OFF = 0.35;
 

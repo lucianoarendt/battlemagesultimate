@@ -2,7 +2,7 @@ import { BOONS, CARRY, CHAPTERS, DUNGEON_IDS, DUNGEONS, type DungeonId, MAGE_IDS
 
 /** O que a pessoa já fez na história. Fica só neste navegador; o código leva para outro. */
 export interface Progress { /** Capítulos terminados. */ done: number[]; /** Fragmentos de alma guardados. */ frag: number; boons: Record<string, number>; /** Livros das estantes que vão na próxima viagem. */ carry: string[]; /** Cenas já vistas: da segunda vez, um toque pula. */ seen: string[]; /** Última fogueira. */ run: { dungeon: DungeonId; save: StorySave; /** Planta da dungeon em que foi guardada: `lit` e `gone` são índices dela. */ plan: number } | null }
-const KEY = 'bm:historia';
+export const STORY_KEY = 'bm:historia';
 /** Suba quando objetos entrarem ou saírem do mapa de uma dungeon: tentativas antigas são descartadas, o resto do progresso fica. */
 export const PLAN = 2;
 export const blank = (): Progress => ({ done: [], frag: 0, boons: {}, carry: [], seen: [], run: null });
@@ -24,11 +24,11 @@ export function sane(raw: unknown): Progress {
   return out;
 }
 
-function load(): Progress { try { return sane(JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { return blank(); } }
+function load(): Progress { try { return sane(JSON.parse(localStorage.getItem(STORY_KEY) ?? '{}')); } catch { return blank(); } }
 export const progress: Progress = load();
 export function saveProgress(patch: Partial<Progress>): void {
   Object.assign(progress, patch);
-  try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch { /* navegação privada: vale só nesta visita */ }
+  try { localStorage.setItem(STORY_KEY, JSON.stringify(progress)); } catch { /* navegação privada: vale só nesta visita */ }
 }
 /** Magos que esta pessoa pode usar no x1. */
 export const myMages = (): MageId[] => freeMages(MAGE_IDS, progress.done);

@@ -29,6 +29,7 @@ import { PadScreen, PadWizard } from './ui/pad-setup.ts';
 import { type Seat, SelectScreen } from './ui/select.ts';
 import { Veil } from './ui/veil.ts';
 import { Versus } from './ui/versus.ts';
+import { wipePanel } from './ui/wipe.ts';
 
 const FAIL: Record<string, string> = {
   versao: 'O jogo foi atualizado. Recarregue a página.', 'sala-cheia': 'Essa sala já tem dois magos.', 'sala-inexistente': 'Sala não encontrada. Confira o código.',
@@ -282,7 +283,7 @@ export class App {
     const m = mainMenu(this.assets, {
       story: () => this.story.map(), quick: () => this.quick(), create: () => void this.create(), join: (c) => this.enterRoom(c),
       training: () => this.choose('treino'), duo: () => { this.startDuo(); },
-      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
+      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }, h('button', { class: 'link', 'data-testid': 'wipe', onclick: (e) => { const here = e.currentTarget as HTMLElement, w = wipePanel(() => { w.remove(); here.focus(); }); sfx('ui'); this.ui.append(w); focusMain(w); } }, 'Apagar dados salvos')); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
     }, message);
     this.screen(m.el); this.moving = m;
   }
