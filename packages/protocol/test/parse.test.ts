@@ -5,6 +5,7 @@ const p = (o: unknown) => parseClientMessage(JSON.stringify(o));
 describe('protocolo', () => {
   it('aceita mensagens válidas', () => {
     expect(p({ t: 'hello', v: 1, name: ' Lu  ciano ' })).toEqual({ t: 'hello', v: 1, name: 'Lu ciano' });
+    expect(p({ t: 'hello', v: 1, name: 'a', mage: 'amora' })).toMatchObject({ mage: 'amora' }); expect(p({ t: 'hello', v: 1, name: 'a', mage: 'constructor' })).toBeNull();
     expect(p({ t: 'pick', mage: 'roberson', ready: true })).toBeTruthy();
     expect(p({ t: 'map', map: 'sorteio' })).toBeTruthy();
     expect(p({ t: 'i', n: 10, b: 511, a: 1023, d: 640 })).toEqual({ t: 'i', n: 10, b: 511, a: 1023, d: 640 });

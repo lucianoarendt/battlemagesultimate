@@ -57,6 +57,9 @@ describe('sala', () => {
     r.drop(1); r.ticks(90); expect(m.halt!.t).toBe(left); expect(r.enter('B', token)).toBe(1); r.ticks(4); expect(r.last(1, 's')!.s.halt).toBeDefined();
     r.ticks(left); expect(m.halt).toBeUndefined(); expect(r.last(1, 's')!.s.mages[1].hp).toBeLessThan(100);
   });
+  it('quem ainda não tem o Roberson já chega de Necromante, sem o outro ver uma troca', () => {
+    const r = setup(); r.enter('A'); expect(r.room.join({ t: 'hello', v: 1, name: 'B', mage: 'necromante' })).toBe(1); expect(r.room['rec'].players[1]!.mage).toBe('necromante');
+  });
   it('queda com a Miragem aberta: as cópias esperam, e a troca continua valendo na volta', () => {
     const r = setup(); r.enter('A'); r.enter('B'); r.room.handle(0, { t: 'pick', mage: 'cronos', ready: true }); r.room.handle(1, { t: 'pick', mage: 'roberson', ready: true });
     r.ticks(TICK_RATE * 4); const m = r.room['match']!, token = r.last(0, 'welcome')!.token; r.room.handle(0, { t: 'i', n: m.tick + 1, b: Btn.Skill1, a: 0, d: 200 }); r.ticks(6); r.room.handle(0, { t: 'i', n: m.tick + 1, b: 0, a: 0, d: 200 }); r.ticks(8);

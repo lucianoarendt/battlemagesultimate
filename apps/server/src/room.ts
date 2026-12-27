@@ -52,7 +52,7 @@ export class Room {
     const free = SLOTS.find((i) => !this.rec.players[i]);
     const slot = free ?? (this.rec.phase !== 'match' ? SLOTS.find((i) => !this.io.isOnline(i)) : undefined);
     if (slot === undefined) return null;
-    this.rec.players[slot] = { token: this.io.newToken(), name: msg.name, mage: slot === 0 ? 'necromante' : 'roberson', ready: false, again: false };
+    this.rec.players[slot] = { token: this.io.newToken(), name: msg.name, mage: msg.mage ?? (slot === 0 ? 'necromante' : 'roberson'), ready: false, again: false };
     if (this.rec.phase === 'over') this.toLobby();
     return slot;
   }

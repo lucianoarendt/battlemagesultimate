@@ -384,7 +384,7 @@ export class App {
       pause: (p) => { const n = this.lobby?.players.find((_, i) => i !== this.room?.slot)?.name ?? 'O rival'; this.hud?.notice(p && !p.mine ? `${n} caiu. Esperando ${p.left} s…` : null); },
       reconnecting: (on) => this.hud?.notice(on ? 'Conexão perdida. Tentando voltar…' : null),
       failed: (c) => { this.room = null; this.menu(FAIL[c] ?? FAIL['rede']!); },
-    });
+    }, this.lock(() => true)(1, 'roberson') ? 'necromante' : null);
   }
   private pendingOnline: Session | null = null;
   /** A arena só abre quando chega o primeiro estado do servidor. */

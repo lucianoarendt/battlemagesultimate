@@ -22,9 +22,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
   switch (m['t']) {
     case 'hello': {
       if (!int(m['v'], 0, 1e6) || typeof m['name'] !== 'string') return null;
-      const token = m['token'];
+      const token = m['token'], mage = m['mage'];
+      if (mage !== undefined && !isMageId(mage)) return null;
       if (token !== undefined && (typeof token !== 'string' || token.length > 64)) return null;
-      return { t: 'hello', v: m['v'], name: cleanName(m['name']), ...(token ? { token } : {}) };
+      return { t: 'hello', v: m['v'], name: cleanName(m['name']), ...(token ? { token } : {}), ...(mage ? { mage } : {}) };
     }
     case 'pick': return isMageId(m['mage']) && typeof m['ready'] === 'boolean' ? { t: 'pick', mage: m['mage'], ready: m['ready'] } : null;
     case 'map': return m['map'] === 'sorteio' || isMapId(m['map']) ? { t: 'map', map: m['map'] } : null;

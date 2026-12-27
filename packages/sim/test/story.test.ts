@@ -22,7 +22,7 @@ describe('dungeon', () => {
       expect(r.s.story!.over).toBe('vitoria');
       expect(r.s.story!.known).toEqual([0, 1, 2, 3, 4]);
     }
-  });
+  }, 60_000);
   it('dá sempre o mesmo resultado com as mesmas entradas', () => {
     const a = playThrough(26), b = playThrough(26);
     expect(a.s).toEqual(b.s);

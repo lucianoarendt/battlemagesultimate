@@ -32,8 +32,9 @@ export class RoomClient {
   private tries = 0;
   private timers: number[] = [];
 
-  constructor(code: string, name: string, source: InputSource, on: RoomEvents) {
-    this.code = code; this.name = name; this.source = source; this.on = on;
+  private readonly mage: MageId | null;
+  constructor(code: string, name: string, source: InputSource, on: RoomEvents, mage: MageId | null = null) {
+    this.mage = mage; this.code = code; this.name = name; this.source = source; this.on = on;
     this.connect();
     this.timers.push(window.setInterval(() => this.beat(), 1000));
   }
@@ -59,7 +60,7 @@ export class RoomClient {
     this.ws = ws;
     ws.onopen = () => {
       const token = sessionStorage.getItem(tokenKey(this.code));
-      this.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, ...(token ? { token } : {}) });
+      this.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, ...(token ? { token } : {}), ...(this.mage ? { mage: this.mage } : {}) });
     };
     ws.onmessage = (e) => { if (ws === this.ws) this.receive(e.data); };
     ws.onclose = () => { if (ws === this.ws) this.lost(); };

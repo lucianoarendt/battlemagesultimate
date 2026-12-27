@@ -55,7 +55,7 @@ export class FakePad {
     for (const w of what) { if (w === 'up' || w === 'down' || w === 'left' || w === 'right') await this.set([], [0, 0], [0, 0], w); else await this.set([w]); await this.frames(); await this.set([]); await this.frames(); }
   }
   /** O jogo só lê o controle uma vez por quadro: espera dois, mesmo com a máquina cheia. */
-  private async frames(): Promise<void> { await this.page.waitForTimeout(60); await this.page.evaluate(() => new Promise<void>((ok) => { requestAnimationFrame(() => requestAnimationFrame(() => ok())); }));
+  async frames(): Promise<void> { await this.page.waitForTimeout(60); await this.page.evaluate(() => new Promise<void>((ok) => { requestAnimationFrame(() => requestAnimationFrame(() => ok())); }));
   }
   /** Um passo de luta com o cérebro do bot, tudo pelos analógicos e botões. */
   async fight(s: MatchState, seat: 0 | 1): Promise<void> {

@@ -13,7 +13,7 @@ export const KEEPALIVE_REPLY = 'ok';
 export type MapChoice = ArenaId | 'sorteio';
 
 export type ClientMessage =
-  | { t: 'hello'; v: number; name: string; token?: string }
+  | { t: 'hello'; v: number; name: string; token?: string; /** Mago que a pessoa ainda não pode usar não vai nem de padrão: chega já com este. */ mage?: MageId }
   | { t: 'pick'; mage: MageId; ready: boolean }
   | { t: 'map'; map: MapChoice }
   /** Intenção para o tick `n`. Enviada quando muda, mais um batimento. */

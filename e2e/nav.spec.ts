@@ -71,7 +71,7 @@ test('direcional, analógico e setas do teclado andam igual', async ({ page }) =
     const path: string[] = []; await page.getByTestId('quick').focus();
     for (const d of route) {
       if (how === 'direcional') await pad.tap(d); else if (how === 'setas') await page.keyboard.press(`Arrow${d[0]!.toUpperCase()}${d.slice(1)}`);
-      else { await pad.set([], [d === 'left' ? -1 : d === 'right' ? 1 : 0, d === 'up' ? -1 : d === 'down' ? 1 : 0]); await page.waitForTimeout(90); await pad.set([]); await page.waitForTimeout(90); }
+      else { await pad.set([], [d === 'left' ? -1 : d === 'right' ? 1 : 0, d === 'up' ? -1 : d === 'down' ? 1 : 0]); await pad.frames(); await pad.set([]); await pad.frames(); }
       path.push(await at());
     }
     paths.push(path);
