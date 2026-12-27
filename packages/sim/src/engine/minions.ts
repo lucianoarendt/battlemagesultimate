@@ -4,7 +4,6 @@ import { TAU, dist2, q } from '../math.ts';
 import type { Summon } from '../state.ts';
 import { moveBody, touchesMage } from './collision.ts';
 import { type Ctx, other, stilled, targetable } from './ctx.ts';
-import { bearOf, stepHug } from './story/hug.ts';
 import { stepEcho } from './story/siren.ts';
 import { boneBurst, owns } from './story/gifts.ts';
 import { type Prey, prey, stepFoe, strikeFoe, strikeFoes } from './story/foes.ts';
@@ -16,9 +15,9 @@ import { applyStatus, hasStatus } from './status.ts';
 
 /** Invocações e muralhas: tudo que tem vida própria e não é mago. */
 export function stepMinions(c: Ctx): void {
-  c.s.sums = c.s.sums.filter((sm) => stilled(c.s, sm.o) || stepSummon(c, sm));
-  // O Ursão põe e tira gente da sala, e isso se perderia dentro do filtro.
-  const bear = bearOf(c.s); if (bear && bear.e.rise <= 0 && !stilled(c.s, bear.o)) stepHug(c, bear);
+  // No próprio turno, um inimigo pode chamar reforços ou tirar alguém da sala: quem nasceu fica, e quem saiu não volta.
+  const turn = [...c.s.sums], gone = new Set(turn.filter((sm) => !(stilled(c.s, sm.o) || stepSummon(c, sm))));
+  c.s.sums = c.s.sums.filter((sm) => !gone.has(sm));
   c.s.walls = c.s.walls.filter((w) => {
     if (stilled(c.s, w.o)) return true;
     const sp = spec(WALLS, w.s);
