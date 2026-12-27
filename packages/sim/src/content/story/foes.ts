@@ -2,6 +2,8 @@ import { FORGE_FOES } from './bigorna.ts';
 import { COMPANY } from './companhia.ts';
 import { ICE_FOES } from './quebra-gelo.ts';
 import { CLOCK_FOES } from './cronometro.ts';
+import { PARK_FOES } from './brinquedos.ts';
+import { BEAR_FOES } from './ursao.ts';
 import { TOWER_FOES } from './dinamo.ts';
 import type { FoeDef } from './types.ts';
 
@@ -52,5 +54,5 @@ export const FOES: Record<string, FoeDef> = Object.fromEntries(([
       { anim: 'urra', min: 0, max: 600, windup: 0.8, after: 0.5, rest: 1.4, weight: 1, effects: [], calls: { foe: 'ossudo', count: 2 } },
     ],
   },
-  ...COMPANY, ...FORGE_FOES, ...ICE_FOES, ...TOWER_FOES, ...CLOCK_FOES,
+  ...COMPANY, ...FORGE_FOES, ...ICE_FOES, ...TOWER_FOES, ...CLOCK_FOES, ...PARK_FOES, ...BEAR_FOES,
 ] satisfies FoeDef[]).map((f) => [f.id, f]));

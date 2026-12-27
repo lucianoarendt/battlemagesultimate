@@ -1,4 +1,4 @@
-import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, iron, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
+import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, bending, iron, lidded, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
 import { segDist2 } from '../src/math.ts';
 
 type P = { x: number; y: number };
@@ -6,8 +6,8 @@ const ROBERSON = 1;
 /** Células por onde dá para andar agora. Com Passo Sombrio, o abismo conta como passagem. */
 function flow(s: MatchState, to: P, dream = false): Int32Array {
   const map = MAPS[s.map], d = new Int32Array(map.cols * map.rows).fill(-1), shut = new Set<number>();
-  map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'grate' || o.k === 'gear' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
-  map.objects.forEach((o) => { if (o.k === 'source' || o.k === 'relay' || o.k === 'urn') shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'grate' || o.k === 'gear' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank' || o.k === 'flask') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  map.objects.forEach((o) => { if (o.k === 'source' || o.k === 'relay' || o.k === 'urn' || o.k === 'valve' || o.k === 'keeper') shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   if (!dream) map.objects.forEach((o, i) => { const hp = s.obj[i]!.hp; if ((o.k === 'rime' || o.k === 'column' || o.k === 'mirror') ? hp > 0 : (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && hp <= 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   const start = Math.floor(to.y / TILE) * map.cols + Math.floor(to.x / TILE), list = [start]; d[start] = 0;
   for (let h = 0; h < list.length; h++) {
@@ -50,7 +50,7 @@ export class Autopilot {
     const st = s.story!, def = dungeonOf(st), map = MAPS[s.map];
     if (st.offer) return st.offer[(s.rng >>> 0) % st.offer.length]!;
     const here = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
-    if (here?.plates) return map.objects.filter((o) => o.k === 'plate' && o.y > here.rect[1] * TILE && o.y < (here.rect[1] + here.rect[3]) * TILE).sort((a, b) => a.x - b.x)[1]!;
+    if (here?.plates && !here.keeper) return map.objects.filter((o) => o.k === 'plate' && o.y > here.rect[1] * TILE && o.y < (here.rect[1] + here.rect[3]) * TILE).sort((a, b) => a.x - b.x)[1]!;
     const seen = (o: P): number => def.rooms.findIndex((r) => o.x > r.rect[0] * TILE && o.x < (r.rect[0] + r.rect[2]) * TILE && o.y > r.rect[1] * TILE && o.y < (r.rect[1] + r.rect[3]) * TILE);
     for (const [i, o] of map.objects.entries()) {
       const room = st.rooms[seen(o)], ob = s.obj[i]!;
@@ -65,6 +65,7 @@ export class Autopilot {
   /** Passagens que pedem o outro mago, e a couraça do chefe. */
   private puzzle(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
     const st = s.story!, m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0];
+    if (dungeonOf(st).chapter === 7) return this.park(s, foe);
     if (!st.duo || st.away) return null;
     if (dungeonOf(st).chapter === 6) return this.siren(s, foe);
     const lead = (want: 0 | 1): Input | null => (st.lead === want || mate.dead || mate.ghost ? null : { b: s.tick % 2 ? StoryBtn.Swap : 0, a: m.aim, d: 100 });
@@ -138,6 +139,33 @@ export class Autopilot {
     }
     return lead(0);
   }
+  /** O Parque: quebra o frasco quando há dois ou mais em volta dele, e resolve o guarda da porta. */
+  private park(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
+    const st = s.story!, map = MAPS[s.map], m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0], r = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
+    const lead = (want: 0 | 1): Input | null => (!st.duo || st.lead === want || mate.dead || mate.ghost || m.cast ? null : { b: s.tick % 2 ? StoryBtn.Swap : 0, a: m.aim, d: 100 });
+    if (!r) return lead(0);
+    const [a, b, w, h] = r.rect, all = (k: string): number[] => map.objects.flatMap((o, i) => (o.k === k && o.x > a * TILE && o.x < (a + w) * TILE && o.y > b * TILE && o.y < (b + h) * TILE ? [i] : []));
+    if (st.hug && foe) {
+      const h = st.hug, bear = s.sums.find((f) => FOES[f.s]?.hugs); if (!bear) return null;
+      const aim = (o: P): Pick<Input, 'a' | 'd'> => ({ a: radToAim(Math.atan2(o.y - m.y, o.x - m.x)), d: Math.hypot(o.x - m.x, o.y - m.y) });
+      if (h.part === 3) return { b: dirBits((bear.x - m.x) / 100, (bear.y - m.y) / 100), ...aim(bear) };
+      if (bending(s)) { const swap = lead(1); if (swap) return swap; if (st.lead === 1) return { b: (s.tick % 8 < 4 ? Btn.Skill1 : 0) | (Math.hypot(bear.x - m.x, bear.y - m.y) > 230 ? Btn.Up : 0), ...aim(bear) }; }
+      return lead(0);
+    }
+    if (foe) {
+      const jar = all('flask').map((i) => ({ o: map.objects[i]!, up: s.obj[i]!.hp > 0 })).find(({ o, up }) => up && Math.hypot(o.x - m.x, o.y - m.y) > 125 && s.sums.filter((f) => f.e && Math.hypot(f.x - o.x, f.y - o.y) < 90).length > 1);
+      return jar ? this.shoot(s, jar.o, 330) ?? lead(0) : lead(0);
+    }
+    const beside = (o: P): P => ({ x: o.x, y: o.y + (o.y > (b + h / 2) * TILE ? -90 : 70) });
+    if (st.door) {
+      const k = all('keeper')[0]!, v = s.obj[k]!.v;
+      if (v === 2) { const o = map.objects[k]!, swap = lead(1); if (swap) return swap; const near = this.shoot(s, o, 260); if (!near) { this.goto = beside(o); return null; } return { ...near, b: s.tick % 8 < 4 ? Btn.Skill1 : 0 }; }
+      if (r.keeper === 'valve') { const o = map.objects[all('valve')[0]!]!, hit = lead(0) ?? this.shoot(s, o, 300); if (!hit) this.goto = beside(o); return hit; }
+      this.goto = map.objects[all('plate')[0]!]!; return lead(0);
+    }
+    if (!st.offer && st.wave === 0 && r.arena) this.goto = { x: (r.arena[0] + r.arena[2] / 2) * TILE, y: (r.arena[1] + r.arena[3] / 2 + 0.6) * TILE };
+    return lead(0);
+  }
   private goto: P | null = null;
   /** Mira num alvo parado; longe demais ou sem vista, anda até ele antes. */
   private shoot(s: MatchState, to: P, reach: number): Input | null {
@@ -180,7 +208,7 @@ export class Autopilot {
 
   input(s: MatchState): Input {
     const m = s.mages[s.story!.lead], map = MAPS[s.map];
-    const foes = s.sums.filter((f) => f.e && f.e.rise <= 0 && !FOES[f.s]!.tape && !s.story!.clock?.exit).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes[0];
+    const foes = s.sums.filter((f) => f.e && f.e.rise <= 0 && !FOES[f.s]!.tape && !lidded(f) && !s.story!.clock?.exit).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes.find((f) => f.s === 'laco') ?? foes[0];
     this.bud = null; this.dream = false; this.goto = null; this.lure = null;
     const trick = this.puzzle(s, foe); if (trick) return trick;
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;

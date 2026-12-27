@@ -7,9 +7,10 @@ import { clamp, dist2, segDist2 } from '../math.ts';
 import type { Mage, MatchState } from '../state.ts';
 import { FOES } from '../content/story/foes.ts';
 import { hostile } from './ctx.ts';
+import { steamed } from './story/perfume.ts';
 
 /** Objetos do mapa que ocupam espaço enquanto inteiros, com o raio. */
-export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17 };
+export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17, flask: 13, valve: 14, keeper: 16 };
 
 const ices = new WeakMap<MapDef, Int32Array>();
 /** O objeto de gelo ou água nesta célula, ou -1. */
@@ -113,6 +114,7 @@ export function freeSpot(s: MatchState, map: MapDef, fx: number, fy: number, dx:
     if (hitSolid(map, x, y, BODY_R)) continue;
     if (map.objects.some((o, i) => SOLID_OBJ[o.k] && (s.obj[i]?.hp ?? 0) > 0 && dist2(o.x, o.y, x, y) < (SOLID_OBJ[o.k]! + BODY_R) ** 2)) continue;
     if (s.story) { const i = iceAt(map, x, y); if (i >= 0 && s.obj[i]!.hp <= 0) continue; }
+    if (s.story && steamed(s, { x, y })) continue;
     if (s.story && walled(s, map, fx, fy, dx, dy, d)) continue;
     return { x, y };
   }

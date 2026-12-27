@@ -61,6 +61,9 @@ export interface Foe {
   /** Molhado, e congelado inteiro: ticks que faltam. */ wet?: number; ice?: number;
   /** Quanto já engoliu, e para que lado corre no trilho. */ fill?: number; spin?: number;
   /** Chefe preso (encalhado ou sobrecarregado): ticks que faltam, espera até poder encalhar no frio de novo, e quantas vezes já encalhou. */ stuck?: number; cool?: number; strands?: number;
+  /** Na névoa do perfume; amargo por mais tantos ticks; frasquinho do peito já quebrado. */ smile?: boolean; sour?: number; broke?: boolean;
+  /** Fila do soldadinho: quem manda e o lugar dele. */ line?: { lead: number; slot: number };
+  /** Caixa aberta por mais tantos ticks. */ open?: number;
   /** Mago preso na tenaz: quem, por quanto tempo, e quanto falta bater para soltar. */ hold?: { m: 0 | 1; t: number; left: number };
 }
 /** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
@@ -95,6 +98,8 @@ export interface StoryState {
   /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
   /** Tick até o qual nada fere cada mago, depois de um golpe. */ safe?: [number, number];
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
+  /** Névoa de perfume no chão, até o tick `t`, e se o guarda da porta já apareceu. */ mist?: { x: number; y: number; r: number; t: number }[]; door?: boolean;
+  /** O abraço do Ursão. */ hug?: HugState;
   /** Ticks desde que a suprema foi usada. */ spent: number;
   save: StorySave;
   over: '' | 'morte' | 'vitoria';
@@ -118,11 +123,21 @@ export interface ClockState {
   /** 1 o passado, 2 o futuro, 3 o presente. */ part: 1 | 2 | 3;
   /** Parou: faltam as duas alavancas. */ exit: boolean;
 }
+/** O abraço que é a arena do Ursão. Tempos em ticks. */
+export interface HugState {
+  /** 1 com perfume, 2 sem, 3 o último gesto. */ part: 1 | 2 | 3;
+  /** Onde ele se senta. */ x: number; y: number;
+  /** Aperto de agora e aquele para onde os braços vão: 0 aberto, 4 esmaga. */ w: number; to: number;
+  /** Até a próxima carta. */ t: number; /** Peito escancarado. */ open: number; /** Atrás da Amora. */ chase: number;
+  /** Suspiros a caminho do chão. */ sighs?: { x: number; y: number; t: number }[];
+}
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
 export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free'
   | 'creak' | 'plunge' | 'dunk' | 'freeze' | 'thaw' | 'column' | 'statue' | 'shatter' | 'aground' | 'grip' | 'sink' | 'winter' | 'dive' | 'gale'
   | 'siren' | 'blinkers' | 'stamp' | 'unstamp' | 'stolen' | 'lever' | 'wound' | 'spring' | 'rebuild' | 'fallen' | 'held' | 'gear' | 'rewound' | 'present' | 'exit'
+  | 'flask' | 'sour' | 'vial' | 'kiss' | 'rebuff' | 'valve' | 'keeper' | 'serious' | 'choke' | 'opened' | 'whistle' | 'pipes' | 'flash' | 'pose'
+  | 'squeeze' | 'tied' | 'untied' | 'crush' | 'bend' | 'chase' | 'caught' | 'lull' | 'embrace'
   | 'shock' | 'arc' | 'relay' | 'urn' | 'lift' | 'swallow' | 'overfill' | 'overload' | 'blackout' | 'eighth' | 'link' | 'hum';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }

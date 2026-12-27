@@ -7,6 +7,7 @@ import { freeSpot, hitSolid, terrainAt } from '../collision.ts';
 import { type Ctx, mageDef, other } from '../ctx.ts';
 import { swapSlot } from '../futures.ts';
 import { applyStatus } from '../status.ts';
+import { onIsland } from './perfume.ts';
 import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
 import { keepsFaith, maxHp, swapMana, wakes } from './gifts.ts';
@@ -98,7 +99,7 @@ function sail(c: Ctx, st: StoryState): void {
 /** Quem fica para trás reaparece ao lado de quem lidera, em vez de travar numa quina ou do outro lado do barranco. */
 function keepUp(c: Ctx, st: StoryState): void {
   const i = other(st.lead), m = c.s.mages[i], lead = c.s.mages[st.lead];
-  if (m.dead || m.ghost || lead.dead || lead.ghost) return;
+  if (m.dead || m.ghost || lead.dead || lead.ghost || onIsland(c.s, lead)) return;
   const d = dist2(m.x, m.y, lead.x, lead.y);
   st.lost = d > 100 ** 2 && Math.hypot(m.vx, m.vy) > 0 && !c.s.sums.some((sm) => sm.e) ? st.lost + 1 : 0;
   const slow = !st.coop && st.lost > LOST_AFTER * (d > 260 ** 2 ? 1 : 2.5);
