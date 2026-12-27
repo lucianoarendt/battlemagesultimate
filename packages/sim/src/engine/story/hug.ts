@@ -6,7 +6,7 @@ import { clamp, dist2, q } from '../../math.ts';
 import { rand } from '../../rng.ts';
 import type { Foe, HugState, MatchState, StoryBeat, Summon } from '../../state.ts';
 import { type Ctx, FOE, targetable } from '../ctx.ts';
-import { hurtMage, knock } from '../damage.ts';
+import { healMage, hurtMage, knock } from '../damage.ts';
 import { addZone, castZone } from '../spawn.ts';
 import { applyStatus } from '../status.ts';
 import { raise } from './current.ts';
@@ -21,9 +21,11 @@ import { rankSpot, spill } from './perfume.ts';
 const beat = (c: Ctx, e: StoryBeat, v = 0): void => { c.ev.push({ k: 'story', e, v }); };
 /** Meia largura e fundo da arena a cada aperto, em px. No último, sobram oito células. */
 const HALF = [440, 330, 236, 172, 128], DEPTH = [690, 610, 520, 450, 400];
-const LETTER = secs(12), CLOSE = secs(16), TIED = 2, CRUSH = 4, BENT = 2;
+const LETTER = secs(10), CLOSE = secs(16), TIED = 2, CRUSH = 4, BENT = 2;
 export const CHEST_OPEN = secs(6);
-const CHASE = secs(5), SHUT = 0.2, BARE = 1.25, CRUSH_DMG = 24, TOYS = 4;
+const CHASE = secs(5), SHUT = 0.25, BARE = 1.9, CRUSH_DMG = 20, TOYS = 4;
+/** O que as cartas gastas devolvem aos dois, na metade. */
+const SPENT = 40;
 /** O chão da sala começa abaixo da barriga. */
 const LAP = 62, REACHED = 62;
 
@@ -65,7 +67,7 @@ const tiedLimb = (a: FoeAttack): boolean => a.limb === 'paw' || a.limb === 'claw
 export function lettersGo(c: Ctx, sm: Summon): void {
   const st = c.s.story!, h = st.hug!; raise(c); wipe(c); drop(c, () => false); delete st.mist;
   Object.assign(h, { part: 2, to: 0, open: 0, chase: 0, t: 0 }); sm.hp = foeDef(sm).hp / 2; Object.assign(sm.e!, { inv: secs(3), rest: secs(0.8) });
-  for (const i of [0, 1] as const) applyStatus(c, i, { k: 'invuln', t: 2 });
+  for (const i of [0, 1] as const) { applyStatus(c, i, { k: 'invuln', t: 2 }); if (targetable(c.s.mages[i])) healMage(c, i, SPENT); }
 }
 /** O Beijo chega ao Ursão. Só pega quando ele não sorri mais e se curvou. */
 export function kissBear(c: Ctx, sm: Summon): void {
@@ -88,7 +90,7 @@ export function stepHug(c: Ctx, sm: Summon & { e: Foe }): void {
   if (h.open > 0) h.open--;
   if (e.inv > 0) return;
   if (h.part === 1) {
-    if (h.to >= TIED && !knot(c)) { Object.assign(h, { to: 0, t: LETTER + CHEST_OPEN, open: CHEST_OPEN }); wipe(c); calm(e, 1.4); beat(c, 'untied', sm.id); }
+    if (h.to >= TIED && !knot(c)) { Object.assign(h, { to: 0, t: CHEST_OPEN + secs(4), open: CHEST_OPEN }); wipe(c); calm(e, 1.4); beat(c, 'untied', sm.id); }
     else if (--h.t <= 0) letter(c, sm, h);
   } else if (h.chase > 0) { follow(c, sm, h); return; }
   else if (home(sm, h)) {
