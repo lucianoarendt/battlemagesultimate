@@ -113,7 +113,7 @@ const meeting: Shot[] = [
   ...mageCard('nivea', { kicker: 'O luto que ele não chorou', epithet: 'A Última Geada', says: 'Está tudo aqui, do jeito que você deixou.', calm: true }),
 ];
 
-const NAMES = [[0.8, '— Anselmo. Fazia pão de madrugada.', 3.4], [3.8, '— Teresa. Ria antes de contar a piada.', 6.6], [7, '— Um menino. Não deu tempo de ter nome.', 10]] as const;
+const NAMES = [[0.8, '— Anselmo. Ele fazia pão de madrugada.', 3.4], [3.8, '— Teresa. Ela ria antes de contar a piada.', 6.6], [7, '— Um menino. Ele não teve tempo de ganhar um nome.', 10]] as const;
 const ending: Shot[] = [
   SHIP_SHOTS.collapse,
   { // a neve sai da segunda cadeira

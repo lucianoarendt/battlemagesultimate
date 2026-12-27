@@ -62,8 +62,8 @@ const awakening: Shot[] = [
     },
   },
   { // o sino reconhecido
-    secs: 4.4, fadeIn: 0.15, fadeOut: 0.12, cues: [[0.2, () => sfx('memory')]],
-    lines: [[0.3, '— Esse é o sino da vila! Ele tocava na hora do pão.', 3], [3.1, '— Vamos buscar de volta!', 4.3]],
+    secs: 5.1, fadeIn: 0.15, fadeOut: 0.12, cues: [[0.2, () => sfx('memory')]],
+    lines: [[0.3, '— Esse é o sino da vila! Ele tocava na hora do pão.', 3], [3.1, '— Vamos buscar ele de volta!', 5]],
     draw(s, t) { pit(s, 90, t, 0.45); s.glow(s.W * 0.62, s.H * 0.5, 190, '#ff9a3d', 0.7); s.poster('necromante', t * 4, s.W * 0.24, s.H + 40, { k: 1.05, tint: '#1a0906', tk: 0.3 }); s.poster('ignara', t * (t < 2.8 ? 3 : 7), s.W * 0.62, s.H + 26 - (t > 3 ? Math.abs(Math.sin(t * 8)) * 7 : 0), { k: 1.2, flip: true }); embers(s, t, 36); },
   },
   { // a badalada na cara de quem assiste

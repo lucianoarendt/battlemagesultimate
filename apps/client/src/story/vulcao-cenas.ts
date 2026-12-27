@@ -27,7 +27,7 @@ function village(s: Cine, x: number, t: number, lit: (i: number) => number, smok
 const arrival: Shot[] = [
   { // o calor cai do céu, e o vulcão morto acorda
     secs: 8.4, fadeIn: 1.2, fadeOut: 0.3, cues: [[0.4, () => sfx('memory')], [2.6, () => sfx('fire')], [4.3, () => { sfx('boom'); sfx('quake'); }], [5.2, () => sfx('fire')]],
-    lines: [[0.8, 'A primeira coisa de que ele abriu mão foi o calor.', 3.9], [4.6, 'Caiu num vulcão morto. E o vulcão acordou rindo.', 8.2]],
+    lines: [[0.8, 'A primeira coisa de que ele abriu mão foi o calor.', 3.9], [4.6, 'Ele caiu num vulcão morto. E o vulcão acordou rindo.', 8.2]],
     draw(s, t) {
       const x = 150, vx = 470 - Math.min(x, PAN_W - s.W), vy = s.H - PAN_H + 128, k = ease(span(t, 1, 4.3)) ** 1.4, up = t - 4.3;
       zoom(s, mixn(s.W / 2, vx, 0.5 * k), mixn(s.H / 2, vy + 70, 0.6 * k), mixn(1, 1.3, k), () => {
@@ -104,7 +104,7 @@ const ending: Shot[] = [
   ANVIL_SHOTS.collapse,
   { // as chamas descem, e a vila volta casa por casa
     secs: 10.4, fadeIn: 0.7, fadeOut: 0.5, cues: [[0.5, () => sfx('fire')], [2.4, () => sfx('bell')], [4.4, () => sfx('bell')], [6.6, () => sfx('bell')]],
-    lines: [[0.7, 'Naquela noite, o sino tocou fora de hora, e ninguém achou ruim.', 4], [4.3, '— Escuta! Hora do pão!', 6.2], [6.4, 'Uma por uma, as chaminés acreditaram.', 10]],
+    lines: [[0.7, 'Naquela noite, o sino voltou a tocar numa hora qualquer.', 4], [4.3, '— Escuta! Hora do pão!', 6.2], [6.4, 'Uma por uma, as chaminés acreditaram.', 10]],
     draw(s, t) {
       const x = 90, off = Math.min(x, PAN_W - s.W), vx = 470 - off, vy = s.H - PAN_H + 128, at = (i: number): number => 0.6 + (i / WINDOWS.length) * 6;
       zoom(s, s.W / 2, s.H * 0.62, mixn(1.02, 1.2, ease(t / 10.4)), () => {

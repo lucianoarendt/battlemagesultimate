@@ -100,7 +100,7 @@ const eighth: Shot[] = [
     },
   },
   { // a resposta está dentro. Ele fecha os dedos
-    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4], [4.5, '— Não quer saber?', 5.8], [6, '— Quis. Ainda quero.', 7.5]],
+    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4], [4.5, '— Você não quer saber?', 5.8], [6, '— Eu quis. E ainda quero.', 7.5]],
     draw(s, t) {
       const x = s.W * 0.5, y = s.H * 0.55, f = t < 3.3 ? 0 : t < 3.7 ? 1 : 2, closed = f === 2; look(s, x, y, mixn(1.02, 1.24, ease(t / 7.6)), () => {
         s.g.fillStyle = '#0a0818'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t * 0.2, 0.7, s.H); const bx = x + (closed ? 4 : -14), by = y + 4; held(s, 'mao_voltaire', f, x - 20, y + Math.sin(t * 1.2) * 2, { k: 1.1 }, () => { s.glow(bx, by, closed ? 90 : 190, '#ffe95e', closed ? 0.8 : 1); if (!closed) bolt(s, [x + 150, -70], [bx, by], 1, 77 + Math.floor(t * 4), 6); else s.dot(bx, by, 34, '#fff6b0', 1); }); if (closed) for (let i = 0; i < 5; i++) { const n = Math.floor(t * 13) + i * 7; bolt(s, [bx, by], [bx + (rnd(n) - 0.5) * 230, by + (rnd(n + 3) - 0.5) * 170], 0.9, n, 1.5); } else for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1, a = rnd(i + 5) * 6.28; s.dot(bx + Math.cos(a) * (1 - q) * 130, by + Math.sin(a) * (1 - q) * 100, 3, '#fff6b0', q); }

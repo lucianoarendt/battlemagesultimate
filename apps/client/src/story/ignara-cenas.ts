@@ -33,7 +33,7 @@ const LEAP = 1.75, LAND = 2.45;
 const rescue: Shot[] = [
   { // as chamas pulam para a barca, e a barca as leva para casa
     secs: 8.6, fadeIn: 0.3, fadeOut: 0.15, cues: [[0.4, () => sfx('fire')], [1, () => sfx('fire')], [1.6, () => sfx('charm')], [3, () => sfx('splash')], [4.2, () => sfx('charm')], [6.4, () => sfx('memory')]],
-    lines: [[0.5, '— As chamas vêm comigo, que hoje ninguém fica na margem.', 3.6], [3.9, '— Leva devagar, que elas enjoam!', 6], [6.2, '— E você vai pela porta, menina.', 8.4]],
+    lines: [[0.5, '— As chamas vêm comigo. Hoje ninguém fica na margem.', 3.6], [3.9, '— Leva devagar, que elas enjoam!', 6], [6.2, '— E você vai pela porta, menina.', 8.4]],
     draw(s, t) {
       const y = s.H - 42, go = ease(span(t, 2.9, 8.6)), hx = s.W * 0.74, bx = mixn(s.W * 0.36, s.W * 0.02, go), rock = Math.sin(t * 2.4) * 2, by = y + 8 + rock, wave = t > 3.8 && t < 6, near = ease(span(t, 6.1, 8.2));
       zoom(s, mixn(mixn(s.W / 2, s.W * 0.44, span(t, 0, 4)), hx, near), mixn(s.H * 0.52, s.H * 0.6, near), mixn(1.04, 1.5, near), () => {
@@ -145,14 +145,16 @@ function fading(s: Cine, f: number, x: number, y: number, k: number, size: numbe
   g.save(); g.beginPath(); g.rect(x - 220 * size, line, 440 * size, y - line + 60); g.clip(); s.poster('ignara', f, x, y, gray); g.restore();
   if (k < 1) for (let i = 0; i < 34; i++) { const q = (k * 9 + rnd(i)) % 1; s.dot(x + (rnd(i + 6) - 0.5) * 130 * size, line - q * 40, 6 * (1 - q), FIRE[i % 3]!, 1 - q); }
 }
+/** No aperto: quando cada pulso de calor sai do braço dele, e quando chega nela. */
+const PULSES = [1.3, 1.75, 2.2] as const, HOME = 2.85;
 const giving: Shot[] = [
   ANVIL_SHOTS.dying,
   { // ela vê e corre
-    secs: 2.9, fadeIn: 0.08, fadeOut: 0.04, cues: [[0.1, () => sfx('fire')], [0.75, () => sfx('block')], [1.6, () => sfx('nova')]],
-    lines: [[0.3, '— São as chamas da vila! Estão apagando aí dentro!', 2.8]],
+    secs: 3.5, fadeIn: 0.08, fadeOut: 0.04, cues: [[0.1, () => sfx('fire')], [0.75, () => sfx('block')], [1.6, () => sfx('nova')]],
+    lines: [[0.3, '— São as chamas da vila! Elas estão apagando aí dentro!', 3.4]],
     draw(s, t) {
       const run = 1 - (1 - span(t, 0, 0.75)) ** 1.7, x = mixn(-170, s.W * 0.36, run), y = s.H - 16, stop = t - 0.75, ax = s.W * 0.8, ay = s.H - 24, sick = 0.5 + 0.5 * Math.sin(t * 13) * Math.sin(t * 5);
-      zoom(s, mixn(s.W * 0.42, s.W * 0.56, ease(span(t, 0.6, 1.8))), s.H * 0.5, mixn(1, 1.16, ease(t / 2.9)), () => {
+      zoom(s, mixn(s.W * 0.42, s.W * 0.56, ease(span(t, 0.6, 1.8))), s.H * 0.5, mixn(1, 1.16, ease(span(t, 0, 3.5))), () => {
         forge(s, 60 + run * 16, t, 0.42); s.glow(ax, ay - 100, 130, '#ff7a2a', 0.25 + sick * 0.4); s.anvil({ ...stagger(t * 0.5, 3), heat: 0.1 + sick * 0.4, eyes: sick > 0.6 ? 1 : 0 }, ax, ay, { flip: true });
         for (let i = 0; i < 12; i++) { const q = (t * 0.6 + rnd(i)) % 1; s.dot(ax + (rnd(i + 3) - 0.5) * 40, ay - 110 - q * 90, 5 + q * 9, '#6a5a62', 0.5 * (1 - q)); }
         s.glow(x, s.H * 0.6, 160, '#ff9a3d', 0.8); if (stop < 0.2) trail(s, t, x - 20, y - 40, -1, 60, 1.2);
@@ -210,16 +212,26 @@ const giving: Shot[] = [
       for (let i = 0; i < 44; i++) { const q = (t * 0.13 + rnd(i)) % 1; s.dot(rnd(i + 3) * s.W + Math.sin(t * 0.8 + i) * 16, q * s.H, 2 + rnd(i + 1) * 3, i % 2 ? '#c8d4ec' : '#8a86a0', cold * 0.7 * Math.sin(q * 3.14)); } embers(s, t, Math.round(40 * (1 - k)));
     },
   },
-  { // agora a mão fria é a dela
-    secs: 2.5, fadeIn: 0.12, fadeOut: 0.12, cues: [[0.75, () => sfx('thud')]],
-    lines: [[0.5, '— Fique acordada.', 2.4]],
+  { // agora a mão fria é a dela, e o pouco calor que ela pôs na dele volta: pulso a pulso, a cor retorna e os dedos se fecham
+    secs: 5.4, fadeIn: 0.12, fadeOut: 0.12, cues: [[0.75, () => sfx('thud')], ...PULSES.map((at) => [at, () => sfx('memory')] as const), [HOME, () => { sfx('fire'); sfx('ready'); }]],
+    lines: [[0.5, '— Fique acordada.', 3]],
     draw(s, t) {
-      const x = s.W * 0.48, y = s.H * 0.5, fall = ease(span(t, 0, 0.7)), got = ease(span(t, 0.3, 0.75)), hit = t > 0.75 ? Math.exp((0.75 - t) * 6) * Math.sin((t - 0.75) * 22) * 6 : 0;
-      zoom(s, x, y, mixn(1.02, 1.14, t / 2.5), () => {
-        forge(s, 110, t, 0.74); s.glow(x + 120, y, 200, '#5a8ad0', 0.5);
-        clasp(s, mixn(x - 300, x, got), x, mixn(y - 90, y + 14, fall) + hit, got > 0.95 ? 2 : 0, {}, { gray: 1, tint: COLD, tk: 0.35 }, mixn(y + 4, y + 14, got) + hit);
-        for (let i = 0; i < 36; i++) { const q = (t * 0.17 + rnd(i)) % 1; s.dot(x - 300 + rnd(i + 4) * 600, y - 130 + q * 270, 2 + rnd(i + 2) * 3, i % 2 ? '#c8d4ec' : '#8a86a0', 0.7 * Math.sin(q * 3.14)); }
+      const x = s.W * 0.48, y = s.H * 0.5, fall = ease(span(t, 0, 0.7)), got = ease(span(t, 0.3, 0.75)), hit = t > 0.75 ? Math.exp((0.75 - t) * 6) * Math.sin((t - 0.75) * 22) * 6 : 0, squeeze = t > HOME + 0.35;
+      const herY = mixn(y - 90, y + 14, fall) + hit, hisX = mixn(x - 300, x, got), hisY = mixn(y + 4, y + 14, got) + hit, f = got > 0.95 ? (squeeze ? 1 : 2) : 0, mine = ease(span(t, 1, 1.5)) * (1 - 0.6 * span(t, HOME, HOME + 1)), warm = ease(span(t, HOME, HOME + 1.5)), beat = 1 + Math.sin((t - HOME) * 8) * 0.08 * warm;
+      zoom(s, x, y, mixn(1.02, 1.22, ease(t / 5.4)), () => {
+        forge(s, 110, t, 0.74 - warm * 0.16); s.glow(x + 120, y, 200, '#5a8ad0', 0.5 * (1 - warm)); s.glow(x - 60, y + 14, 150, '#ff8a2a', mine * 0.7); s.glow(x + 40, y + 14, 230 * beat, '#ffb04a', warm);
+        const heat = mine > 0.02 ? { tint: '#ff8a2a', tk: mine * 0.22 } : {}; clasp(s, hisX, x, herY, f, heat, { gray: 1, tint: COLD, tk: 0.35 }, hisY);
+        if (warm > 0) { // a cor sai do aperto e sobe pelo braço dela, com uma linha de fogo na frente
+          const line = x - 40 + warm * 420; s.g.save(); s.g.beginPath(); s.g.rect(x - 160, y - 140, line - x + 160, 300); s.g.clip(); clasp(s, hisX, x, herY, f, heat, { tint: '#ffb04a', tk: 0.12 * beat }, hisY); s.g.restore();
+          if (warm < 1) for (let i = 0; i < 30; i++) { const q = (t * 1.7 + rnd(i)) % 1; s.dot(line + (rnd(i + 4) - 0.5) * 16, y + 14 + (rnd(i + 8) - 0.5) * 78 - q * 22, 8 * (1 - q), FIRE[i % 3]!, 1 - q); }
+        }
+        for (const at of PULSES) { const q = (t - at) / 0.75; if (q <= 0 || q >= 1) continue; const px = mixn(x - 250, x + 10, ease(q)); s.glow(px, y + 16, 62, '#ffd76b', 1.5 * Math.sin(q * 3.14)); for (let i = 0; i < 20; i++) s.dot(px - rnd(i) * 78, y + 16 + Math.sin(t * 9 + i * 2) * (4 + rnd(i + 3) * 15), 9 * (1 - rnd(i) * 0.7), FIRE[Math.floor(rnd(i) * 3)]!, Math.sin(q * 3.14)); }
+        for (const [n, at] of [...PULSES, HOME + 0.1, HOME + 0.9].entries()) { const q = (t - at - (n < 3 ? 0.6 : 0)) / 0.8; if (q > 0 && q < 1) { s.g.save(); s.g.globalAlpha = 0.7 * (1 - q); s.g.strokeStyle = '#ffe08a'; s.g.lineWidth = 3 * (1 - q) + 1; s.g.beginPath(); s.g.arc(x, y + 14, 26 + q * (n < 3 ? 60 : 170), 0, 7); s.g.stroke(); s.g.restore(); } }
+        sparks(s, x, y + 6, t - HOME, 44, 260);
+        if (warm > 0) for (let i = 0; i < 40; i++) { const q = (t * 0.8 + rnd(i)) % 1; s.dot(x + (rnd(i + 5) - 0.4) * 230 * warm + Math.sin(t * 4 + i) * 5, y - 14 - q * 96, 10 * (1 - q), FIRE[i % 3]!, warm * (1 - q)); }
+        for (let i = 0; i < 36; i++) { const q = (t * 0.17 + rnd(i)) % 1; s.dot(x - 300 + rnd(i + 4) * 600, y - 130 + q * 270, 2 + rnd(i + 2) * 3, i % 2 ? '#c8d4ec' : '#8a86a0', 0.7 * Math.sin(q * 3.14) * (1 - warm)); }
       });
+      if (t > HOME && t < HOME + 0.05) s.shake(0.4); s.flash(t > HOME ? 0.35 * (1 - span(t, HOME, HOME + 0.4)) : 0, '#ffb04a');
     },
   },
   { // ele se vira para os três fornos, e o manto corta o frio
@@ -228,7 +240,7 @@ const giving: Shot[] = [
     draw(s, t) {
       const y = s.H - 54, x0 = s.W * 0.2, rise = t > 0.8, go = ease(span(t, 1.1, 5.2)), nx = mixn(x0 + 58, s.W * 0.72, go), cam = ease(span(t, 1, 3.4));
       zoom(s, mixn(x0 + 60, s.W * 0.52, cam), mixn(y - 40, s.H * 0.55, cam), mixn(1.75, 1.04, cam), () => {
-        forge(s, 60 + go * 24, t, 0.58); shadow(s, x0, y + 2, 34); s.glow(x0, y - 40, 80, '#8fb4e0', 0.5);
+        forge(s, 60 + go * 24, t, 0.58); shadow(s, x0, y + 2, 34); s.glow(x0, y - 40, 80, '#8fb4e0', 0.5); s.glow(x0, y - 34, 34 + Math.sin(t * 5) * 5, '#ff9a3d', 0.9);
         for (const [i, fx] of [0.52, 0.7, 0.88].entries()) { const on = span(t, 1.5 + i * 0.7, 1.8 + i * 0.7), px = s.W * fx, py = y - 16 - (i % 2) * 14; s.sprite('props', PROPS['forno'], on > 0 ? Math.floor(t * 8 + i) % 4 : 4, px, py, { k: 1.7, tint: '#10101c', tk: 0.4 * (1 - on) + 0.01 }); s.glow(px, py - 24, 90, '#ff9a3d', on * 1.1); sparks(s, px, py - 24, t - 1.5 - i * 0.7, 22, 150); }
         s.mage('ignara', t > 3 && t < 3.4 ? 'hurt' : 'idle', t * 3, x0 + (Math.sin(t * 40) * 0.6), y, { dir: 0, k: 2, gray: 1, tint: COLD, tk: 0.35 });
         s.mage('necromante', !rise ? 'idle' : t < 2.2 ? 'walk' : 'dash', t * (t < 2.2 ? 8 : 11), nx, y + 10, { dir: rise ? 2 : 0, k: 2 }); s.glow(nx, y - 50, 70, '#ff4a4a', 0.25);
@@ -243,7 +255,7 @@ const giving: Shot[] = [
 export const parting = (village: (s: Cine, x: number, t: number, lit: () => number, smoke: boolean) => void): Shot[] => [
   { // ela oferece calor, e ele já está de saída
     secs: 7.4, fadeIn: 0.6, fadeOut: 0.12, cues: [[0.4, () => sfx('fire')], [3.9, () => sfx('thud')]],
-    lines: [[0.6, '— Continua gelada! Tudo bem, eu tenho de sobra.', 3.7], [4.1, '— Guarde. Não me faz falta.', 6.9]],
+    lines: [[0.6, '— A sua mão continua gelada! Tudo bem, eu tenho calor de sobra.', 3.7], [4.1, '— Guarde. Não me faz falta.', 6.9]],
     draw(s, t) {
       const y = s.H - 48, off = ease(span(t, 3.7, 4)), go = span(t, 5.1, 7.4), nx = s.W / 2 - 34 - go * 110, hop = t < 3.8 ? Math.abs(Math.sin(t * 6)) * 7 : 0, ix = mixn(s.W * 0.72, s.W / 2 + 24, ease(span(t, 0, 0.8)));
       zoom(s, s.W / 2 - go * 22, y - 56, mixn(1.35, 1.75, ease(t / 7.4)), () => {
@@ -256,7 +268,7 @@ export const parting = (village: (s: Cine, x: number, t: number, lit: () => numb
   },
   { // ele não se vira. O fogo dela baixa, e sobe de novo
     secs: 10.8, fadeIn: 0.12, fadeOut: 0.5, cues: [[4, () => sfx('thud')], [5, () => sfx('nova')], [8.7, () => { sfx('fire'); sfx('charm'); }]],
-    lines: [[0.5, '— ...Não vai perguntar se eu estou com frio?', 3.6], [4, '— Você é o fogo.', 6], [6.9, '— É... sou, né? Bora!', 10.4]],
+    lines: [[0.5, '— ...Você não vai perguntar se eu estou com frio?', 3.6], [4, '— Você é o fogo.', 6], [6.9, '— É... sou, né? Bora!', 10.4]],
     draw(s, t) {
       const y = s.H + 8, low = ease(span(t, 4.6, 5.6)) * (1 - span(t, 8.6, 8.8)), up = t - 8.7, x = s.W * 0.62 - (up > 0.9 ? ease(span(t, 9.6, 10.8)) * s.W * 0.95 : 0), far = span(t, 0, 9.6), nk = mixn(1.9, 0.8, far), nx = mixn(s.W * 0.3, s.W * 0.2, far), ny = s.H - mixn(30, 78, far);
       zoom(s, s.W / 2, s.H * 0.55, mixn(1, 1.12, ease(span(t, 0, 6))) - 0.1 * ease(span(t, 8.6, 9.2)), () => {

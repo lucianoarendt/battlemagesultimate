@@ -19,7 +19,7 @@ export interface Tale {
   /** Quem oferece as relíquias, como a tela os chama. */ givers: { offer: string; near: string; wait: string };
   /** O que se lê quando as almas se ajoelham, uma frase por oferta. */ souls: readonly string[];
   /** A última súplica de cada alma do cortejo, na ordem de `COURT` em `soul-view.ts`: uma por oferta. */ pleas?: readonly (readonly string[])[];
-  letter: { title: string; lines: readonly string[]; sign: string };
+  letter: { title: string; lines: readonly string[]; sign: string; /** A borda do papel chegou queimada. */ burnt?: boolean };
   /** Dicas por sala: ao entrar, ou quando ela é vencida. */
   enter: Record<string, string>; clear: Record<string, string>;
   /** Dicas dos momentos próprios da dungeon: depois do resgate e da metade do chefe, a ponte que cresce, e onde está quem o chefe tirou da luta. */
@@ -72,8 +72,8 @@ export const TALES: Record<DungeonId, Tale> = {
     souls: ['As chamas soltas não fogem, porque procuram uma bigorna.', 'Cada uma forja com o que lembra de casa.'],
     pleas: [
       [ // a vela do quarto das crianças
-        '“Eu era a luz do corredor de uma menina que finge não ter medo do escuro.”', '“Ela me deu um nome de gente, e eu queimava mais reto por causa dele.”', '“Eu era a última a dormir na casa, porque alguém precisava ser.”',
-        '“Guardo o desejo de aniversário que ela só contou para mim.”', '“Iluminei um parto e um velório na mesma semana, e tremi igual nos dois.”', '“Já me apagaram com um sopro, mas nunca com uma armadura.”', '“Se ela perguntar por mim, diga que eu só fui ali.”',
+        '“Eu era a luz do corredor de uma menina que finge não ter medo do escuro.”', '“Ela me deu um nome de gente, e eu queimava mais firme por causa dele.”', '“Eu era a última a dormir na casa, porque alguém precisava ser.”',
+        '“Guardo o desejo de aniversário que ela só contou para mim.”', '“Iluminei um parto e um velório na mesma semana, e tremi igual nos dois.”', '“Toda noite ela me apagava com um sopro, mas desta vez quem me apagou foi uma armadura.”', '“Se ela perguntar por mim, diga que eu só fui ali.”',
       ],
       [ // a lareira da sala
         '“Das cinco cadeiras em volta de mim, uma está vazia, e ainda a puxam para perto.”', '“Eu fazia a sopa demorar, que era o meu jeito de todos ficarem.”', '“As brigas daquela casa terminavam olhando para mim.”',
@@ -84,7 +84,7 @@ export const TALES: Record<DungeonId, Tale> = {
         '“O filho não quis o ofício, mas vinha me ver assim mesmo.”', '“Puseram-me num peito sem ninguém dentro, e nunca senti tanto frio.”', '“Fui eu que fundi o sino da vila, e reconheço aquela voz de longe.”', '“Esta é a última peça que eu faço longe de casa.”',
       ],
     ],
-    letter: { title: 'Uma carta, com cheiro de cereja', lines: ['Desculpa a borda queimada. Ela me abraçou enquanto eu escrevia.', 'Ela vai te abraçar sem avisar. Deixa. E depois pergunta se ela está com frio. Ninguém nunca pergunta.', 'No meio dos moldes tem um de um rosto dormindo, com um bilhete: “Não fazer furos para respirar. O cliente não precisa.” Eu li três vezes. Você que não dorme, me diz: eles sonham?'], sign: 'Sem assinatura. Três corações, um deles chamuscado.' },
+    letter: { title: 'Uma carta, com cheiro de cereja', burnt: true, lines: ['Desculpa a borda queimada, mas ela me abraçou enquanto eu escrevia, e eu não tive coragem de pedir que ela me soltasse.', 'Ela vai te abraçar também, e sem avisar. Deixa ela. Só não esquece de perguntar se ela está com frio, porque ela aquece todo mundo e ninguém nunca pergunta isso a ela.', 'No meio dos moldes tem um de um rosto dormindo, e o bilhete preso nele diz: “Não fazer furos para respirar. O cliente não precisa.” Eu li aquilo três vezes. Você, que já dormiu mil anos, me diz: quem dorme assim ainda sonha?'], sign: 'Sem assinatura. Três corações, um deles chamuscado.' },
     enter: {
       vila: 'Ferro frio quase não sente golpe. Perto de um forno aceso ele fica em brasa e amolece. Estoure um tonel ao lado dele, e ele racha.',
       moldes: 'Três placas no chão, e as prensas não param. Os mortos do Necromante também têm peso.',
@@ -108,18 +108,18 @@ export const TALES: Record<DungeonId, Tale> = {
     pleas: [
       [ // um assobio
         '“Deixei aqui o assobio dele, e venho ouvi-lo todo inverno.”', '“Era assim que ele avisava que estava chegando, e eu ainda ponho a água para ferver.”', '“Meu filho aprendeu a música, mas eu nunca contei de quem era.”',
-        '“Ele errava a última nota, e eu daria tudo para ouvi-la errada de novo.”', '“O cachorro escuta antes de mim, e corre até a margem.”', '“Três notas são tudo o que eu tenho da voz dele.”', '“No ano passado estava mais baixo, e eu achei que era o meu ouvido.”',
+        '“Ele errava a última nota, e eu daria tudo para ouvi-la errada de novo.”', '“O cachorro escuta antes de mim, e corre até a margem.”', '“Três notas são tudo o que eu tenho da voz dele.”', '“No ano passado ele estava mais baixo, e eu achei que era o meu ouvido.”',
       ],
       [ // uma briga
         '“Guardei a nossa última briga, porque isso também era ele.”', '“Eu tinha razão, e venho aqui todo ano ter razão sozinha.”', '“Foi por causa de uma janela aberta, e hoje eu durmo com ela aberta.”',
         '“Ela bateu a porta e voltou para buscar o guarda-chuva. Guardei a volta.”', '“Meu pai nunca pediu desculpa, mas consertou a minha bicicleta sem dizer nada.”', '“Guardei os gritos, mas do que era mesmo que a gente falava?”', '“Da parte bonita todo mundo lembra, então vim guardar a outra.”',
       ],
       [ // um casaco
-        '“O casaco ainda tem a forma dos ombros dela, porque eu não lavei.”', '“No bolso tem uma lista de compras. Comprei tudo. Faltava ela.”', '“Serviu na minha filha neste inverno, e ela riu das mangas.”',
-        '“A manga ainda dobra onde ela dobrava o braço.”', '“Trouxe para cá para parar de abraçar. Venho abraçar aqui.”', '“Falta um botão que eu sei onde está, e não conto a ninguém.”', '“Tinha um cheiro que, até o ano passado, eu sabia dizer qual era.”',
+        '“O casaco ainda tem a forma dos ombros dela, porque eu não o lavei.”', '“No bolso tem uma lista de compras. Comprei tudo. Faltava ela.”', '“Ele serviu na minha filha neste inverno, e ela riu das mangas.”',
+        '“A manga ainda dobra onde ela dobrava o braço.”', '“Eu o trouxe para cá para parar de abraçá-lo. Mas é aqui que eu venho abraçá-lo.”', '“Falta um botão que eu sei onde está, e não conto a ninguém.”', '“Ele tinha um cheiro que, até o ano passado, eu sabia dizer qual era.”',
       ],
     ],
-    letter: { title: 'Uma carta, com cheiro de groselha', lines: ['Escrevi de luvas, então a letra está horrível. A sua sempre foi pior.', 'Ela vai dizer que não esperou por ninguém. Conta quantas cadeiras tem na sala dela.', 'Procurei no lago alguma coisa sua. Tem uma, lá embaixo, onde a luz não chega. Eu não mexi. Mas ela me pareceu vazia, e isso me deu mais medo do que se estivesse cheia.'], sign: 'Sem assinatura. Quatro corações, um deles desenhado no vidro gelado.' },
+    letter: { title: 'Uma carta, com cheiro de groselha', lines: ['Escrevi de luvas, então a letra está horrível, mas a sua sempre foi pior.', 'Ela vai dizer que não esperou por ninguém, mas conta quantas cadeiras tem na sala dela.', 'Procurei no lago alguma coisa sua e achei uma, lá embaixo, onde a luz não chega. Eu não mexi nela, mas ela me pareceu vazia, e isso me deu mais medo do que se estivesse cheia.'], sign: 'Sem assinatura. Quatro corações, um deles desenhado no vidro gelado.' },
     enter: {
       margem: 'O gelo fino racha debaixo de quem para. Continue andando.',
       fino: 'Três placas no chão, e o chão não aguenta muito. Os mortos do Necromante pesam menos.',
@@ -153,7 +153,7 @@ export const TALES: Record<DungeonId, Tale> = {
         '“Qual era o meu nome antes de eu ter um?”', '“Dá para ter saudade do que não aconteceu?”', '“O que eu ia perguntar mesmo?”',
       ],
     ],
-    letter: { title: 'Uma carta, com cheiro de mirtilo', lines: ['Perguntei ao vidro quem você é. Ele respondeu na hora e errou tudo.', 'O moço do chapéu vai dizer que só subiu pelo raio. Repara no que ele leva enrolado no pulso.', 'Tem uma coisa que eu nunca perguntei a você, porque a resposta ia mudar o jeito de a gente andar lado a lado. Quando a chuva passar, talvez.'], sign: 'Sem assinatura. Cinco corações, um deles com um ponto de interrogação dentro.' },
+    letter: { title: 'Uma carta, com cheiro de mirtilo', lines: ['Perguntei ao vidro quem você é, e ele respondeu na hora e errou tudo.', 'O moço do chapéu vai dizer que só subiu pelo raio, mas repara no que ele leva enrolado no pulso.', 'Tem uma coisa que eu nunca perguntei a você, porque a resposta ia mudar o jeito de a gente andar lado a lado. Talvez eu pergunte quando a chuva passar.'], sign: 'Sem assinatura. Cinco corações, um deles com um ponto de interrogação dentro.' },
     enter: {
       escola: 'O cobre fica âmbar antes de dar choque. O gelo da Nívea corta a corrente.',
       cisterna: 'Água conduz. Água congelada, não: a Nívea abre caminho.',

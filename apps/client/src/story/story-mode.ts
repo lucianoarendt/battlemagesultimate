@@ -135,7 +135,7 @@ export class StoryMode {
     if (b === 'fire') { this.later(0.2, () => { hud.announce('Fogueira acesa', 'lugar', 1700); }); this.bank(st.save); }
     if (b === 'offer') this.hint(0.01);
     if (b === 'relic') hud.announce(RELICS[st.relics.at(-1)!]!.name, 'memoria', 1800);
-    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter.title, tale.letter.lines, tale.letter.sign, () => this.close())));
+    if (b === 'letter') this.later(0.5, () => this.open(letterPanel(tale.letter, () => this.close())));
     if (b === 'half') this.once('metade', () => { if (this.dungeon === 'cripta') this.remember(4); else this.hint(14, tale.half); });
     if (b === 'eighth') this.once('oitavo', () => { this.hint(0.01); hud.announce('O oitavo raio', 'memoria', 2200); });
     if (b === 'lift') hud.announce('O elevador subiu', 'lugar', 1700);

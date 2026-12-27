@@ -56,7 +56,7 @@ const ending: Shot[] = [
   ...VOLTAIRE_SHOTS.dawnless,
   { // a máquina que espera
     secs: 7.4, fadeIn: 0.8, fadeOut: 0.6, cues: [[0.5, () => sfx('gate')], [2, () => sfx('omen')], [5, () => sfx('seal')]],
-    lines: [[0.9, '— Três vazios, senhor. Ele está recusando todos.', 3.9], [4.4, '— Está carregando todos. Para mim.', 6.9]],
+    lines: [[0.9, '— Três vazios, senhor. Ele está recusando todos.', 3.9], [4.4, '— Ele está carregando todos. Para mim.', 6.9]],
     draw(s, t) {
       const { g, W, H } = s, x = W / 2, y = H * 0.46; g.fillStyle = '#0a0709'; g.fillRect(0, 0, W, H); look(s, x, y, mixn(1, 1.22, ease(t / 7.4)), () => {
         s.glow(x, y, 200, '#b8401a', 0.45 + 0.08 * Math.sin(t * 3)); for (const [r, c, n, v] of [[150, '#1c1418', 24, 0.14], [128, '#2a1e20', 0, 0], [84, '#171013', 16, -0.24]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + t * v; g.save(); g.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); g.rotate(a); g.fillRect(-7, -7, 14, 14); g.restore(); } }
