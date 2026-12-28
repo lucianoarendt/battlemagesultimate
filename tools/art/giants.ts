@@ -1,5 +1,6 @@
 import type { MageId } from '@bm/sim';
 import { heart } from './chibi.ts';
+import { SPIRITS } from './spirits.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, mix, noise, ramp } from './raster.ts';
 
@@ -237,4 +238,4 @@ const LOVE: Record<string, PropSprite> = {
   }),
 };
 
-export const GIANTS: Record<MageId, Record<string, PropSprite>> = { necromante: DEAD, roberson: GROVE, ignara: DRAGON, nivea: STORM, voltaire: TEMPEST, cronos: DIAL, amora: LOVE };
+export const GIANTS: Record<MageId, Record<string, PropSprite>> = { necromante: DEAD, roberson: { ...GROVE, ...SPIRITS }, ignara: DRAGON, nivea: STORM, voltaire: TEMPEST, cronos: DIAL, amora: LOVE };

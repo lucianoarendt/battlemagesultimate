@@ -22,7 +22,7 @@ function register(e: Effect, ult = false): void {
   if (ult && 'id' in e) ULT_EFFECTS.add(e.id);
   switch (e.type) {
     case 'projectile': PROJECTILES.set(e.id, e); break;
-    case 'zone': ZONES.set(e.id, e); break;
+    case 'zone': ZONES.set(e.id, e); if (e.releases) register(e.releases, ult); break;
     case 'wall': WALLS.set(e.id, e); break;
     case 'dash': DASHES.set(e.id, e); if (e.trail) register(e.trail); break;
     case 'summon': SUMMONS.set(e.id, e); if (e.strike) register(e.strike, ult); if (e.shoot) register(e.shoot, ult); break;
