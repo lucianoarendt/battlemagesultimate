@@ -1,11 +1,13 @@
 name: check
 on:
   push:
-    branches: [main]
+    branches: [develop]
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
+  # O nome "check" é a checagem obrigatória da develop e da main. Mudou aqui, mude na regra do GitHub.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -16,3 +18,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run check
+      - run: npm run build
+      - name: Ensaio da publicação
+        run: npx wrangler deploy --dry-run -c apps/server/wrangler.jsonc
