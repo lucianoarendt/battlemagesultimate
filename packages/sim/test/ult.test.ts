@@ -86,6 +86,7 @@ describe('jogo limpo', () => {
       expect(ab.windup).toBeGreaterThanOrEqual(1);
       for (const e of ab.effects) {
         if (e.type === 'zone' && !e.scene && e.damage > 0) expect(spec(ZONES, e.id).delay, e.id).toBeGreaterThanOrEqual(0.5);
+        if (e.type === 'zone' && e.releases) expect(spec(ZONES, e.id).delay, e.id).toBeGreaterThanOrEqual(0.5);
         if (e.type === 'summon') { const strike = SUMMONS.get(e.id)?.strike; if (strike) expect(strike.delay).toBeGreaterThanOrEqual(0.5); }
       }
     });
@@ -112,7 +113,7 @@ describe('cada suprema', () => {
     return { ids, s };
   };
   const WHAT: Record<MageId, string[]> = {
-    ignara: ['ult_dragon', 'dragon_fire'], nivea: ['ult_storm', 'colossus_slam', 'ice_lance'], necromante: ['ult_gate', 'giant_hand', 'reaper', 'scythe'], roberson: ['ult_tree', 'skull_tree', 'grave_roots'],
+    ignara: ['ult_dragon', 'dragon_fire'], nivea: ['ult_storm', 'colossus_slam', 'ice_lance'], necromante: ['ult_gate', 'giant_hand', 'reaper', 'scythe'], roberson: ['ult_tree', 'skull_tree', 'grave_roots', 'spirit_crow', 'spirit_wolf', 'spirit_stag'],
     voltaire: ['ult_avatar', 'sky_strike', 'judgment'], cronos: ['ult_clock', 'hour', 'midnight', 'echo', 'echo_hand'], amora: ['ult_cupid', 'heart_rain', 'giant_heart'],
   };
   for (const id of MAGE_IDS) it(`${id}: traz ${WHAT[id].slice(1).join(', ')}`, () => { const { ids } = seen(id); for (const w of WHAT[id]) expect(ids, w).toContain(w); });

@@ -1,5 +1,7 @@
 # BattleMages
 
+**[Jogar agora](https://battlemages.luciano-arendt.workers.dev)**
+
 **Duelo de magos 1v1, online, no navegador.** Escolha um mago, mande o link para um amigo e vença duas rodadas.
 
 > **In English:** a 1v1 wizard duel that runs in the browser, with online rooms, bots, gamepad support and two local players on any mix of keyboard and gamepads. The server runs the match, the client predicts it, and all art and sound are made by code in this repo. Run it with `npm install` and `npm run dev`. The game, the docs and the commits are in Brazilian Portuguese.
@@ -35,7 +37,7 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 | Mago | |
 |---|---|
 | **Necromante**, o Primeiro Mago | Ergue esqueletos e rouba vida |
-| **Roberson**, o Barqueiro Corcunda | Flechas, raízes que prendem e uma barca funerária que atropela |
+| **Roberson**, o Barqueiro Corcunda | Flechas, raízes que prendem e uma barca funerária que atropela. Na água e na lava ele corre mais, e a lava não o queima |
 | **Ignara**, a Forja Viva | Fogo que explode, queima e fica no chão |
 | **Nívea**, a Última Geada | Esfria o rival até congelar |
 | **Voltaire**, o Para-Raios | Faíscas que ricocheteiam e raios que caçam |
@@ -59,7 +61,7 @@ Barra cheia brilha e toca um sino, na sua tela e na do rival. A conjuração lev
 | | |
 |---|---|
 | ![Um dragão de fogo atravessa a arena e deixa um rastro em chamas](docs/capturas/supremas/ignara.gif) **Dragão da Forja**, de Ignara | ![Um colosso de gelo no meio da nevasca](docs/capturas/supremas/nivea.gif) **Colosso da Nevasca**, de Nívea |
-| ![Um portão solta mãos gigantes e um ceifador](docs/capturas/supremas/necromante.gif) **Portão dos Mortos**, do Necromante | ![Uma árvore-caveira abre raízes em três anéis](docs/capturas/supremas/roberson.gif) **Floresta Amaldiçoada**, de Roberson |
+| ![Um portão solta mãos gigantes e um ceifador](docs/capturas/supremas/necromante.gif) **Portão dos Mortos**, do Necromante | ![Uma árvore-caveira cercada de raízes solta corvos, lobos e um cervo de névoa](docs/capturas/supremas/roberson.gif) **Floresta Amaldiçoada**, de Roberson |
 | ![Um gigante de nuvens lança raios](docs/capturas/supremas/voltaire.gif) **Avatar da Tempestade**, de Voltaire | ![O relógio bate meia-noite, a arena perde a cor e o rival congela até os golpes caírem juntos](docs/capturas/supremas/cronos.gif) **Meia-Noite**, de Crona |
 | ![Um cupido gigante faz chover corações](docs/capturas/supremas/amora.gif) **Cupido Colossal**, de Amora | |
 
@@ -190,8 +192,8 @@ Para publicar uma cópia sua, na sua conta: `npx wrangler login` e depois `npm r
 
 ## Estado e limites
 
-- O jogo está completo e roda localmente. **Ainda não foi publicado**, então a publicação e o consumo do plano gratuito não foram postos à prova.
-- O online foi testado com navegadores no mesmo computador e com atraso simulado. Falta testar entre duas internets.
+- O jogo está no ar desde 28/12/2026 em https://battlemages.luciano-arendt.workers.dev. O consumo do plano gratuito com gente jogando ainda não foi medido.
+- O online foi testado com navegadores no mesmo computador, inclusive contra o servidor publicado: do Brasil, a resposta levou uns 130 ms. Falta testar entre duas internets.
 - O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
 - Nenhum controle de verdade foi testado ainda. A ajuda de mira foi medida entre bots (`npx tsx tools/assist.ts`), com erros de mão supostos.
 - Se o servidor reiniciar no meio da luta, os dois voltam para a sala.

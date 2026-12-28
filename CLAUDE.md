@@ -16,12 +16,13 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/shots-pads.ts <pasta>`: capturas das telas de controle, com aparelhos simulados (`e2e/fake-pads.ts`).
 - `npx tsx tools/basicos.ts [lutas]`: compara os ataques básicos com mira de gente, a 150, 300 e 450 px.
 - `npx tsx tools/barra.ts [partidas] [nível] [pasta do sim] [ajustes de ULT em JSON]`: mede a barra da suprema entre bots (ritmo, quem solta primeiro, viradas, vitórias).
+- `npx tsx tools/suprema.ts [mago] [lutas por caso]`: dano médio de uma suprema contra quem foge dela, bots e um alvo com reflexo de gente.
 - `npx tsx tools/assist.ts [partidas]`: mede entre bots se a ajuda de mira do controle dá vantagem.
 - `npx tsx tools/cenas.ts [floresta:|vulcao:|ruinas:|torre:|relogio:|parque:]<abertura|portao|sirene|encontro|resgate|cartao|fervura|chefe|metade|oitavo|abraco|fim> <saida.png>`: folha de quadros de uma cinemática da história.
 - `npx tsx tools/jogar.ts <pasta> [velocidade] [cripta|floresta|vulcao|ruinas|torre|relogio|parque]`: joga o capítulo inteiro no navegador com o piloto dos testes e fotografa cada etapa (com o dev de pé; `BM_URL` muda o endereço).
 
 ## Fluxo
-Ramo próprio a partir da `develop`, pull request para a `develop`, checagem `check` verde. Nunca envie direto para `develop` ou `main`. A `main` só recebe a `develop`, e cada entrada nela publica o jogo: só com o aval do dono. Detalhes em `CONTRIBUTING.md`.
+Ramo próprio a partir da `develop`, com nome `feat/...` (novidade) ou `fix/...` (correção), pull request para a `develop`, checagem `check` verde. Nunca envie direto para `develop` ou `main`. A `main` só recebe a `develop`, e cada entrada nela publica o jogo: só com o aval do dono. Detalhes em `CONTRIBUTING.md`.
 
 ## Mapa
 | Pasta | O que é |

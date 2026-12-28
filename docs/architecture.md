@@ -39,6 +39,10 @@ Quando um teste online falha, `e2e` anexa um `entrada-N.json` por jogador: tecla
 
 Um mago é um arquivo em `packages/sim/src/content/mages` que combina efeitos declarados em `content/types.ts`: projétil, área, muro, investida, teleporte, invocação, estado, cura e volta no tempo. Um mapa é uma grade ASCII e uma lista de mecânicas. O bot usa a dica `ai` de cada habilidade, então joga com qualquer mago.
 
+### Quem navega
+
+`sails` num mago é a velocidade dele em água e lava, em relação ao chão seco. Quem tem esse campo não é freado nem ferido por elas, e a investida cresce 20% ali. `liquidAt` diz o que é líquido: água, rio fundo, lava, maré cheia e as poças da história; gelo e abismo não são. Magia de fogo, barril e pedra do Vulcão ferem como em qualquer lugar. O bot do Roberson prefere esses terrenos, e o rival não o segue para a lava.
+
 ## Suprema
 
 A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. Três campos do mago guardam tudo: `uc` (carga, de 0 a 100, que passa de uma rodada para a outra), `us` (a suprema ainda está em curso; na história, a barra descansa) e `ud` (dano que a suprema atual já deu). No x1, cada ponto de dano causado vale 0,34 de carga, cada ponto sofrido 0,41 e cada segundo de luta 0,1. Com isso, em 4.032 partidas entre bots difíceis (`npx tsx tools/barra.ts 4032`), a primeira suprema sai aos 30,9 s de luta (mediana), em 57% das vezes de quem está atrás em vida, e há 1,9 por partida somando os dois magos. A Crona vence 66%, e os outros ficam de 43% a 50%. Duas do mesmo mago na mesma rodada quase não acontecem: uma rodada comum rende menos de 100 de carga.
@@ -48,6 +52,7 @@ A regra está em `engine/charge.ts` e os números em `ULT`, em `constants.ts`. T
 - **Na história:** a carga é outra (`STORY_CHARGE`: 0,5625 por ponto causado e 0,1875 por ponto sofrido), e a barra fica parada 12 s depois do uso (`ULT_REST`).
 - **Soltar:** 1 s de conjuração, à vista de todos. Atordoamento ou encanto nesse tempo cancela e deixa no máximo 50 na barra.
 - **Teto:** as áreas, invocações e tiros de uma suprema somam no máximo 60 de dano direto (`ULT_EFFECTS` diz quais são). A queimadura do dragão fica fora da conta e é pequena.
+- **Espíritos do Roberson:** a área `crow_call` (e as do lobo e do cervo) marca de onde a criatura sai. Ela acompanha o rival durante o aviso, trava o rumo 0,4 s antes de partir (`RELEASE_LOCK`) e vira um projétil comum (`releases`). Escudo, muros e objetos a seguram; só o salto de saída passa por cima do cenário (`over`). Na tela, `render/spirits.ts`.
 - **Aviso:** toda área de suprema que fere tem pelo menos 0,5 s de aviso no chão. `test/ult.test.ts` cobra isso, o teto e a sobrevivência de um alvo parado nas quatro arenas.
 
 Uma zona com `scene: true` não fere: só marca onde e quando o espetáculo começou. `render/ult-view.ts` desenha tudo a partir dela e das zonas de dano, então quem reconecta no meio vê o quadro certo. Depois das criaturas, os avisos pendentes, os magos e os tiros são desenhados de novo por cima, para nada da luta sumir. Clarões grandes saem no máximo 2,7 vezes por segundo, somando os dois lados. Quem pede menos movimento recebe menos neve, sem tremor, e o close (`ui/cutin.ts`) aparece sem deslizar.
@@ -91,7 +96,7 @@ Para o rival, dona e cópia têm o mesmo corpo, pose, luz, sombra, barra e nome.
 
 `tools/basicos.ts` compara os ataques básicos com erro de mira e atraso de reação de gente, contra um alvo que desvia. Dano por segundo a 150, 300 e 450 px: a Crona foi de 5,1 / 0,2 / 0,0 para 3,7 / 1,7 / 1,7, no nível do Roberson (3,5 / 1,7 / 1,5).
 
-Em 4.032 partidas entre bots difíceis, a Crona vence 63,7%, e os outros ficam entre 44% e 52%. Os bots lutam perto e miram quase sem erro, então aproveitam mais do que uma pessoa os três tiros da Miragem.
+Em 4.032 partidas entre bots difíceis (`tools/barra.ts`), a Crona vence 64,5%, o Roberson 50,7%, e os outros ficam entre 44% e 49%. O Roberson vai de 63% na Floresta a 30% nas Ruínas de Gelo. Os bots lutam perto e miram quase sem erro, então aproveitam mais do que uma pessoa os três tiros da Miragem.
 
 As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<mago>.png`, de 7 a 25 KB), baixada junto com a dele.
 

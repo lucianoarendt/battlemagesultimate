@@ -4,12 +4,13 @@ import type { MapDef } from '../content/load-map.ts';
 import { ALTAR_SOUL } from '../content/world.ts';
 import { dist2, q } from '../math.ts';
 import { randInt, randRange } from '../rng.ts';
-import type { ObjState } from '../state.ts';
+import type { MatchState, ObjState } from '../state.ts';
 import { moveBody, terrainAt } from './collision.ts';
-import { type Ctx, other } from './ctx.ts';
+import { type Ctx, mageDef, other } from './ctx.ts';
 import { healMage, hurtMage } from './damage.ts';
 import { addZone, shootProjectile } from './spawn.ts';
 import { applyStatus, hasStatus } from './status.ts';
+import { copperAt } from './story/current.ts';
 import { CRYSTAL_HP } from './targets.ts';
 
 export const RUNES = ['cura', 'mana', 'poder'] as const;
@@ -49,6 +50,12 @@ export function hazardLevel(map: MapDef, type: 'tide' | 'spikes', ft: number): 0
 export function hazardAt(map: MapDef, ft: number, x: number, y: number): 0 | 1 | 2 {
   const t = terrainAt(map, x, y);
   return t === 'lava' ? 2 : t === 'tide' || t === 'spikes' ? hazardLevel(map, t, ft) : 0;
+}
+
+/** Água, lava e maré cheia. Gelo e abismo não contam. */
+export function liquidAt(s: MatchState, map: MapDef, x: number, y: number): boolean {
+  const t = terrainAt(map, x, y);
+  return t === 'water' || t === 'deep' || t === 'lava' || (t === 'tide' && hazardLevel(map, 'tide', s.ft) === 2) || (!!s.story && map.objects[copperAt(map, x, y)]?.k === 'puddle');
 }
 
 export function stepWorld(c: Ctx): void {
@@ -126,7 +133,7 @@ function stepGround(c: Ctx, i: 0 | 1): void {
   if (m.dead || m.ghost || hasStatus(m, 'air') || m.dash) return;
   const ground = terrainAt(c.map, m.x, m.y);
   if (ground === 'east' || ground === 'west') { moveBody(c.s, c.map, m, (ground === 'east' ? BELT : -BELT) / TICK_RATE, 0, BODY_R, i); m.x = q(m.x); m.y = q(m.y); }
-  if (ground === 'lava' || (ground === 'tide' && hazardLevel(c.map, 'tide', c.s.ft) === 2)) {
+  if (!mageDef(m).sails && (ground === 'lava' || (ground === 'tide' && hazardLevel(c.map, 'tide', c.s.ft) === 2))) {
     if (c.s.tick % 8 === 0) hurtMage(c, i, q((LAVA_DPS * 8) / TICK_RATE), { x: m.x, y: m.y, src: -1, soft: true });
     applyStatus(c, i, { k: 'slow', t: 0.2, v: 0.3 });
   }

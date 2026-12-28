@@ -1,5 +1,5 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, canSwap, doublesOf, nextDouble, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, MAGES, liquidAt, terrainAt, canSwap, doublesOf, nextDouble, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { muffle } from '../audio/synth.ts';
@@ -19,6 +19,7 @@ import { type Motion, STILL, chooseShot, drawMage, mageColor, mageTint, staffTip
 import { Particles } from './particles.ts';
 import { SPLIT, ageOf, dividing, drainWorld, drawChime, drawFuture, drawHalt, fracOf, haltLevel } from './time-view.ts';
 import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ultParticles, ultSky, ultsOn } from './ult-view.ts';
+import { type Fading, SPIRITS, drawFading, drawSpirit } from './spirits.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
 type G = CanvasRenderingContext2D;
@@ -259,17 +260,30 @@ export class Scene {
     this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : wide ? 110 : 0); // eles são altos, e a arena encosta na beira do mapa
   }
 
+  /** Espíritos no ar, para o corpo se desfazer onde cada um sumiu. */
+  private readonly beasts = new Map<number, Fading>();
+  private fading: Fading[] = [];
+  /** A barca em água ou lava: duas ondas que abrem atrás da proa, respingo alto e espuma. */
+  private surf(s: RenderState['s'], m: Mage, i: number, dt: number): void {
+    const t = terrainAt(MAPS[s.map], m.x, m.y), hot = t === 'lava' || t === 'tide', c = hot ? ['#fff4c4', '#ffd76b', '#ff8a33', '#c8401a'] : ['#ffffff', '#d8f5fd', '#8ccbe6', '#4f97c4'];
+    const fast = this.moving[i]! > 60, [vx, vy] = this.vel[i]!, a = Math.atan2(vy, vx);
+    if (!fast) { if (Math.random() < dt * 2) this.ps.ring(m.x, m.y + 4, 14, 34, c[1]!, 0.8, 1); return; }
+    for (const side of [-1, 1]) if (Math.random() < dt * (m.dash ? 90 : 42)) this.ps.burst(m.x + Math.cos(a) * 16, m.y + 4 + Math.sin(a) * 12, { n: m.dash ? 3 : 2, c, speed: m.dash ? 170 : 105, angle: a + side * 2.25, arc: 0.3, up: m.dash ? 120 : 70, g: 300, life: 0.55, z: 2, size: 3, glow: hot });
+    if (Math.random() < dt * 3.5) this.ps.ring(m.x - Math.cos(a) * 18, m.y + 5 - Math.sin(a) * 12, 8, 24, c[1]!, 0.45, 1);
+  }
   /** Quem está andando de verdade (vale para o rival interpolado também) e o que isso levanta do chão. */
   private track({ s, time }: RenderState, dt: number): void {
     s.mages.forEach((m, i) => {
-      const [px, py] = this.lastPos[i]!, turn = m.kind === 'roberson' && !m.dead ? clamp((m.y - py) / Math.max(dt, 0.004) / 900, -0.14, 0.14) : 0, v = Math.hypot(m.x - px, m.y - py) / Math.max(dt, 0.004);
+      const [px, py] = this.lastPos[i]!, surfing = MAGES[m.kind].sails && this.moving[i]! > 60 && !m.dead && liquidAt(s, MAPS[s.map], m.x, m.y), turn = surfing ? -0.13 + Math.sin(this.clock * 9) * 0.03 : m.kind === 'roberson' && !m.dead ? clamp((m.y - py) / Math.max(dt, 0.004) / 900, -0.14, 0.14) : 0, v = Math.hypot(m.x - px, m.y - py) / Math.max(dt, 0.004);
       this.lastPos[i] = [m.x, m.y]; this.heel[i] = this.heel[i]! * 0.86 + turn * 0.14;
       this.moving[i] = this.moving[i]! * 0.7 + (v > 900 ? 0 : v) * 0.3;
       if (v < 900) { const w = this.vel[i]!, q = Math.max(dt, 0.004); w[0] = w[0] * 0.75 + ((m.x - px) / q) * 0.25; w[1] = w[1] * 0.75 + ((m.y - py) / q) * 0.25; }
       if (m.ghost || m.dead) return;
       const c = mageColor(m.kind);
       if (this.moving[i]! > 60 && Math.random() < dt * 9) this.ps.burst(m.x, m.y, { n: 1, c: MAP_LOOKS[s.map].dust, speed: 14, life: 0.4, z: 1 });
-      if (m.kind === 'roberson' && this.moving[i]! > 40) this.ps.burst(m.x, m.y + 2, { n: m.dash ? 5 : 1, c: ['#eafff6', '#8df5c8', '#4fd6a0'], speed: m.dash ? 80 : 16, up: m.dash ? 60 : 8, life: 0.55, z: 1, glow: true, spread: 16 }); // rastro da barca
+      const wet = MAGES[m.kind].sails && !m.dead && liquidAt(s, MAPS[s.map], m.x, m.y);
+      if (wet) this.surf(s, m, i, dt);
+      if (m.kind === 'roberson' && !wet && this.moving[i]! > 40) this.ps.burst(m.x, m.y + 2, { n: m.dash ? 5 : 1, c: ['#eafff6', '#8df5c8', '#4fd6a0'], speed: m.dash ? 80 : 16, up: m.dash ? 60 : 8, life: 0.55, z: 1, glow: true, spread: 16 }); // rastro da barca
       if (m.dash) this.ps.burst(m.x, m.y, { n: 3, c: ['#ffffff', c], speed: 30, life: 0.4, z: 10, glow: true, spread: 8 });
       if (hasStatus(m, 'burn') && Math.random() < dt * 24) this.ps.burst(m.x, m.y, { n: 1, c: look('fireball').c, speed: 12, up: 60, life: 0.5, z: 14, glow: true, spread: 8 });
       if (hasStatus(m, 'power') && Math.random() < dt * 20) this.ps.burst(m.x, m.y, { n: 1, c: ['#fff2c0', '#ffc04a'], speed: 8, up: 70, life: 0.6, z: 2, glow: true, spread: 12 });
@@ -278,6 +292,9 @@ export class Scene {
     const flying = new Set(s.proj.map((p) => p.id));
     for (const id of this.born.keys()) if (!flying.has(id)) this.born.delete(id);
     for (const p of s.proj) { const b = this.born.get(p.id); if (b) { b.t += dt; continue; } const at = this.muzzle(s, p.o, p.x, p.y); this.born.set(p.id, at ? { dx: at[0] - p.x, dy: at[1] - (p.y - 18), t: 0 } : { dx: 0, dy: 0, t: 1 }); }
+    for (const [id, f] of this.beasts) if (!flying.has(id)) { this.beasts.delete(id); this.fading.push(f); }
+    for (const f of this.fading) f.age += dt; this.fading = this.fading.filter((f) => f.age < 0.45);
+    for (const p of s.proj) if (SPIRITS[p.s]) this.beasts.set(p.id, { s: p.s, x: p.x, y: p.y, vx: p.vx, vy: p.vy, age: 0 });
     for (const p of s.proj) if (Math.random() < dt * 45) this.ps.burst(p.x, p.y, { n: 1, c: look(p.s).c, speed: 12, life: 0.35, z: 18, glow: p.s !== 'wooden_arrow', spread: 3 });
     for (const z of s.zones) {
       const sp = spec(ZONES, z.s), on = z.t - secs(sp.delay);
@@ -481,10 +498,12 @@ export class Scene {
     // A bordo: quem não navega vai de pé na popa, atrás do barqueiro.
     if (s.story?.duo && !s.story.away) s.mages.forEach((m, i) => { const pilot = s.mages[i === 0 ? 1 : 0]; if (m.ghost && !m.dead) list.push({ y: pilot.y - 1, draw: () => { const f = this.face[i as 0 | 1] ?? facing(m.aim); drawMage(g, assets, m.kind, chooseShot(s, i as 0 | 1, m, time, f, STILL), pilot.x - (Math.cos((pilot.aim / 512) * Math.PI) < 0 ? -15 : 15), pilot.y - 9); } }); });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });
-    const shots: (Drawable & { o: number })[] = this.shots = [];
+    const shots: (Drawable & { o: number })[] = this.shots = [], den = assets.giant('roberson');
+    if (den) for (const f of this.fading) list.push({ y: f.y + 6, draw: () => drawFading(g, den, f) });
     for (const p of s.proj) {
       const lk = look(p.s), meta = FX[lk.sprite ?? p.s];
       light.add(p.x, p.y - 18, p.s === 'static_orb' ? 110 : 58, lk.light, 0.9);
+      if (SPIRITS[p.s]) { if (den && cam.sees(p.x, p.y, 90)) shots.push({ y: p.y + 6, o: p.o, draw: () => { this.shadow(g, p.x, p.y + 6, SPIRITS[p.s]!.shade, 0.25); drawSpirit(g, den, p, p.t + fracOf(s, p.o, time % 1)); } }); continue; }
       if (meta && cam.sees(p.x, p.y)) shots.push({ y: p.y + 4, o: p.o, draw: () => {
         this.shadow(g, p.x, p.y, 6, 0.25);
         // Rotação em 32 passos: gira sem o sprite cintilar

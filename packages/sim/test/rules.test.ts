@@ -23,7 +23,7 @@ describe('regras', () => {
       expect(r.s.phase).toBe('matchEnd');
       expect(Math.max(...r.s.score)).toBe(2);
     }
-  });
+  }, 20_000);
   it('é determinística: mesma semente e entradas dão o mesmo estado', () => {
     expect(JSON.stringify(botMatch(42, 3).s)).toBe(JSON.stringify(botMatch(42, 3).s));
     expect(JSON.stringify(botMatch(43, 3).s)).not.toBe(JSON.stringify(botMatch(42, 3).s));

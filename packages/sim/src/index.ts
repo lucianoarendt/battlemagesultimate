@@ -26,7 +26,7 @@ export * from './content/maps/index.ts';
 export type { MapDef } from './content/load-map.ts';
 export { PROJECTILES, ZONES, WALLS, DASHES, SUMMONS, spec } from './content/registry.ts';
 export { hasStatus, getStatus, statusValue } from './engine/status.ts';
-export { ALTAR_CHARGE, RUNES, hazardAt, hazardLevel, mechanic } from './engine/world.ts';
+export { ALTAR_CHARGE, RUNES, hazardAt, hazardLevel, liquidAt, mechanic } from './engine/world.ts';
 export { stilled } from './engine/ctx.ts';
 export { canSwap, doublesOf, nextDouble, swapSlot } from './engine/futures.ts';
 export { CRYSTAL_HP } from './engine/targets.ts';
