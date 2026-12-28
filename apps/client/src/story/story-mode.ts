@@ -164,7 +164,7 @@ export class StoryMode {
   }
   private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
 
-  private known(id: Moment): string { return this.tale.cut + (this.dungeon === 'cripta' && id === 'metade' ? 'memoria' : id); }
+  private known(id: Moment): string { return this.tale.cut + (this.dungeon === 'cripta' && id === 'metade' ? 'memoria' : id === 'abraco' ? 'gesto' : id); }
   /** Toca uma cena com o jogo parado e segue dali. */
   private play(id: Moment, then: () => void): void {
     const shots = this.tale.scenes[id]; if (!shots) { then(); return; }
@@ -217,7 +217,7 @@ export class StoryMode {
     if (b === 'tied') this.hint(12, 'As patas se fecharam no fundo da sala. Bata no laço de fita para abrir os braços dele.');
     if (b === 'untied') this.hint(6, 'O peito abriu. Bata agora, enquanto ele está sem defesa.');
     if (b === 'bend' && !this.bent) { this.bent = true; this.hint(8, 'Ele se curvou. Use o Beijo da Amora no peito dele antes que os braços se fechem.'); }
-    if (b === 'lull') this.once('abraco', () => this.hint(60, 'O motor apagou, mas os braços dele continuam abertos. Entre no abraço.'));
+    if (b === 'lull') this.hint(60, 'O motor apagou, mas os braços dele continuam abertos. Entre no abraço.');
     if (b === 'embrace') this.hint(0.01);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
     if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, `${tale.rescue} `, h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
@@ -227,7 +227,7 @@ export class StoryMode {
     if (b === 'blaze') { this.hint(0.01); hud.announce('A Ignara reacendeu!', 'memoria', 2200); }
     if (b === 'winter') { this.hint(0.01); hud.announce('O inverno voltou', 'memoria', 2200); }
     if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
-    if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.later(3, () => this.win()); else { this.falls++; this.later(1.7, () => this.fell()); } }
+    if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.triumph(); else { this.falls++; this.later(1.7, () => this.fell()); } }
   }
   /** Id da sala em que o herói está, mesmo das que não têm luta. */
   private roomHere(): string { const s = this.session!.state, m = s.mages[s.story!.lead], x = m.x / TILE, y = m.y / TILE; return dungeonOf(s.story!).rooms.find(({ rect: [a, b, w, h] }) => x >= a && y >= b && x < a + w && y < b + h)?.id ?? ''; }
@@ -245,6 +245,11 @@ export class StoryMode {
     const more = Math.max(0, st.frag - this.banked); // o que se juntou fica, para a próxima tentativa sair mais forte
     this.earned += more; if (more) saveProgress({ frag: progress.frag + more });
     this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), hall: () => void this.sanctuary(), map: () => this.map() }));
+  }
+  /** A vitória respira antes do fim. No Parque, a cena do abraço só toca depois que alguém entra nele, no clarão do toque. */
+  private triumph(): void {
+    if (!this.tale.scenes.abraco || progress.seen.includes(this.known('abraco'))) this.later(3, () => this.win());
+    else this.later(0.8, () => this.once('abraco', () => this.win()));
   }
   private win(): void {
     const s = this.session; if (!s) return;

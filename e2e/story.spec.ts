@@ -307,9 +307,12 @@ test('parque: a Amora sai da casinha, e na feira o guarda da porta e três frasc
 
 test('parque: o Ursão perde as cartas na metade, apaga, e o abraço liberta a Amora no x1', async ({ page }, info) => {
   const errors = await enter(page, 'parque', 'ursao', 57, 84); await expect(page.locator('.chefe')).toContainText('O Ursão', { timeout: 30_000 });
-  const cine = page.getByTestId('skip'), parts = new Set<number>();
+  const cine = page.getByTestId('skip'), parts = new Set<number>(); let hugs = 0;
   await expect.poll(async () => {
-    if (await cine.isVisible()) { await cine.click({ timeout: 1000 }).catch(() => undefined); return false; }
+    if (await cine.isVisible()) {
+      const st = (await state(page))?.story; if (st?.hug?.part === 3) { expect(st.over, 'a cena do abraço espera o abraço').toBe('vitoria'); await page.waitForTimeout(300); await page.screenshot({ path: info.outputPath(`cena-${++hugs}.png`) }); }
+      await cine.click({ timeout: 1000 }).catch(() => undefined); return false;
+    }
     const part = (await state(page))?.story?.hug?.part;
     if (part && !parts.has(part)) { parts.add(part); await page.waitForTimeout(700); await page.screenshot({ path: info.outputPath(`ursao-${part}.png`) }); }
     if (parts.size) await page.evaluate(() => {
@@ -319,7 +322,7 @@ test('parque: o Ursão perde as cartas na metade, apaga, e o abraço liberta a A
     });
     return page.getByTestId('to-map').isVisible();
   }, { timeout: 110_000 }).toBe(true);
-  expect([...parts]).toEqual([1, 2, 3]); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(7); expect(errors).toEqual([]);
+  expect([...parts]).toEqual([1, 2, 3]); expect(hugs, 'a cena do abraço e o fim').toBeGreaterThan(1); await page.getByTestId('to-map').click(); await expect(page.locator('.capitulo.feito')).toHaveCount(7); expect(errors).toEqual([]);
 });
 
 test('parque: quem já terminou revê as cenas pelo mapa, e a estante da Amora se abre', async ({ page }, info) => {
