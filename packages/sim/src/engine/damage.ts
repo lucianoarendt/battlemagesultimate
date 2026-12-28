@@ -1,6 +1,7 @@
-import { ULT, secs } from '../constants.ts';
+import { STORY_CHARGE, ULT, secs } from '../constants.ts';
 import { ULT_EFFECTS } from '../content/registry.ts';
 import { q } from '../math.ts';
+import type { Mage } from '../state.ts';
 import { gainCharge } from './charge.ts';
 import { type Ctx, stilled } from './ctx.ts';
 import { pend } from './halt.ts';
@@ -15,6 +16,8 @@ export interface HitInfo {
   s?: string;
   /** Quem ganha carga por este dano, quando não há `src` (queimadura). */
   credit?: number;
+  /** Veio de uma suprema, mas fora do teto dela (queimadura). */
+  ult?: boolean;
   /** Dano contínuo: não interrompe animação. */
   soft?: boolean;
   /** Já traz o bônus de quem bateu: dano guardado no tempo parado. */
@@ -47,7 +50,7 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
   m.hp = q(m.hp - dmg);
   if (ult) src.ud = q(src.ud + dmg);
   const by = src ? hit.src : hit.credit;
-  if ((by === 0 || by === 1) && by !== idx) { gainCharge(c.s.mages[by], dmg * ULT.dealt); gainCharge(m, dmg * ULT.taken); }
+  if ((by === 0 || by === 1) && by !== idx) charge(c, c.s.mages[by], m, dmg, !!ult || !!hit.ult);
   m.rv = c.s.tick + secs(0.6);
   c.ev.push({ k: 'hit', m: idx, x: q(hit.x), y: q(hit.y), dmg });
   if (!hit.soft) {
@@ -67,6 +70,13 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
     c.ev.push({ k: 'death', m: idx, x: m.x, y: m.y });
   } else if (c.s.story && !hit.soft && !hit.raw && grace(c.s) > 0) (c.s.story.safe ??= [0, 0])[idx as 0 | 1] = c.s.tick + secs(grace(c.s));
   return dmg;
+}
+
+/** Carga de um golpe entre magos. No x1, a suprema só enche a barra de quem apanha dela: uma não puxa a outra. */
+function charge(c: Ctx, by: Mage, m: Mage, dmg: number, ult: boolean): void {
+  const { dealt, taken } = c.s.story ? STORY_CHARGE : ULT;
+  if (!ult || c.s.story) gainCharge(c.s, by, dmg * dealt);
+  gainCharge(c.s, m, dmg * taken);
 }
 
 export function healMage(c: Ctx, idx: number, amount: number): void {

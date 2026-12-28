@@ -8,7 +8,7 @@ import { hitSolid, moveBody } from './collision.ts';
 import { type Ctx, hostile, nextId, stilled, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { stopTime } from './halt.ts';
-import { applyStatus, hasStatus } from './status.ts';
+import { applyStatus, hasStatus, sourceOf } from './status.ts';
 import { mark } from './spawn.ts';
 import { sproutAt } from './story/duo.ts';
 import { seize, sheltered, stoke } from './story/forge.ts';
@@ -90,7 +90,7 @@ function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
     if (sp.stamps) stamp(c, i);
     const dealt = hurtMage(c, i, damage, { x: m.x, y: m.y, src: z.o, s: sp.id, soft: !!sp.every && damage < 10 });
     if (sp.lifesteal && z.o >= 0) healMage(c, z.o, dealt * sp.lifesteal);
-    sp.status?.forEach((s) => applyStatus(c, i, s));
+    sp.status?.forEach((s) => applyStatus(c, i, s, sourceOf(c, z.o, sp.id)));
     if (sp.knockback) knock(c, i, z.x, z.y, sp.knockback);
   }
   if (c.s.story?.turn && z.s.startsWith('bolt')) blare(c, z.o, (at) => inside(z, sp, at, 22));

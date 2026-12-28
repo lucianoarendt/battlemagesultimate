@@ -2,6 +2,7 @@ import { COUNTDOWN, MAX_HP, MAX_MANA, ROUNDS_TO_WIN, ROUND_END, SUDDEN_DEATH, TI
 import type { MageId } from './content/mages/index.ts';
 import { MAPS, type MapId } from './content/maps/index.ts';
 import './content/registry.ts';
+import { settleUlts } from './engine/charge.ts';
 import { type Ctx, stilled } from './engine/ctx.ts';
 import { hurtMage } from './engine/damage.ts';
 import { holdTime } from './engine/halt.ts';
@@ -76,6 +77,7 @@ export function step(s: MatchState, inputs: readonly [Readonly<Input>, Readonly<
   stepProjectiles(c);
   stepZones(c);
   stepMinions(c);
+  if (!s.story) settleUlts(s);
   if (fighting) {
     if (halted) { holdTime(c); if (s.story) stepDuo(c); } else { stepWorld(c); if (s.story) stepStory(c); else suddenDeath(c); }
     if (!s.story) judge(c);

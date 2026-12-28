@@ -12,7 +12,7 @@ export interface Input {
 export const NO_INPUT: Readonly<Input> = { b: 0, a: 0, d: 0 };
 
 /** `t` em ticks. */
-export interface Status { k: StatusKind; t: number; v: number }
+export interface Status { k: StatusKind; t: number; v: number; /** Queimadura que não veio de golpe comum: da arena, não enche a barra de ninguém; de suprema, só a de quem queima. */ by?: 'arena' | 'ult' }
 export type AnimKind = 'none' | 'cast' | 'skill' | 'ult' | 'hurt';
 
 export interface Mage {
@@ -23,7 +23,7 @@ export interface Mage {
   hp: number; mana: number;
   /** Carga da suprema, 0..100. Passa de uma rodada para a outra. */
   uc: number;
-  /** Já usou a suprema nesta rodada (a barra só volta a encher na próxima) e quanto dano ela causou. */
+  /** A suprema ainda está em curso (na história, a barra descansa) e quanto dano a última causou. */
   us: boolean; ud: number;
   aim: number; ad: number;
   cd: number[];

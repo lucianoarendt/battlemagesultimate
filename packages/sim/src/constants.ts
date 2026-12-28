@@ -19,13 +19,17 @@ export const SUDDEN_DEATH = secs(80);
 /** Barra da suprema: enche jogando, nunca só esperando. */
 export const ULT = {
   full: 100,
-  /** Por ponto de dano causado e sofrido em luta com o rival, e por segundo de luta. */
-  dealt: 0.5625, taken: 0.1875, second: 0.1,
+  /** No x1, por ponto de dano causado e sofrido em luta com o rival. Apanhar rende um pouco mais: quem está perdendo tem como virar. */
+  dealt: 0.34, taken: 0.41,
+  /** Por segundo de luta. */
+  second: 0.1,
   /** O que sobra na barra de quem é interrompido no meio da conjuração. */
   broken: 50,
   /** Teto de dano direto de uma suprema: nenhuma derruba sozinha quem está inteiro. */
   cap: 60,
 } as const;
+/** Carga por ponto de dano no modo história, onde os inimigos ainda têm o próprio desconto. */
+export const STORY_CHARGE = { dealt: 0.5625, taken: 0.1875 } as const;
 /** Repetições por volta de uma linha que serpenteia. */
 export const WEAVE_PERIOD = 6;
 

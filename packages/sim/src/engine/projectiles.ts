@@ -6,7 +6,7 @@ import type { Projectile } from '../state.ts';
 import { hitSolid, touchesMage } from './collision.ts';
 import { type Ctx, hostile, nextId, stilled, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
-import { applyStatus, hasStatus } from './status.ts';
+import { applyStatus, hasStatus, sourceOf } from './status.ts';
 import { freeze, melt } from './story/ice.ts';
 import { stamp } from './story/siren.ts';
 import { owns } from './story/gifts.ts';
@@ -121,7 +121,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     const m = c.s.mages[i];
     if (!hostile(c.s, p.o, i) || !targetable(m) || p.h.includes(i) || !touchesMage(m, p.x, p.y, sp.radius)) continue;
     const dealt = hurtMage(c, i, damage, { x: p.x, y: p.y, src: p.o, s: p.s });
-    sp.status?.forEach((s) => applyStatus(c, i, s)); if (sp.stamps) stamp(c, i);
+    sp.status?.forEach((s) => applyStatus(c, i, s, sourceOf(c, p.o, p.s))); if (sp.stamps) stamp(c, i);
     if (sp.knockback) knock(c, i, p.x - p.vx, p.y - p.vy, sp.knockback);
     if (sp.lifesteal && p.o >= 0) healMage(c, p.o, dealt * sp.lifesteal);
     if (!sp.pierce) { finish(c, p, sp); return false; }

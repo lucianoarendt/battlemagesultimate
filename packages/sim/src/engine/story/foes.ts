@@ -1,5 +1,5 @@
 import { TAU, angleDiff, clamp, dist2, q } from '../../math.ts';
-import { TICK_RATE, ULT, secs } from '../../constants.ts';
+import { STORY_CHARGE, TICK_RATE, secs } from '../../constants.ts';
 import { FOES } from '../../content/story/foes.ts';
 import type { StatusSpec } from '../../content/types.ts';
 import type { FoeAttack, FoeDef } from '../../content/story/types.ts';
@@ -83,7 +83,7 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
     c.ev.push({ k: 'foehit', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius), dmg });
-    if (src) { gainCharge(src, dmg * ULT.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal * STORY.steal); }
+    if (src) { gainCharge(c.s, src, dmg * STORY_CHARGE.dealt * CHARGE * chargeScale(c.s)); if (b.steal) healMage(c, b.src, dmg * b.steal * STORY.steal); }
   }
   if (!b.inside) conduct(c, sm, b.src, dmg);
   if (held || statue(c, sm, b.src, cold)) return;

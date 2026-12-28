@@ -1,4 +1,5 @@
 import { TICK_RATE, secs } from '../constants.ts';
+import { ULT_EFFECTS } from '../content/registry.ts';
 import type { StatusKind, StatusSpec } from '../content/types.ts';
 import { q } from '../math.ts';
 import type { Mage, Status } from '../state.ts';
@@ -17,7 +18,10 @@ export function removeStatus(m: Mage, k: StatusKind): void { m.st = m.st.filter(
 
 const HARMFUL: ReadonlySet<StatusKind> = new Set(['slow', 'root', 'stun', 'burn', 'chill', 'charm']);
 
-export function applyStatus(c: Ctx, idx: number, spec: StatusSpec): void {
+/** De onde vem um estado, para a queimadura saber a quem dá carga. Na história isso não conta. */
+export const sourceOf = (c: Ctx, o: number, id: string): Status['by'] => (c.s.story ? undefined : o !== 0 && o !== 1 ? 'arena' : ULT_EFFECTS.has(id) ? 'ult' : undefined);
+
+export function applyStatus(c: Ctx, idx: number, spec: StatusSpec, by?: Status['by']): void {
   const m = c.s.mages[idx as 0 | 1];
   if (m.dead || (HARMFUL.has(spec.k) && hasStatus(m, 'invuln'))) return;
   const t = secs(spec.t), v = spec.v ?? 1;
@@ -32,9 +36,9 @@ export function applyStatus(c: Ctx, idx: number, spec: StatusSpec): void {
     if (cur) { cur.v = stacks; cur.t = t; } else m.st.push({ k: 'chill', t, v: stacks });
     return;
   }
-  if (cur) { cur.t = Math.max(cur.t, t); cur.v = Math.max(cur.v, v); }
+  if (cur) { cur.t = Math.max(cur.t, t); cur.v = Math.max(cur.v, v); if (spec.k === 'burn') { if (by) cur.by = by; else delete cur.by; } }
   else {
-    m.st.push({ k: spec.k, t, v });
+    m.st.push({ k: spec.k, t, v, ...(by && spec.k === 'burn' ? { by } : {}) });
     c.ev.push({ k: 'status', m: idx, s: spec.k });
   }
   if (spec.k === 'stun' || spec.k === 'charm') breakCast(m);
@@ -45,7 +49,7 @@ export function tickStatuses(c: Ctx, idx: number): void {
   if (m.st.length === 0) return;
   for (const s of m.st) s.t--;
   const burn = getStatus(m, 'burn');
-  if (burn && c.s.tick % BURN_EVERY === 0) hurtMage(c, idx, q((burn.v * BURN_EVERY) / TICK_RATE), { x: m.x, y: m.y, src: -1, credit: idx === 0 ? 1 : 0, soft: true });
+  if (burn && c.s.tick % BURN_EVERY === 0) hurtMage(c, idx, q((burn.v * BURN_EVERY) / TICK_RATE), { x: m.x, y: m.y, src: -1, ...(burn.by === 'arena' ? {} : { credit: idx === 0 ? 1 : 0, ult: burn.by === 'ult' }), soft: true });
   const regen = getStatus(m, 'regen');
   if (regen) m.hp = q(Math.min(maxHp(c.s), m.hp + regen.v / TICK_RATE));
   m.st = m.st.filter((s) => s.t > 0);
