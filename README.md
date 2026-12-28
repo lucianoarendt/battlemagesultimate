@@ -184,15 +184,13 @@ O caminho de um comando pela rede está em [docs/architecture.md](docs/architect
 
 O plano gratuito deve bastar para jogar com os amigos; as contas estão em [docs/adr/0001](docs/adr/0001-cloudflare-durable-objects.md).
 
-1. Crie uma conta gratuita em cloudflare.com.
-2. Entre com ela neste computador: `npx wrangler login`.
-3. Publique: `npm run deploy`. O endereço do jogo aparece no fim.
+Aqui a publicação é automática: o que entra na `main` passa pelos testes e vai ao ar. O fluxo está em [CONTRIBUTING.md](CONTRIBUTING.md#do-ramo-ao-jogo-no-ar).
 
-Para tirar do ar: `npx wrangler delete -c apps/server/wrangler.jsonc`.
+Para publicar uma cópia sua, na sua conta: `npx wrangler login` e depois `npm run deploy`. O endereço aparece no fim. Para tirar do ar: `npx wrangler delete -c apps/server/wrangler.jsonc`.
 
 ## Estado e limites
 
-- O jogo está completo e roda localmente. **Ainda não foi publicado**, então os passos acima e o consumo do plano gratuito não foram postos à prova.
+- O jogo está completo e roda localmente. **Ainda não foi publicado**, então a publicação e o consumo do plano gratuito não foram postos à prova.
 - O online foi testado com navegadores no mesmo computador e com atraso simulado. Falta testar entre duas internets.
 - O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
 - Nenhum controle de verdade foi testado ainda. A ajuda de mira foi medida entre bots (`npx tsx tools/assist.ts`), com erros de mão supostos.
