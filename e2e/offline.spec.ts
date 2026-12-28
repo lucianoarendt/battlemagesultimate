@@ -38,7 +38,7 @@ test('no celular, os direcionais andam e atiram ao mesmo tempo', async ({ browse
 });
 
 test('só com o teclado: do menu à luta, trocando de mago no meio da animação', async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); }); // com a história vencida, ninguém preso
+  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6, 7] })); }); // com a história vencida, ninguém preso
   await page.goto('/?debug');
   await page.getByTestId('quick').waitFor();
   const press = (...keys: string[]): Promise<void> => keys.reduce((p, k) => p.then(() => page.keyboard.press(k)), Promise.resolve());
@@ -65,7 +65,7 @@ test('com movimento reduzido, a escolha e a entrada continuam funcionando', asyn
 });
 
 test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio substitui; reabrir toca de novo', async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6] })); }); // com a história vencida, ninguém preso
+  await page.addInitScript(() => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6, 7] })); }); // com a história vencida, ninguém preso
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
   const entries = (): Promise<string[]> => page.locator('.duelist').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset['entries'] ?? '0'));

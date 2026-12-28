@@ -4,7 +4,7 @@ import { MAPS } from '../../content/maps/index.ts';
 import { DUNGEONS } from '../../content/story/index.ts';
 import { FOES } from '../../content/story/foes.ts';
 import { RELICS } from '../../content/story/relics.ts';
-import type { DungeonDef, RoomDef } from '../../content/story/types.ts';
+import type { DungeonDef, RoomDef, Spawn } from '../../content/story/types.ts';
 import { ALTAR_SOUL } from '../../content/world.ts';
 import { dist2, q } from '../../math.ts';
 import { rand, randInt } from '../../rng.ts';
@@ -16,6 +16,8 @@ import { shootProjectile } from '../spawn.ts';
 import { applyStatus } from '../status.ts';
 import { beside, join, span, stepDuo } from './duo.ts';
 import { foeDef, foesLeft, prey, spawnFoe } from './foes.ts';
+import { lettersGo, stepSighs } from './hug.ts';
+import { passage, rankOf, rankSpot, stepPerfume } from './perfume.ts';
 import { allLit, blackout, stepCurrent } from './current.ts';
 import { smother, stepForge } from './forge.ts';
 import { sink, stepIce } from './ice.ts';
@@ -62,6 +64,7 @@ export function stepStory(c: Ctx): void {
   stepIce(c);
   stepCurrent(c);
   stepSiren(c);
+  stepPerfume(c); stepSighs(c);
   setDoors(c.s, def);
   c.map.objects.forEach((o, i) => { if (reach2(c, o.x, o.y) < TOUCH ** 2) touch(c, st, def, i, o.k); else if (o.k === 'altar' && c.s.obj[i]!.v < ALTAR_FULL) c.s.obj[i]!.v = Math.max(0, c.s.obj[i]!.v - 1); });
 }
@@ -73,10 +76,17 @@ function enter(c: Ctx, st: StoryState, def: DungeonDef): void {
   beat(c, 'room', at);
   learnOn(c, r, 'start');
   if (r.waves.length === 0) { st.rooms[at] = 2; return; }
-  st.at = at; st.rooms[at] = 1; st.wave = 0; st.wait = secs(0.5); st.spare = spareCasts(c.s); openTurn(c, r);
+  st.at = at; st.rooms[at] = 1; delete st.fell; st.wave = 0; st.wait = secs(0.5); st.spare = spareCasts(c.s); openTurn(c, r);
   if (roomShield(c.s)) for (const i of [0, 1] as const) if (!c.s.mages[i].dead) applyStatus(c, i, { k: 'shield', t: 20, v: roomShield(c.s) });
   // Ninguém fica do lado de fora quando a porta fecha.
   if (st.duo) for (const i of [0, 1] as const) { const m = c.s.mages[i], o = i === 0 ? 1 : 0; if (!m.dead && !m.ghost && !inRoom(r, m.x, m.y, 4) && !c.s.mages[o].dead) beside(c, i, o); }
+}
+
+/** Põe um inimigo da onda no lugar dele, ou a fila inteira. */
+function muster(c: Ctx, f: Spawn): void {
+  const x = (f.at[0] + 0.5) * TILE, y = (f.at[1] + 0.5) * TILE, first = spawnFoe(c, f.foe, x, y, f.face); if (!f.line) return;
+  first.e!.line = { lead: first.id, slot: 0 };
+  for (let k = 1; k < f.line; k++) { const slot = rankOf(k, f.line), to = rankSpot(first, slot); spawnFoe(c, f.foe, to.x, to.y, f.face).e!.line = { lead: first.id, slot }; }
 }
 
 const altarsIn = (c: Ctx, r: RoomDef): number[] => c.map.objects.flatMap((o, i) => (o.k === 'altar' && inRoom(r, o.x, o.y) ? [i] : []));
@@ -87,20 +97,22 @@ function fight(c: Ctx, st: StoryState, r: RoomDef): void {
   if (st.wait > 0) { st.wait--; return; }
   if (st.wave === 0 && r.arena && !someoneIn(c, r.arena)) return;
   if (st.wave < r.waves.length) {
-    for (const f of r.waves[st.wave]!) spawnFoe(c, f.foe, (f.at[0] + 0.5) * TILE, (f.at[1] + 0.5) * TILE, f.face);
+    for (const f of r.waves[st.wave]!) muster(c, f);
     if (st.wave === r.forms) form(c, st);
     beat(c, 'wave', st.wave++); st.wait = secs(0.7);
     return;
   }
   if (r.altars && altarsIn(c, r).some((i) => c.s.obj[i]!.v < ALTAR_FULL)) return;
-  const held = !r.plates || st.given.includes(st.at) || pressPlates(c); // uma vez aberta, a comporta fica aberta
+  const held = !r.plates || !!r.keeper || st.given.includes(st.at) || pressPlates(c); // uma vez aberta, a comporta fica aberta
   if (r.relays ? !allLit(c, r) : !held) return;
   if (r.reach && !st.given.includes(st.at) && !someoneIn(c, r.reach)) return;
   hush(c, r);
   if (r.rescue && caged(c)) { rescue(c, st); return; }
   if (st.offer) { listen(c, st, st.offer); return; }
   const at = st.at;
+  if (r.keeper && r.keeper !== 'kiss' && !passage(c, r)) return;
   if (r.relic && st.rooms[at] === 1 && !st.given.includes(at) && offer(c, st, at, r.relic)) return;
+  if (!passage(c, r)) return;
   st.rooms[at] = 2; st.at = -1; st.frag += roomFrag(c.s, r.frag);
   if (roomHeal(c.s)) for (const i of [0, 1] as const) healMage(c, i, roomHeal(c.s));
   c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
@@ -136,7 +148,7 @@ function half(c: Ctx, r: RoomDef): void {
   c.map.objects.forEach((o, i) => { if (o.k === 'pillar' && c.s.obj[i]!.hp > 0 && dist2(o.x, o.y, boss.x, boss.y) < 300 ** 2) { c.s.obj[i]!.hp = 0; c.ev.push({ k: 'break', i }); } });
   const [a, b, w, h] = r.rect;
   if (r.half?.calls) for (const [x, y] of [[a + 3, b + 7], [a + w - 4, b + 7], [a + 3, b + h - 5], [a + w - 4, b + h - 5]] as const) spawnFoe(c, r.half.calls, (x + 0.5) * TILE, (y + 0.5) * TILE);
-  if (r.half?.dark) blackout(c, boss); else if (r.half?.sinks) sink(c); else if (r.half?.ember) smother(c, r.half.ember); else if (c.s.story!.away) join(c, boss.x, boss.y + 70);
+  if (r.half?.letters) lettersGo(c, boss); else if (r.half?.dark) blackout(c, boss); else if (r.half?.sinks) sink(c); else if (r.half?.ember) smother(c, r.half.ember); else if (c.s.story!.away) join(c, boss.x, boss.y + 70);
   beat(c, 'half');
   learnOn(c, r, 'half');
   for (const x of c.s.mages) { x.uc = 100; x.us = false; } c.s.story!.spent = 0;

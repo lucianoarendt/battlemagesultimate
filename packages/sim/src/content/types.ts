@@ -140,7 +140,9 @@ export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mu
   /** Trilho de cobre, poça, a bobina de onde vem a corrente, o relé do Voltaire e a urna do Necromante. */
   | 'wire' | 'puddle' | 'source' | 'relay' | 'urn'
   /** Corneta da sirene, alavanca, grade que ela abre, ponte quebrada, roldana da ponte da saída e engrenagem que fecha a passagem. */
-  | 'horn' | 'lever' | 'grate' | 'stump' | 'pulley' | 'gear';
+  | 'horn' | 'lever' | 'grate' | 'stump' | 'pulley' | 'gear'
+  /** Frasco de perfume no pedestal, torneira que o corta e guarda que segura a porta. */
+  | 'flask' | 'valve' | 'keeper';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

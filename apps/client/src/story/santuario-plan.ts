@@ -14,4 +14,4 @@ export const CASES: readonly Case[] = (['necromante', 'roberson', 'ignara', 'niv
 export const TORCHES: readonly number[] = [141, 299, ...CASES.slice(0, -1).map((c) => c.x + 69), 1265];
 export const BOOK = { w: 26, h: 32 } as const;
 /** Ordem dos livros na folha `livros`. */
-export const BOOK_IDS = ['vida', 'poder', 'mana', 'sombra', 'cova', 'sono', 'dizimo', 'remada', 'travessia', 'suplica', 'faisca', 'calor', 'fornalha', 'geada', 'neve', 'passo', 'pergunta', 'fio', 'antena', 'minuto', 'dormir', 'reserva'] as const;
+export const BOOK_IDS = ['vida', 'poder', 'mana', 'sombra', 'cova', 'sono', 'dizimo', 'remada', 'travessia', 'suplica', 'faisca', 'calor', 'fornalha', 'geada', 'neve', 'passo', 'pergunta', 'fio', 'antena', 'minuto', 'dormir', 'reserva', 'vizinhanca', 'cafune', 'postal'] as const;

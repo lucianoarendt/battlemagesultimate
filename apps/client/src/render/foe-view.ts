@@ -1,5 +1,5 @@
 import { FOES, MAPS, TILE, aground, foeClock, iron, type MatchState, type Summon, clamp, secs, spec, ZONES } from '@bm/sim';
-import { type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
+import { ATLAS, type Assets, FOES as SPRITES, FX, blit } from './assets.ts';
 
 import { type AnvilPose, drawAnvil } from './bigorna.ts';
 import { anvilPose } from './bigorna-fight.ts';
@@ -12,6 +12,8 @@ import { drawDynamo } from './dinamo.ts';
 import { dynamoPose } from './dinamo-fight.ts';
 import { drawChrono } from './cronometro.ts';
 import { chronoPose } from './cronometro-fight.ts';
+import { drawUrsao } from './ursao.ts';
+import { armsOut, ursaoPose } from './ursao-fight.ts';
 
 type G = CanvasRenderingContext2D;
 const RISE = secs(0.9);
@@ -20,12 +22,13 @@ const TX = 320, TY = 380, tmp = document.createElement('canvas'); tmp.width = TX
 const tg = tmp.getContext('2d')!;
 /** O Lenhador-Mor, a Bigorna, o Quebra-Gelo, o Dínamo e o Cronômetro são marionetes, não folhas de quadros. */
 function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
-  const img = assets.extra('foes'), e = sm.e!; if (!img) return;
-  const flip = sm.s !== 'dinamo' && Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: SPRITES, k: 1 };
+  const bear = sm.s === 'ursao', img = assets.extra(bear ? 'ursao' : 'foes'), e = sm.e!; if (!img) return;
+  const flip = sm.s !== 'dinamo' && !bear && Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, sheet: Sheet = { img, meta: bear ? ATLAS.ursao : SPRITES, k: 1 };
   let body: (c: G) => void, solid: (c: G) => void;
   if (sm.s === 'quebra_gelo') { const pose = shipPose(sm, time, s); body = (c) => drawShip(c, sheet, pose); solid = (c) => drawShip(c, sheet, { ...pose, anchor: null, harpoon: null, smoke: 0 }); }
   else if (sm.s === 'dinamo') { const pose = dynamoPose(sm, time); body = (c) => drawDynamo(c, sheet, pose); solid = (c) => drawDynamo(c, sheet, { ...pose, coil: [0, 0], core: 0, ruin: 0, spear: 0, brush: Math.min(0.8, pose.brush) }); }
   else if (sm.s === 'cronometro') { const pose = chronoPose(sm, time, s); body = (c) => drawChrono(c, sheet, pose); solid = (c) => drawChrono(c, sheet, { ...pose, ruin: 0, siren: false, lit: 0.99 }); }
+  else if (bear) { const pose = ursaoPose(sm, time, s), arms = armsOut(s) ? 'nenhum' : 'todos'; body = (c) => drawUrsao(c, sheet, pose, arms); solid = (c) => drawUrsao(c, sheet, { ...pose, heat: 0 }, arms); }
   else if (sm.s === 'bigorna') { const held = e.hold ? s.mages[e.hold.m] : null, pose: AnvilPose = anvilPose(sm, time, held); body = (c) => drawAnvil(c, sheet, pose); solid = (c) => drawAnvil(c, sheet, { ...pose, pour: null }); }
   else { const pose = fightPose(sm, time, s); body = (c) => drawMor(c, sheet, pose); solid = (c) => drawMor(c, sheet, { ...pose, jet: null, hook: null }); }
   /** O corpo inteiro numa cor só, por cima. */
@@ -38,7 +41,7 @@ function drawBoss(g: G, assets: Assets, sm: Summon, s: MatchState, time: number)
   body(g);
   if (sm.s === 'quebra_gelo' && aground(sm)) wash('#ff6a1a', 0.12 + 0.06 * Math.sin(time * 0.5));
   if (iron(sm) === 'hot') wash('#ff6a1a', 0.32 + 0.1 * Math.sin(time * 0.3));
-  if (time - e.hurt < 3) wash('#ffffff', 0.45); // clarão do golpe
+  if (time - e.hurt < 3) wash('#ffffff', bear ? 0.2 : 0.45); // clarão do golpe
   g.restore();
 }
 
@@ -48,10 +51,17 @@ export function swims(s: MatchState, sm: Summon): boolean {
   if (map.terrain[Math.floor(sm.y / TILE) * map.cols + Math.floor(sm.x / TILE)] === 'water') return true;
   return map.objects.some((o, i) => (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && s.obj[i]!.hp <= 0 && Math.abs(o.x - sm.x) <= TILE / 2 && Math.abs(o.y - sm.y) <= TILE / 2);
 }
-const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo', 'cronometro']);
+/** O laço que prende as patas do Ursão. Cada terço de vida solta uma volta. */
+function drawKnot(g: G, assets: Assets, sm: Summon, time: number): void {
+  const img = assets.extra('ursao'), m = ATLAS.ursao.urs_laco; if (!img) return; const k = sm.hp / FOES['laco']!.hp, hurt = time - sm.e!.hurt < 4, x = Math.round(sm.x + (hurt ? Math.sin(time * 3) * 3 : 0)), y = Math.round(sm.y), r = 34 + Math.sin(time * 0.2) * 5;
+  g.strokeStyle = '#1c0a1a'; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, 7); g.stroke(); g.strokeStyle = '#ffe08a'; g.lineWidth = 2; g.stroke();
+  blit(g, img, m, k > 0.66 ? 0 : k > 0.33 ? 1 : 2, x, y); if (hurt) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; blit(g, img, m, k > 0.66 ? 0 : k > 0.33 ? 1 : 2, x, y); g.restore(); }
+}
+const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo', 'cronometro', 'ursao']);
 
 export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   if (SHIPS.has(sm.s)) { drawBoss(g, assets, sm, s, time); return; }
+  if (sm.s === 'laco') { drawKnot(g, assets, sm, time); return; }
   const sheet = assets.extra('foes'), e = sm.e!, { sprite, frame } = foeShot(sm, time), m = SPRITES[sprite];
   if (!sheet || !m) return;
   const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, hurt = time - e.hurt < 3, frozen = e.st.some((s) => s.k === 'stun'), cold = e.st.some((s) => s.k === 'chill' || s.k === 'slow'), burn = e.st.some((s) => s.k === 'burn') && Math.floor(time / 4) % 2 === 0;
@@ -72,7 +82,7 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: n
   if (deep) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h - 2); g.clip(); g.translate(0, Math.round(17 + Math.sin(time * 0.12 + sm.id) * 1.6)); }
   // Quem nasce sobe do chão: a parte enterrada fica cortada na linha dos pés.
   if (up < 1) { g.beginPath(); g.rect(-m.w, -m.h, m.w * 2, m.h + 4); g.clip(); g.translate(Math.round(Math.sin(time * 1.7) * 1), Math.round(m.ay * (1 - up) ** 1.4)); }
-  if (flip) g.scale(-1, 1);
+  if (flip) g.scale(-1, 1); if (sm.s === 'camera' && e.act >= 0 && e.wind > 0 && e.wind % 21 < 3) g.translate(0, 2);
   if (FOES[sm.s]!.big) { // máquina ligada treme; armando, recua; soltando, avança
     const q = foeClock(sm), w = q && q.t < 0 ? 1 + q.t / q.act.windup : 0, go = q && q.t >= 0 ? Math.max(0, 1 - q.t / 0.3) : 0, shake = q ? 1 : 0.4;
     g.translate(Math.round(-w * 7 + go * 9 + Math.sin(time * 2.3) * shake), Math.round(Math.abs(Math.sin(time * 1.9)) * -shake)); g.rotate(-w * 0.08 + go * 0.1 + (e.go ? Math.sin(time * 0.3) * 0.03 : 0)); g.scale(1 + w * 0.03, 1 - w * 0.05 + go * 0.05);

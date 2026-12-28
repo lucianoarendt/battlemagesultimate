@@ -4,6 +4,7 @@ import { BARREL_BOOM } from '../content/world.ts';
 import { dist2, q } from '../math.ts';
 import { randInt } from '../rng.ts';
 import { type Ctx, hostile } from './ctx.ts';
+import { tap } from './story/perfume.ts';
 import { quench } from './story/forge.ts';
 import { addZone } from './spawn.ts';
 
@@ -14,6 +15,7 @@ export const CRYSTAL_MANA = 60;
 /** Objetos quebráveis: barril explode, cristal dá mana a quem quebrou, arbusto some por um tempo. */
 export function hurtObject(c: Ctx, i: number, dmg: number, src: number): void {
   const o = c.map.objects[i]!, st = c.s.obj[i]!;
+  if (o.k === 'flask' || o.k === 'valve') { tap(c, i, src); return; }
   if (st.hp <= 0 || (o.k !== 'barrel' && o.k !== 'crystal' && o.k !== 'bush' && o.k !== 'tank')) return;
   st.hp = q(Math.max(0, st.hp - dmg));
   if (st.hp > 0) return;

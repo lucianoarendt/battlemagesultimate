@@ -70,7 +70,7 @@ describe('as passagens', () => {
     expect(go(Btn.Skill2)).toBe(1); expect(go(0)).toBe(0);
   });
   it('a engrenagem parada deixa passar esqueletos, e só eles', () => {
-    const s = at('engrenagens', 83, 34), g = map.objects[obj('gear')[2]!]!; swap(s); const m = s.mages[1]; Object.assign(m, { x: g.x, y: g.y + 110, mana: 200 }); run(s, 14, (t) => still({ b: t === 0 ? Btn.Skill2 : 0, ...toward(m, g) })); expect(obj('gear').some((i) => s.obj[i]!.v)).toBe(true);
+    const s = at('engrenagens', 83, 34), g = map.objects[obj('gear')[2]!]!; swap(s); const m = s.mages[1]; Object.assign(m, { x: g.x, y: g.y + 110, mana: 200 }); run(s, 14, (t) => still({ b: t === 0 ? Btn.Skill2 : 0, ...toward(m, g) })); expect(obj('gear').every((i) => s.obj[i]!.v)).toBe(true);
     const y = g.y; Object.assign(m, { x: g.x, y: y + 40 }); run(s, 30, () => still({ b: Btn.Up })); expect(m.y).toBeGreaterThan(y);
   });
   it('a corda do autômato acaba, ele para e apanha mais; o Dá-corda o levanta', () => {

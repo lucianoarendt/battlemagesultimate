@@ -11,6 +11,8 @@ export { FLAME_LIFE, GLOW, HEARTH_R, PLATES, TANK_R, iron } from './engine/story
 export { COLUMN_HOLD, CRACK_FULL, FROST_HOLD, GALE, STATUE, aground, galeLevel, hullScale } from './engine/story/ice.ts';
 export { LINK, LIT, PULSE, copperAt, currentAt, hotLines, liveCells, overloaded, pairs } from './engine/story/current.ts';
 export { BLINK, BRISK, dialAt, gapsOf, stopped } from './engine/story/siren.ts';
+export { MIST, PIPES, guarding, inMist, lidded, pipesLevel, smiling, sour } from './engine/story/perfume.ts';
+export { CHEST_OPEN, type Embrace, bearOf, bearRoom, bending, chestOpen, embrace } from './engine/story/hug.ts';
 export { SPRUNG, dialOf, glassOpen, hourAt, hoursOf, sprung } from './engine/story/clock.ts';
 export { steer } from './engine/story/partner.ts';
 export { canTrade } from './engine/story/duo.ts';

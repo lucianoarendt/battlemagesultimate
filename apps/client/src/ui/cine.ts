@@ -4,6 +4,7 @@ import { ATLAS, type Assets, FOES, POSTERS, type SpriteMeta } from '../render/as
 import { type AnvilPose, drawAnvil } from '../render/bigorna.ts';
 import { type Pose, type Sheet, drawMor } from '../render/mor.ts';
 import { type CroPose, drawChrono } from '../render/cronometro.ts';
+import { type UrsPose, drawUrsao } from '../render/ursao.ts';
 import { type DynPose, drawDynamo } from '../render/dinamo.ts';
 import { type ShipPose, drawShip } from '../render/quebra-gelo.ts';
 import { drain } from '../render/mage-view.ts';
@@ -131,8 +132,10 @@ export class Cine {
   dynamo(p: DynPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawDynamo(c, sheet, p), x, y, o); }
   /** O Cronômetro em pose, com os pés em `y`. */
   chrono(p: CroPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawChrono(c, sheet, p), x, y, o); }
-  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Puppet): void {
-    const { g, tmp } = this, k = o.k ?? 1, img = this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
+  /** O Ursão em pose, com o chão em `y`. `arms` tira os braços; `hide`, na pose, tira o resto. */
+  bear(p: UrsPose, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number; arms?: 'todos' | 'nenhum' } = {}): void { const img = this.assets.extra('ursao'); if (img) this.puppet((c) => drawUrsao(c, { img, meta: ATLAS.ursao, k: 1 }, p, o.arms), x, y, o, img); }
+  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number }, own?: HTMLImageElement): void {
+    const { g, tmp } = this, k = o.k ?? 1, img = own ?? this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
     const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
     if (!o.tint) { on(g); return; }
     if (tmp.width < this.W || tmp.height < this.H) { tmp.width = Math.max(tmp.width, this.W); tmp.height = Math.max(tmp.height, this.H); }

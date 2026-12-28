@@ -4,7 +4,7 @@ import { FOES as SPRITES } from '../src/render/assets.ts';
 import { foeShot } from '../src/render/foe-shot.ts';
 
 /** Chefes de marionete não usam folha de quadros, e o eco roubado é o próprio mago. */
-const PUPPETS = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo', 'cronometro', 'eco_roubado']);
+const PUPPETS = new Set(['lenhador_mor', 'bigorna', 'quebra_gelo', 'dinamo', 'cronometro', 'eco_roubado', 'ursao', 'laco']);
 
 describe('desenho dos inimigos', () => {
   for (const def of Object.values(FOES)) {

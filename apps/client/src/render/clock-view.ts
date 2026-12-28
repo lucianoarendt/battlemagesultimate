@@ -1,4 +1,4 @@
-import { BLINK, DUNGEONS, FOES, type MatchState, type Summon, TILE, dialOf, hourAt, hoursOf } from '@bm/sim';
+import { BLINK, DUNGEONS, FOES, MAPS, type MatchState, type Summon, TILE, dialOf, hourAt, hoursOf } from '@bm/sim';
 import { PROPS, blit } from './assets.ts';
 import { facing } from './facing.ts';
 import { STILL, chooseShot, drawMage } from './mage-view.ts';
@@ -37,7 +37,13 @@ export function clockObject({ assets, s, clock, light, g }: Stage, o: { k: strin
     case 'grate': put('grade_relogio', gate, 14); return true;
     case 'stump': put('toco_ponte', st.v ? 1 : 0, 12); light.add(o.x, o.y - 10, st.v ? 90 : 64 + 12 * Math.sin(clock * 4), st.v ? '#ffdd7a' : '#b07aff', 0.8); return true;
     case 'pulley': put('roldana', st.v ? 4 : t && !t.off && t.t < 20 ? Math.floor(clock * 14) % 4 : 0, 12); light.add(o.x, o.y - 40, 70, st.v ? '#ffdd7a' : '#b07aff', 0.7); return true;
-    case 'gear': put('dentes', st.v ? 0 : Math.floor(clock * 14) % 4, 16, st.v ? 0.45 : 1); if (st.v) light.add(o.x, o.y - 20, 60, '#b07aff', 0.7); return true;
+    case 'gear': { // são cinco células e um desenho só, na do meio
+      const { objects } = MAPS[s.map]; if (objects[i - 2]?.k !== 'gear' || objects[i + 2]?.k !== 'gear') return true;
+      const turn = Math.floor(clock * 12) % 8, wheel = PROPS['roda_mestra']!;
+      put('mestra', st.v ? 1 : 0, 16);
+      later(o.y + 16.1, () => { blit(g, assets.props, wheel, st.v ? 8 : turn, o.x - 40, o.y + 16); blit(g, assets.props, wheel, st.v ? 9 : (10 - turn) % 8, o.x + 40, o.y + 16); });
+      for (const x of [-40, 40]) light.add(o.x + x, o.y - 30, st.v ? 110 : 70 + 12 * Math.sin(clock * 4), '#b07aff', st.v ? 0.95 : 0.6); return true;
+    }
     case 'cage': { // ela serve o chá para quem não vem, com o pulso preso à corda da sirene
       const up = st.hp > 0, tug = Math.max(0, Math.sin(clock * 1.1)) ** 6 * 9; put('mesa_cha', up ? 0 : 1, 12); light.add(o.x, o.y - 24, up ? 190 : 100, '#c890ff', 0.85);
       later(o.y - 6, () => { const x = o.x + 34, hand = up ? o.y - 40 - tug : o.y - 104 + Math.sin(clock * 1.3) * 3, end = up ? x - 8 : x + Math.sin(clock * 1.3) * 7;

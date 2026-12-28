@@ -7,7 +7,7 @@ import { rand, randRange } from '../../rng.ts';
 import type { Blow, Foe, Mage, Summon } from '../../state.ts';
 import { gainCharge } from '../charge.ts';
 import { moveBody, touchesMage } from '../collision.ts';
-import { type Ctx, FOE, hostile, nextId, stilled, targetable } from '../ctx.ts';
+import { type Ctx, FOE, WILD, hostile, nextId, stilled, targetable } from '../ctx.ts';
 import { STORY } from '../../content/story/relics.ts';
 import { healMage, hurtMage, knock } from '../damage.ts';
 import { castZone, shootProjectile } from '../spawn.ts';
@@ -16,6 +16,8 @@ import { hurtSurroundings } from '../targets.ts';
 import { brush, conduct, giveBack, ride } from './current.ts';
 import { clockFloor, clockScale, stepClock } from './clock.ts';
 import { fell, hatch, openBack, paceOf, stepEcho, stopped, unstamp, windNext, windUp } from './siren.ts';
+import { hugFloor, hugScale, kissBear, stepHug } from './hug.ts';
+import { SPITE, beloved, captain, gallop, kissed, lidded, loose, mood, quicken, rankSpot, sideOf, snap, sour } from './perfume.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
 import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
 import { burnScale, chargeScale, handled, harvests, hurry, powerScale, preyScale, slowScale } from './gifts.ts';
@@ -31,13 +33,14 @@ export const foeDef = (sm: Summon): FoeDef => FOES[sm.s]!;
 export const standing = (sm: Summon): sm is Summon & { e: Foe } => !!sm.e && sm.hp > 0;
 export const foesLeft = (c: Ctx): number => c.s.sums.reduce((n, sm) => n + (sm.e && !foeDef(sm).tape ? 1 : 0), 0);
 
-export function spawnFoe(c: Ctx, id: string, x: number, y: number, look?: number): void {
+export function spawnFoe(c: Ctx, id: string, x: number, y: number, look?: number): Summon {
   const def = FOES[id]!;
   c.s.sums.push({
     id: nextId(c.s), s: id, o: FOE, x: q(x), y: q(y), hp: def.hp, t: secs(9999), cd: 0, f: q(look ?? Math.PI / 2),
     e: { act: -1, wind: 0, after: 0, rest: secs(randRange(c.s, 0.2, 0.9)), rise: RISE, inv: 0, phase: 1, kx: 0, ky: 0, st: [], hurt: -99, go: false, ...(def.clockwork ? { post: { x: q(x), y: q(y) }, coil: windUp(c.s) } : {}) },
   });
   c.ev.push({ k: 'summon', x: q(x), y: q(y), s: id });
+  return c.s.sums[c.s.sums.length - 1]!;
 }
 
 /** O alvo mais perto de um ponto, para quem é do lado `owner`: inimigo da história ou mago. */
@@ -46,7 +49,7 @@ export function prey(c: Ctx, owner: number, x: number, y: number, reach = Infini
   const spot = owner === FOE && c.s.story?.dark ? c.s.story.spot : undefined; if (spot) return { x: spot.x, y: spot.y };
   let best: Prey | null = null, bd = reach ** 2;
   for (const sm of c.s.sums) {
-    if (sm.hp <= 0 || !hostile(c.s, sm.o, owner) || (sm.e && sm.e.rise > 0)) continue;
+    if (sm.hp <= 0 || !hostile(c.s, sm.o, owner) || (sm.e && sm.e.rise > 0) || owner === WILD + sm.id || (sm.e && lidded(sm))) continue;
     const d = dist2(sm.x, sm.y, x, y);
     if (d < bd) { bd = d; best = { x: sm.x, y: sm.y, f: sm }; }
   }
@@ -67,7 +70,10 @@ function shielded(sm: Summon, e: Foe, b: Blow): boolean {
 /** Único lugar que tira vida de inimigo. */
 export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   const e = sm.e;
-  if (!e || sm.hp <= 0 || e.rise > 0 || e.inv > 0 || !hostile(c.s, sm.o, b.src)) return;
+  if (!e || sm.hp <= 0 || e.rise > 0 || e.inv > 0 || !hostile(c.s, sm.o, b.src) || b.src === WILD + sm.id) return;
+  if (foeDef(sm).heart && b.status?.some((s) => s.k === 'charm')) { kissed(c, sm); if (sm.hp <= 0) return; b = { ...b, status: b.status.filter((s) => s.k !== 'charm') }; }
+  if (foeDef(sm).hugs && b.status?.some((s) => s.k === 'charm')) kissBear(c, sm);
+  if (lidded(sm)) { if (b.dmg > 0) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - foeDef(sm).radius) }); return; }
   if (stilled(c.s, sm.o)) { c.s.halt!.foes.push({ id: sm.id, b }); c.ev.push({ k: 'pend', x: q(sm.x), y: q(sm.y - foeDef(sm).radius), dmg: b.dmg }); return; }
   const def = foeDef(sm), src = b.src === 0 || b.src === 1 ? c.s.mages[b.src] : undefined;
   const plate = b.inside ? null : plating(sm), held = !b.inside && shielded(sm, e, b);
@@ -77,8 +83,8 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (e.hold) pry(c, sm, b.src, b.dmg);
   if (b.status?.some((s) => s.k === 'burn')) heat(sm);
   const cold = !!b.status?.some((s) => s.k === 'chill' || s.k === 'stun'), broken = b.src >= 0 && b.dmg > 0 ? shatter(c, sm) : 1;
-  const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1);
-  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm), clockFloor(sm))), b.dmg * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm) * openBack(sm) * clockScale(sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
+  const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1 || hugScale(c, sm) < 1);
+  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm), clockFloor(sm), hugFloor(sm))), b.dmg * (b.src >= WILD ? SPITE : 1) * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm) * openBack(sm) * clockScale(sm) * hugScale(c, sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
   if (dmg > 0 && (held || dull || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
@@ -139,24 +145,32 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   e.st = e.st.filter((s) => s.t > 0);
   if (e.rest > 0) e.rest--;
   e.go = false;
+  mood(c, sm);
+  if (def.rail && gallop(c, sm)) return true;
   if (def.clock) { stepClock(c, sm); return true; }
+  if (def.hugs) { stepHug(c, sm as Summon & { e: Foe }); return true; }
   if (e.coil) e.coil--;
   if (squeeze(c, sm) || (e.stuck ?? 0) > 0) return true;
-  const held = has(e, 'stun') || e.inv > 0 || (e.act < 0 && stopped(sm)), errand = def.winds ? windNext(c, sm) : null, target = prey(c, FOE, sm.x, sm.y);
+  const held = has(e, 'stun') || e.inv > 0 || (e.act < 0 && stopped(sm)), lead = def.ranks ? captain(c, sm) : null, love = def.heart ? beloved(c, sm) : null;
+  const errand = love ?? (def.winds ? windNext(c, sm) : null), target = lead ? { x: sm.x + Math.cos(lead.f) * 200, y: sm.y + Math.sin(lead.f) * 200 } : prey(c, sideOf(sm), sm.x, sm.y);
   let vx = 0, vy = 0;
   if (!held && errand) {
     const dx = errand.x - sm.x, dy = errand.y - sm.y, d = Math.hypot(dx, dy); if (d > 1) { sm.f = q(Math.atan2(dy, dx)); if (!has(e, 'root')) { const v = def.speed * (1 - Math.min(0.8, val(e, 'slow'))); vx = (dx / d) * v; vy = (dy / d) * v; e.go = true; } }
+  } else if (!held && lead && e.act < 0) {
+    const to = rankSpot(lead, e.line!.slot), dx = to.x - sm.x, dy = to.y - sm.y, d = Math.hypot(dx, dy); sm.f = lead.f;
+    if (lead.e!.act >= 0 && lead.e!.wind > 0) { e.act = lead.e!.act; e.wind = lead.e!.wind; e.after = 0; }
+    else if (d > 3 && !has(e, 'root')) { const v = Math.min(d * 8, def.speed * 1.5) * (1 - Math.min(0.8, val(e, 'slow'))); vx = (dx / d) * v; vy = (dy / d) * v; e.go = true; }
   } else if (!held && target) {
     const dx = target.x - sm.x, dy = target.y - sm.y, d = Math.hypot(dx, dy) || 1;
     if (e.act >= 0) attack(c, sm, e, def.attacks[e.act]!, dx, dy);
     else {
       face(sm, def, dx, dy);
       if (def.dives && e.rest <= 0 && d > 170 && dive(c, sm, target)) return true;
-      const next = e.rest <= 0 ? choose(c, e, def, d) : -1;
+      const next = e.rest <= 0 ? choose(c, sm, e, def, d) : -1;
       if (next >= 0) { const a = def.attacks[next]!; e.act = next; e.wind = Math.max(1, secs(a.windup)); e.after = 0; c.ev.push({ k: 'foeact', s: sm.s, a: a.anim, x: sm.x, y: sm.y }); }
       else if (!has(e, 'root')) {
         const go = d > def.keep + 8 ? 1 : d < def.keep * 0.6 && def.keep > 60 ? -0.8 : 0, side = go === 0 && def.keep > 60 ? (sm.id % 2 ? 0.45 : -0.45) : 0;
-        const v = def.speed * (1 - Math.min(0.8, val(e, 'slow'))) * (1 - Math.min(0.6, val(e, 'chill') * 0.12)) * paceOf(sm);
+        const v = def.speed * (1 - Math.min(0.8, val(e, 'slow'))) * (1 - Math.min(0.6, val(e, 'chill') * 0.12)) * paceOf(sm) * quicken(sm);
         vx = ((dx * go - dy * side) / d) * v; vy = ((dy * go + dx * side) / d) * v;
         e.go = go !== 0 || side !== 0;
       }
@@ -165,12 +179,12 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   if (def.dynamo) { ride(c, sm, held ? null : target); return true; }
   drift(c, sm, (vx + e.kx) / TICK_RATE, (vy + e.ky) / TICK_RATE);
   e.kx = Math.abs(e.kx) < 6 ? 0 : q(e.kx * 0.8); e.ky = Math.abs(e.ky) < 6 ? 0 : q(e.ky * 0.8);
-  if (!def.boss && !def.big) for (const o of c.s.sums) if (o !== sm && o.e && dist2(o.x, o.y, sm.x, sm.y) < (def.radius + foeDef(o).radius + 4) ** 2) { sm.x = q(sm.x + Math.sign(sm.x - o.x || sm.id - o.id) * 0.9); sm.y = q(sm.y + Math.sign(sm.y - o.y || 1) * 0.6); }
+  if (!def.boss && !def.big && !def.box && !lead) for (const o of c.s.sums) if (o !== sm && o.e && dist2(o.x, o.y, sm.x, sm.y) < (def.radius + foeDef(o).radius + 4) ** 2) { sm.x = q(sm.x + Math.sign(sm.x - o.x || sm.id - o.id) * 0.9); sm.y = q(sm.y + Math.sign(sm.y - o.y || 1) * 0.6); }
   return true;
 }
 
-function choose(c: Ctx, e: Foe, def: FoeDef, d: number): number {
-  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && e.phase <= (a.last ?? 9) && (!a.calls || foesLeft(c) < 4) && (!a.duo || c.s.mages.every(targetable)) && a.weight !== 0 && !(a.rush && has(e, 'root')));
+function choose(c: Ctx, sm: Summon, e: Foe, def: FoeDef, d: number): number {
+  const can = def.attacks.map((a, i) => ({ a, i })).filter(({ a }) => d >= a.min && d <= a.max && (a.phase ?? 1) <= e.phase && e.phase <= (a.last ?? 9) && (!a.calls || foesLeft(c) < 4) && (!a.duo || c.s.mages.every(targetable)) && a.weight !== 0 && (!a.mood || (a.mood === 'sour') === sour(sm)) && !(a.rush && has(e, 'root')));
   let r = rand(c.s) * can.reduce((n, { a }) => n + (a.weight ?? 1), 0);
   for (const { a, i } of can) { r -= a.weight ?? 1; if (r <= 0) return i; }
   return -1;
@@ -179,8 +193,8 @@ function choose(c: Ctx, e: Foe, def: FoeDef, d: number): number {
 /** Quem carrega escudo gira devagar: dá para passar pelas costas. */
 function face(sm: Summon, def: FoeDef, dx: number, dy: number): void {
   if (def.nest) return;
-  const to = Math.atan2(dy, dx), turn = 2.4 / TICK_RATE;
-  sm.f = q(def.shield ? sm.f + clamp(angleDiff(to, sm.f), -turn, turn) : to);
+  const to = Math.atan2(dy, dx), turn = (def.turns ?? 2.4) / TICK_RATE;
+  sm.f = q(def.shield || (def.turns && !sm.e!.smile) ? sm.f + clamp(angleDiff(to, sm.f), -turn, turn) : to);
 }
 const settle = (a: FoeAttack): number => a.hold ?? Math.min(1.3, Math.max(0, ...a.effects.map((x) => (x.type === 'zone' ? x.delay + (x.stepDelay ?? 0) * ((x.count ?? 1) - 1) : 0))));
 /** A investida: reta, depois do aviso, até acabar ou bater em algo. Bater deixa tonto. */
@@ -220,11 +234,13 @@ export function rushLane(sm: Summon): { x: number; y: number; a: number; length:
 /** A mira acompanha o alvo durante a preparação e trava no golpe: daí em diante, sair da frente resolve. */
 function attack(c: Ctx, sm: Summon, e: Foe, a: FoeAttack, dx: number, dy: number): void {
   if (e.wind > 0) {
-    face(sm, foeDef(sm), dx, dy);
+    if (!a.snap || e.wind > secs(0.6)) face(sm, foeDef(sm), dx, dy); // a câmera trava a mira antes do último clique
     if (--e.wind > 0) return;
+    const side = sideOf(sm), aim = foeDef(sm).ranks && loose(c, sm) ? sm.f + randRange(c.s, -0.24, 0.24) : sm.f;
+    if (a.snap) snap(c, sm, a.snap);
     const body: Pick<Mage, 'x' | 'y' | 'ad'> = { x: sm.x, y: sm.y, ad: Math.hypot(dx, dy) };
     // Uma varredura começa antes do alvo e passa por ele.
-    for (const x of a.effects) if (x.type === 'projectile') shootProjectile(c, a.returns ? { ...x, count: giveBack(e, x.count ?? 1) } : x, FOE, sm.x, sm.y, sm.f); else castZone(c, x, FOE, body, sm.f - ((x.turn ?? 0) * ((x.count ?? 1) - 1)) / 2);
+    for (const x of a.effects) if (x.type === 'projectile') shootProjectile(c, a.returns ? { ...x, count: giveBack(e, x.count ?? 1) } : x, side, sm.x, sm.y, aim); else castZone(c, x, side, body, sm.f - ((x.turn ?? 0) * ((x.count ?? 1) - 1)) / 2);
     if (foeDef(sm).nest) hatch(c, sm);
     if (a.calls) for (let i = 0; i < a.calls.count; i++) { const at = (i / a.calls.count) * TAU + sm.f + 0.8; const b = { x: sm.x, y: sm.y }; moveBody(c.s, c.map, b, Math.cos(at) * 90, Math.sin(at) * 90, 14, FOE); spawnFoe(c, a.calls.foe, b.x, b.y); }
     e.after = Math.max(1, secs(settle(a) + (a.rush?.time ?? 0) + a.after));

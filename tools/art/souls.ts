@@ -1,6 +1,7 @@
 import { FORGE_RELICS } from './forge.ts';
 import { ICE_RELICS } from './frost.ts';
 import { CLOCK_RELICS } from './clock.ts';
+import { PARK_RELICS } from './park.ts';
 import { TOWER_RELICS } from './tower.ts';
 import type { PropSprite } from './props.ts';
 import { Img, type RGBA, type Ramp, hex, ramp } from './raster.ts';
@@ -100,7 +101,7 @@ const RELIC_ART: Record<string, (l: Img) => void> = {
   // Coração de gelo, com uma veia ainda acesa.
   coracao_frio: (l) => { for (const [x, y, w] of [[-7, -9, 3], [0, -8, 4], [7, -9, 3]] as const) piece(l, (q) => { q.poly([[x - w, y + 2], [x + w, y + 2], [x + w * 0.2, y - 6]], BLOOD[3]!); }); piece(l, (q) => { q.poly([[0, 13], [-11, 1], [-11, -6], [-6, -9], [0, -5], [6, -9], [11, -6], [11, 1]], (x, y) => CLOTH[Math.max(0, Math.min(3, Math.round(2 - x / 9 - y / 9)))]!); }); for (const [a, b, c, d] of [[0, -4, -3, 1], [-3, 1, 2, 4], [2, 4, 0, 10], [-3, 1, -8, -2], [2, 4, 7, 0]] as const) l.line(a, b, c, d, BLOOD[3]!); l.ball(-0.5, 2, 2, 2, BLOOD, 0.4); },
 };
-Object.assign(RELIC_ART, FORGE_RELICS, ICE_RELICS, TOWER_RELICS, CLOCK_RELICS);
+Object.assign(RELIC_ART, FORGE_RELICS, ICE_RELICS, TOWER_RELICS, CLOCK_RELICS, PARK_RELICS);
 export const RELIC_IDS = Object.keys(RELIC_ART);
 const relics = (s: number): PropSprite[] => RELIC_IDS.map((id) => { const l = new Img(32, 32, s).at(16, 16); l.dith = 0; RELIC_ART[id]!(l); return { ax: 16 * s, ay: 16 * s, frames: [l] }; });
 /** Pequenas, para a mão das almas; grandes, para as telas. */

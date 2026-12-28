@@ -14,7 +14,11 @@ export const KEEPERS: Record<number, { title: string; line: string; who?: Voice 
   4: { title: 'Estante da Nívea', line: 'A letra destes livros é pequena, então deixei uma vela perto deles.', who: 'nivea' },
   5: { title: 'Estante do Voltaire', line: 'Só confio em livros que terminam com uma pergunta, e por isso escrevi estes.', who: 'voltaire' },
   6: { title: 'Estante da Crona', line: 'Todos estes livros têm o marcador na penúltima página. Eu voltei para ler o final de cada um.', who: 'crona' },
-  7: { title: 'Estante da Amora', line: '' },
+  7: { title: 'Estante da Amora', line: 'Escrevi uma dedicatória em cada um destes livros, e você só vai achar se ler.', who: 'amora' },
+};
+/** O que a Amora escreveu na primeira página de cada livro dela. Só aparece em quem já foi lido. */
+const DEDICATED: Readonly<Record<string, string>> = {
+  vizinhanca: '“Para quem divide o guarda-chuva e finge que nem estava chovendo tanto.”', cafune: '“Para quem dorme de casaco, porque alguém tem que reparar.”', postal: '“Para a Dalva, que pediu um livro com selo.”',
 };
 export const booksOf = (shelf: number): BoonDef[] => Object.values(BOONS).filter((b) => b.shelf === shelf);
 
@@ -44,7 +48,7 @@ export function shelfPanel(shelf: number, get: () => Progress, on: { changed(p: 
   function draw(): void {
     const p = get(), n = p.boons[chosen.id] ?? 0, cost = chosen.costs[n], goes = p.carry.includes(chosen.id);
     cards.forEach((c, i) => { const b = books[i]!, k = p.boons[b.id] ?? 0; c.className = `tomo ${b === chosen ? 'atual' : ''} ${k ? 'tem' : ''} ${p.carry.includes(b.id) ? 'vai' : ''} ${c.classList.contains('aprendido') ? 'aprendido' : ''}`; c.setAttribute('aria-current', String(b === chosen)); c.querySelectorAll('.niveis i').forEach((e, j) => e.classList.toggle('on', j < k)); });
-    desc.textContent = chosen.desc;
+    desc.replaceChildren(chosen.desc, ...(n && DEDICATED[chosen.id] ? [h('br'), h('q', {}, DEDICATED[chosen.id]!)] : []));
     now.replaceChildren(...(n ? [h('span', {}, `Nível ${n}: `), h('b', {}, chosen.at(n))] : [h('span', {}, 'Você ainda não leu este livro.')]), ...(cost === undefined ? [] : [h('span', {}, n ? '  Depois: ' : ' Ele dá '), h('b', { class: 'vem' }, chosen.at(n + 1))]));
     const short = cost === undefined ? 0 : cost - p.frag;
     buy.disabled = cost === undefined || short > 0; buy.replaceChildren(...(cost === undefined ? ['Livro completo'] : [n ? `Subir ao nível ${n + 1} ` : 'Aprender ', h('em', { class: 'frag' }, String(cost))]));

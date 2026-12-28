@@ -15,6 +15,9 @@ export interface FoeAttack {
   /** Corre pelo trilho redondo e deixa o cobre vivo atrás de si: por quanto tempo e quantos radianos por segundo. */ brushes?: { time: number; turn: number; damage: number };
   /** Solta também tudo o que engoliu. */ returns?: boolean;
   /** Golpe do Cronômetro, endereçado a uma hora do mostrador: ver engine/story/clock.ts. */ dial?: 'hour' | 'sweep' | 'swing' | 'watches' | 'cards';
+  /** Golpe do Ursão, pela parte do corpo de onde sai: ver engine/story/hug.ts. */ limb?: 'paw' | 'claws' | 'seams' | 'snout' | 'chest';
+  /** Só sorrindo, ou só amargo. */ mood?: 'sweet' | 'sour';
+  /** A câmera: alcance e metade da abertura do cone, e por quanto tempo prende quem olhava para ela. */ snap?: { range: number; half: number; time: number };
   effects: (ProjectileSpec | ZoneSpec)[];
   /** Chama inimigos em volta. */ calls?: { foe: string; count: number };
   /** Depois do aviso, avança em linha reta até bater em algo. */ rush?: { speed: number; time: number; radius: number; damage: number; knock: number; /** Abre o gelo fino por onde passa. */ cuts?: boolean };
@@ -49,12 +52,19 @@ export interface FoeDef {
   /** Refaz um turno gravado de quem joga, contra ele. */ tape?: boolean;
   /** Ao fugir, leva o carimbo embora. */ stamper?: boolean;
   /** O Cronômetro: preso ao eixo do mostrador, repete o turno anterior. */ clock?: boolean;
+  /** O Ursão: os braços dele são a arena. */ hugs?: boolean;
+  /** Muda com o perfume: ver engine/story/perfume.ts. */ heart?: boolean;
+  /** Tem um frasquinho no peito, que quebra ao chegar a esta fração da vida. */ vial?: number;
+  /** Anda e atira em fila com os da mesma leva. */ ranks?: boolean;
+  /** Gira devagar: radianos por segundo. */ turns?: number;
+  /** Presente fechado: não sofre dano até abrir. */ box?: boolean;
+  /** Corre preso ao carrossel da sala. */ rail?: boolean;
   attacks: FoeAttack[];
 }
 /** Todo inimigo também é uma invocação, para as magias já saberem acertá-lo. */
 export const asSummon = (f: FoeDef): SummonSpec => ({ type: 'summon', id: f.id, count: 1, hp: f.hp, speed: f.speed, damage: 0, radius: f.radius, life: 9999, every: 1, ai: 'chase' });
 
-export interface Spawn { foe: string; /** Célula do mapa. */ at: readonly [col: number, row: number]; /** Para onde olha quem não gira, em radianos. */ face?: number }
+export interface Spawn { foe: string; /** Célula do mapa. */ at: readonly [col: number, row: number]; /** Para onde olha quem não gira, em radianos. */ face?: number; /** Fila de tantos, ombro a ombro, com o do meio nesta célula. */ line?: number }
 export interface RoomDef {
   id: string; name: string;
   /** Interior, em células: coluna, linha, largura, altura. */ rect: readonly [number, number, number, number];
@@ -63,7 +73,7 @@ export interface RoomDef {
   /** Aqui se liberta o mago do capítulo, que está no objeto `cage`. */ rescue?: boolean;
   /** Só termina com todas as placas da sala pisadas ao mesmo tempo. */ plates?: boolean;
   /** Onda (a partir de 0) em que o chefe final se forma e tira o mago salvo da luta. */ forms?: number;
-  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O chefe leva o herói para o fundo, e o mago salvo luta sozinho. */ sinks?: boolean; /** O mago salvo apaga a torre. */ dark?: boolean; /** O chefe volta à barra cheia, e só na segunda metade perde a sirene. */ rewinds?: boolean; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
+  /** O que acontece quando o chefe chega à metade. */ half?: { calls?: string; /** O chefe leva o herói para o fundo, e o mago salvo luta sozinho. */ sinks?: boolean; /** O mago salvo apaga a torre. */ dark?: boolean; /** O mago salvo gasta as cartas, e o perfume acaba. */ letters?: boolean; /** O chefe volta à barra cheia, e só na segunda metade perde a sirene. */ rewinds?: boolean; /** O mago salvo se apaga nesta célula e precisa de três chamas para voltar. */ ember?: readonly [col: number, row: number] };
   /** Vencida a sala, três almas surgem em volta desta célula e oferecem relíquias. */ relic?: { rare?: boolean; at: readonly [col: number, row: number] };
   /** Só termina com os relés e as urnas da sala acesos. */ relays?: boolean;
   /** Raios caem onde o herói está. */ storm?: boolean;
@@ -79,6 +89,10 @@ export interface RoomDef {
   /** Placa pisada fica presa. */ latch?: boolean;
   /** O mostrador do chefe: centro, em células, e os raios até as horas, em px. */ dial?: { at: readonly [col: number, row: number]; rx: number; ry: number };
   /** Precisa acender todos os altares da sala. */ altars?: boolean;
+  /** Um guarda segura a porta depois da última onda. O que o faz parar de sorrir: nada, a torneira ou a placa. Depois disso, o Beijo abre. */ keeper?: 'kiss' | 'valve' | 'plate';
+  /** De tempos em tempos, os canos enchem a sala de perfume. */ pipes?: boolean;
+  /** O trilho dos cavalinhos: centro, em células, raio e achatamento. */ carousel?: { at: readonly [col: number, row: number]; r: number; flat: number };
+  /** Ninguém chega aqui durante a luta, em células. */ island?: readonly [number, number, number, number];
   frag: number;
 }
 export interface DoorDef { /** Células: coluna, linha. */ cells: readonly (readonly [number, number])[]; /** Abre quando esta sala termina. */ after?: string; /** Fecha durante a luta destas salas. */ seals: readonly string[] }

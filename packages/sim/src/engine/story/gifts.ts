@@ -1,5 +1,5 @@
 import { MAX_HP, ULT, secs } from '../../constants.ts';
-import { BUBBLE_DEEP, ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
+import { RIBBON_DEEP, BUBBLE_DEEP, ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
 import { FOES } from '../../content/story/foes.ts';
 import type { Effect } from '../../content/types.ts';
 import type { MatchState, StorySave, StoryState, Summon } from '../../state.ts';
@@ -27,11 +27,16 @@ export const harvests = (s: MatchState): boolean => has(s.story, 'colheita');
 export const wakes = (s: MatchState): { wait: number; hp: number } => { const early = 1.5 * level(s.story, 'travessia'); return has(s.story, 'lanterna') ? { wait: 6 - early / 2, hp: 0.7 } : { wait: 12 - early, hp: 0.4 }; };
 /** Com quanto da suprema a tentativa começa. */
 export const firstCharge = (save: StorySave, boons: Record<string, number>): number => Math.max(save.uc, (ULT.full / 5) * (boons['sono'] ?? 0));
-export const roomFrag = (s: MatchState, frag: number): number => Math.ceil(frag * (1 + 0.15 * level(s.story, 'dizimo')) - 1e-9);
+export const roomFrag = (s: MatchState, frag: number): number => Math.ceil(frag * (1 + 0.15 * level(s.story, 'dizimo') + (s.story?.fell ? 0 : 0.2 * level(s.story, 'postal'))) - 1e-9);
 export const roomHeal = (s: MatchState): number => 4 * level(s.story, 'suplica');
 export const roomShield = (s: MatchState): number => 6 * level(s.story, 'geada');
 /** Ticks que saem de cada recarga quando um inimigo cai. */
 export const hurry = (s: MatchState): number => secs(0.3 * level(s.story, 'faisca'));
+/** Escudo de quem entra na troca, e a parte de uma cura que vai para o outro mago. */
+export const swapShield = (s: MatchState): number => 5 * level(s.story, 'vizinhanca');
+export const sharedCure = (s: MatchState): number => (s.story?.duo ? 0.15 * level(s.story, 'cafune') : 0);
+/** Remetente: com a Amora de pé, uma vez por sala, o outro não cai. */
+export const spared = (s: MatchState, i: number): boolean => { const st = s.story, love = s.mages[i ? 0 : 1]; return has(st, 'remetente') && st!.duo && st!.at >= 0 && st!.sent !== st!.at && love.kind === 'amora' && !love.dead && !love.ghost; };
 export const swapMana = (s: MatchState): number => 15 * level(s.story, 'calor');
 /** Segundos a salvo depois de um golpe. */
 export const grace = (s: MatchState): number => 0.2 * level(s.story, 'passo');
@@ -76,6 +81,8 @@ export function gifted(s: MatchState, effects: readonly Effect[]): readonly Effe
     if (e.type === 'projectile' && e.id === 'spark' && has(st, 'pergunta_partida')) return SPARK_DEEP;
     if (e.type === 'zone' && e.id === 'bolt' && has(st, 'linha_de_pipa')) return BOLT_DEEP;
     if (e.type === 'zone' && e.id === 'time_bubble' && has(st, 'hora_de_almoco')) return lasting(s, BUBBLE_DEEP);
+    if (e.type === 'projectile' && e.id === 'love_heart' && has(st, 'coracao_dobrado')) return { ...e, count: 2, spread: 0.2 };
+    if (e.type === 'zone' && e.id === 'ribbon' && has(st, 'no_de_fita')) return RIBBON_DEEP;
     if (e.type === 'dash' && e.id === 'canoe' && has(st, 'quilha_de_osso')) return KEEL_DEEP;
     return lasting(s, e);
   });

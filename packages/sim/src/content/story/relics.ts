@@ -29,6 +29,10 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'outra_manha', name: 'Outra Manhã', desc: 'Cada miragem que some devolve 15 de mana.', slot: 1, mage: 'cronos' },
   { id: 'hora_de_almoco', name: 'Hora de Almoço', desc: 'Quem sai da Bolha do Tempo continua lento por 2 segundos.', slot: 2, mage: 'cronos' },
   { id: 'caminho_de_volta', name: 'Caminho de Volta', desc: 'O Retrocesso fere quem estiver entre ela e o ponto de retorno.', slot: 3, mage: 'cronos' },
+  { id: 'coracao_dobrado', name: 'Coração Dobrado', desc: 'O Coraçãozinho sai em dobro, um para cada lado da mira.', slot: 0, mage: 'amora' },
+  { id: 'beijo_na_testa', name: 'Beijo na Testa', desc: 'O Beijo Encantado que acerta alguém volta na metade do tempo.', slot: 1, mage: 'amora' },
+  { id: 'colo', name: 'Colo', desc: 'O Escudo de Carinho cobre também o outro mago.', slot: 2, mage: 'amora', duo: true },
+  { id: 'no_de_fita', name: 'Nó de Fita', desc: 'A fita do Laço prende por 1 segundo quem ela puxou.', slot: 3, mage: 'amora' },
   { id: 'lanterna', name: 'Lanterna do Barqueiro', desc: 'Quem cai volta na metade do tempo e com mais vida.', mage: 'roberson', duo: true },
   { id: 'manto_antigo', name: 'Manto Antigo', desc: 'Você sofre 20% menos dano.' },
   { id: 'pressa', name: 'Pressa dos Mortos', desc: 'As habilidades voltam 25% mais rápido.' },
@@ -41,6 +45,7 @@ export const RELICS: Record<string, RelicDef> = Object.fromEntries(([
   { id: 'inverno_eterno', name: 'Inverno Eterno', desc: 'O chão que a Nívea faz sobre a água dura o dobro, e as lascas dela ferem 40% mais.', slot: 0, mage: 'nivea', rare: true },
   { id: 'oitavo', name: 'O Oitavo', desc: 'A cada oito acertos do Voltaire, um raio cai do céu no último alvo.', slot: 0, mage: 'voltaire', rare: true },
   { id: 'seis_e_dez', name: 'Seis e Dez', desc: 'Uma vez por sala, um golpe fatal devolve a Crona a três segundos antes.', slot: 3, mage: 'cronos', rare: true },
+  { id: 'remetente', name: 'Remetente', desc: 'Uma vez por sala, com a Amora de pé, o golpe que derrubaria o outro mago o deixa com 1 de vida e um escudo.', slot: 2, mage: 'amora', rare: true, duo: true },
   { id: 'coracao_frio', name: 'Coração Insone', desc: 'A suprema enche duas vezes mais rápido.', slot: 4, rare: true },
 ] satisfies RelicDef[]).map((r) => [r.id, r]));
 
@@ -75,6 +80,10 @@ export const BOONS: Record<string, BoonDef> = Object.fromEntries(([
   { id: 'minuto', shelf: 6, name: 'Minuto Guardado', desc: 'Os escudos e as lentidões que você causa duram 12% mais por nível.', at: (n) => `+${n * 12}% de duração`, costs: [32, 50, 70] },
   { id: 'dormir', shelf: 6, name: 'Hora de Dormir', desc: 'Fora de luta, sua vida volta aos poucos: 0,5 por segundo por nível, até a metade.', at: (n) => `+${dec(n * 0.5)} de vida por segundo`, costs: [32, 50, 70] },
   { id: 'reserva', shelf: 6, name: 'Corda Reserva', desc: 'Em cada luta, a primeira magia não gasta recarga. Cada nível vale para mais uma.', at: (n) => (n === 1 ? '1 magia sem recarga' : `${n} magias sem recarga`), costs: [32, 50, 70] },
+
+  { id: 'vizinhanca', shelf: 7, name: 'Boa Vizinhança', desc: 'Na troca de magos, quem entra ganha um escudo de 5 por nível.', at: (n) => `escudo de ${n * 5} na troca`, costs: [36, 56, 78] },
+  { id: 'cafune', shelf: 7, name: 'Cafuné', desc: 'De toda cura que um mago recebe, 15% por nível vai também para o outro.', at: (n) => `${n * 15}% da cura para o outro`, costs: [36, 56, 78] },
+  { id: 'postal', shelf: 7, name: 'Cartão-Postal', desc: 'A sala vencida sem ninguém cair rende 20% mais fragmentos por nível.', at: (n) => `+${n * 20}% sem quedas`, costs: [36, 56, 78] },
 ] satisfies BoonDef[]).map((b) => [b.id, b]));
 /** Quantos livros das estantes vão numa viagem. O limite é o que mantém a história difícil: melhoria nova é escolha, não soma. */
 export const CARRY = 3;
@@ -106,4 +115,5 @@ export const SKY_BOLT: ZoneSpec = { type: 'zone', id: 'sky_bolt', at: 'self', ra
 /** Um condensador que engoliu demais. */
 export const JAR_BLAST: ZoneSpec = { type: 'zone', id: 'jar_blast', at: 'self', radius: 92, delay: 0.45, duration: 0, damage: 24, knockback: 260 };
 export const BUBBLE_DEEP: ZoneSpec = { type: 'zone', id: 'time_bubble_deep', at: 'aim', range: 320, radius: 80, delay: 0.25, duration: 3.5, every: 0.5, damage: 3, projectileSlow: 0.25, status: [{ k: 'slow', t: 2, v: 0.55 }] };
-export const STORY_SPECS = [BUBBLE_DEEP, SPARK_DEEP, BOLT_DEEP, ORB_BLAST, COPPER_TRAIL, EIGHTH, SKY_BOLT, JAR_BLAST, SHARD_DEEP, NOVA_DEEP, GLIDE_DEEP, MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];
+export const RIBBON_DEEP: ZoneSpec = { type: 'zone', id: 'ribbon_deep', at: 'self', radius: 84, delay: 0.3, duration: 0, damage: 7, knockback: -260, status: [{ k: 'root', t: 1 }, { k: 'slow', t: 1.6, v: 0.35 }] };
+export const STORY_SPECS = [RIBBON_DEEP, BUBBLE_DEEP, SPARK_DEEP, BOLT_DEEP, ORB_BLAST, COPPER_TRAIL, EIGHTH, SKY_BOLT, JAR_BLAST, SHARD_DEEP, NOVA_DEEP, GLIDE_DEEP, MOLTEN_WALL, METEOR_DEEP, FLAME_DEEP, EMBER_DEEP, ORB_DEEP, DRAIN_DEEP, BONE_BURST, ROOTS_DEEP, THORNS_DEEP, KEEL_DEEP];

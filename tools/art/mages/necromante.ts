@@ -1,4 +1,4 @@
-import { type Dir, INK, type Img, type Pose, along, aura, bell, cape, coat, grimFace, grimRig, hex, part, pauldron, ramp, shaft, spikes, stride, strongArm } from './kit.ts';
+import { actingArm, gripHand, type Dir, INK, type Img, type Pose, along, aura, bell, cape, coat, grimFace, grimRig, hex, part, pauldron, ramp, shaft, spikes, stride, strongArm } from './kit.ts';
 
 const COAT = ramp('#1c0509', '#3f0c13', '#6b151c', '#96262a');
 const CAPE = ramp('#07060b', '#100e17', '#1c1926', '#2c2839');
@@ -56,10 +56,10 @@ export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
   const r = grimRig(dir, p, { tall: 4, waist: 7 }), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.6 : 0) + Math.sin(p.ph) * 0.4;
   const floor = Math.min(0, r.by + 4) * 0.8 - p.fall * 0.5, hem = floor - (back ? 0.6 : side ? 2.4 : 3.6) * (1 - p.fall * 0.8);
   const staff = (): void => { let tip = { x: 0, y: 0, ang: 0 }; part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (21 - p.up * 0.35 - Math.max(0, p.up - 9)) * r.len, Math.min(r.butt, Math.max(3, -hy)), WOOD); }); staffHead(dst, tip, p); };
-  const free = (): void => strongArm(dst, r, -1, fx, fy, COAT, PLATE, { claw: true });
+  const free = (): void => { if (p.bare !== 'uma') strongArm(dst, r, -1, ...(p.hand ?? [fx, fy] as const), COAT, PLATE, { claw: true, out: !!p.hand }); }, near = !!p.acting && !side;
 
   if (p.anim === 'select' && p.f > 3) souls(dst, p);
-  if (back) staff(); else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: -3, bottom: floor - 1, w1: 16 }));
+  if (back) { if (!p.bare) staff(); } else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: -3, bottom: floor - 1, w1: 16 }));
   if (!back) part(dst, (l) => spikes(l, r, HAIR, side ? [[-4, -3, -9, 7, 3], [-2, 0, -7, 11, 3]] : [[-5, -2, -9, 8, 3], [5, -2, 8, 8, 3], [-3, 2, -5, 12, 2.6], [3, 2, 4, 12, 2.6]], drag), INK);
   if (side || back) free();
   // De frente e de perfil a barra cobre as canelas e só os bicos das botas escapam; atrás, o manto arrasta no chão.
@@ -78,6 +78,7 @@ export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
   if (!back) part(dst, (l) => { const x = r.lx * 0.4 + r.cx * 0.8, y = r.hipY + 0.5; l.disc(x, y - 0.4, 2.2, BONE[2]!); l.rect(x - 1, y + 1.2, 2, 1.4, BONE[1]!); l.set(x - 0.9, y - 0.2, INK); l.set(x + 0.9, y - 0.2, INK); }); // fivela de caveira
   if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: 2, bottom: floor - 0.6, w1: 16 }));
   if (!back && !side) free();
+  if (near) actingArm(dst, r, p, COAT, PLATE);
   for (const s of side ? [1] : [-1, 1]) if (!side || back) pauldron(dst, r, s, PLATE, BONE);
   // Gola alta em lâminas
   part(dst, (l) => { for (const s of [-1, 1]) l.poly([[r.lx + s * 1.5, r.shY + 4], [r.lx + s * (side ? 7 : 10), r.shY - 9], [r.lx + s * 6.5, r.shY + 2]], s < 0 ? COAT[2]! : COAT[1]!); });
@@ -88,9 +89,9 @@ export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
     spikes(l, r, HAIR, side ? [[-4, -6, -9, 4, 2.8], [-1, -7, -3, 5.5, 2.8], [2, -8, 3.5, 0.5, 2.4], [4, -7, 8, -2, 2]] : [[-5, -5, -8.5, 6, 2.6], [5, -5, 8.4, 5, 2.4], [3, -8, 6.6, -2.4, 2], [1, -8, 0.6, 0.6, 2.1], [-2, -8, -3, 5.6, 3.2], [-4, -7, -5.6, 4.6, 2.8]], drag);
     spikes(l, r, HAIR, [[-4, -6, -12, -7, 1.7], [-3, -7, -8.5, -12, 1.9], [0, -8, -2, -15, 1.9], [3, -8, 5.5, -13.5, 1.8], [5, -6, 11, -8, 1.6]], drag * 0.3);
   }, INK);
-  if (!back) staff();
-  strongArm(dst, r, 1, hx - 1.3, hy, COAT, PLATE, { grip: r.ang });
-  if (side) pauldron(dst, r, 1, PLATE, BONE);
+  if (!back && !p.bare) staff();
+  if (near) { if (!back && !p.bare) gripHand(dst, r, PLATE); } else { if (p.acting) actingArm(dst, r, p, COAT, PLATE); else strongArm(dst, r, 1, hx - 1.3, hy, COAT, PLATE, { grip: r.ang }); }
+  if (side) pauldron(dst, r, 1, PLATE, BONE, 1, p.acting);
   if (p.free > 5) aura(dst, fx - 1, fy - 3, 9, BLUE, p.glow);
 }
 

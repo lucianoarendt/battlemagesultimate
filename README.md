@@ -89,7 +89,7 @@ Barris explodem, cristais devolvem mana, portais ligam os lados e runas dão pod
 
 ## Modo história
 
-Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. Cinco capítulos estão prontos.
+Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Necromante acorda na própria cripta. Sete capítulos estão prontos.
 
 **A Cripta:** sete etapas com ondas de inimigos, portas, altares, um caminho opcional, almas que reconhecem o seu rei e oferecem relíquias, uma fogueira que guarda a tentativa e o Carcereiro no portão.
 
@@ -99,9 +99,11 @@ Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Ne
 
 **As Ruínas de Gelo:** as pessoas guardavam no lago a lembrança de quem perderam, e a Companhia serra o gelo para esfriar as suas máquinas. O gelo fino racha debaixo de quem para, o fogo da Ignara abre passagem e buracos, e a Nívea, depois de salva, põe chão onde há água. O próprio lago ergue as relíquias. No fim, o Quebra-Gelo leva o Necromante para o fundo, e a Nívea luta sozinha até o inverno voltar.
 
-**A Torre dos Raios:** a Companhia queima as perguntas de uma cidade e devolve respostas prontas em vidros acesos. O cobre avisa em âmbar e depois dá choque, o gelo da Nívea corta a corrente, e a Faísca do Voltaire religa relés e elevadores.
+**A Torre dos Raios:** a Companhia queima as perguntas de uma cidade e devolve respostas prontas em vidros acesos. O cobre avisa em âmbar e depois dá choque, o gelo da Nívea corta a corrente, e a Faísca do Voltaire religa relés e elevadores. Lâmpadas com perguntas de criança trazem as relíquias. No fim, o Dínamo engole os tiros e os devolve, a luz se apaga, e no escuro ele só enxerga o que brilha.
 
-**O Relógio Partido:** uma sirene devolve a cidade ao começo do mesmo dia, mas não devolve quem vive nela. O seu eco repete o que você fez no turno que passou, um carimbo o faz trabalhar para a Companhia, o Retrocesso da Crona reergue pontes, e a Bolha segura o que a sirene levaria. Lâmpadas com perguntas de criança trazem as relíquias. No fim, o Dínamo engole os tiros e os devolve, a luz se apaga, e no escuro ele só enxerga o que brilha.
+**O Relógio Partido:** uma sirene devolve a cidade ao começo do mesmo dia, mas não devolve quem vive nela. O seu eco repete o que você fez no turno que passou, um carimbo o faz trabalhar para a Companhia, o Retrocesso da Crona reergue pontes, e a Bolha segura o que a sirene levaria. No fim, o Cronômetro volta a própria barra uma vez, e sair de lá pede os dois magos, cada um numa alavanca.
+
+**O Parque Encantado:** a Companhia engarrafou o amor e o vende num parque onde todos sorriem. O Necromante chega sozinho, e quem respira o perfume dos frascos sorri, bate em quem estiver ao lado e fica amargo quando a névoa passa. Salva a Amora, o Beijo dela abre as portas de quem parou de sorrir. No fim, o Ursão aperta a arena com os próprios braços, e a luta não termina com um golpe.
 
 Os fragmentos de alma compram melhorias que valem só na história. Elas são livros do Santuário, uma biblioteca em que se anda com o Necromante. Cada capítulo vencido abre mais uma estante, e em cada viagem cabem três livros das estantes.
 

@@ -5,7 +5,8 @@ import type { Input, MatchState } from '../../state.ts';
 import { charAt } from '../collision.ts';
 import { currentAt } from './current.ts';
 import { hazardAt } from '../world.ts';
-import { type Ctx, FOE, mageDef } from '../ctx.ts';
+import { type Ctx, FOE, WILD, mageDef } from '../ctx.ts';
+import { galloping } from './perfume.ts';
 import { foeDef, prey, rushLane } from './foes.ts';
 
 /**
@@ -43,14 +44,14 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
     const def = mageDef(m);
     if (tick % 40 < 22) b |= Btn.Basic;
     // Raízes numa couraça são uma decisão de quem joga: a IA não as gasta no chefe.
-    if (tick % secs(3) < 4 && !(foeDef(p.f).plated && def.abilities[1].effects.some((e) => e.type === 'zone'))) b |= Btn.Skill1;
+    if (tick % secs(3) < 4 && m.kind !== 'amora' && !(foeDef(p.f).plated && def.abilities[1].effects.some((e) => e.type === 'zone'))) b |= Btn.Skill1;
     if (tick % secs(4) < 4 && dd < def.abilities[2].ai.range) b |= Btn.Skill2;
     const want = boss ? 230 : 165, side = Math.floor(tick / 63) % 2 ? 1 : -1, pull = dd > want + 50 ? 1 : dd < want ? -1.1 : 0;
     vx = (dx / dd) * pull - (dy / dd) * side * 0.7; vy = (dy / dd) * pull + (dx / dd) * side * 0.7;
     if (ld > TETHER) { vx += (lx / ld) * 2; vy += (ly / ld) * 2; }
   } else if (ld > NEAR) { vx = lx / ld; vy = ly / ld; a = Math.round(((Math.atan2(ly, lx) + TAU) / TAU) * AIM_STEPS) % AIM_STEPS; }
   for (const z of c.s.zones) {
-    if (z.o !== FOE && z.o !== -1) continue;
+    if (z.o !== FOE && z.o !== -1 && z.o < WILD) continue;
     const sp = spec(ZONES, z.s); if (z.t < REACT || z.t > secs(sp.delay + (sp.length ? sp.duration : 0)) + 4 || sp.scene) continue;
     let px = z.x, py = z.y;
     if (sp.length) { const t = clamp((m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a), 0, sp.length); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
@@ -58,12 +59,12 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
     if (l < sp.radius + 28) { vx += ((m.x - px) / l) * 3; vy += ((m.y - py) / l) * 3; }
   }
   for (const sm of c.s.sums) {
-    const z = rushLane(sm); if (!z) continue;
+    const z = rushLane(sm) ?? (sm.e && galloping(c.s, sm)); if (!z) continue;
     const t = clamp((m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a), 0, z.length), px = z.x + Math.cos(z.a) * t, py = z.y + Math.sin(z.a) * t, l = Math.hypot(m.x - px, m.y - py) || 1;
     if (l < z.radius + 30) { vx += ((m.x - px) / l) * 4; vy += ((m.y - py) / l) * 4; }
   }
   for (const s of c.s.proj) {
-    if (s.o !== FOE || s.t < REACT / 2 || dist2(s.x, s.y, m.x, m.y) > 120 ** 2) continue;
+    if ((s.o !== FOE && s.o < WILD) || s.t < REACT / 2 || dist2(s.x, s.y, m.x, m.y) > 120 ** 2) continue;
     const dx = m.x - s.x, dy = m.y - s.y; if (dx * s.vx + dy * s.vy <= 0) continue;
     const side = Math.sign(dx * s.vy - dy * s.vx) || 1, v = spec(PROJECTILES, s.s).speed; vx += (s.vy / v) * side * 1.6; vy -= (s.vx / v) * side * 1.6;
   }

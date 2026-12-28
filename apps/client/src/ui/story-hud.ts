@@ -53,7 +53,7 @@ export class StoryHud {
   private readonly kinds: [MageId, MageId];
   private readonly swaps: [HTMLElement, HTMLElement] = [h('kbd'), h('kbd')];
   private readonly player: string;
-  private readonly set: Record<'room' | 'frag' | 'relics' | 'soul' | 'boss' | 'bosshp' | 'half' | 'left' | 'duo', Set>;
+  private readonly set: Record<'room' | 'frag' | 'relics' | 'soul' | 'boss' | 'bosshp' | 'half' | 'left' | 'duo' | 'letters', Set>;
 
   /** Dona da relíquia mais próxima, e a súplica dela. */ private plea = '';
 
@@ -61,13 +61,14 @@ export class StoryHud {
     this.cutins = new CutIns(assets); this.player = name;
     const room = h('strong'), left = h('span'), frag = h('b'), relics = h('div', { class: 'reliquias' });
     this.kinds = [s.mages[0].kind, s.mages[1].kind]; this.seats = [seatOf(assets, s.mages[0].kind, this.swaps[0]), seatOf(assets, s.mages[1].kind, this.swaps[1])];
-    const bfill = h('i', { class: 'fill' }), btrail = h('i', { class: 'trail' }), bname = h('strong'), btitle = h('span'), boss = h('div', { class: 'chefe', hidden: true }, bname, h('div', { class: 'bar hp' }, btrail, bfill, h('i', { class: 'meio' })), btitle);
+    const bfill = h('i', { class: 'fill' }), btrail = h('i', { class: 'trail' }), bname = h('strong'), btitle = h('span'), letters = h('div', { class: 'apertos', hidden: true, role: 'img', 'aria-label': 'Cartas no peito do Ursão' }, ...Array.from({ length: 4 }, () => h('i'))), boss = h('div', { class: 'chefe', hidden: true }, bname, h('div', { class: 'bar hp' }, btrail, bfill, h('i', { class: 'meio' })), btitle, letters);
     const gift = this.gift;
     this.set = {
       soul: bind((v) => { const r = RELICS[v]; gift.className = `oferta ${v ? 'on' : ''} ${r?.rare ? 'rara' : ''}`; if (r) gift.replaceChildren(relicIcon(v), h('b', {}, r.name), h('span', {}, r.desc), ...(this.plea ? [h('q', {}, this.plea)] : []), h('em', {}, tale.givers.near)); else if (v) gift.replaceChildren(h('b', {}, tale.souls[Math.min(Number(v), tale.souls.length - 1)]!), h('span', {}, tale.givers.offer)); }),
       room: bind((v) => { room.textContent = v; }), left: bind((v) => { left.textContent = v; }), frag: bind((v) => { frag.textContent = v; }),
       relics: bind((v) => relics.replaceChildren(...v.split(',').filter(Boolean).map((id) => relicIcon(id)))),
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
+      letters: bind((v) => { letters.hidden = v === ''; btitle.hidden = v !== ''; [...letters.children].forEach((el, i) => el.classList.toggle('on', i < Number(v))); letters.classList.toggle('acaba', Number(v) >= 3); }),
       duo: bind((v) => { this.el.classList.toggle('dupla', v !== '0'); this.el.classList.toggle('duo', v === '2'); }),
     };
     this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar);
@@ -97,6 +98,7 @@ export class StoryHud {
     set.frag(st.frag); set.relics(st.relics.join(','));
     const all = s.sums.filter((x) => x.e && (FOES[x.s]!.boss || FOES[x.s]!.big)), boss = all.find((x) => FOES[x.s]!.boss) ?? all[0]; set.boss(boss?.s ?? '');
     if (boss?.e) { set.bosshp(clamp((boss.hp / FOES[boss.s]!.hp) * 100, 0, 100)); set.half(boss.e.phase > 1 ? '1' : '0'); }
+    const hug = st.hug; set.letters(hug && hug.part < 3 ? Math.floor(hug.to + 0.01) : '');
     for (const kind of this.cutins.update(s)) ultSound(kind);
   }
   /** Quem estava neste lugar deu a vez a outro mago, como o Roberson à Ignara. */

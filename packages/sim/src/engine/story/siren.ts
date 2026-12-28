@@ -233,7 +233,10 @@ export function stepSiren(c: Ctx): void {
   st.firm ??= [{ x: c.s.mages[0].x, y: c.s.mages[0].y }, { x: c.s.mages[1].x, y: c.s.mages[1].y }];
   for (const i of [0, 1] as const) { const m = c.s.mages[i]; if (!m.dead && !m.ghost && !c.map.objects.some((o) => o.k === 'gap' && dist2(o.x, o.y, m.x, m.y) < 30 ** 2)) st.firm[i] = { x: m.x, y: m.y }; }
   if (!t || t.off || !r) return;
-  for (const i of inside(c, r, 'gear')) { const o = c.map.objects[i]!, on = bubbled(c.s, o.x, o.y, GEAR_R) ? 1 : 0; if (on && !c.s.obj[i]!.v) beat(c, 'gear', i); c.s.obj[i]!.v = on; }
+  // A engrenagem é uma só: a Bolha em qualquer ponto dela para a passagem inteira.
+  const teeth = inside(c, r, 'gear'), held = teeth.some((i) => bubbled(c.s, c.map.objects[i]!.x, c.map.objects[i]!.y, GEAR_R)) ? 1 : 0;
+  if (held && !c.s.obj[teeth[0]!]!.v) beat(c, 'gear', teeth[Math.floor(teeth.length / 2)]!);
+  for (const i of teeth) c.s.obj[i]!.v = held;
   record(c, t); levers(c, t, r);
   if (r.pendulum && st.wave > 0 && foesLeft(c) > 0 && c.s.ft % secs(r.pendulum) === 0) {
     const [a, b, w, h] = r.rect, tilt = [0.16, -0.16, 0][Math.floor(c.s.ft / secs(r.pendulum)) % 3]!, len = PENDULUM.length!, x = (a + w / 2) * TILE, y = (b + h / 2) * TILE;

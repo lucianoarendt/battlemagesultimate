@@ -20,6 +20,7 @@ export const OBJECTS: Record<string, ObjectKind> = {
   'f': 'sheet', 'q': 'rotten', 'u': 'water', 'Z': 'rime', 'c': 'column',
   'w': 'wire', 'e': 'puddle', 'G': 'source', 'r': 'relay', 'a': 'urn',
   'h': 'horn', 'k': 'lever', 'g': 'grate', 'n': 'stump', 'j': 'pulley', 'E': 'gear',
+  'U': 'flask', 'Q': 'valve', 'N': 'keeper',
   '1': 'portal', '2': 'portal',
 };
 /** '@' = nascimento do jogador 1, '&' = jogador 2. */

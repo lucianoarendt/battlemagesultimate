@@ -11,6 +11,7 @@ const EDGE = hex('#5a1840'), ROSE = hex('#ff86b0');
 export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
   const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy, k } = r, drag = p.sway * 1.3 - (side ? p.lean * 0.8 : 0);
   const wand = (): void => {
+    if (p.bare) return;
     let tip = { x: 0, y: 0, ang: 0 };
     part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (13) * r.len, Math.min(r.butt, Math.max(3, Math.min(11, -hy))), GOLD); });
     const [cx, cy] = along(tip, 0, 6);
@@ -18,7 +19,7 @@ export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
     part(dst, (l) => { for (const s of [-1, 1]) for (const [d, y] of [[8, 2], [7, -1]] as const) l.lock(cx, cy, cx + s * 5, cy - 3 + y, cx + s * d, cy - y - 2, 1.8, CREAM, 0); }, EDGE);
     part(dst, (l) => heart(l, cx, cy, 5 + p.glow, LOVE), EDGE);
   };
-  const free = (): void => { arm(dst, r, -1, fx, fy, CREAM, SKIN, 2.6, LOVE[2]); };
+  const free = (): void => { if (p.bare === 'uma') return; arm(dst, r, -1, fx, fy, CREAM, SKIN, 2.6, LOVE[2]); };
   // Capinha de ombros com broche; sai por cima dos braços
   const capelet = (): void => part(dst, (l) => {
     bell(l, { x: r.lx * 0.7, top: r.shY, bottom: r.shY + 5.5 * k, w0: 4.4, w1: side ? 6 : 7.6, curve: 0.8, ramp: DRESS, folds: 6, phase: p.sway, ragged: 1.5 });
@@ -59,7 +60,7 @@ export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
     l.lock(headX, headY - 10, headX - 6, headY - 17, headX - 1, headY - 16, 1.5, HAIR, 0); l.lock(headX, headY - 10, headX + 6, headY - 17, headX + 1, headY - 16, 1.5, HAIR, 0); // antena em coração
   }, EDGE);
   if (back) { curl(-1); curl(1); }
-  if (p.free > 6) { aura(dst, fx - 1, fy - 5, 8, ROSE, 1); part(dst, (l) => heart(l, fx - 1, fy - 5 - (p.f % 2), 3.2, LOVE), EDGE); }
+  if (p.free > 6 && !p.bare) { aura(dst, fx - 1, fy - 5, 8, ROSE, 1); part(dst, (l) => heart(l, fx - 1, fy - 5 - (p.f % 2), 3.2, LOVE), EDGE); }
   if (!back || dir === 'up') wand();
   arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 2.6, LOVE[2], r.ang); capelet();
 }
