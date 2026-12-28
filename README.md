@@ -1,5 +1,7 @@
 # BattleMages
 
+**[Jogar agora](https://battlemages.luciano-arendt.workers.dev)**
+
 **Duelo de magos 1v1, online, no navegador.** Escolha um mago, mande o link para um amigo e vença duas rodadas.
 
 > **In English:** a 1v1 wizard duel that runs in the browser, with online rooms, bots, gamepad support and two local players on any mix of keyboard and gamepads. The server runs the match, the client predicts it, and all art and sound are made by code in this repo. Run it with `npm install` and `npm run dev`. The game, the docs and the commits are in Brazilian Portuguese.
@@ -190,8 +192,8 @@ Para publicar uma cópia sua, na sua conta: `npx wrangler login` e depois `npm r
 
 ## Estado e limites
 
-- O jogo está completo e roda localmente. **Ainda não foi publicado**, então a publicação e o consumo do plano gratuito não foram postos à prova.
-- O online foi testado com navegadores no mesmo computador e com atraso simulado. Falta testar entre duas internets.
+- O jogo está no ar desde 28/12/2026 em https://battlemages.luciano-arendt.workers.dev. O consumo do plano gratuito com gente jogando ainda não foi medido.
+- O online foi testado com navegadores no mesmo computador, inclusive contra o servidor publicado: do Brasil, a resposta levou uns 130 ms. Falta testar entre duas internets.
 - O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
 - Nenhum controle de verdade foi testado ainda. A ajuda de mira foi medida entre bots (`npx tsx tools/assist.ts`), com erros de mão supostos.
 - Se o servidor reiniciar no meio da luta, os dois voltam para a sala.
