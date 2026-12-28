@@ -35,7 +35,7 @@ Para testar o online sozinho, clique em **Criar sala** e abra o link numa janela
 | Mago | |
 |---|---|
 | **Necromante**, o Primeiro Mago | Ergue esqueletos e rouba vida |
-| **Roberson**, o Barqueiro Corcunda | Flechas, raízes que prendem e uma barca funerária que atropela |
+| **Roberson**, o Barqueiro Corcunda | Flechas, raízes que prendem e uma barca funerária que atropela. Na água e na lava ele corre mais, e a lava não o queima |
 | **Ignara**, a Forja Viva | Fogo que explode, queima e fica no chão |
 | **Nívea**, a Última Geada | Esfria o rival até congelar |
 | **Voltaire**, o Para-Raios | Faíscas que ricocheteiam e raios que caçam |
@@ -59,7 +59,7 @@ Barra cheia brilha e toca um sino, na sua tela e na do rival. A conjuração lev
 | | |
 |---|---|
 | ![Um dragão de fogo atravessa a arena e deixa um rastro em chamas](docs/capturas/supremas/ignara.gif) **Dragão da Forja**, de Ignara | ![Um colosso de gelo no meio da nevasca](docs/capturas/supremas/nivea.gif) **Colosso da Nevasca**, de Nívea |
-| ![Um portão solta mãos gigantes e um ceifador](docs/capturas/supremas/necromante.gif) **Portão dos Mortos**, do Necromante | ![Uma árvore-caveira abre raízes em três anéis](docs/capturas/supremas/roberson.gif) **Floresta Amaldiçoada**, de Roberson |
+| ![Um portão solta mãos gigantes e um ceifador](docs/capturas/supremas/necromante.gif) **Portão dos Mortos**, do Necromante | ![Uma árvore-caveira cercada de raízes solta corvos, lobos e um cervo de névoa](docs/capturas/supremas/roberson.gif) **Floresta Amaldiçoada**, de Roberson |
 | ![Um gigante de nuvens lança raios](docs/capturas/supremas/voltaire.gif) **Avatar da Tempestade**, de Voltaire | ![O relógio bate meia-noite, a arena perde a cor e o rival congela até os golpes caírem juntos](docs/capturas/supremas/cronos.gif) **Meia-Noite**, de Crona |
 | ![Um cupido gigante faz chover corações](docs/capturas/supremas/amora.gif) **Cupido Colossal**, de Amora | |
 

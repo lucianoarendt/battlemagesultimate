@@ -36,7 +36,7 @@ for (const d of [150, 260]) {
       const saw = (key: string): boolean => { if (!plans.has(key)) plans.set(key, rand() < DODGE ? t + REACT : Infinity); return t >= plans.get(key)!; }; let run = walk, risk = 0; const push = { x: 0, y: 0 };
       for (const z of s.zones) {
         const sp = sim.ZONES.get(z.s)!, left = sp.delay * 30 - z.t; if (z.o !== 0 || sp.scene || z.t <= 0 || (left <= 0 && !sp.every) || (!sp.damage && !sp.halts)) continue;
-        let ox = him.x - z.x, oy = him.y - z.y, r = sp.radius + 16;
+        let ox = him.x - z.x, oy = him.y - z.y;const r = sp.radius + 16;
         if (sp.length) { const c = Math.cos(z.a), q = Math.sin(z.a), along = ox * c + oy * q; if (along < -10 || along > sp.length + 10) continue; const side = -ox * q + oy * c; ox = -q * side; oy = c * side; }
         const away = Math.hypot(ox, oy) || 1; if (away < r && saw(`z${z.id}`)) { risk++; push.x += ox / away; push.y += oy / away; }
       }

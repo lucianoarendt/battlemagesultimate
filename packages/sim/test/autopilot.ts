@@ -14,7 +14,7 @@ function flow(s: MatchState, to: P, dream = false): Int32Array {
     const at = list[h]!, c = at % map.cols, r = Math.floor(at / map.cols);
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const n = (r + dr) * map.cols + c + dc, ch = map.grid[r + dr]?.[c + dc] ?? '#', solid = SOLIDS[ch];
-      if (ch === 'L' || ch === '-') continue;
+      if ((ch === 'L' || ch === '-') && s.story!.lead !== ROBERSON) continue; // na barca, a lava é caminho
       if (d[n] !== -1 || shut.has(n) || (solid && !(solid.deep ? s.story!.lead === ROBERSON && s.story!.at < 0 : solid.low && s.story!.known.includes(3)))) continue;
       d[n] = d[at]! + 1; list.push(n);
     }
