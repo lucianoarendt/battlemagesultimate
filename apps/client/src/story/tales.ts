@@ -228,7 +228,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na rua das mesas', fallen: 'A sirene tocou, e a rua põe a mesa de novo.',
   },
   parque: {
-    cut: 'parque1:',
+    cut: 'parque2:',
     entering: 'Atravessando a rua dos sorrisos…', first: ['foes', 'posters', 'ursao', ...TOWN], later: FAIR.filter((n) => n.startsWith('cena_')), scenes: PARQUE, boss: { name: 'O Ursão', music: 6 },
     givers: { offer: 'Três frascos se abrem, e cada um guarda uma voz. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do frasco para levá-lo', wait: 'Os frascos esperam' },
     rescue: 'O Beijo da Amora faz o guarda abrir a porta, mas só pega em quem parou de sorrir.', half: 'Ele parou de sorrir. Quando ele se curvar, use o Beijo da Amora no peito dele.', bridge: 'A pontezinha desceu', away: '',

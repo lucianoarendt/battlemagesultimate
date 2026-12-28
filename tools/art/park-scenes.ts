@@ -1,5 +1,6 @@
 import { dedinho, plump } from './clasp.ts';
 import { type Act, BLUE, CREAM, CREW, type Do, FACE, type Girl, HAIR, type Look, MOSS, NONATO, PLUM, SLATE, type V, adult, crona, girl, limp, mage, mug, shaded, shoes, steps, stroll } from './clock-scenes.ts';
+import { collar, head } from './necro-close.ts';
 import { PAPER, PINK, ROSE, WAX, type GuardPose, envelope, guard, guardSheet, heart, letter } from './park-guard.ts';
 import { BRASS, INK, IRON, LEATHER, SKIN, WOOD, piece, set } from './foes.ts';
 import type { PropSprite } from './props.ts';
@@ -65,13 +66,6 @@ function dainty(l: Img, f: number, front: boolean): void {
   plump(l, [[110, 10, 10], [52, 6, 7.4], [40, 5, 7]]); if (f) { for (const [y, x] of [[-3, -20], [2, -24], [7, -21], [12, -14]] as const) dedinho(l, [[16, y * 0.8 + 3], [0, y + 3], [x, y]], 4); plump(l, [[42, 5, 6.8], [28, 7, 10.4], [12, 7, 10]]); dedinho(l, [[24, -1], [10, -8], [0, -11]], 4.2); } else { for (const [y, x] of [[-9, -16], [-2, -20], [5, -19], [12, -13]] as const) dedinho(l, [[20, y * 0.7 + 4], [2, y], [x, y + 1]], 4); plump(l, [[42, 5, 6.8], [30, 5, 11], [20, 4, 12]]); }
   piece(l, (q) => { q.poly([[56, -13], [130, -20], [130, 34], [54, 21]], shaded(LACE, 84, 4, 50, 30)); for (let i = 0; i < 6; i++) q.disc(55 - (i % 2), -11 + i * 6, 4, LACE[i % 2 ? 2 : 3]!); q.poly([[62, -13], [67, -13.6], [65, 21], [60, 20]], BOW[1]!); }, PLUMB);
 }
-/** A gola em lâminas do casaco dele, de perto. 0: um lado caído. 1: reta. */
-function collar(l: Img, f: number): void {
-  piece(l, (q) => q.poly([[-96, 90], [-74, 6], [-30, -8], [30, -8], [74, 6], [96, 90]], shaded(COAT, 0, 40, 90, 90))); piece(l, (q) => q.poly([[-26, -10], [26, -10], [14, 90], [-14, 90]], shaded(FUR, 0, 30, 40, 90))); for (const s of [-1, 1]) { l.line(s * 26, -10, s * 14, 90, hex('#c2302f'), 2); for (const y of [22, 44, 66]) { l.line(-15, y, 15, y, ramp('#5f544f', '#a39686', '#dccfb8')[1]!, 2); } }
-  piece(l, (q) => q.poly([[-22, -52], [22, -52], [26, -6], [0, 10], [-26, -6]], shaded(ramp('#6f5a63', '#b6a0a2', '#ead9d2', '#ffffff'), 0, -30, 26, 60)));
-  for (const s of [-1, 1]) piece(l, (q) => { const bent = s > 0 && !f; q.poly(bent ? [[s * 14, 14], [s * 34, -12], [s * 74, -4], [s * 96, 24], [s * 58, 18], [s * 40, 26]] : [[s * 8, 18], [s * 24, -22], [s * 70, -62], [s * 62, -10], [s * 48, 20]], (x, y) => COAT[Math.abs(x) + y * 0.3 > 52 ? 3 : 2]!); if (!bent) q.line(s * 26, -18, s * 66, -56, COAT[0]!); });
-}
-
 export const PARK_POSTERS: Record<string, PropSprite> = {
   ...Object.fromEntries(FOLK.map((k, i) => [`povo_${i}`, set(56, 64, 24, 56, 6, (l, f) => adult(l, k, { ...stroll(f), grin: true }), 3)])),
   /** Um passo largo por cima de quem caiu. */ povo_passa: set(56, 64, 24, 56, 3, (l, f) => adult(l, FOLK[0]!, { step: [0.5, 1.25, 0.6][f]!, ph: [0.4, 0.2, 2.6][f]!, bob: [0, -4, 0][f]!, lean: 2, grin: true, bow: 0 }), 3),
@@ -140,7 +134,7 @@ export const PARK_POSTERS: Record<string, PropSprite> = {
   monte: set(150, 64, 75, 58, 1, pile, 3),
   // ---- closes
   luva: set(170, 72, 126, 34, 4, (l, f) => glove(l, f, false), 3), luva_dedos: set(60, 40, 34, 16, 1, (l) => glove(l, 3, true), 3), mao_amora: set(164, 68, 32, 30, 2, (l, f) => dainty(l, f, false), 3), mao_amora_dedos: set(60, 40, 20, 20, 1, (l) => dainty(l, 0, true), 3),
-  gola: set(200, 158, 100, 64, 2, collar, 3), pes_novos: set(96, 76, 48, 62, 1, feet, 3), maco_perto: set(124, 124, 60, 84, 1, (l) => bundle(l, 0, 0, 5.4), 3), sapatinhos_mao: set(120, 70, 70, 36, 1, tiny, 3),
+  gola: set(240, 160, 120, 68, 2, collar, 3), /** Vai por cima da gola, no mesmo ponto: 0 à frente, 1 olha a mão, 2 pisca. */ rosto_necro: set(136, 136, 68, 118, 3, head, 3), pes_novos: set(96, 76, 48, 62, 1, feet, 3), maco_perto: set(124, 124, 60, 84, 1, (l) => bundle(l, 0, 0, 5.4), 3), sapatinhos_mao: set(120, 70, 70, 36, 1, tiny, 3),
 };
 /** O monte das coisas que a cidade largou. */
 function pile(l: Img): void {

@@ -18,6 +18,9 @@ function pair(s: Cine, t: number, o: Pair = {}): void {
 function papers(s: Cine, t: number, x: number, y: number, n: number, force = 120): void { if (t < 0) return; for (let i = 0; i < n; i++) { const q = Math.min(1, t / (0.9 + rnd(i) * 0.8)), dx = (rnd(i + 5) - 0.5) * 2 * force; put(s, 'papel', (Math.floor(t * 7) + i) % 2, x + dx * ease(q) + Math.sin(q * 9 + i) * 10 * (1 - q), y - Math.sin(q * 3.14) * force * (0.5 + rnd(i + 2) * 0.5) + (y - y) + 60 * q * q, { k: 0.9 }); } }
 const tabletop = (s: Cine): void => { poly(s, [[-400, -60], [400, -60], [400, 220], [-400, 220]], '#f6d6e4'); poly(s, [[-400, -60], [400, -60], [400, -54], [-400, -54]], '#ffffff'); for (let i = -6; i < 7; i++) poly(s, [[i * 64, -54], [i * 64 + 3, -54], [i * 92 + 4, 220], [i * 92, 220]], '#e8bcd0', 0.5); };
 
+/** Ele de perto, do peito para cima: `f` é a gola (0 caída, 1 reta) e `look`, para onde olha. A mão dela vem por cima, com `pinch`. */
+function his(s: Cine, t: number, f: number, look: number, tug = 0): void { s.g.translate(0, 72); put(s, 'gola', f, 0, 0, { k: 0.9 }); put(s, 'rosto_necro', look, tug, Math.sin(t * 1.8) * 1.4 - 1 + tug * 0.5, { k: 0.9 }); }
+function pinch(s: Cine, x: number, y: number): void { put(s, 'mao_amora', 0, x, y, { k: 0.72 }); put(s, 'mao_amora_dedos', 0, x, y, { k: 0.72 }); }
 const meeting: Shot[] = [
   { // o carrossel parou. Há uma luz acesa no meio dele
     secs: 7, fadeIn: 0.8, fadeOut: 0.06, cues: [[0.4, () => sfx('love')], [1.6, () => sfx('gate')], [4.8, () => sfx('thud')]],
@@ -61,7 +64,10 @@ const meeting: Shot[] = [
   { // uma mão na gola; a outra esconde a carta
     secs: 8, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.8, () => sfx('grab')], [1.6, () => sfx('swing')], [4.6, () => sfx('swing')]],
     draw(s, t) {
-      if (t < 3.4) { close(s, [560, 230, 2.6], () => room(s), 0.45, () => { const fix = t > 1.5, x = mixn(330, 76, spring(t, 0.3, 0.6)); s.g.translate(0, 26); put(s, 'gola', fix ? 1 : 0, 0, 0, { k: 1.1 }); const y = fix ? mixn(20, -64, spring(t, 1.5, 0.4)) : 10; put(s, 'mao_amora', 0, x + 30, y, { k: 0.8 }); put(s, 'mao_amora_dedos', 0, x + 30, y, { k: 0.8 }); }); return; }
+      if (t < 3.4) { close(s, [560, 230, 2.6], () => room(s), 0.45, () => { // ela pega a ponta caída, levanta, e ele acompanha a mão com o olho
+        const fix = t > 1.5, k = spring(t, 1.5, 0.4), come = spring(t, 0.3, 0.6); his(s, t, fix ? 1 : 0, act(t, [0, 0], [0.6, 1], [2.2, 2], [2.32, 1], [2.9, 0]), fix ? 3 * Math.exp(-(t - 1.5) * 5) : 0);
+        pinch(s, fix ? mixn(250, 222, k) : mixn(520, 250, come), fix ? mixn(40, -92, k) : 40);
+      }); return; }
       close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 4.2, 5.4)), x = mixn(190, 40, q), hand = t > 5.8 ? mixn(0, 260, ease(span(t, 5.8, 6.8))) : 0; s.g.save(); s.g.translate(x, 74); s.g.rotate(0.05); s.g.scale(0.62, 0.62); envelope(s, 78, 50, false); write(s, 'Amora', 0, 4, 34, '#7a2048', 0.12); s.g.restore(); put(s, 'bolo', 1, -20, 60, { k: 2.3 }); if (t > 3.6) put(s, 'mao_amora', 0, mixn(400, x + 78, ease(span(t, 3.6, 4.2))) + hand, 78, { k: 0.9 }); s.glow(-230, -60, 170, WARM, 0.5); });
     },
   },
@@ -119,7 +125,9 @@ const rescue: Shot[] = [
   { // a gola já estava reta
     secs: 8.2, fadeIn: 0.06, fadeOut: 0.06, cues: [[1, () => sfx('grab')], [5.4, () => sfx('swing')]],
     draw(s, t) {
-      if (t > 1.6 && t < 5) { close(s, [560, 230, 2.6], () => room(s), 0.45, () => { s.g.translate(0, 26); put(s, 'gola', 1, 0, 0, { k: 1.1 }); const pat = Math.abs(Math.sin((t - 1.6) * 3.4)) * 7 * (1 - span(t, 3.4, 4)), slip = 30 * ease(span(t, 4.2, 5)); put(s, 'mao_amora', 0, 108, -58 + pat + slip, { k: 0.8 }); put(s, 'mao_amora_dedos', 0, 108, -58 + pat + slip, { k: 0.8 }); }); return; }
+      if (t > 1.6 && t < 5) { close(s, [560, 230, 2.6], () => room(s), 0.45, () => {
+        const pat = Math.abs(Math.sin((t - 1.6) * 3.4)) * 8 * (1 - span(t, 3.4, 4)), slip = 34 * ease(span(t, 4.2, 5)); his(s, t, 1, act(t, [0, 1], [2.6, 2], [2.72, 1], [3.9, 0], [4.5, 1]), pat * 0.12); pinch(s, 222, -92 + pat + slip);
+      }); return; }
       stage(s, camera(t, [0, [510, 240, 2]], [5, [510, 240, 2.1]], [8.2, [510, 240, 2.3]]), () => cottage(s, t, { ink: true, front: () => pair(s, t, { ax: track(t, [0, 420], [0.8, HIS - 84]), a: t < 0.8 ? ['amora_anda', act(t, [0, steps(), 11])] : ['amora_lado', act(t, [0.8, 5], [5.8, 6], [6.8, 2])], n: ['necro_livre', act(t, [0, 0], [5, 2])] }) }));
     },
   },
