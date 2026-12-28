@@ -1,6 +1,6 @@
 # Como contribuir
 
-1. Faça um fork e crie um ramo a partir de `develop`.
+1. Faça um fork e crie um ramo a partir de `develop`, com nome `feat/o-que-muda` para novidade ou `fix/o-que-conserta` para correção.
 2. `npm install` e `npm run dev`. Se as portas 5173 ou 8787 estiverem ocupadas, troque com `BM_PORT` e `BM_API_PORT`.
 3. Antes do commit, rode `npm run check`. Se mexeu em sala, rede ou telas, rode também `npm run e2e`.
 4. Abra um pull request para a `develop` dizendo o que mudou para quem joga. Mudou o visual? Mande uma captura.
