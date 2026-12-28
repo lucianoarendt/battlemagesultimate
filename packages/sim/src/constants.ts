@@ -28,6 +28,10 @@ export const ULT = {
   /** Teto de dano direto de uma suprema: nenhuma derruba sozinha quem está inteiro. */
   cap: 60,
 } as const;
+/** Uma criatura solta por uma área decide o rumo este tanto antes de partir: dá para ver e sair da frente. */
+export const RELEASE_LOCK = 0.4;
+/** Quanto a investida de quem navega cresce sobre água ou lava. */
+export const SURF_DASH = 1.2;
 /** Carga por ponto de dano no modo história, onde os inimigos ainda têm o próprio desconto. */
 export const STORY_CHARGE = { dealt: 0.5625, taken: 0.1875 } as const;
 /** Repetições por volta de uma linha que serpenteia. */

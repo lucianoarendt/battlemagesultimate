@@ -15,6 +15,8 @@ export interface ProjectileSpec {
   explode?: { radius: number; damage: number };
   /** Depois de `out` segundos, ou numa parede, volta até onde quem atirou estiver e pode acertar de novo, com `damage`. */
   boomerang?: { out: number; damage: number };
+  /** Nos primeiros tantos segundos passa por cima do cenário: sai do alto de alguma coisa. */
+  over?: number;
   /** No primeiro ricochete, vira duas. */
   splits?: boolean;
   /** Carimba quem atinge: ver engine/story/siren.ts. */
@@ -75,6 +77,10 @@ export interface ZoneSpec {
   follow?: boolean;
   /** Na história: os mortos-vivos pequenos a esta distância passam para o lado de quem conjurou. */
   claims?: number;
+  /** No fim do aviso, solta isto do centro, atrás do inimigo. A direção segue a presa e trava `RELEASE_LOCK` segundos antes. */
+  releases?: ProjectileSpec;
+  /** Com `releases`: sai aberto este tanto (radianos), uma vez para cada lado. */
+  swerve?: number;
   /** Para o tempo por tantos segundos se pegar alguém: ver engine/halt.ts. */
   halts?: number;
   /** Multiplica a velocidade de projéteis inimigos dentro da área. */
@@ -126,8 +132,8 @@ export interface MageDef {
   /** Cor principal (UI) e cor da magia (luz, partículas). */
   color: string; magic: string;
   speed: number; manaRegen: number;
-  /** Navega: na história, quem o controla cruza água funda e leva o outro mago a bordo. */
-  sails?: boolean;
+  /** Navega, a esta velocidade em relação ao chão seco: água e lava não o freiam nem o ferem. Na história, quem o controla também cruza a funda e leva o outro mago a bordo. */
+  sails?: number;
   /** Distância que o bot tenta manter. */
   prefer: number;
   /** Ordem fixa: básico, habilidade 1, habilidade 2, mobilidade, suprema. */

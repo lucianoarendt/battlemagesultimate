@@ -8,7 +8,7 @@ import { stilled } from './engine/ctx.ts';
 import { canSwap, doublesOf, swapSlot } from './engine/futures.ts';
 import { hitSolid, terrainAt } from './engine/collision.ts';
 import { hasStatus } from './engine/status.ts';
-import { hazardLevel } from './engine/world.ts';
+import { hazardLevel, liquidAt } from './engine/world.ts';
 import { dist, dist2, radToAim } from './math.ts';
 import { rand } from './rng.ts';
 import type { Input, Mage, MatchState } from './state.ts';
@@ -96,7 +96,7 @@ function pickAttack(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, 
   if (m.cd[3] === 0 && m.mana >= ab[3].mana && rand(bot) < skill && trapped(s, me)) {
     let best = -1, bs = Infinity;
     for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2, x = m.x + Math.cos(a) * 170, y = m.y + Math.sin(a) * 170, v = dangerAt(s, me, x, y, m.x, m.y) + (hitSolid(map, x, y, 12) || terrainAt(map, x, y) === 'lava' ? 3 : 0) + rand(bot) * 0.1;
+      const a = (k / 8) * Math.PI * 2, x = m.x + Math.cos(a) * 170, y = m.y + Math.sin(a) * 170, v = dangerAt(s, me, x, y, m.x, m.y) + (hitSolid(map, x, y, 12) || (!MAGES[m.kind].sails && terrainAt(map, x, y) === 'lava') ? 3 : 0) + rand(bot) * 0.1;
       if (v < bs) { bs = v; best = a; }
     }
     if (bs < 1) { bot.aim = radToAim(best); return SLOT_BTN[3]; }
@@ -155,9 +155,9 @@ function threatened(s: MatchState, me: 0 | 1): boolean {
 /** Pontua as 9 direções olhando para onde o passo leva em ~0,35 s. */
 function pickMove(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, dodge: number, prefer: number): number {
   const m = s.mages[me];
-  const goal = findGoal(s, me, map, bot);
+  const sails = !!MAGES[m.kind].sails, goal = findGoal(s, me, map, bot);
   const path = goal ?? (clearShot(map, m.x, m.y, bot.seenX, bot.seenY) ? null : { x: bot.seenX, y: bot.seenY });
-  const toward = path ? nextStep(map, s, m.x, m.y, path.x, path.y) : null;
+  const toward = path ? nextStep(map, s, m.x, m.y, path.x, path.y, sails) : null;
   const bell = chime(s, me, false), out = bell ? bell.r + 24 - dist(m.x, m.y, bell.x, bell.y) : 0;
   let best = 0, bs = -Infinity;
   for (const dir of DIRS) {
@@ -166,8 +166,9 @@ function pickMove(bot: Bot, s: MatchState, me: 0 | 1, map: MapDef, d: number, do
     if (hitSolid(map, x, y, 12) || hitSolid(map, m.x + dir.x * 26, m.y + dir.y * 26, 12)) score -= 3;
     for (const step of [0.4, 1]) {
       const g = terrainAt(map, m.x + dir.x * reach * step, m.y + dir.y * reach * step);
-      if (g === 'lava' || (g === 'tide' && hazardLevel(map, 'tide', s.ft) > 0) || (g === 'spikes' && hazardLevel(map, 'spikes', s.ft) > 0)) score -= 4;
+      if ((!sails && (g === 'lava' || (g === 'tide' && hazardLevel(map, 'tide', s.ft) > 0))) || (g === 'spikes' && hazardLevel(map, 'spikes', s.ft) > 0)) score -= 4;
     }
+    if (sails && liquidAt(s, map, x, y)) score += 0.45; // na água e na lava ele corre mais, e na lava ninguém vem atrás
     if (toward) score += ((toward.x - m.x) * dir.x + (toward.y - m.y) * dir.y) / 16;
     else {
       const nd = dist(x, y, bot.seenX, bot.seenY);
@@ -216,13 +217,13 @@ function findGoal(s: MatchState, me: 0 | 1, map: MapDef, bot: Bot): { x: number;
 }
 
 /** Busca em largura na grade; devolve o centro da próxima casa. */
-function nextStep(map: MapDef, s: MatchState, fx: number, fy: number, tx: number, ty: number): { x: number; y: number } | null {
+function nextStep(map: MapDef, s: MatchState, fx: number, fy: number, tx: number, ty: number, sails: boolean): { x: number; y: number } | null {
   const cell = (x: number, y: number): number => Math.floor(y / TILE) * map.cols + Math.floor(x / TILE);
   const from = cell(fx, fy), to = cell(tx, ty);
   if (from === to) return { x: tx, y: ty };
   const blocked = (i: number): boolean => {
     const ch = map.grid[Math.floor(i / map.cols)]?.[i % map.cols] ?? '#';
-    return '#ToLBCX'.includes(ch) || (ch === '-' && hazardLevel(map, 'tide', s.ft) > 0);
+    return '#ToBCX'.includes(ch) || (!sails && (ch === 'L' || (ch === '-' && hazardLevel(map, 'tide', s.ft) > 0)));
   };
   const prev = new Map<number, number>([[to, to]]);
   const queue = [to];

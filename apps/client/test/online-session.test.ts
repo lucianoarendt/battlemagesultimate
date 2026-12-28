@@ -1,5 +1,5 @@
 import type { ClientMessage } from '@bm/protocol';
-import { Btn, type Input, type MatchState, NO_INPUT, canSwap, createMatch, doublesOf, step } from '@bm/sim';
+import { Btn, type Input, MAPS, type MatchState, NO_INPUT, TILE, canSwap, createMatch, doublesOf, liquidAt, step } from '@bm/sim';
 import { describe, expect, it } from 'vitest';
 import { OnlineSession } from '../src/game/online-session.ts';
 
@@ -55,6 +55,14 @@ describe('partida online no cliente', () => {
     w.run(1500);
     expect(Math.hypot(w.me().x - w.srv.mages[0].x, w.me().y - w.srv.mages[0].y)).toBeLessThan(1);
     expect(jump).toBeLessThan(12); // meio tick andando são uns 3 px
+  });
+
+  it.each([[20, 0], [90, 25], [150, 40]])('com %i ms e variação de %i ms, a barca entra e sai da lava sem tranco e sem se ferir', (lag, jitter) => {
+    const map = MAPS.vulcao, at = map.terrain.indexOf('lava', map.cols * 10), srv = createMatch({ map: 'vulcao', mages: ['roberson', 'nivea'], seed: 7 }); while (srv.phase !== 'fight') step(srv, [NO_INPUT, NO_INPUT]);
+    Object.assign(srv.mages[0], { x: (at % map.cols) * TILE - 60, y: Math.floor(at / map.cols) * TILE + 16 }); Object.assign(srv.mages[1], { x: 80, y: 720 });
+    const w = world(lag, jitter, (t) => go(t > 4600 ? 0 : t % 2000 < 1000 ? Btn.Right : Btn.Left), { srv, me: 0 }); let prev = null as { x: number; y: number } | null, jump = 0, wet = 0;
+    w.run(600); w.run(4000, () => { const m = w.me(); if (prev) jump = Math.max(jump, Math.hypot(m.x - prev.x, m.y - prev.y)); prev = { x: m.x, y: m.y }; if (liquidAt(srv, map, m.x, m.y)) wet++; }); w.run(1500);
+    expect(wet).toBeGreaterThan(40); expect(jump).toBeLessThan(12); expect(srv.mages[0].hp).toBe(100); expect(Math.hypot(w.me().x - srv.mages[0].x, w.me().y - srv.mages[0].y)).toBeLessThan(1);
   });
 
   it('parado, quase não fala; e nunca passa do limite do servidor', () => {

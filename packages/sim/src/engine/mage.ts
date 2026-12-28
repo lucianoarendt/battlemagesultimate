@@ -1,4 +1,4 @@
-import { BODY_R, Btn, MAX_AIM_DIST, MAX_MANA, SLOT_BTN, TICK_RATE, ULT, secs } from '../constants.ts';
+import { BODY_R, Btn, MAX_AIM_DIST, MAX_MANA, SLOT_BTN, SURF_DASH, TICK_RATE, ULT, secs } from '../constants.ts';
 import { DASHES, spec } from '../content/registry.ts';
 import { AIM_STEPS, clamp, q } from '../math.ts';
 import type { Input, Mage } from '../state.ts';
@@ -10,6 +10,7 @@ import { trySwap } from './futures.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
 import { cooldownScale, handled, manaScale, paceScale } from './story/gifts.ts';
 import { strikeFoes } from './story/foes.ts';
+import { liquidAt } from './world.ts';
 import { applyStatus, hasStatus, removeStatus, statusValue } from './status.ts';
 
 const ANIM_TICKS = { none: 0, cast: 9, skill: 15, ult: 42, hurt: 8 } as const;
@@ -87,7 +88,9 @@ function stepWalk(c: Ctx, idx: number, m: Mage, b: number): void {
   const ground = airborne ? 'floor' : terrainAt(c.map, m.x, m.y);
   let speed = mageDef(m).speed * paceScale(c.s) * (1 + statusValue(m, 'haste')) * (1 - statusValue(m, 'slow'));
   if (m.cast) speed *= CAST_SLOW;
-  if (ground === 'water') speed *= 0.62;
+  const swift = mageDef(m).sails;
+  if (swift && !airborne && liquidAt(c.s, c.map, m.x, m.y)) speed *= swift;
+  else if (ground === 'water' && !swift) speed *= 0.62;
   if (hasStatus(m, 'root')) speed = 0;
   if (ground === 'ice') {
     m.vx = q(m.vx + (dx * speed * 1.12 - m.vx) * ICE_GRIP);
@@ -105,7 +108,7 @@ function stepDash(c: Ctx, idx: number, m: Mage): void {
   const sp = spec(DASHES, d.s);
   const total = Math.max(1, secs(sp.time));
   if (sp.trail && d.t % Math.max(1, secs(sp.trailEvery ?? 0.1)) === 0) addZone(c, sp.trail, idx, m.x, m.y, 0);
-  const step = sp.distance / total;
+  const step = (sp.distance / total) * (mageDef(m).sails && liquidAt(c.s, c.map, m.x, m.y) ? SURF_DASH : 1);
   moveBody(c.s, c.map, m, d.dx * step, d.dy * step, BODY_R, idx);
   m.x = q(m.x); m.y = q(m.y);
   m.vx = q(d.dx * step * TICK_RATE * 0.5); m.vy = q(d.dy * step * TICK_RATE * 0.5);

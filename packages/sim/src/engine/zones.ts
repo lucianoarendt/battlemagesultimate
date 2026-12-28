@@ -1,6 +1,6 @@
-import { BODY_R, HURT_R, HURT_UP, TICK_RATE, secs } from '../constants.ts';
+import { BODY_R, HURT_R, HURT_UP, RELEASE_LOCK, TICK_RATE, secs } from '../constants.ts';
 import { SUMMONS, WALLS, ZONES, spec } from '../content/registry.ts';
-import type { ZoneSpec } from '../content/types.ts';
+import type { ProjectileSpec, ZoneSpec } from '../content/types.ts';
 import { TAU, q, segDist2 } from '../math.ts';
 import { rand } from '../rng.ts';
 import type { Zone } from '../state.ts';
@@ -9,7 +9,7 @@ import { type Ctx, hostile, nextId, stilled, targetable } from './ctx.ts';
 import { healMage, hurtMage, knock } from './damage.ts';
 import { stopTime } from './halt.ts';
 import { applyStatus, hasStatus, sourceOf } from './status.ts';
-import { mark } from './spawn.ts';
+import { mark, shootProjectile } from './spawn.ts';
 import { sproutAt } from './story/duo.ts';
 import { seize, sheltered, stoke } from './story/forge.ts';
 import { handled } from './story/gifts.ts';
@@ -36,6 +36,7 @@ function stepZone(c: Ctx, z: Zone, sp: ZoneSpec): boolean {
     if (foe) { const r = Math.sqrt(rand(c.s)) * (sp.scatter ?? 0), a = rand(c.s) * TAU; z.x = q(foe.x + Math.cos(a) * r); z.y = q(foe.y + Math.sin(a) * r); }
   }
   const active = z.t - secs(sp.delay);
+  if (sp.releases) chase(c, z, sp, sp.releases, active);
   if (active < 0) return true;
   if (active === 0) c.ev.push({ k: 'zone', s: z.s, x: z.x, y: z.y, a: z.a });
   if (sp.claims && z.t === 1) claim(c, z.o, z.x, z.y, sp.claims);
@@ -46,6 +47,14 @@ function stepZone(c: Ctx, z: Zone, sp: ZoneSpec): boolean {
   if (active < secs(sp.duration)) return true;
   if (sp.hardens) harden(c, z, sp);
   return false;
+}
+
+/** A criatura acompanha a presa com os olhos, trava o rumo e parte. */
+function chase(c: Ctx, z: Zone, sp: ZoneSpec, beast: ProjectileSpec, active: number): void {
+  if (active > 0) return;
+  const foe = active < -secs(RELEASE_LOCK) ? mark(c, z.o, z.x, z.y) : null;
+  if (foe) z.a = q(Math.atan2(foe.y - z.y, foe.x - z.x) + (sp.swerve ?? 0) * (z.id % 2 ? 1 : -1));
+  if (active === 0) shootProjectile(c, beast, z.o, z.x, z.y, z.a);
 }
 
 function blow(c: Ctx, z: Zone, wind: number): void {

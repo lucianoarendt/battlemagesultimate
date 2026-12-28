@@ -2,7 +2,7 @@ import { Btn, TICK_RATE, secs } from '../../constants.ts';
 import { ZONES, PROJECTILES, spec } from '../../content/registry.ts';
 import { AIM_STEPS, TAU, clamp, dist2, q } from '../../math.ts';
 import type { Input, MatchState } from '../../state.ts';
-import { charAt } from '../collision.ts';
+import { charAt, terrainAt } from '../collision.ts';
 import { currentAt } from './current.ts';
 import { hazardAt } from '../world.ts';
 import { type Ctx, FOE, WILD, mageDef } from '../ctx.ts';
@@ -22,8 +22,8 @@ function clear(c: Ctx, ax: number, ay: number, bx: number, by: number): boolean 
 }
 
 /** Desvia o rumo de lava, maré e prensas. Parado em chão ruim, sai dele. */
-export function steer(map: Ctx['map'], ft: number, x: number, y: number, vx: number, vy: number, s?: MatchState): [number, number] {
-  const at = (px: number, py: number): number => Math.max(hazardAt(map, ft, px, py), s ? currentAt(s, px, py) : 0);
+export function steer(map: Ctx['map'], ft: number, x: number, y: number, vx: number, vy: number, s?: MatchState, sails = false): [number, number] {
+  const at = (px: number, py: number): number => Math.max(sails && terrainAt(map, px, py) !== 'spikes' ? 0 : hazardAt(map, ft, px, py), s ? currentAt(s, px, py) : 0);
   const bad = (a: number, d: number): number => at(x + Math.cos(a) * d, y + Math.sin(a) * d), here = at(x, y), l = Math.hypot(vx, vy);
   if (l < 0.3 && !here) return [vx, vy];
   const to = l < 0.3 ? 0 : Math.atan2(vy, vx);
@@ -68,7 +68,7 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
     const dx = m.x - s.x, dy = m.y - s.y; if (dx * s.vx + dy * s.vy <= 0) continue;
     const side = Math.sign(dx * s.vy - dy * s.vx) || 1, v = spec(PROJECTILES, s.s).speed; vx += (s.vy / v) * side * 1.6; vy -= (s.vx / v) * side * 1.6;
   }
-  [vx, vy] = steer(c.map, c.s.ft, m.x, m.y, vx, vy, c.s);
+  [vx, vy] = steer(c.map, c.s.ft, m.x, m.y, vx, vy, c.s, !!mageDef(m).sails);
   const l = Math.hypot(vx, vy);
   if (l > 0.3) { vx /= l; vy /= l; b |= (vx > 0.38 ? Btn.Right : vx < -0.38 ? Btn.Left : 0) | (vy > 0.38 ? Btn.Down : vy < -0.38 ? Btn.Up : 0); }
   return { b, a, d: q(d) };

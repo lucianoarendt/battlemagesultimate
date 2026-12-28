@@ -5,6 +5,7 @@ import type { Camera } from './camera.ts';
 import type { Lighting } from './lighting.ts';
 import { mageColor } from './mage-view.ts';
 import type { Particles } from './particles.ts';
+import { drawTrail, drawWaiting } from './spirits.ts';
 import { fracOf } from './time-view.ts';
 
 /**
@@ -95,6 +96,7 @@ export function ultGround(st: Stage): void {
     }
     g.globalAlpha = 1; light.add(z.x, z.y - 60, 220, '#5fe07a', 0.7 * k);
   });
+  for (const z of s.zones) if (spec(ZONES, z.s).releases) drawTrail(g, z, z.t + fracOf(s, z.o, st.frac));
   each(st, 'ult_gate', (z, sec) => { const k = Math.min(1, sec * 3, (spec(ZONES, 'ult_gate').duration - sec) * 2); g.globalAlpha = 0.5 * k; g.fillStyle = '#0a1614'; oval(g, z.x, z.y - 26, 120 * k); g.fill(); g.globalAlpha = 1; });
   each(st, 'ult_clock', (z, sec) => {
     const img = assets.giant('cronos'); if (!img) return;
@@ -140,6 +142,7 @@ export function ultBodies(st: Stage): Drawable[] {
     if (z.s === 'giant_hand') { const img = assets.giant('necromante'); if (img && on > -9) { const f = on < -5 ? 0 : on < -2 ? 1 : on < 0 ? 2 : on < 3 ? 3 : left > 7 ? 4 : left > 3 ? 1 : 0; light.add(z.x, z.y - 40, 90, '#5fe0b0', 0.7); put(z.y + 6, () => rise(g, img, GIANTS.necromante['giant_hand']!, f, z.x, z.y + 10, on < 0 ? clamp01((on + 9) / 6) : clamp01(left / 6), 4)); } }
     if (z.s === 'grave_roots') { const img = assets.giant('roberson'); if (img && on > -4) { const f = on < 0 ? 0 : on < 2 ? 1 : on < 5 ? 2 : left > 6 ? 3 : 4; put(z.y + 6, () => { g.globalAlpha = clamp01(left / 5); blit(g, img, GIANTS.roberson['giant_root']!, f, z.x, z.y + 8, 0, 0.9); g.globalAlpha = 1; }); } }
     if (z.s === 'ult_tree') { const img = assets.giant('roberson'), hit = spec(ZONES, 'skull_tree').delay; if (img) put(z.y + 4, () => rise(g, img, GIANTS.roberson['skull_tree']!, clock * 3, z.x, z.y + 16, Math.min(ease((sec - hit + 0.35) / 0.4), smooth((sp.duration - sec) / 0.5)), 10)); }
+    if (sp.releases) { const img = assets.giant('roberson'); if (img) put(z.y + 8, () => drawWaiting(g, img, z, t, clock)); }
     if (z.s === 'ult_gate') {
       const img = assets.giant('necromante'); if (!img) continue;
       const k = Math.min(ease(sec / 0.4), smooth((sp.duration - sec) / 0.5)), open = Math.round(4 * Math.min(smooth((sec - 0.3) / 0.5), clamp01((sp.duration - 0.4 - sec) / 0.5)));

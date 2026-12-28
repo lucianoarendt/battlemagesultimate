@@ -77,13 +77,14 @@ function steer(c: Ctx, p: Projectile, sp: ProjectileSpec): void {
 
 function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   const damage = p.back && sp.boomerang ? sp.boomerang.damage * (p.w ? 2 : 1) : sp.damage;
-  const solid = hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7), true);
+  const over = sp.over !== undefined && p.t <= secs(sp.over);
+  const solid = !over && hitSolid(c.map, p.x, p.y, Math.min(sp.radius, 7), true);
   if (solid) {
     if (p.b > 0) { p.b--; reflect(p, solid.nx, solid.ny, solid.depth); if (sp.splits && p.b === (sp.bounce ?? 0) - 1) fork(c, p); seek(c, p, sp); return true; }
     if (sp.boomerang && !p.back) { p.back = true; p.h = []; return true; }
     if (!sp.boomerang) { finish(c, p, sp); return false; }
   }
-  for (let i = 0; i < c.map.objects.length; i++) {
+  if (!over) for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
     const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' || o.k === 'flask' ? 14 : o.k === 'valve' ? 22 : o.k === 'keeper' ? 24 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'source' || o.k === 'grate' || o.k === 'gear' ? 15 : o.k === 'relay' || o.k === 'urn' ? 30 : 0;
