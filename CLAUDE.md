@@ -22,7 +22,7 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/jogar.ts <pasta> [velocidade] [cripta|floresta|vulcao|ruinas|torre|relogio|parque]`: joga o capítulo inteiro no navegador com o piloto dos testes e fotografa cada etapa (com o dev de pé; `BM_URL` muda o endereço).
 
 ## Fluxo
-Ramo próprio a partir da `develop`, pull request para a `develop`, checagem `check` verde. Nunca envie direto para `develop` ou `main`. A `main` só recebe a `develop`, e cada entrada nela publica o jogo: só com o aval do dono. Detalhes em `CONTRIBUTING.md`.
+Ramo próprio a partir da `develop`, com nome `feat/...` (novidade) ou `fix/...` (correção), pull request para a `develop`, checagem `check` verde. Nunca envie direto para `develop` ou `main`. A `main` só recebe a `develop`, e cada entrada nela publica o jogo: só com o aval do dono. Detalhes em `CONTRIBUTING.md`.
 
 ## Mapa
 | Pasta | O que é |
