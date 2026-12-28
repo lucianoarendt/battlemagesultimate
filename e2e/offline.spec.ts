@@ -83,7 +83,7 @@ test('ao abrir a seleção, os magos já marcados entram uma vez; trocar no meio
   expect((await state(page)).mages[1].kind).toBe('ignara'); expect(errors).toEqual([]);
 });
 
-test('suprema: a barra cheia acende o botão, o close entra sem parar a luta e ela só sai uma vez', async ({ page }) => {
+test('suprema: a barra cheia acende o botão, o close entra sem parar a luta, e dá para soltar outra na mesma rodada', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?debug');
   await duo(page); await page.getByTestId('action').click();
@@ -96,7 +96,12 @@ test('suprema: a barra cheia acende o botão, o close entra sem parar a luta e e
   await expect(page.locator('.cutin.s0')).toBeVisible(); expect((await state(page)).ft).toBeGreaterThan(a.ft); // a luta segue
   await expect.poll(async () => (await state(page)).mages[0].us).toBe(true); await expect(ready).not.toHaveClass(/charged/);
   await expect(page.locator('.cutin')).toHaveCount(0); expect((await state(page)).zones.length).toBeGreaterThan(0);
-  expect((await state(page)).mages[0].uc).toBe(0); expect(errors).toEqual([]);
+  const used = await state(page); expect(used.mages[0].uc).toBeLessThan(60); await expect(page.locator('.hud')).not.toContainText('×');
+  // Cheia de novo, espera a primeira acabar; aí acende e sai outra vez, sem trocar de rodada.
+  const fill = (): Promise<void> => page.evaluate(() => { const s = (window as unknown as { bm: { session: { state: MatchState } } }).bm.session.state; s.mages[0].uc = 100; for (const m of s.mages) m.hp = 100; });
+  await fill(); await expect.poll(async () => (await state(page)).mages[0].us, { timeout: 15_000 }).toBe(false); await fill(); await expect(ready).toHaveClass(/charged/);
+  await page.keyboard.press('KeyT', { delay: 90 }); await expect.poll(async () => (await state(page)).mages[0].us).toBe(true);
+  expect((await state(page)).round).toBe(used.round); expect(errors).toEqual([]);
 });
 
 test('perder o foco ou abrir o menu com a tecla apertada não prende o mago; Esc abre e fecha o menu', async ({ page }) => {

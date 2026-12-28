@@ -52,7 +52,7 @@ Cada um tem ataque básico, três habilidades e uma suprema.
 
 ### Supremas
 
-A suprema não tem recarga: ela se conquista. A barra embaixo da vida começa vazia e enche com o dano que você causa, um pouco com o que você sofre e quase nada com o tempo, então fugir não carrega. O que você juntou passa para a rodada seguinte. Dá para soltar no máximo uma por rodada, e o mais comum é cada mago soltar uma por partida. Em lutas entre bots difíceis, a primeira sai lá pelos 30 segundos de combate.
+A suprema não tem recarga: ela se conquista. A barra embaixo da vida começa vazia e enche com o dano da luta e quase nada com o tempo, então fugir não carrega. No x1, apanhar enche um pouco mais que bater, e quem está atrás costuma soltar a primeira. O que você juntou passa para a rodada seguinte. Depois de usar, a barra volta a encher na hora, só que a própria suprema não ajuda: ela enche a barra de quem apanha dela. O mais comum é cada mago soltar uma por partida. Em lutas entre bots difíceis, a primeira sai lá pelos 30 segundos de combate.
 
 Barra cheia brilha e toca um sino, na sua tela e na do rival. A conjuração leva 1 segundo: se te congelarem ou encantarem nesse tempo, a suprema falha e metade da barra se perde. Todo golpe aparece antes no chão, e nenhuma suprema derruba sozinha quem está com a vida cheia.
 
