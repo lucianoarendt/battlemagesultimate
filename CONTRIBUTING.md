@@ -1,11 +1,19 @@
 # Como contribuir
 
-1. Faça um fork e crie um ramo a partir de `main`.
+1. Faça um fork e crie um ramo a partir de `develop`.
 2. `npm install` e `npm run dev`. Se as portas 5173 ou 8787 estiverem ocupadas, troque com `BM_PORT` e `BM_API_PORT`.
 3. Antes do commit, rode `npm run check`. Se mexeu em sala, rede ou telas, rode também `npm run e2e`.
-4. Abra um pull request dizendo o que mudou para quem joga. Mudou o visual? Mande uma captura.
+4. Abra um pull request para a `develop` dizendo o que mudou para quem joga. Mudou o visual? Mande uma captura.
 
 Interface, documentação e commits em português; identificadores do código em inglês.
+
+## Do ramo ao jogo no ar
+
+- `develop` recebe todas as mudanças, sempre por pull request com a checagem `check` verde.
+- `main` é o que está publicado. Ela só recebe pull request vindo da `develop`, com merge commit (não squash), para as duas não se separarem.
+- Cada entrada na `main` roda os testes e publica na Cloudflare, cliente e servidor juntos (`.github/workflows/deploy.yml`). Publicar no meio de uma luta devolve os dois jogadores para a sala.
+- Para voltar atrás, reverta o pull request na `develop` e leve à `main`. Com pressa: `npx wrangler rollback -c apps/server/wrangler.jsonc`.
+- O workflow usa dois segredos do repositório: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers").
 
 ## Antes de mexer
 

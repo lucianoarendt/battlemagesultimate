@@ -1,0 +1,53 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ steps.publish.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Publica cliente e servidor juntos
+        id: publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Faltam os segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. Veja o CONTRIBUTING.md."
+            exit 1
+          fi
+          npx wrangler deploy -c apps/server/wrangler.jsonc
+          url=$(jq -r 'select(.type == "deploy") | .targets[0] // empty' "$WRANGLER_OUTPUT_FILE_PATH")
+          case "$url" in
+            https://*) echo "url=$url" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::O wrangler não informou o endereço do jogo."; exit 1 ;;
+          esac
+      - name: Confere o jogo no ar
+        env:
+          URL: ${{ steps.publish.outputs.url }}
+        # O primeiro endereço workers.dev de uma conta demora alguns minutos para responder.
+        run: |
+          curl -fsS --retry 20 --retry-delay 15 --retry-all-errors "$URL/api/health" | grep -q '"ok":true'
+          curl -fsS --retry 5 --retry-all-errors "$URL/" | grep -qi battlemages
+          echo "Jogo no ar: $URL" >> "$GITHUB_STEP_SUMMARY"
