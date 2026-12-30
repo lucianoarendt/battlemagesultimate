@@ -1,11 +1,12 @@
 import type { MapChoice } from '@bm/protocol';
-import { type BotLevel, CHAPTERS, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
+import { type BotLevel, CHAPTERS, COUNTDOWN, type DungeonId, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
 import { applyVolume, audioBlocked } from './audio/synth.ts';
 import { LocalSession } from './game/local-session.ts';
 import { StorySession } from './game/story-session.ts';
-import type { InputSource, RenderState, Session } from './game/session.ts';
+import { OnlineStorySession } from './game/online-story.ts';
+import type { InputSource, RenderState, Session, StoryPlay } from './game/session.ts';
 import { Controls, DUO_LABELS, SOLO_LABELS } from './input/controls.ts';
 import { Select } from './input/pad-layout.ts';
 import type { UiAct } from './input/pads.ts';
@@ -14,7 +15,7 @@ import { hasTouch, touchPad } from './input/touch.ts';
 import { type LobbyView, RoomClient, createRoom, quickMatch } from './net/room-client.ts';
 import type { Assets } from './render/assets.ts';
 import { Scene } from './render/scene.ts';
-import { myMages } from './story/progress.ts';
+import { myMages, packed, progress } from './story/progress.ts';
 import { StoryMode } from './story/story-mode.ts';
 import { saveSettings, settings } from './settings.ts';
 import { clear, h } from './ui/dom.ts';
@@ -27,6 +28,7 @@ import { type Dir, Nav, focusMain } from './ui/nav.ts';
 import { keyboard } from './ui/osk.ts';
 import { PadScreen, PadWizard } from './ui/pad-setup.ts';
 import { type Seat, SelectScreen } from './ui/select.ts';
+import { StoryRoom } from './ui/story-room.ts';
 import { Veil } from './ui/veil.ts';
 import { Versus } from './ui/versus.ts';
 import { wipePanel } from './ui/wipe.ts';
@@ -74,6 +76,8 @@ export class App {
   private moving: Ticking | null = null;
   private versus: Versus | null = null;
   private select: SelectScreen | null = null;
+  /** A sala da história em dupla, e o capítulo com que ela vai abrir. */
+  private den: StoryRoom | null = null; private plan: DungeonId | null = null;
   private hud: Hud | StoryHud | null = null;
   private readonly story: StoryMode;
   private res: ResultScreen | null = null;
@@ -94,7 +98,7 @@ export class App {
     this.story = new StoryMode({
       assets, solo: this.controls.solo, show: (el, moving) => { this.screen(el); this.moving = moving ?? null; }, over: (el) => this.overlayStory(el), arena: (s, hud) => this.enterStory(s, hud),
       crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: () => this.labelsFor(0), basics: () => this.basics(),
-      roam: (act) => { this.roaming = true; this.raw = (_, a) => act(a); (document.activeElement as HTMLElement | null)?.blur(); }, stroll: () => this.controls.stroll(), okLabel: () => this.okLabel(), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
+      roam: (act) => { this.roaming = true; this.raw = (_, a) => act(a); (document.activeElement as HTMLElement | null)?.blur(); }, stroll: () => this.controls.stroll(), okLabel: () => this.okLabel(), online: (d) => void this.create(d), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
@@ -139,7 +143,7 @@ export class App {
 
   // ---- telas
   private screen(...els: HTMLElement[]): void {
-    clear(this.ui); this.raw = null; this.roaming = false; this.join = null; this.setup = null; this.lost = null; this.controls.pads.captive = null; this.select = null; this.hud = null; this.res = null; this.pausePanel = null; this.moving = null; this.versus = null;
+    clear(this.ui); this.raw = null; this.roaming = false; this.join = null; this.setup = null; this.lost = null; this.controls.pads.captive = null; this.select = null; this.den = null; this.hud = null; this.res = null; this.pausePanel = null; this.moving = null; this.versus = null;
     this.pad?.dispose(); this.pad = null; this.controls.enabled = false;
     this.ui.append(...els); if (els[0]) focusMain(els[0]);
   }
@@ -182,9 +186,11 @@ export class App {
   }
   /** O aparelho de cada mago em campo na história: o de quem conduz, o da segunda pessoa, ou nenhum, quando é da IA. */
   private storyPad(seat: Place): number | null {
-    const s = this.session; if (!(s instanceof StorySession)) return null;
+    const s = this.tale; if (!s) return null;
     return seat === s.lead ? (this.controls.using === 'keys' ? null : this.controls.using) : this.controls.guest;
   }
+  /** A tentativa na dungeon, local ou em dupla pela rede. */
+  private get tale(): StoryPlay | null { return this.session?.story ? this.session as StoryPlay : null; }
   private swapLabel(): string | Node {
     const { pads, using } = this.controls, p = pads.pad(using === 'keys' ? null : using);
     return p?.ready ? glyph(p, Select) : hasTouch() ? '⇄' : 'Tab';
@@ -202,6 +208,7 @@ export class App {
   /** Um controle que ainda não era de ninguém: quem está com ele? */
   private claim(i: number): boolean {
     const { controls: c } = this, s = this.session;
+    if (s instanceof OnlineStorySession) { c.mine.add(i); return false; } // pela rede, este aparelho é de uma pessoa só
     if (!c.enabled || !c.stray(i) || !c.pads.pad(i)?.ready || !(s instanceof StorySession)) return false;
     const was = c.using; // responder a pergunta com o controle novo não tira o aparelho de quem já jogava
     s.paused = true; c.enabled = false; this.deaf = performance.now() + 500; this.nav.mark(false, true);
@@ -213,12 +220,12 @@ export class App {
   }
   /** No menu de pausa: tirar a segunda pessoa ou chamar uma. */
   private guestButton(close: () => void): HTMLElement | null {
-    const c = this.controls; if (!c.crew) return null;
+    const c = this.controls; if (!c.crew || this.session instanceof OnlineStorySession) return null;
     if (c.guest !== null) return h('button', { class: 'link', 'data-testid': 'guest-out', onclick: () => { c.guest = null; this.seatGuest(); close(); this.hud?.announce('Jogador 2 saiu', 'lugar', 1600); } }, 'Tirar o jogador 2');
     return h('button', { class: 'link', 'data-testid': 'guest-call', onclick: () => { c.mine.clear(); close(); this.hud?.notice('Jogador 2: aperte um botão no seu controle.'); setTimeout(() => this.hud?.notice(null), 6000); } }, 'Chamar o jogador 2 (controle)');
   }
   private labelsFor(seat: Place): (string | Node)[] {
-    if (this.session instanceof StorySession) { const p = this.controls.pads.pad(this.storyPad(seat)); return p?.ready ? slotGlyphs(this.controls.pads, p) : hasTouch() ? ['', '1', '2', '3', '4'] : [...SOLO_LABELS]; }
+    if (this.tale) { const p = this.controls.pads.pad(this.storyPad(seat)); return p?.ready ? slotGlyphs(this.controls.pads, p) : hasTouch() ? ['', '1', '2', '3', '4'] : [...SOLO_LABELS]; }
     const { controls: c } = this, duo = this.session ? this.session.viewer === null : false, at = duo ? padOf(c.seats.who[seat]) : c.using === 'keys' ? null : c.using, pad = c.pads.pad(at);
     if (pad?.ready) return slotGlyphs(c.pads, pad);
     if (duo && !c.seats.soloKeys(seat)) return [...DUO_LABELS[c.seats.who[seat] === 'right' ? 1 : 0]];
@@ -227,7 +234,7 @@ export class App {
   /** Os botões desenhados na tela acompanham o último aparelho. */
   private relabel(): void {
     this.story.relabel();
-    if (this.hud && this.session instanceof StorySession) {
+    if (this.hud && this.tale) {
       for (const seat of [0, 1] as const) { this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = this.storyPad(seat) !== null; }
       (this.hud as StoryHud).swapLabel(this.swapLabel()); return;
     }
@@ -277,7 +284,7 @@ export class App {
 
   menu(message: string | null = null): void {
     this.story.stop();
-    this.room?.dispose(); this.room = null; this.lobby = null; this.stopQueue?.(); this.stopQueue = null;
+    this.room?.dispose(); this.room = null; this.lobby = null; this.plan = null; this.stopQueue?.(); this.stopQueue = null;
     history.replaceState(null, '', location.pathname);
     this.leaveArena();
     const m = mainMenu(this.assets, {
@@ -303,9 +310,11 @@ export class App {
     this.screen(waiting('Procurando rival…', () => this.menu()));
     this.stopQueue = quickMatch((code) => { this.stopQueue = null; this.enterRoom(code); }, () => { this.stopQueue = null; this.menu(FAIL['rede']); });
   }
-  private async create(): Promise<void> {
+  /** Com `plan`, a sala é da história: um capítulo em dupla. */
+  private async create(plan: DungeonId | null = null): Promise<void> {
+    this.story.stop(); this.leaveArena();
     this.screen(waiting('Abrindo sala…', () => this.menu()));
-    try { this.enterRoom(await createRoom()); } catch { this.menu(FAIL['rede']); }
+    try { const code = await createRoom(); this.plan = plan; this.enterRoom(code); } catch { this.menu(FAIL['rede']); }
   }
 
   // ---- dois jogadores aqui
@@ -388,6 +397,11 @@ export class App {
     this.room?.dispose();
     this.room = new RoomClient(code, settings.name.trim() || 'Mago', this.controls.solo, {
       lobby: (v, slot) => this.showLobby(v, slot),
+      quest: (s, dungeon) => {
+        const room = this.room!, mate = this.lobby?.players[room.slot === 0 ? 1 : 0];
+        void this.story.quest(s, dungeon, mate?.online ? mate.name : null, { owner: room.slot === 0, again: () => { if (this.lobby?.phase === 'lobby') this.backToDen(); else room.send({ t: 'again', want: 'revanche' }); }, // o servidor pode ter reiniciado: aí a sala reabre, com a fogueira guardada
+          room: () => this.backToDen(), quit: () => { room.leave(); if (this.room === room) this.room = null; history.replaceState(null, '', location.pathname); } });
+      },
       match: (s) => { this.onlineOver = null; this.pendingOnline = s; },
       over: (winner, reason) => { this.onlineOver = { winner, reason }; },
       pause: (p) => { const n = this.lobby?.players.find((_, i) => i !== this.room?.slot)?.name ?? 'O rival'; this.hud?.notice(p && !p.mine ? `${n} caiu. Esperando ${p.left} s…` : null); },
@@ -406,6 +420,7 @@ export class App {
 
   private showLobby(v: LobbyView, slot: 0 | 1): void {
     this.lobby = v;
+    if (v.plan || this.plan) { this.showDen(v, slot); return; }
     if (v.phase === 'over') { this.rematchStatus(v, slot); return; }
     if (v.phase !== 'lobby') return;
     if (!this.select) { this.leaveArena(); this.buildLobby(); }
@@ -416,6 +431,28 @@ export class App {
       seats: [seat(a), seat(b)], mine: me.ready ? [] : [slot], map: v.map, canMap: slot === 0 && !me.ready, action: me.ready ? 'Mudar de ideia' : 'Pronto!',
       lock: this.lock((x) => x === slot), hint: !foe ? 'Mande o link para um amigo.' : me.ready ? `Esperando ${foe.name}…` : foe.ready ? `${foe.name} já está pronto.` : slot === 1 ? `${foe.name} escolhe a arena.` : '',
     });
+  }
+
+  // ---- história em dupla
+  private sendPlan(dungeon: DungeonId, fire: boolean): void { const { run } = progress; this.room?.send({ t: 'plan', dungeon, boons: packed(progress), save: fire && run?.dungeon === dungeon ? run.save : null }); }
+  private showDen(v: LobbyView, slot: 0 | 1): void {
+    const mate = v.players[slot === 0 ? 1 : 0]; this.story.crewmate(mate?.online ? mate.name : null);
+    if (!v.plan) { if (this.plan && slot === 0) this.sendPlan(this.plan, true); return; }
+    this.plan = null;
+    if (v.phase === 'match' || this.story.settling) return;
+    if (!this.den) {
+      const room = this.room!, link = `${location.origin}/?sala=${room.code}`;
+      this.story.stop(); this.leaveArena();
+      const den = new StoryRoom(this.assets, room.code, () => progress, { plan: (d, fire) => this.sendPlan(d, fire), begin: () => room.send({ t: 'begin' }), copy: (done) => void navigator.clipboard?.writeText(link).then(done), back: () => { room.leave(); this.menu(); } });
+      this.screen(den.el); this.den = den; room.pick('necromante', true);
+      if (slot === 0 && v.phase === 'lobby') this.sendPlan(v.plan.dungeon, true); // a fogueira e os livros podem ter mudado
+    }
+    this.den.update(v.plan, v.players, slot);
+  }
+  /** Do fim do capítulo de volta à sala. Se a outra pessoa já voltou, a sala está aberta. */
+  private backToDen(): void {
+    const { room, lobby } = this; if (!room || !lobby) { this.menu(); return; }
+    this.story.stop(); if (lobby.phase === 'over') room.send({ t: 'again', want: 'sala' }); else this.showDen(lobby, room.slot);
   }
 
   private buildLobby(): void {
@@ -452,7 +489,7 @@ export class App {
   }
 
   // ---- história
-  private enterStory(s: Session, hud: StoryHud): void {
+  private enterStory(s: StoryPlay, hud: StoryHud): void {
     this.session = s; this.ended = false; this.scene.show(s); this.veil.set(0);
     this.screen(hud.el); this.hud = hud;
     if (hasTouch()) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
@@ -472,10 +509,10 @@ export class App {
 
   private togglePause(): void {
     if (this.story.busy || !this.hud || this.ended || this.lost !== null) return;
-    const local = this.session instanceof LocalSession ? this.session : null;
-    const close = (): void => { this.pausePanel?.remove(); this.pausePanel = null; this.controls.enabled = true; if (local) local.paused = false; };
+    const local = this.session instanceof LocalSession ? this.session : null, far = this.session instanceof OnlineStorySession ? this.session : null; // em dupla, a pausa de um para os dois
+    const close = (): void => { this.pausePanel?.remove(); this.pausePanel = null; this.controls.enabled = true; if (local) local.paused = false; far?.hold(false); };
     if (this.pausePanel) { close(); return; }
-    if (local) local.paused = true;
+    if (local) local.paused = true; far?.hold(true);
     this.controls.enabled = false;
     this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) }, this.guestButton(close));
     this.ui.append(this.pausePanel); focusMain(this.pausePanel);
@@ -489,7 +526,7 @@ export class App {
   }
   private heard(e: SimEvent): void {
     this.story.heard(e);
-    if (e.k === 'foehit' && e.dmg >= 5 && this.session instanceof StorySession) this.shake(this.session.lead, 0, 0.2, 40);
+    if (e.k === 'foehit' && e.dmg >= 5 && this.tale) this.shake(this.tale.lead, 0, 0.2, 40);
     if (e.k === 'hit') { const p = Math.min(1, 0.25 + e.dmg / 40); this.shake(e.m, p, p * 0.6, 90 + e.dmg * 4); if (!this.session?.story) this.shake(e.m === 0 ? 1 : 0, 0, 0.25, 50); }
     if (e.k === 'cast' && e.slot === 4) { this.shake(0, 0.6, 0.8, 380); this.shake(1, 0.6, 0.8, 380); }
     if (e.k === 'hit') { this.stats.damage[e.m === 0 ? 1 : 0] += e.dmg; }

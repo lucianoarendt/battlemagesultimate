@@ -1,12 +1,15 @@
-import { type ClientMessage, type ErrorCode, KEEPALIVE, type LobbyPlayer, type MapChoice, PROTOCOL_VERSION, type RoomPhase, parseServerMessage } from '@bm/protocol';
-import type { MageId } from '@bm/sim';
+import { type ClientMessage, type ErrorCode, KEEPALIVE, type LobbyPlayer, type MapChoice, PROTOCOL_VERSION, type PlanView, type RoomPhase, parseServerMessage } from '@bm/protocol';
+import type { DungeonId, MageId } from '@bm/sim';
 import { OnlineSession } from '../game/online-session.ts';
+import { OnlineStorySession } from '../game/online-story.ts';
 import type { InputSource } from '../game/session.ts';
 
-export interface LobbyView { phase: RoomPhase; map: MapChoice; players: [LobbyPlayer | null, LobbyPlayer | null] }
+export interface LobbyView { phase: RoomPhase; map: MapChoice; players: [LobbyPlayer | null, LobbyPlayer | null]; plan?: PlanView }
 export interface RoomEvents {
   lobby(v: LobbyView, slot: 0 | 1): void;
   match(s: OnlineSession): void;
+  /** Uma tentativa na dungeon começou, ou voltou depois de uma queda da rede. */
+  quest(s: OnlineStorySession, dungeon: DungeonId): void;
   over(winner: 0 | 1, reason: 'luta' | 'abandono'): void;
   pause(info: { mine: boolean; left: number } | null): void;
   /** true enquanto tenta voltar. */
@@ -71,6 +74,7 @@ export class RoomClient {
     const now = performance.now();
     this.lostAt ||= now;
     if (this.session) this.session.paused = true;
+    if (this.session instanceof OnlineStorySession) this.session.offline = true;
     if (now - this.lostAt > GIVE_UP_MS) { this.dispose(); this.on.failed('rede'); return; }
     this.on.reconnecting(true);
     window.setTimeout(() => { if (!this.closed) this.connect(); }, Math.min(4000, 300 * 2 ** this.tries++));
@@ -92,6 +96,13 @@ export class RoomClient {
         this.on.match(this.session);
         break;
       case 's': this.session?.onSnapshot(m.s, m.ev, m.lead, performance.now()); break;
+      case 'quest': {
+        const s = new OnlineStorySession(this.name, this.slot, m, this.source, (x) => this.send(x)); this.session = s;
+        this.on.pause(null); this.on.quest(s, m.dungeon);
+        break;
+      }
+      case 'q': if (this.session instanceof OnlineStorySession) this.session.onQuest(m, performance.now()); break;
+      case 'hold': if (this.session instanceof OnlineStorySession) { this.session.paused = m.on; this.session.asked = m.ask; } break;
       case 'pong': if (this.session) this.session.rtt += (Math.min(600, performance.now() - m.c) - this.session.rtt) * 0.25; break;
       case 'pause': if (this.session) this.session.paused = true; this.on.pause({ mine: m.slot === this.slot, left: m.left }); break;
       case 'resume': if (this.session) this.session.paused = false; this.on.pause(null); break;

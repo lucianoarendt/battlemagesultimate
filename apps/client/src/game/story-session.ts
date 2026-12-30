@@ -1,10 +1,10 @@
 import { type DungeonConfig, FOES, type Input, type MatchState, StoryBtn, createDungeon } from '@bm/sim';
 import { LocalSession } from './local-session.ts';
-import type { Aimer, InputSource } from './session.ts';
+import type { Aimer, InputSource, StoryPlay } from './session.ts';
 
 const IDLE: Input = { b: 0, a: 0, d: 0 };
 /** Uma tentativa na dungeon. Roda como uma partida local: a primeira pessoa conduz um mago, e o outro é da IA ou da segunda pessoa. */
-export class StorySession extends LocalSession {
+export class StorySession extends LocalSession implements StoryPlay {
   readonly story = true;
   private readonly hero: InputSource;
   /** Quem joga com o outro mago, se houver uma segunda pessoa. */
@@ -14,6 +14,7 @@ export class StorySession extends LocalSession {
     super({ map: s.map, mages: [s.mages[0].kind, s.mages[1].kind], seed: cfg.seed, names: [name, 'Jogador 2'], viewer: null, sources: [hero, hero] }, s);
     this.hero = hero;
   }
+  hold(on: boolean): void { this.paused = on; }
   get lead(): 0 | 1 { return this.state.story!.lead; }
   /** Com duas pessoas na mesma tela, a vista é dos dois. */
   override get viewer(): 0 | 1 | null { const st = this.state?.story; return st?.coop && !st.away ? null : st?.lead ?? 0; }
@@ -25,7 +26,7 @@ export class StorySession extends LocalSession {
   }
 }
 /** A ajuda de mira olha para o inimigo de pé mais à frente e mais perto. */
-function nearest(s: MatchState, { me, foe }: Aimer): Aimer {
+export function nearest(s: MatchState, { me, foe }: Aimer): Aimer {
   const facing = (me.aim / 1024) * Math.PI * 2; let best = { ...foe, dead: false, ghost: true }, bd = Infinity;
   for (const sm of s.sums) {
     if (!sm.e || sm.hp <= 0 || sm.e.rise > 0) continue;

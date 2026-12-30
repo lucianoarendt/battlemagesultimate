@@ -15,6 +15,14 @@ export function sighted({ me, foe, hidden, alike }: Aimer, angle: number): { x: 
   return all.reduce<{ x: number; y: number } | null>((best, t) => (!best || off(t) < off(best) ? t : best), null);
 }
 export type InputSource = (a: Aimer) => Input;
+/** Uma tentativa na dungeon, local ou em dupla pela rede. */
+export interface StoryPlay extends Session {
+  readonly story: true;
+  /** O estado de agora, com `lead` no mago desta pessoa. */ readonly state: MatchState;
+  /** O mago que esta pessoa conduz. */ readonly lead: 0 | 1;
+  /** O jogo está parado: por esta pessoa ou, em dupla pela rede, pela outra. */ readonly paused: boolean;
+  /** Esta pessoa abriu ou fechou uma cena, uma carta ou o menu. */ hold(on: boolean): void;
+}
 
 /** Uma partida em andamento, venha de onde vier. */
 export interface Session {

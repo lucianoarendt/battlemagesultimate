@@ -1,6 +1,6 @@
 import type { ClientMessage } from '@bm/protocol';
 import { type Input, type Mage, type MatchState, NO_INPUT, type SimEvent, type Summon, TICK_RATE, doublesOf, step } from '@bm/sim';
-import { type InputSource, type RenderState, type Session, cloneState, lerpList, lerpMage, lerpState } from './session.ts';
+import { type Aimer, type InputSource, type RenderState, type Session, cloneState, lerpList, lerpMage, lerpState } from './session.ts';
 
 /** Atraso de exibição do rival, em ticks: cobre a distância entre dois snapshots e um pouco de variação da rede. */
 const FOE_DELAY = 3;
@@ -15,11 +15,11 @@ const MAX_STEPS = 10;
  */
 export class OnlineSession implements Session {
   readonly names: [string, string];
-  readonly viewer: 0 | 1;
+  private readonly side: 0 | 1;
   private readonly source: InputSource;
-  private readonly send: (m: ClientMessage) => void;
-  private latest: MatchState | null = null;
-  private pred: MatchState | null = null;
+  protected readonly send: (m: ClientMessage) => void;
+  protected latest: MatchState | null = null;
+  protected pred: MatchState | null = null;
   private prev: MatchState | null = null;
   private buffer: MatchState[] = [];
   private history = new Map<number, Input>();
@@ -35,8 +35,16 @@ export class OnlineSession implements Session {
   paused = false;
 
   constructor(names: [string, string], viewer: 0 | 1, source: InputSource, send: (m: ClientMessage) => void) {
-    this.names = names; this.viewer = viewer; this.source = source; this.send = send;
+    this.names = names; this.side = viewer; this.source = source; this.send = send;
   }
+
+  get viewer(): 0 | 1 { return this.pred ? this.who(this.pred) : this.side; }
+  /** Por qual mago esta pessoa olha neste estado. Numa luta é sempre o mesmo; na história, a troca muda. */
+  protected who(s: MatchState): 0 | 1 { void s; return this.side; }
+  /** O mago que responde na hora aos comandos daqui, ou -1 para quem só assiste. */
+  protected own(s: MatchState): 0 | 1 | -1 { return this.who(s); }
+  protected aimer(s: MatchState): Aimer { const me = this.who(s), foe = me === 0 ? 1 : 0; return { me: s.mages[me], foe: s.mages[foe], alike: doublesOf(s, foe) }; }
+  protected ended(s: MatchState): boolean { return s.phase === 'matchEnd'; }
 
   get authoritative(): MatchState | null { return this.latest; }
 
@@ -53,21 +61,22 @@ export class OnlineSession implements Session {
     this.buffer.push(s);
     if (this.buffer.length > 20) this.buffer.shift();
     // Conjuração e disparo próprios já foram mostrados pela predição.
-    const me = this.viewer;
+    const me = this.own(s);
     this.events.push(...ev.filter((e) => !((e.k === 'cast' && e.m === me) || (e.k === 'shoot' && e.o === me) || ((e.k === 'blink' || e.k === 'swap') && e.m === me))));
     this.rebase(s, roundChanged);
   }
 
   private rebase(s: MatchState, hard: boolean): void {
-    const me = this.viewer, before = this.pred;
+    const before = this.pred;
     const target = Math.min(Math.max(before?.tick ?? 0, s.tick), s.tick + 40);
     const next = cloneState(s);
     let prev = next;
-    while (next.tick < target) {
+    while (next.tick < target && !this.ended(next)) {
       if (next.tick === target - 1) prev = cloneState(next);
-      step(next, this.pair(this.history.get(next.tick + 1) ?? this.sent, next.mages[me === 0 ? 1 : 0]));
+      step(next, this.pair(this.history.get(next.tick + 1) ?? this.sent, next));
     }
-    if (before && !hard && before.tick === next.tick) {
+    const me = this.who(next);
+    if (before && !hard && before.tick === next.tick && this.who(before) === me) {
       const a = before.mages[me], b = next.mages[me];
       const dx = a.x - b.x, dy = a.y - b.y;
       if (Math.hypot(dx, dy) < 60) { this.err.x += dx; this.err.y += dy; } else this.err = { x: 0, y: 0 };
@@ -78,16 +87,15 @@ export class OnlineSession implements Session {
   }
 
   /** O rival, na predição, fica parado olhando para onde estava: errar pouco é melhor que inventar. */
-  private pair(mine: Input, foe: Mage): [Input, Input] {
-    const his: Input = { b: 0, a: foe.aim, d: foe.ad };
-    return this.viewer === 0 ? [mine, his] : [his, mine];
+  protected pair(mine: Input, s: MatchState): [Input, Input] {
+    const foe = s.mages[this.side === 0 ? 1 : 0], his: Input = { b: 0, a: foe.aim, d: foe.ad };
+    return this.side === 0 ? [mine, his] : [his, mine];
   }
 
   private serverTick(now: number): number { return (now * TICK_RATE) / 1000 + this.offset; }
 
   private sample(tick: number, now: number): Input {
-    const p = this.pred!, me = p.mages[this.viewer], foe = p.mages[this.viewer === 0 ? 1 : 0];
-    const i = this.source({ me, foe, alike: doublesOf(p, this.viewer === 0 ? 1 : 0) });
+    const i = this.source(this.aimer(this.pred!));
     const aimMoved = Math.abs(i.a - this.sent.a) > 3 || Math.abs(i.d - this.sent.d) > 16;
     if (i.b !== this.sent.b || (aimMoved && now - this.sentAt >= AIM_MS) || now - this.sentAt >= HEARTBEAT_MS) {
       this.sent = i; this.sentAt = now;
@@ -102,16 +110,16 @@ export class OnlineSession implements Session {
   frame(now: number): RenderState | null {
     if (!this.latest || !this.pred || !this.prev) return null;
     const exact = this.serverTick(now) + (this.rtt * TICK_RATE) / 1000 + this.margin;
-    if (!this.paused && this.latest.phase !== 'matchEnd') {
+    if (!this.paused && !this.ended(this.latest)) {
       const target = Math.floor(exact);
       if (target - this.pred.tick > 30) this.pred.tick = target - 1; // aba dormiu: o próximo snapshot acerta o resto
-      for (let n = 0; this.pred.tick < target && n < MAX_STEPS; n++) {
+      for (let n = 0; this.pred.tick < target && n < MAX_STEPS && !this.ended(this.pred); n++) {
         this.prev = cloneState(this.pred);
         const tick = this.pred.tick + 1;
-        const ev = step(this.pred, this.pair(this.sample(tick, now), this.pred.mages[this.viewer === 0 ? 1 : 0]));
+        const me = this.own(this.pred), ev = step(this.pred, this.pair(this.sample(tick, now), this.pred));
         if (tick <= this.maxTick) continue;
         this.maxTick = tick;
-        this.events.push(...ev.filter((e) => ((e.k === 'cast' || e.k === 'blink' || e.k === 'swap') && e.m === this.viewer) || (e.k === 'shoot' && e.o === this.viewer)));
+        this.events.push(...ev.filter((e) => ((e.k === 'cast' || e.k === 'blink' || e.k === 'swap') && e.m === me) || (e.k === 'shoot' && e.o === me)));
       }
     }
     return this.compose(now, Math.max(0, Math.min(1, exact - this.pred.tick)));
@@ -122,17 +130,18 @@ export class OnlineSession implements Session {
     return mine.us && !auth.us && auth.uc > mine.uc ? mine.uc : auth.uc;
   }
 
-  private compose(now: number, t: number): RenderState {
-    const auth = this.latest!, me = this.viewer, foe = me === 0 ? 1 : 0;
+  protected compose(now: number, t: number): RenderState {
+    const auth = this.latest!, me = this.viewer, foe = me === 0 ? 1 : 0, own = this.own(this.pred!) === me;
     this.err.x *= 0.86; this.err.y *= 0.86;
     const s = lerpState(this.prev!, this.pred!, t);
     const mine = { ...s.mages[me], x: s.mages[me].x + this.err.x, y: s.mages[me].y + this.err.y, hp: auth.mages[me].hp, dead: auth.mages[me].dead, uc: this.charge(s.mages[me], auth.mages[me]) };
     if (auth.phase !== 'fight') Object.assign(mine, { x: auth.mages[me].x, y: auth.mages[me].y, at: auth.mages[me].at, an: auth.mages[me].an });
-    const [his, hisTime] = this.foeAt(this.serverTick(now) - FOE_DELAY, foe);
+    const past = this.serverTick(now) - FOE_DELAY, [his, hisTime] = this.foeAt(past, foe);
     // As cópias do rival andam no mesmo passado que ele: adiantadas, entregariam qual é a verdadeira.
     const twins = this.doublesAt(this.serverTick(now) - FOE_DELAY, foe), sums = [...s.sums.filter((sm) => sm.o !== foe || !twins.ids.has(sm.id)), ...twins.at];
-    const mages: MatchState['mages'] = me === 0 ? [mine, his] : [his, mine];
-    const time = this.pred!.tick - 1 + t, myTime = auth.phase === 'fight' ? time : Math.max(auth.tick, this.serverTick(now));
+    const [shown, shownTime] = own ? [mine, null] : this.foeAt(past, me); // quem só assiste vê os dois no passado, sem adivinhar
+    const mages: MatchState['mages'] = me === 0 ? [shown, his] : [his, shown];
+    const time = this.pred!.tick - 1 + t, myTime = shownTime !== null ? shownTime : auth.phase === 'fight' ? time : Math.max(auth.tick, this.serverTick(now));
     // Quem é parado sente na hora, pela predição; quem para o tempo espera o servidor dizer que pegou.
     const { halt: guess, ...rest } = s, halt = (guess ?? auth.halt)?.o === me ? auth.halt : guess;
     return {

@@ -33,6 +33,7 @@ Quando um teste online falha, `e2e` anexa um `entrada-N.json` por jogador: tecla
 - **Volta**: o lugar é de quem tem o token, guardado em `sessionStorage`. Recarregar a página volta para a luta.
 - **Rede que some sem avisar**: 5 s de silêncio na luta contam como queda.
 - **Sala vazia**: apagada depois de 3 minutos.
+- **História em dupla**: queda não para o jogo nem elimina; continuam valendo só o token e a sala vazia. Veja "Em dupla pela rede".
 - **Reinício do servidor no meio da luta**: a luta se perde e os dois voltam para a sala.
 
 ## Conteúdo
@@ -102,9 +103,17 @@ As criaturas nascem em `tools/art/giants.ts` e viram uma folha por mago (`ult_<m
 
 ## História
 
-Uma dungeon é uma partida com o campo opcional `story` no estado; a sala online nunca o cria, então o protocolo não muda. `createDungeon` monta o estado e o mesmo `step` o avança. O herói é `mages[0]`, o mago salvo no capítulo é `mages[1]`, e os inimigos são invocações com o campo `e`.
+Uma dungeon é uma partida com o campo opcional `story` no estado; a luta online nunca o cria, só a sala de história (abaixo). `createDungeon` monta o estado e o mesmo `step` o avança. O herói é `mages[0]`, o mago salvo no capítulo é `mages[1]`, e os inimigos são invocações com o campo `e`.
 
 **Dois magos.** `story.lead` diz quem a primeira pessoa conduz. `engine/story/duo.ts` entrega os comandos: quem não é conduzido fica com a segunda pessoa, se ela mandar `StoryBtn.Here`, ou com a IA (`partner.ts`). O mesmo arquivo cuida de troca, queda e volta, barca e pontes. A IA não resolve passagens nem abre a couraça do chefe: isso só vale para quem joga (`handled`).
+
+**Em dupla pela rede.** Quem abre a sala pelo mapa manda o capítulo (`plan`: dungeon, livros e fogueira, conferidos por `saneSave` e `saneBoons`). Aí a sala vira de história: `room.ts` cria um `Quest` (`apps/server/src/quest.ts`) em vez de uma luta.
+
+- **Lugares.** `inputs[0]` é a primeira pessoa e conduz `story.lead`; `inputs[1]` é a segunda, e só o servidor põe `StoryBtn.Here`. Quem cai deixa o mago com a IA. Se foi a primeira pessoa, a outra passa a ser a primeira sem trocar de mago (`sit`). Ninguém perde por queda, e o lugar vazio é de quem abrir o link.
+- **Paradas.** Em `CURTAINS` estão os momentos que podem abrir cena ou carta. A dungeon para, o servidor pergunta (`hold` com `ask`) e cada navegador responde `busy`. Menu aberto também é `busy`. Quem está pronto espera no máximo 90 s (`PATIENCE`).
+- **O que viaja.** `q` leva o estado sem o mapa, só os objetos que mudaram para aquele jogador, e as gravações do Relógio só quando trocam. São uns 35 a 50 KB/s por pessoa. Evento novo que abre janela no cliente precisa entrar em `CURTAINS`.
+- **Cliente.** `game/online-story.ts` herda a predição do x1 e prevê só o mago desta pessoa. `StoryMode` recebe a sessão online ou a local pela mesma interface, `StoryPlay`.
+- **Progresso.** Capítulo vencido e fragmentos valem para os dois, cada um no seu navegador. A fogueira fica com o anfitrião, e a sala guarda uma cópia para sobreviver a um reinício. Quem cai antes do golpe final e volta com o seu token vê o fim (`over` em `quest`).
 
 - **Dados** em `content/story`: etapas, ondas e portas (`cripta.ts`, `floresta.ts`, `vulcao.ts`, `ruinas.ts`, `torre.ts`, `relogio.ts` e `parque.ts`, com a grade montada por `layout.ts`), inimigos (`foes.ts`, `companhia.ts`, `bigorna.ts`, `quebra-gelo.ts`, `dinamo.ts`, `cronometro.ts`, `brinquedos.ts`, `ursao.ts`), relíquias e melhorias (`relics.ts`), capítulos (`index.ts`).
 - **Mapa e Santuário.** O `style.css` vale para o jogo inteiro: antes de criar uma classe, procure se o nome já existe (`.fala` é a legenda das cenas, `.lugar` é o nome da sala no painel). `ui/chapter-map.ts` é a tela da história: focar um lugar já o escolhe, e os botões são sempre os mesmos, para o foco não se perder. `ui/backdrop.ts` desenha o cenário de cada lugar. Num capítulo aberto e não vencido, `ui/captive-view.ts` põe no lugar do mago livre o chefe e a prisão dele, desenhados em `story/cativos.ts` (uma entrada por capítulo; sem ela, aparece só o mago). `ui/santuario.ts` é a biblioteca em que se anda, com as medidas em `story/santuario-plan.ts`, usadas também por `tools/art/library.ts`; `ui/estante.ts` é a estante aberta. As melhorias (`BOONS`) têm `shelf`: a 0 é a mesa e vale sempre; a `n` abre com o capítulo `n` vencido, e só os livros em `Progress.carry` (até `CARRY`) chegam à dungeon, por `packed`. Estante de capítulo novo: três `BOONS` com o `shelf` dele, as capas em `BOOK_IDS` e a fala em `KEEPERS`.

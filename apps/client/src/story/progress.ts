@@ -1,4 +1,4 @@
-import { BOONS, CARRY, CHAPTERS, DUNGEON_IDS, DUNGEONS, type DungeonId, MAGE_IDS, type MageId, RELICS, type StorySave, freeMages } from '@bm/sim';
+import { BOONS, CARRY, CHAPTERS, type DungeonId, MAGE_IDS, type MageId, type StorySave, freeMages, isDungeonId, saneBoons, saneSave } from '@bm/sim';
 
 /** O que a pessoa já fez na história. Fica só neste navegador; o código leva para outro. */
 export interface Progress { /** Capítulos terminados. */ done: number[]; /** Fragmentos de alma guardados. */ frag: number; boons: Record<string, number>; /** Livros das estantes que vão na próxima viagem. */ carry: string[]; /** Cenas já vistas: da segunda vez, um toque pula. */ seen: string[]; /** Última fogueira. */ run: { dungeon: DungeonId; save: StorySave; /** Planta da dungeon em que foi guardada: `lit` e `gone` são índices dela. */ plan: number } | null }
@@ -13,14 +13,10 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 
 /** Aceita qualquer coisa e devolve um progresso que o jogo entende. O código vem de fora: nada nele é confiável. */
 export function sane(raw: unknown): Progress {
-  const r = obj(raw), b = obj(r['boons']), run = obj(r['run']), sv = obj(run['save']), id = run['dungeon'];
-  const out: Progress = { ...blank(), done: ints(r['done'], CHAPTERS.length).filter((n) => CHAPTERS.some((c) => c.n === n && c.dungeon)), frag: num(r['frag'], 9999), seen: Array.isArray(r['seen']) ? r['seen'].filter((x): x is string => typeof x === 'string').slice(0, 100) : [] };
-  for (const def of Object.values(BOONS)) { const n = num(b[def.id], def.costs.length); if (n) out.boons[def.id] = n; }
+  const r = obj(raw), run = obj(r['run']), id = run['dungeon'];
+  const out: Progress = { ...blank(), boons: saneBoons(r['boons']), done: ints(r['done'], CHAPTERS.length).filter((n) => CHAPTERS.some((c) => c.n === n && c.dungeon)), frag: num(r['frag'], 9999), seen: Array.isArray(r['seen']) ? r['seen'].filter((x): x is string => typeof x === 'string').slice(0, 100) : [] };
   if (Array.isArray(r['carry'])) out.carry = [...new Set(r['carry'].filter((x): x is string => typeof x === 'string' && !!out.boons[x] && BOONS[x]!.shelf > 0))].slice(0, CARRY);
-  if (typeof id === 'string' && (DUNGEON_IDS as string[]).includes(id) && run['plan'] === PLAN && Array.isArray(sv['rooms'])) {
-    const d = DUNGEONS[id as DungeonId], rooms = sv['rooms'] as unknown[];
-    if (rooms.length === d.rooms.length && num(sv['x']) && num(sv['y'])) out.run = { plan: PLAN, dungeon: id as DungeonId, save: { x: num(sv['x']), y: num(sv['y']), known: [...new Set([...d.known, ...ints(sv['known'], 4)])].sort(), relics: Array.isArray(sv['relics']) ? [...new Set(sv['relics'].filter((x): x is string => typeof x === 'string' && Object.hasOwn(RELICS, x)))] : [], rooms: rooms.map((x) => (x === 2 ? 2 : 0)), lit: ints(sv['lit'], 999), gone: ints(sv['gone'], 999), frag: num(sv['frag'], 999), uc: num(sv['uc'], 100), ...(sv['duo'] === true && d.ally ? { duo: true } : {}) } };
-  }
+  if (isDungeonId(id) && run['plan'] === PLAN) { const save = saneSave(id, run['save']); if (save) out.run = { plan: PLAN, dungeon: id, save }; }
   return out;
 }
 

@@ -1,4 +1,4 @@
-import { CHAPTERS, type Chapter, type DungeonId, MAGES, type MageId } from '@bm/sim';
+import { CHAPTERS, type Chapter, type DungeonId, MAGES, type MageId, forTwo } from '@bm/sim';
 import { sfx } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import { type Progress, affordable, fromCode, shelfOpen, toCode } from '../story/progress.ts';
@@ -10,7 +10,7 @@ import type { Ticking } from './menus.ts';
 import { focusMain } from './nav.ts';
 import { Portrait, bust } from './portrait.ts';
 
-export interface MapHandlers { play(dungeon: DungeonId, fresh: boolean): void; /** Rever as cenas do capítulo. */ scenes(dungeon: DungeonId): void; /** Entrar na biblioteca. */ hall(): void; replay(): void; back(): void; save(p: Partial<Progress>): void }
+export interface MapHandlers { play(dungeon: DungeonId, fresh: boolean): void; /** Abrir uma sala para jogar este capítulo com um amigo. */ online(dungeon: DungeonId): void; /** Rever as cenas do capítulo. */ scenes(dungeon: DungeonId): void; /** Entrar na biblioteca. */ hall(): void; replay(): void; back(): void; save(p: Partial<Progress>): void }
 /** O Santuário ocupa o começo da trilha, antes do capítulo 1. */
 export const HALL_STOP = 0;
 const SOUL = '#6fb7ff', GRASS = '#7fae5a';
@@ -29,6 +29,7 @@ export class ChapterMap implements Ticking {
   /** Os botões são sempre os mesmos: o que muda é o que dizem e fazem. Assim o foco não se perde quando a escolha muda. */
   private readonly main = h('button', { class: 'main', onclick: () => { this.go(); } });
   private readonly anew = btn('Recomeçar o capítulo', 'story-new', () => this.on.play(this.dungeon, true));
+  private readonly friend = btn('Jogar em dupla online', 'story-online', () => this.on.online(this.dungeon));
   private readonly scenes = btn('Rever as cenas', 'story-scenes', () => this.on.scenes(this.dungeon));
   private readonly stops = new Map<number, HTMLButtonElement>();
   private at = -1; private settle = 0;
@@ -39,7 +40,7 @@ export class ChapterMap implements Ticking {
     this.stage = h('div', { class: 'heroi' }, this.hero.el);
     const trail = h('div', { class: 'trilha', 'data-grupo': '', role: 'group', 'aria-label': 'Santuário e capítulos' }, this.hallStop(p), ...CHAPTERS.map((c) => this.chapterStop(p, c, c === next)));
     trail.style.setProperty('--feito', String(Math.min(1, (Math.max(0, ...p.done) + 0.5) / CHAPTERS.length)));
-    this.el = h('section', { class: 'screen mapa' }, this.back.el, this.captive.el, this.stage, h('button', { class: 'link back', 'data-back': '', onclick: () => { sfx('ui'); on.back(); } }, '‹ Voltar'), h('div', { class: 'capa' }, this.words, h('div', { class: 'ir' }, this.main, h('div', { class: 'mais' }, this.anew, this.scenes, btn('Levar o progresso', 'carry', () => this.carry())))), trail);
+    this.el = h('section', { class: 'screen mapa' }, this.back.el, this.captive.el, this.stage, h('button', { class: 'link back', 'data-back': '', onclick: () => { sfx('ui'); on.back(); } }, '‹ Voltar'), h('div', { class: 'capa' }, this.words, h('div', { class: 'ir' }, h('div', { class: 'jogar' }, this.main, this.friend), h('div', { class: 'mais' }, this.anew, this.scenes, btn('Levar o progresso', 'carry', () => this.carry())))), trail);
     this.pick(at ?? next.n);
   }
   tick(dt: number): void { this.back.tick(dt); this.hero.tick(dt); this.captive.tick(dt); if (this.settle > 0 && (this.settle -= dt) <= 0) this.arrive(); }
@@ -90,7 +91,7 @@ export class ChapterMap implements Ticking {
     const run = !!c && !!p.run && p.run.dungeon === c.dungeon, done = !!c && p.done.includes(c.n);
     this.main.textContent = !c ? 'Entrar' : !open ? 'Trancado' : run ? 'Continuar da fogueira' : done ? 'Jogar de novo' : 'Começar';
     this.main.dataset['testid'] = !c ? 'enter-hall' : open ? 'story-go' : 'story-locked'; this.main.classList.toggle('trancado', !open); this.main.setAttribute('aria-disabled', String(!open));
-    this.anew.hidden = !run; this.scenes.hidden = !done;
+    this.friend.hidden = !open || !c?.dungeon || !forTwo(c.dungeon); this.anew.hidden = !run; this.scenes.hidden = !done;
   }
   private get dungeon(): DungeonId { return CHAPTERS[this.at - 1]!.dungeon as DungeonId; }
   private go(): void {

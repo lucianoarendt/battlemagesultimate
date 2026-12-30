@@ -18,12 +18,12 @@ export function fallen(room: string, run: { /** Onde se levanta sem fogueira, e 
   return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. ${run.says}`), run.frag ? h('p', { class: 'sub' }, run.frag === 1 ? 'Você guardou 1 fragmento de alma. Gaste-o no Santuário.' : `Você guardou ${run.frag} fragmentos de alma. Gaste-os no Santuário.`) : null, btn(run.lit ? 'Levantar na fogueira' : run.bed, 'retry', on.retry, 'main'), btn('Ir ao Santuário', 'to-hall', on.hall), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
 }
 export interface Won { name: string; kind: MageId; first: boolean; frag: number; time: number; falls: number; relics: readonly string[]; freed: string }
-export function chapterEnd(assets: Assets, w: Won, on: { hall(): void; map(): void; menu(): void }): Ticking {
+export function chapterEnd(assets: Assets, w: Won, on: { hall(): void; map(): void; menu(): void; /** Em dupla pela rede: de volta à sala, para o próximo capítulo. */ room?: () => void }): Ticking {
   const p = new Portrait(assets); p.set(w.kind); p.play('select', 'victory');
   const hero = h('div', { class: 'summon' }, p.el); hero.prepend(sigil()); hero.style.setProperty('--c', MAGES[w.kind].color);
   const row = (a: string, b: string): HTMLElement => h('tr', {}, h('th', {}, a), h('td', {}, b));
   const el = h('section', { class: 'screen result good' }, hero, h('div', { class: 'column' }, h('h1', {}, 'Livre'), h('p', { class: 'sub' }, `${w.name}: capítulo concluído.`), h('p', { class: 'sub' }, w.freed),
     h('table', {}, h('tbody', {}, row('Tempo', `${Math.floor(w.time / 60)} min ${String(Math.floor(w.time % 60)).padStart(2, '0')} s`), row('Quedas', String(w.falls)), row('Fragmentos', `+${w.frag}`), h('tr', {}, h('th', {}, 'Relíquias'), h('td', { class: 'reliquias' }, ...(w.relics.length ? w.relics.map((r) => relicIcon(r)) : ['nenhuma']))))),
-    btn('Ir ao Santuário', 'to-hall', on.hall, 'main'), btn('Voltar ao mapa', 'to-map', on.map), btn('Menu', 'menu', on.menu)));
+    on.room ? btn('Voltar à sala', 'to-room', on.room, 'main') : null, btn('Ir ao Santuário', 'to-hall', on.hall, on.room ? 'link' : 'main'), btn('Voltar ao mapa', 'to-map', on.map), btn('Menu', 'menu', on.menu)));
   return { el, tick: (dt) => p.tick(dt) };
 }
