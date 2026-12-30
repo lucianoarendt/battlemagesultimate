@@ -1,4 +1,4 @@
-import { AIM_STEPS, angleDiff, type Input, type Mage, type MatchState, type SimEvent } from '@bm/sim';
+import { AIM_STEPS, angleDiff, type Input, type Mage, type MatchState, type SimEvent, type Wisp } from '@bm/sim';
 
 /** Estado pronto para desenhar num instante: posições já interpoladas. */
 export interface RenderState {
@@ -14,12 +14,15 @@ export function sighted({ me, foe, hidden, alike }: Aimer, angle: number): { x: 
   const off = (t: { x: number; y: number }): number => Math.abs(angleDiff(Math.atan2(t.y - me.y, t.x - me.x), angle));
   return all.reduce<{ x: number; y: number } | null>((best, t) => (!best || off(t) < off(best) ? t : best), null);
 }
+/** A Vela mira de onde ela está. */
+export const fromWisp = (m: Mage, w: Wisp | undefined): Mage => (w ? { ...m, x: w.x, y: w.y, aim: w.a } : m);
 export type InputSource = (a: Aimer) => Input;
 /** Uma tentativa na dungeon, local ou em dupla pela rede. */
 export interface StoryPlay extends Session {
   readonly story: true;
   /** O estado de agora, com `lead` no mago desta pessoa. */ readonly state: MatchState;
   /** O mago que esta pessoa conduz. */ readonly lead: 0 | 1;
+  /** Esta pessoa conduz a Vela, e não um mago. */ readonly helper: boolean;
   /** O jogo está parado: por esta pessoa ou, em dupla pela rede, pela outra. */ readonly paused: boolean;
   /** Esta pessoa abriu ou fechou uma cena, uma carta ou o menu. */ hold(on: boolean): void;
 }
@@ -59,6 +62,8 @@ export function lerpState(prev: MatchState, cur: MatchState, t: number): MatchSt
     mages: [lerpMage(prev.mages[0], cur.mages[0], t), lerpMage(prev.mages[1], cur.mages[1], t)],
     proj: lerpList(prev.proj, cur.proj, t),
     sums: lerpList(prev.sums, cur.sums, t),
+    ...(cur.story?.wisp && prev.story?.wisp ? { story: { ...cur.story, wisp: lerpWisp(prev.story.wisp, cur.story.wisp, t) } } : {}),
   };
 }
+export const lerpWisp = (a: Wisp, b: Wisp, t: number): Wisp => ({ ...b, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 export const cloneState = (s: MatchState): MatchState => structuredClone(s);

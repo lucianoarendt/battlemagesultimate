@@ -107,7 +107,7 @@ Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Ne
 
 **O Parque Encantado:** a Companhia engarrafou o amor e o vende num parque onde todos sorriem. O Necromante chega sozinho, e quem respira o perfume dos frascos sorri, bate em quem estiver ao lado e fica amargo quando a névoa passa. Salva a Amora, o Beijo dela abre as portas de quem parou de sorrir. No fim, o Ursão aperta a arena com os próprios braços, e a luta não termina com um golpe.
 
-**Em dupla:** no mesmo computador, com um segundo controle, ou online. No mapa da história, escolha um capítulo a partir da Floresta, clique em **Jogar em dupla online** e mande o link. Seu amigo joga com o outro mago, mesmo sem ter começado a história, e o capítulo vencido vale para os dois. Se um cair, a IA assume o mago dele até ele voltar. Na Floresta e no Parque, quem entra acompanha até o resgate.
+**Em dupla:** no mesmo computador, com um segundo controle, ou online. No mapa da história, escolha um capítulo, clique em **Jogar em dupla online** e mande o link. Seu amigo joga com o outro mago, mesmo sem ter começado a história, e o capítulo vencido vale para os dois. Se um cair, a IA assume o mago dele até ele voltar. Onde só há um mago em campo, que é a Cripta inteira e a Floresta e o Parque até o resgate, a segunda pessoa é a **Vela**, a alma que velou o Necromante por mil anos. Ela voa, nada a acerta, solta fagulhas fracas e, de perto, amortece um golpe de tempos em tempos.
 
 Os fragmentos de alma compram melhorias que valem só na história. Elas são livros do Santuário, uma biblioteca em que se anda com o Necromante. Cada capítulo vencido abre mais uma estante, e em cada viagem cabem três livros das estantes.
 

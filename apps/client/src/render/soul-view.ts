@@ -1,4 +1,4 @@
-import { type MatchState, RELICS, SOUL_FULL, SOUL_RISE, type Soul, TICK_RATE } from '@bm/sim';
+import { type MatchState, RELICS, SOUL_FULL, SOUL_RISE, type Soul, TICK_RATE, WISP, type Wisp, secs } from '@bm/sim';
 import { type Assets, PROPS, blit } from './assets.ts';
 import type { Lighting } from './lighting.ts';
 
@@ -91,6 +91,14 @@ function pocket(g: G, assets: Assets, light: Lighting, soul: Soul, i: number, cl
   const rise = Math.min(1, (t - DOWN) / (END - DOWN)), hy = soul.y - 30 - 40 * ease(rise) + Math.sin(clock * 2.4 + i * 1.3) * 2.5 - k * 6, glow = relicGlow(soul.id); light.add(soul.x, hy, (50 + k * 46) * rise, glow, 0.95);
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.16 + k * 0.3) * rise; g.fillStyle = glow; for (const r of [22, 15]) { g.beginPath(); g.arc(soul.x, hy, r + k * 6, 0, Math.PI * 2); g.fill(); } g.restore();
   g.save(); g.globalAlpha = rise; blit(g, assets.props, PROPS[`reliquia_${soul.id}`]!, 0, soul.x, hy); g.restore();
+}
+/** A Vela flutua virada para onde mira, sopra ao soltar a fagulha, e a chama mingua enquanto o amparo não volta. */
+export function drawWisp(g: G, assets: Assets, w: Wisp, clock: number): void {
+  const left = Math.cos((w.a / 512) * Math.PI) < 0, blow = w.spark > secs(WISP.spark) - 6, x = Math.round(w.x), y = Math.round(w.y);
+  g.globalAlpha = 0.28; g.fillStyle = '#05040a'; g.beginPath(); g.ellipse(x, y + 2, 9, 4, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+  if (!w.guard) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#6fb7ff'; g.globalAlpha = 0.14 + Math.sin(clock * 5) * 0.05; for (const r of [15, 9]) { g.beginPath(); g.arc(x, y - 36, r, 0, Math.PI * 2); g.fill(); } g.restore(); }
+  g.save(); g.globalAlpha = 0.94; g.translate(x, y); if (left) g.scale(-1, 1); g.rotate(Math.max(-0.22, Math.min(0.22, ((left ? -1 : 1) * w.vx) / 1100)));
+  blit(g, assets.props, PROPS['vela']!, blow ? 4 + (Math.floor(clock * 12) % 2) : Math.floor(clock * 6) % 4, 0, 0); g.restore();
 }
 /** Anel no chão que se fecha enquanto o herói fica ao lado dela. */
 export function drawSoulRing(g: G, soul: Soul): void {

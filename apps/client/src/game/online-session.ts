@@ -158,6 +158,11 @@ export class OnlineSession implements Session {
     return { ids, at };
   }
 
+  /** Os dois estados recebidos em volta do instante em que os outros são mostrados, e quanto do caminho já passou. */
+  protected past(now: number): [MatchState, MatchState, number] {
+    const buf = this.buffer, tick = this.serverTick(now) - FOE_DELAY; let i = buf.length - 1; while (i > 0 && buf[i - 1]!.tick > tick) i--;
+    const b = buf[i]!, a = buf[i - 1] ?? b; return [a, b, Math.max(0, Math.min(1, (tick - a.tick) / (b.tick - a.tick || 1)))];
+  }
   private foeAt(tick: number, foe: 0 | 1): [Mage, number] {
     const buf = this.buffer, last = buf[buf.length - 1]!;
     if (last.phase === 'matchEnd') return [last.mages[foe], Math.max(last.tick, tick)];

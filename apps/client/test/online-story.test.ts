@@ -40,9 +40,11 @@ describe('história em dupla pela rede, no navegador', () => {
   it('a troca vale na hora para quem aperta, e a vista passa para o outro mago', () => {
     const w = world(80, 0, (t) => ({ b: t > 1000 && t < 1100 ? StoryBtn.Swap : 0, a: 0, d: 100 }), { srv: shore(), other: NO_INPUT }); w.run(990); expect(w.ses.viewer).toBe(0); w.run(90); expect(w.ses.viewer).toBe(1); w.run(600); expect(w.srv.story!.lead).toBe(1); expect(w.ses.viewer).toBe(1);
   });
-  it('antes do resgate, quem entra assiste ao herói, mostrado como o servidor o vê', () => {
-    const w = world(60, 1, () => ({ b: Btn.Right, a: 0, d: 100 }), { srv: createDungeon({ dungeon: 'floresta', seed: 3 }), other: { b: Btn.Down, a: 256, d: 100 } }); w.run(1500);
-    expect(w.ses.watching).toBe(true); expect(w.ses.viewer).toBe(0); const m = w.seen().mages[0], s = w.srv.mages[0]; expect(Math.hypot(m.x - s.x, m.y - s.y)).toBeLessThan(80);
+  it('antes do resgate, quem entra é a Vela, que responde na hora, e vê o herói como o servidor o vê', () => {
+    const w = world(80, 1, (t) => ({ b: t > 1500 ? Btn.Left : 0, a: 0, d: 100 }), { srv: createDungeon({ dungeon: 'cripta', seed: 3 }), other: { b: Btn.Down, a: 256, d: 100 } }); w.run(1490);
+    expect(w.ses.helper).toBe(true); expect(w.ses.watching).toBe(false); expect(w.ses.viewer).toBe(0); const m = w.seen().mages[0], s = w.srv.mages[0]; expect(Math.hypot(m.x - s.x, m.y - s.y)).toBeLessThan(80);
+    const x = w.seen().story!.wisp!.x; w.run(120); expect(w.seen().story!.wisp!.x).toBeLessThan(x); // antes de a resposta do servidor chegar
+    w.run(1500); expect(Math.abs(w.seen().story!.wisp!.x - w.srv.story!.wisp!.x)).toBeLessThan(30);
   });
   it('sem a outra pessoa, a IA conduz o parceiro e a previsão não se perde', () => {
     const w = world(80, 0, (t) => ({ b: t % 2000 < 1000 ? Btn.Up : Btn.Down, a: 0, d: 100 }), { srv: shore() }); let worst = 0; w.run(4000, () => { const s = w.ses.frame(w.time())?.s; if (s && w.time() > 800) worst = Math.max(worst, Math.hypot(s.mages[0].x - w.srv.mages[0].x, s.mages[0].y - w.srv.mages[0].y)); }); expect(worst).toBeLessThan(60);

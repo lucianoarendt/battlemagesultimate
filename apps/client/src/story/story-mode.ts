@@ -24,10 +24,10 @@ export interface Host {
   /** Troca a tela inteira. */ show(el: HTMLElement, moving?: Ticking): void;
   /** Põe uma janela por cima da luta parada. */ over(el: HTMLElement): void;
   arena(s: StoryPlay, hud: StoryHud): void;
-  /** Há dois magos em campo: vale a troca, e uma segunda pessoa pode entrar. */ crew(on: boolean): void;
+  /** Na dungeon, uma segunda pessoa pode entrar. */ crew(on: boolean): void;
   /** O botão de trocar de mago. */ swapLabel(): string | Node;
   /** Liga ou desliga os comandos de luta. */ control(on: boolean): void;
-  /** O nome do botão de cada magia no aparelho em uso. */ labels(): (string | Node)[];
+  /** O nome do botão de cada magia no aparelho em uso, por quem conduz o herói ou pela segunda pessoa. */ labels(seat?: 0 | 1): (string | Node)[];
   /** Como se anda, mira e ataca no aparelho em uso. */ basics(): (string | Node)[];
   /** A pessoa anda com o mago fora da luta: confirmar e voltar vão para `act`. */ roam(act: (a: UiAct) => void): void;
   /** Para onde ela empurra. */ stroll(): [number, number];
@@ -49,6 +49,7 @@ export class StoryMode {
   /** Quem joga junto pela rede, e a tentativa em curso. */
   private mate: string | null = null; private run = 0;
   /** A última tentativa cujo fim já apareceu aqui. */ private closed = 0;
+  /** Já se explicou a Vela nesta tentativa. */ private guided = false;
   /** O que o aviso da dupla diz agora, e há quanto tempo o jogo espera a outra pessoa. */
   private told: string | null = null; private waited = 0;
   private hud: StoryHud | null = null;
@@ -97,14 +98,22 @@ export class StoryMode {
     if (start && pair.owner) this.forget();
     this.begin(s);
     if (start && !again) this.play('abertura', () => this.play('portao', () => this.hold(false))); else this.hold(false);
+    if (this.dungeon === 'cripta' && s.fresh && !s.helper) this.hint(12, ...this.host.basics());
     if (s.late) this.beat('over', story!.over === 'vitoria' ? 1 : 0);
   }
   /** O que a pessoa precisa saber de quem joga com ela: por que o jogo parou, ou por que ela ainda não joga. */
   private tell(dt: number): void {
     const s = this.session; if (!(s instanceof OnlineStorySession) || !this.hud || s.offline) { this.told = null; return; }
     const st = s.state.story!, waits = s.paused && !s.away && !st.over; this.waited = waits ? this.waited + dt : 0; this.hud.watching = s.watching;
-    const ally = dungeonOf(st).ally, now = this.waited > 0.7 ? `Esperando ${this.mate ?? 'a sala'}…` : !s.watching || this.busy || st.over ? null : st.duo ? 'Só um mago luta nesta parte. Você volta logo.' : `Você joga com ${ally ? NAMED(ally) : 'o outro mago'} depois do resgate. Até lá, acompanhe.`;
+    const now = this.waited > 0.7 ? `Esperando ${this.mate ?? 'a sala'}…` : !s.watching || this.busy || st.over ? null : 'Só um mago luta nesta parte. Você volta logo.';
     if (now !== this.told) { this.told = now; this.hud.notice(now); }
+  }
+  /** Na primeira vez em que alguém pega a Vela nesta tentativa, conta o que ela faz. */
+  private guide(): void {
+    const s = this.session, { hud } = this; if (!s || !hud) return; hud.helper = s.helper;
+    const st = s.state.story!, on = !!st.wisp && (s.helper || !this.pair); if (!on || this.guided || this.busy) return; this.guided = true;
+    const [spark, guard] = this.host.labels(s.helper ? 0 : 1), key = (l: string | Node | undefined): Node => h('kbd', {}, l ?? ''), { ally } = dungeonOf(st);
+    this.hint(14, s.helper ? 'Você é a Vela: voa, e nada a acerta. ' : 'Jogador 2 é a Vela: voa, e nada a acerta. ', key(spark), ' solta uma fagulha, e ', key(guard), `, perto do Necromante, amortece o golpe que ele levar.${ally ? ` Depois do resgate, é a vez de jogar com ${NAMED(ally)}.` : ''}`);
   }
   /** Sair da sala, se houver uma, e seguir sozinho. */
   private part(then: () => void): void { this.pair?.quit(); this.pair = null; then(); }
@@ -164,14 +173,14 @@ export class StoryMode {
   }
   /** Põe a tentativa na tela. */
   private begin(s: StoryPlay): void {
-    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = ''; this.told = null; this.waited = 0;
+    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = ''; this.told = null; this.waited = 0; this.guided = false;
     const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     if (this.pair) hud.mate = this.mate ?? 'Seu amigo';
-    this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
+    this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(true); playMusic(MAPS[s.state.map].music);
   }
 
   tick(dt: number): void {
-    this.cine?.tick(dt); this.tell(dt);
+    this.cine?.tick(dt); this.tell(dt); this.guide();
     const s = this.session; if (s instanceof OnlineStorySession && s.asked) s.hold(this.busy || s.away);
     if (this.busy || this.session?.paused) return;
     for (const q of this.queue) q.t -= dt;
@@ -285,7 +294,7 @@ export class StoryMode {
   private roomHere(): string { const s = this.session!.state, m = s.mages[s.story!.lead], x = m.x / TILE, y = m.y / TILE; return dungeonOf(s.story!).rooms.find(({ rect: [a, b, w, h] }) => x >= a && y >= b && x < a + w && y < b + h)?.id ?? ''; }
   private remember(slot: number): void {
     const hero = this.session!.state.mages[0].kind, a = MAGES[hero].abilities[slot]!, key = this.host.labels()[slot];
-    if (this.pair && (this.session!.lead !== 0 || this.hud!.watching)) { sfx('memory'); this.hud!.announce(`${MAGES[hero].name} se lembrou: ${a.name}`, 'memoria', 2600); return; } // a magia é de quem conduz o herói
+    if (this.pair && (this.session!.lead !== 0 || this.session!.helper)) { sfx('memory'); this.hud!.announce(`${MAGES[hero].name} se lembrou: ${a.name}`, 'memoria', 2600); return; } // a magia é de quem conduz o herói
     sfx('memory'); this.hud!.glow(slot); this.hud!.announce(`Você se lembrou: ${a.name}`, 'memoria', 2600);
     this.later(0.6, () => this.hint(10, h('kbd', {}, key ?? ''), ` ${slot === 3 ? `${a.desc} Atravessa o abismo: aponte para o outro lado.` : a.desc}`));
   }

@@ -11,8 +11,6 @@ const ints = (v: unknown, max: number): number[] => (Array.isArray(v) ? [...new 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
 
 export const isDungeonId = (v: unknown): v is DungeonId => typeof v === 'string' && (DUNGEON_IDS as string[]).includes(v);
-/** Dá para jogar em dupla? Só onde há um segundo mago. */
-export const forTwo = (id: DungeonId): boolean => !!(DUNGEONS[id] as DungeonDef).ally;
 
 /** Nulo quando a fogueira não cabe nesta dungeon. */
 export function saneSave(id: DungeonId, raw: unknown): StorySave | null {

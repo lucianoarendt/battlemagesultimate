@@ -1,4 +1,4 @@
-import { AIM_STEPS, BTN_MASK, MAX_AIM_DIST, StoryBtn, forTwo, isDungeonId, isMageId, isMapId, saneBoons, saneSave } from '@bm/sim';
+import { AIM_STEPS, BTN_MASK, MAX_AIM_DIST, StoryBtn, isDungeonId, isMageId, isMapId, saneBoons, saneSave } from '@bm/sim';
 import { CODE_ALPHABET, CODE_LENGTH, type ClientMessage, MAX_MESSAGE, MAX_NAME, MAX_PLAN, type ServerMessage } from './messages.ts';
 
 const int = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
@@ -37,7 +37,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     case 'again': return m['want'] === 'revanche' || m['want'] === 'sala' ? { t: 'again', want: m['want'] } : null;
     case 'leave': return { t: 'leave' };
     case 'plan': {
-      const dungeon = m['dungeon']; if (!isDungeonId(dungeon) || !forTwo(dungeon)) return null;
+      const dungeon = m['dungeon']; if (!isDungeonId(dungeon)) return null;
       const save = m['save'] === null ? null : saneSave(dungeon, m['save']);
       return save || m['save'] === null ? { t: 'plan', dungeon, boons: saneBoons(m['boons']), save } : null;
     }

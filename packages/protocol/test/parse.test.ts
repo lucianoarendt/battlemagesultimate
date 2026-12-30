@@ -27,7 +27,7 @@ describe('protocolo', () => {
     const rooms = DUNGEONS.floresta.rooms.map(() => 0), save = { x: 400, y: 400, known: [0], relics: ['alma_gemea', 'nada'], rooms, lit: [2, 9999], gone: [], frag: 3, uc: 500 };
     expect(p({ t: 'plan', dungeon: 'floresta', boons: { vida: 99, nada: 1 }, save })).toMatchObject({ boons: { vida: BOONS['vida']!.costs.length }, save: { relics: ['alma_gemea'], lit: [2], uc: 100 } });
     expect(p({ t: 'plan', dungeon: 'vulcao', boons: null, save: null })).toEqual({ t: 'plan', dungeon: 'vulcao', boons: {}, save: null });
-    for (const bad of [{ dungeon: 'cripta', save: null }, { dungeon: 'toString', save: null }, { dungeon: 'floresta' }, { dungeon: 'floresta', save: { ...save, rooms: [2] } }, { dungeon: 'floresta', save: { ...save, x: 9e5 } }]) expect(p({ t: 'plan', boons: {}, ...bad }), JSON.stringify(bad)).toBeNull();
+    for (const bad of [{ dungeon: 'toString', save: null }, { dungeon: 'floresta' }, { dungeon: 'floresta', save: { ...save, rooms: [2] } }, { dungeon: 'floresta', save: { ...save, x: 9e5 } }]) expect(p({ t: 'plan', boons: {}, ...bad }), JSON.stringify(bad)).toBeNull();
     expect(p({ t: 'busy', on: 1 })).toBeNull(); expect(p({ t: 'busy', on: true })).toBeTruthy();
   });
   it('não repassa campos extras', () => expect(p({ t: 'leave', hp: 999 })).toEqual({ t: 'leave' }));

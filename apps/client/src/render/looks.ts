@@ -52,7 +52,7 @@ export const LOOKS: Record<string, Look> = {
   clock_swing: { c: TIME, light: '#b07aff', cast: 'swing' }, pendulo_sala: { c: TIME, light: '#b07aff', cast: 'swing' }, pocket_watch: { c: BRASS, light: '#ffdd7a', cast: 'boom' }, punch_card: { c: ['#ffffff', '#f4ead0', '#c83a3a', '#8a7058'], light: '#fff0d0', cast: 'arrow', hit: 'hit', sprite: 'cartao', spin: true }, cuco_passaro: { c: ['#fff0a8', '#f08070', '#c83a3a', '#4a1018'], light: '#ffc04a', cast: 'arrow', hit: 'boom', sprite: 'passaro' },
   eco_tiro: { c: TIME, light: '#d59bff', cast: 'clock', hit: 'hit', sprite: 'soul_orb' }, eco_golpe: { c: TIME, light: '#d59bff', cast: 'clock' }, eco_tiro_roubado: { c: FIRE, light: '#ff9a3d', cast: 'clock', hit: 'hit', sprite: 'static_orb', spin: true }, eco_golpe_roubado: { c: FIRE, light: '#ff9a3d', cast: 'thud' }, time_bubble_deep: { c: TIME, light: '#b07aff', cast: 'clock' },
   spark_deep: { c: VOLT, light: '#ffe95e', cast: 'zap', hit: 'zap', sprite: 'spark' }, bolt_deep: { c: VOLT, light: '#fff3a0', cast: 'thunder' }, orb_blast: { c: VOLT, light: '#fff3a0', cast: 'boom' }, copper_trail: { c: VOLT, light: '#ffe95e' }, eighth: { c: VOLT, light: '#fff3a0', cast: 'judgment' }, sky_bolt: { c: CURRENT, light: '#c8f4ff', cast: 'thunder' },
-  altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
+  wisp_spark: { c: SOUL, light: '#6fb7ff', cast: 'arrow', hit: 'hit' }, altar_soul: { c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], light: '#6fffd0', cast: 'altar', hit: 'hit' }, mirror: { c: ICE, light: '#ffffff', hit: 'block' },
 };
 export const look = (id: string): Look => LOOKS[id] ?? DEFAULT_LOOK;
 

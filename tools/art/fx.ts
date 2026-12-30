@@ -46,6 +46,7 @@ export const FX: Record<string, PropSprite> = {
   love_heart: strip(48, 32, 32, 16, 6, (l, f, ph) => { for (let i = 0; i < 5; i++) heart(l, -9 - i * 4.4, Math.sin(ph + i * 1.3) * 4, 3 - i * 0.45, LOVE); heart(l, 0, 0, 8 + (f % 3) * 0.4, LOVE); }, hex('#5a1840')),
   kiss: strip(64, 48, 36, 24, 6, (l, f, ph) => { for (const s of [-1, 1]) l.lock(-3, s * 5, -10, s * (15 + Math.sin(ph) * 3), -19, s * (11 + Math.sin(ph) * 4), 4.4, ramp('#e8a8c8', '#ffe0ec', '#ffffff', '#ffffff'), 0.4); heart(l, 1, 0, 11 + (f % 3) * 0.5, LOVE); }, hex('#5a1840')),
   heart_drop: strip(48, 72, 24, 56, 4, (l, _f, ph) => { for (let j = 0; j < 40; j += 2) l.disc(Math.sin(ph + j * 0.3) * 2, -12 - j, 7 * (1 - j / 42), [255, 156 + j, 196 + j, 190 - j * 4]); heart(l, 0, -8, 14, LOVE); }, null),
+  wisp_spark: strip(28, 16, 19, 8, 6, comet(ramp('#24599f', '#6fb7ff', '#c4e4ff', '#ffffff'), 3.4, 11), hex('#0e2550')),
   altar_soul: strip(40, 24, 26, 12, 6, comet(ramp('#1c6b58', '#3fbf9a', '#8cf0cf', '#e6fff6'), 6, 18), hex('#0b2f2a')),
   skeleton_walk: strip(40, 44, 18, 38, 6, (l, f) => skeleton(l, f, true), hex('#0b080d')),
   skeleton_rise: strip(40, 44, 18, 38, 5, (l, f) => skeleton(l, 0, false, (f + 1) / 5), hex('#0b080d')),

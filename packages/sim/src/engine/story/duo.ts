@@ -12,6 +12,7 @@ import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
 import { keepsFaith, maxHp, swapMana, swapShield, wakes } from './gifts.ts';
 import { LOST_AFTER, partnerInput } from './partner.ts';
+import { stepWisp } from './wisp.ts';
 
 /** Dois magos em campo: quem controla quem, quedas e voltas, e a barca. */
 const beat = (c: Ctx, e: StoryBeat, v = 0): void => { c.ev.push({ k: 'story', e, v }); };
@@ -26,6 +27,7 @@ export function storyInputs(c: Ctx, inputs: readonly [Readonly<Input>, Readonly<
   if (swap && !st.held) trade(c, st);
   st.held = swap;
   if (st.away && st.coop) rattle(c, two);
+  stepWisp(c, two);
   const mate = other(st.lead), out: [Input, Input] = [{ ...one }, { ...one }];
   out[mate] = !st.duo || st.away ? { b: 0, a: c.s.mages[mate].aim, d: 0 } : st.coop ? { ...two } : partnerInput(c, mate);
   // O herói da história só usa as magias que já lembrou; o mago salvo lembra de todas.

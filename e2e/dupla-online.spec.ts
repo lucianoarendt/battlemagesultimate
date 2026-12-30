@@ -3,6 +3,7 @@ import { Autopilot } from '../packages/sim/test/autopilot.ts';
 import { BOONS, DUNGEONS, type Input, MAPS, type MatchState, TILE, dungeonMap } from '../packages/sim/src/index.ts';
 import { Player } from './player.ts';
 
+const ASSIST = 'KeyQ';
 const story = async (p: Player) => { const v = await p.see(); return v?.s.story ? { ...v.s.story, viewer: v.viewer, tick: v.s.tick, mages: v.s.mages } : null; };
 const skip = async (p: Player): Promise<void> => { await expect(p.page.locator('.cine')).toBeVisible({ timeout: 30_000 }); await p.page.getByTestId('skip').click(); };
 /** Passa todas as cenas que aparecerem até o jogo andar. */
@@ -63,14 +64,29 @@ test('dupla online: sala, abertura juntos, cada um com um mago, pausa, queda e v
   expect([...a.errors, ...b.errors]).toEqual([]);
 });
 
-test('dupla online: começa sozinho, o amigo entra no meio, assiste até o resgate, e os dois caem e tentam de novo', async ({ browser }, info) => {
+test('dupla online: começa sozinho, o amigo entra no meio como a Vela, e os dois caem e tentam de novo', async ({ browser }, info) => {
   const [a, b, code] = await room(browser, 2, [1]); await a.page.getByTestId('room-begin').click(); await rolling(a);
-  await b.page.goto(`/?sala=${code}`); await expect(b.page.getByText('Você joga com o Roberson depois do resgate.')).toBeVisible({ timeout: 40_000 });
-  expect((await story(b))!.viewer).toBe(0); await expect(a.page.locator('.cine')).toHaveCount(0); await b.page.screenshot({ path: info.outputPath('assiste.png') });
+  await b.page.goto(`/?sala=${code}`); await expect(b.page.getByText('Depois do resgate, é a vez de jogar com o Roberson.')).toBeVisible({ timeout: 40_000 });
+  expect((await story(b))!.viewer).toBe(0); await expect(a.page.locator('.cine')).toHaveCount(0); await b.page.screenshot({ path: info.outputPath('vela-floresta.png') });
   // Parada no meio dos inimigos, a Ana cai.
   await expect.poll(async () => { for (const p of [a, b]) await p.page.getByTestId('skip').click({ timeout: 100 }).catch(() => undefined); return a.page.locator('.queda').isVisible(); }, { timeout: 90_000 }).toBe(true);
   await expect(b.page.locator('.queda')).toBeVisible(); await b.page.getByTestId('retry').click();
   for (const p of [a, b]) { await expect(p.page.locator('.queda')).toHaveCount(0); await expect.poll(async () => (await story(p))?.over).toBe(''); } await rolling(a, b);
+  expect([...a.errors, ...b.errors]).toEqual([]);
+});
+
+test('dupla online: na Cripta, quem entra é a Vela, que voa, solta fagulhas e ampara o Necromante', async ({ browser }, info) => {
+  const [a, b, code] = await room(browser, 1, []); await expect(a.page.getByText('Quem entra é a Vela, a alma que velou o Necromante por mil anos. Ela ajuda só um pouco.')).toBeVisible();
+  await b.page.goto(`/?sala=${code}`); await expect(a.page.getByText('Beto está na sala.')).toBeVisible(); await a.page.screenshot({ path: info.outputPath('sala-cripta.png') });
+  await b.page.setViewportSize({ width: 740, height: 360 }); await b.page.screenshot({ path: info.outputPath('sala-celular.png') }); await b.page.setViewportSize({ width: 1280, height: 720 });
+  await a.page.getByTestId('room-begin').click(); await rolling(a, b); await expect(b.page.getByText('Você é a Vela: voa, e nada a acerta.')).toBeVisible();
+  const flame = async (p: Player) => (await story(p))!.wisp!, x = (await flame(a)).x; await b.page.keyboard.down('KeyD'); await expect.poll(async () => (await flame(a)).x).toBeGreaterThan(x + 30); await b.page.keyboard.up('KeyD');
+  await b.page.screenshot({ path: info.outputPath('cripta-beto.png') }); await a.page.screenshot({ path: info.outputPath('cripta-ana.png') });
+  const ward = async (p: Player): Promise<boolean> => (await story(p))!.mages[0].st.some((e) => e.k === 'shield');
+  await b.page.keyboard.down('KeyA'); await expect.poll(async () => Math.abs((await flame(b)).x - (await story(b))!.mages[0].x)).toBeLessThan(40); await b.page.keyboard.up('KeyA');
+  await b.page.locator('.abilities.vela').waitFor(); await b.page.keyboard.press(ASSIST, { delay: 120 }); await expect.poll(() => ward(a)).toBe(true); await a.page.waitForTimeout(250); await a.page.screenshot({ path: info.outputPath('amparo-ana.png') }); await b.page.screenshot({ path: info.outputPath('amparo-beto.png') });
+  // Sem o Beto, a Vela some, e a Ana segue sozinha.
+  await b.cut(); await expect.poll(async () => (await story(a))!.wisp).toBeUndefined(); b.up(); await expect.poll(async () => { await b.page.getByTestId('skip').click({ timeout: 100 }).catch(() => undefined); return !!(await story(a))!.wisp; }, { timeout: 30_000 }).toBe(true);
   expect([...a.errors, ...b.errors]).toEqual([]);
 });
 

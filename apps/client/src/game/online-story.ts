@@ -1,7 +1,7 @@
 import type { ClientMessage, ObjPatch } from '@bm/protocol';
-import { type Input, type MatchState, type ObjState, type SimEvent, StoryBtn, type Tape } from '@bm/sim';
+import { type Input, type MatchState, type ObjState, type SimEvent, StoryBtn, type Tape, type Wisp } from '@bm/sim';
 import { OnlineSession } from './online-session.ts';
-import type { Aimer, InputSource, RenderState, StoryPlay } from './session.ts';
+import { type Aimer, type InputSource, type RenderState, type StoryPlay, fromWisp, lerpWisp } from './session.ts';
 import { nearest } from './story-session.ts';
 
 const other = (i: 0 | 1): 0 | 1 => (i === 0 ? 1 : 0);
@@ -34,8 +34,9 @@ export class OnlineStorySession extends OnlineSession implements StoryPlay {
   }
   /** O outro mago está nas mãos da outra pessoa. */
   get coop(): boolean { return this.latest?.story?.coop ?? false; }
-  /** Só há um mago em campo, e ele é da outra pessoa. */
-  get watching(): boolean { return !!this.latest && this.own(this.latest) < 0; }
+  /** O chefe tirou da luta o mago desta pessoa. */
+  get watching(): boolean { return this.seat === 1 && !!this.latest?.story?.duo && this.latest.story.away; }
+  get helper(): boolean { return this.seat === 1 && !!this.latest && !this.latest.story!.duo; }
   get lead(): 0 | 1 { return this.viewer; }
   get state(): MatchState { return this.seen(this.latest!); }
   hold(on: boolean): void { this.asked = false; this.away = on; if (on) this.paused = true; this.send({ t: 'busy', on }); }
@@ -45,7 +46,7 @@ export class OnlineStorySession extends OnlineSession implements StoryPlay {
   protected override who(s: MatchState): 0 | 1 { const st = s.story!; return this.seat === 0 || !st.duo || st.away ? st.lead : other(st.lead); }
   protected override own(s: MatchState): 0 | 1 | -1 { const st = s.story!; return this.seat === 1 && (!st.duo || st.away) ? -1 : this.who(s); }
   protected override ended(s: MatchState): boolean { return !!s.story!.over; }
-  protected override aimer(s: MatchState): Aimer { const me = this.who(s); return nearest(s, { me: s.mages[me], foe: s.mages[other(me)] }); }
+  protected override aimer(s: MatchState): Aimer { const me = this.who(s); return nearest(s, { me: this.helper ? fromWisp(s.mages[me], s.story!.wisp) : s.mages[me], foe: s.mages[other(me)] }); }
   /** A outra pessoa, na previsão, fica parada. Sem ela, a IA daqui decide igual à do servidor. */
   protected override pair(mine: Input, s: MatchState): [Input, Input] {
     const lead = s.mages[s.story!.lead], mate = s.mages[other(s.story!.lead)];
@@ -53,7 +54,12 @@ export class OnlineStorySession extends OnlineSession implements StoryPlay {
     return [mine, { b: this.coop ? StoryBtn.Here : 0, a: mate.aim, d: mate.ad }];
   }
   protected override compose(now: number, t: number): RenderState {
-    const rs = super.compose(now, t), auth = this.latest!.story!, st = rs.s.story!;
-    return { ...rs, s: { ...rs.s, story: { ...st, lead: this.viewer, over: auth.over, down: auth.down, coop: auth.coop } } };
+    const rs = super.compose(now, t), auth = this.latest!.story!, st = rs.s.story!, wisp = this.helper ? st.wisp : this.wispAt(now);
+    const { wisp: _, ...rest } = st; void _;
+    return { ...rs, s: { ...rs.s, story: { ...rest, ...(wisp ? { wisp } : {}), lead: this.viewer, over: auth.over, down: auth.down, coop: auth.coop } } };
+  }
+  /** A Vela da outra pessoa aparece no passado, como o rival no x1. */
+  private wispAt(now: number): Wisp | undefined {
+    const [a, b, t] = this.past(now), from = a.story?.wisp, to = b.story?.wisp; return from && to ? lerpWisp(from, to, t) : to;
   }
 }

@@ -1,4 +1,4 @@
-import { CHAPTERS, type Chapter, type DungeonId, MAGES, type MageId, forTwo } from '@bm/sim';
+import { CHAPTERS, type Chapter, type DungeonId, MAGES, type MageId } from '@bm/sim';
 import { sfx } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import { type Progress, affordable, fromCode, shelfOpen, toCode } from '../story/progress.ts';
@@ -91,7 +91,7 @@ export class ChapterMap implements Ticking {
     const run = !!c && !!p.run && p.run.dungeon === c.dungeon, done = !!c && p.done.includes(c.n);
     this.main.textContent = !c ? 'Entrar' : !open ? 'Trancado' : run ? 'Continuar da fogueira' : done ? 'Jogar de novo' : 'Começar';
     this.main.dataset['testid'] = !c ? 'enter-hall' : open ? 'story-go' : 'story-locked'; this.main.classList.toggle('trancado', !open); this.main.setAttribute('aria-disabled', String(!open));
-    this.friend.hidden = !open || !c?.dungeon || !forTwo(c.dungeon); this.anew.hidden = !run; this.scenes.hidden = !done;
+    this.friend.hidden = !open || !c?.dungeon; this.anew.hidden = !run; this.scenes.hidden = !done;
   }
   private get dungeon(): DungeonId { return CHAPTERS[this.at - 1]!.dungeon as DungeonId; }
   private go(): void {

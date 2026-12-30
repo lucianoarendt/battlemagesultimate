@@ -97,7 +97,7 @@ export class App {
     this.controls = new Controls(canvas);
     this.story = new StoryMode({
       assets, solo: this.controls.solo, show: (el, moving) => { this.screen(el); this.moving = moving ?? null; }, over: (el) => this.overlayStory(el), arena: (s, hud) => this.enterStory(s, hud),
-      crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: () => this.labelsFor(0), basics: () => this.basics(),
+      crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: (seat = 0) => this.labelsFor(seat), basics: () => this.basics(),
       roam: (act) => { this.roaming = true; this.raw = (_, a) => act(a); (document.activeElement as HTMLElement | null)?.blur(); }, stroll: () => this.controls.stroll(), okLabel: () => this.okLabel(), online: (d) => void this.create(d), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
@@ -199,7 +199,7 @@ export class App {
     const { pads, using } = this.controls, p = pads.pad(using === 'keys' ? null : using);
     return p?.ready ? glyph(p, p.profile.swap ? 1 : 0) : hasTouch() ? 'Toque' : 'Enter';
   }
-  /** Dois magos em campo, ou só um de novo. */
+  /** Dentro da dungeon, ou fora dela. */
   private crew(on: boolean): void { const c = this.controls; c.crew = on; if (!on) { c.guest = null; c.mine.clear(); } this.seatGuest(); }
   private seatGuest(): void {
     const s = this.session; if (!(s instanceof StorySession)) return;
@@ -213,7 +213,7 @@ export class App {
     const was = c.using; // responder a pergunta com o controle novo não tira o aparelho de quem já jogava
     s.paused = true; c.enabled = false; this.deaf = performance.now() + 500; this.nav.mark(false, true);
     const done = (run: () => void): void => { el.remove(); this.pausePanel = null; c.use(was); run(); s.paused = false; c.enabled = true; this.seatGuest(); };
-    const mate = MAGES[s.state.mages[s.lead === 0 ? 1 : 0].kind].name, two = h('button', { class: 'main', 'data-testid': 'guest-in', onclick: () => done(() => { c.guest = i; this.hud?.announce('Jogador 2 entrou', 'lugar', 1600); }) }, `Jogador 2, com ${mate}`);
+    const mate = s.state.story!.duo ? MAGES[s.state.mages[s.lead === 0 ? 1 : 0].kind].name : 'a Vela', two = h('button', { class: 'main', 'data-testid': 'guest-in', onclick: () => done(() => { c.guest = i; this.hud?.announce('Jogador 2 entrou', 'lugar', 1600); }) }, `Jogador 2, com ${mate}`);
     const el = h('section', { class: 'screen center shade', role: 'alertdialog' }, h('h1', {}, 'Outro controle'), h('p', { class: 'sub' }, 'Quem está com ele?'), c.guest === null ? two : null,
       h('button', { class: c.guest === null ? 'link' : 'main', 'data-back': '', 'data-testid': 'guest-me', onclick: () => done(() => { c.mine.add(i); c.use(i); }) }, 'Sou eu, só troquei de controle'));
     this.pausePanel = el; this.ui.append(el); focusMain(el); return true;

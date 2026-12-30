@@ -107,6 +107,8 @@ Uma dungeon é uma partida com o campo opcional `story` no estado; a luta online
 
 **Dois magos.** `story.lead` diz quem a primeira pessoa conduz. `engine/story/duo.ts` entrega os comandos: quem não é conduzido fica com a segunda pessoa, se ela mandar `StoryBtn.Here`, ou com a IA (`partner.ts`). O mesmo arquivo cuida de troca, queda e volta, barca e pontes. A IA não resolve passagens nem abre a couraça do chefe: isso só vale para quem joga (`handled`).
 
+**A Vela.** Com uma segunda pessoa e um mago só em campo (`!story.duo`), a entrada dela conduz `story.wisp` (`engine/story/wisp.ts`, números em `content/story/vela.ts`). Não é um mago: não tem vida, não é alvo, não abre sala nem altar e não se afasta do herói. Some quando a pessoa sai ou quando o segundo mago entra. Vale igual no mesmo computador e online.
+
 **Em dupla pela rede.** Quem abre a sala pelo mapa manda o capítulo (`plan`: dungeon, livros e fogueira, conferidos por `saneSave` e `saneBoons`). Aí a sala vira de história: `room.ts` cria um `Quest` (`apps/server/src/quest.ts`) em vez de uma luta.
 
 - **Lugares.** `inputs[0]` é a primeira pessoa e conduz `story.lead`; `inputs[1]` é a segunda, e só o servidor põe `StoryBtn.Here`. Quem cai deixa o mago com a IA. Se foi a primeira pessoa, a outra passa a ser a primeira sem trocar de mago (`sit`). Ninguém perde por queda, e o lugar vazio é de quem abrir o link.

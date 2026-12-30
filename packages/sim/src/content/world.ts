@@ -1,3 +1,4 @@
+import { WISP_SPARK } from './story/vela.ts';
 import type { ProjectileSpec, ZoneSpec } from './types.ts';
 
 /** Efeitos do cenário (dono -1 = neutro). */
@@ -11,4 +12,4 @@ export const BARREL_BOOM: ZoneSpec = {
 export const VOLCANO_ROCK: ZoneSpec = {
   type: 'zone', id: 'volcano_rock', at: 'self', radius: 44, delay: 1.3, duration: 0, damage: 16, knockback: 220,
 };
-export const WORLD_SPECS = [ALTAR_SOUL, BARREL_BOOM, VOLCANO_ROCK];
+export const WORLD_SPECS = [ALTAR_SOUL, BARREL_BOOM, VOLCANO_ROCK, WISP_SPARK];
