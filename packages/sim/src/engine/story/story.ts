@@ -56,7 +56,7 @@ const learnOn = (c: Ctx, r: RoomDef, on: NonNullable<RoomDef['learn']>['on']): v
 
 export function stepStory(c: Ctx): void {
   const st = c.s.story!, def = dungeonOf(st);
-  if (!stepDuo(c)) { if (!st.over) { st.over = 'morte'; beat(c, 'over', 0); } return; }
+  if (!stepDuo(c)) { if (!st.over) { st.over = 'morte'; st.save.fell = true; beat(c, 'over', 0); } return; }
   if (c.s.mages.some((m) => m.us) && ++st.spent >= ULT_REST) { for (const m of c.s.mages) { m.us = false; m.ud = 0; } st.spent = 0; }
   if (st.at < 0 && restful(c.s) > 0 && c.s.tick % secs(1) === 0) for (const i of [0, 1] as const) if (c.s.mages[i].hp < maxHp(c.s) / 2) healMage(c, i, restful(c.s));
   if (st.at < 0) enter(c, st, def); else fight(c, st, def.rooms[st.at]!);
@@ -76,8 +76,9 @@ function enter(c: Ctx, st: StoryState, def: DungeonDef): void {
   beat(c, 'room', at);
   learnOn(c, r, 'start');
   if (r.waves.length === 0) { st.rooms[at] = 2; return; }
+  const guard = roomShield(c.s, def.rooms.every((x, i) => !x.waves.length || st.rooms[i] === st.save.rooms[i])); // nenhuma luta vencida desde a queda
   st.at = at; st.rooms[at] = 1; delete st.fell; st.wave = 0; st.wait = secs(0.5); st.spare = spareCasts(c.s); openTurn(c, r);
-  if (roomShield(c.s)) for (const i of [0, 1] as const) if (!c.s.mages[i].dead) applyStatus(c, i, { k: 'shield', t: 20, v: roomShield(c.s) });
+  if (guard) for (const i of [0, 1] as const) if (!c.s.mages[i].dead) applyStatus(c, i, { k: 'shield', t: 20, v: guard });
   // Ninguém fica do lado de fora quando a porta fecha.
   if (st.duo) for (const i of [0, 1] as const) { const m = c.s.mages[i], o = i === 0 ? 1 : 0; if (!m.dead && !m.ghost && !inRoom(r, m.x, m.y, 4) && !c.s.mages[o].dead) beside(c, i, o); }
 }

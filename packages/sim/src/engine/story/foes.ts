@@ -20,7 +20,7 @@ import { hugFloor, hugScale, kissBear, stepHug } from './hug.ts';
 import { SPITE, beloved, captain, gallop, kissed, lidded, loose, mood, quicken, rankSpot, sideOf, snap, sour } from './perfume.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
 import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
-import { burnScale, chargeScale, handled, harvests, hurry, powerScale, preyScale, slowScale } from './gifts.ts';
+import { burnScale, chargeScale, handled, harvests, hurry, powerScale, preyScale, slowScale, thirdScale } from './gifts.ts';
 
 /** Dano na história enche a barra mais devagar: há muito mais em que bater. */
 const CHARGE = 0.3;
@@ -84,7 +84,8 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (b.status?.some((s) => s.k === 'burn')) heat(sm);
   const cold = !!b.status?.some((s) => s.k === 'chill' || s.k === 'stun'), broken = b.src >= 0 && b.dmg > 0 ? shatter(c, sm) : 1;
   const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1 || hugScale(c, sm) < 1);
-  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm), clockFloor(sm), hugFloor(sm))), b.dmg * (b.src >= WILD ? SPITE : 1) * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm) * openBack(sm) * clockScale(sm) * hugScale(c, sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
+  const third = src && b.basic && b.dmg > 0 ? thirdScale(c.s, b.src as 0 | 1, sm.id) : 1;
+  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm), clockFloor(sm), hugFloor(sm))), b.dmg * (b.src >= WILD ? SPITE : 1) * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm) * openBack(sm) * clockScale(sm) * hugScale(c, sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * third * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
   if (dmg > 0 && (held || dull || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;

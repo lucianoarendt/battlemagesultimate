@@ -1,5 +1,5 @@
 import { TICK_RATE, secs } from '../constants.ts';
-import { PROJECTILES, SUMMONS, ZONES, spec } from '../content/registry.ts';
+import { BASICS, PROJECTILES, SUMMONS, ZONES, spec } from '../content/registry.ts';
 import type { ProjectileSpec } from '../content/types.ts';
 import { TAU, angleDiff, clamp, dist2, q } from '../math.ts';
 import type { Projectile } from '../state.ts';
@@ -116,7 +116,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
     if (sm.e && sp.homing && lidded(sm)) continue; // o Coraçãozinho não estraga a surpresa
     if (sm.e && sp.id === 'kiss') dear(c, p.o);
     if (sm.e && swallow(c, sm, damage, p.o)) { finish(c, p, sp); return false; }
-    if (sm.e) strikeFoe(c, sm, { dmg: damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
+    if (sm.e) strikeFoe(c, sm, { dmg: damage, src: p.o, x: p.x - p.vx, y: p.y - p.vy, ...(BASICS.has(p.s) ? { basic: true } : {}), ...(sp.knockback ? { knock: sp.knockback } : {}), ...(sp.status ? { status: sp.status } : {}), ...(sp.lifesteal ? { steal: sp.lifesteal } : {}) });
     else sm.hp = q(sm.hp - damage);
     if (sm.e && sp.boomerang && !p.back && p.m === undefined && owns(c.s, 'ponteiro_dos_segundos')) p.w = true;
     if (!sp.pierce) { finish(c, p, sp); return false; }

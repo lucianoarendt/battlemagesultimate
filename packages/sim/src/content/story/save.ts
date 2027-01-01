@@ -20,7 +20,7 @@ export function saneSave(id: DungeonId, raw: unknown): StorySave | null {
     x, y, known: [...new Set([...d.known, ...ints(sv['known'], 4)])].sort(),
     relics: Array.isArray(sv['relics']) ? [...new Set(sv['relics'].filter((r): r is string => typeof r === 'string' && Object.hasOwn(RELICS, r)))] : [],
     rooms: rooms.map((r) => (r === 2 ? 2 : 0)), lit: ints(sv['lit'], last), gone: ints(sv['gone'], last), frag: num(sv['frag'], 999), uc: num(sv['uc'], 100),
-    ...(sv['duo'] === true && d.ally ? { duo: true } : {}),
+    ...(sv['duo'] === true && d.ally ? { duo: true } : {}), ...(sv['fell'] === true ? { fell: true } : {}),
   };
 }
 /** Só melhorias que existem, até o último nível de cada uma. */
