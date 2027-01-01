@@ -1,5 +1,7 @@
+import { type BarPose, barAt, barHand, putBarao } from '../render/barao.ts';
 import { type Cine, clamp01, mixn, rnd, span } from '../ui/cine.ts';
-import { put, scenery, wash } from './atuar.ts';
+import { FLOOR, put, scenery, wash } from './atuar.ts';
+import { shadow } from './mor-cenas.ts';
 import { type Pt, poly, ripple } from './neve.ts';
 import { write } from './parque-palco.ts';
 
@@ -72,3 +74,27 @@ export function ledger(s: Cine, o: { left: 'nomes' | 'numeros'; right: 'nomes' |
   page(o.left, -W + 14, seed, !!o.blank); page(o.right, 22, seed + 40, false); for (const [x, y, r] of [[-150, 84, 16], [120, -70, 22], [60, 90, 12]] as const) { g.save(); g.globalAlpha = 0.16; g.fillStyle = '#4a6a5c'; g.beginPath(); g.ellipse(x, y, r * 1.6, r, 0.3, 0, 7); g.fill(); g.restore(); }
   if (turn > 0 && turn < 1) { const q = o.back ? turn : 1 - turn, e = -Math.cos(q * 3.1416) * W, up = Math.sin(q * 3.1416) * 40; poly(s, [[0, -H + 12], [e, -H + 4 - up], [e, H - up], [0, H]], e > 0 ? '#f4ecd4' : '#cabd9c'); poly(s, [[e, -H + 4 - up], [e - 2, -H + 4 - up], [e - 2, H - up], [e, H - up]], '#8a7c5c'); }
 }
+
+// ---- o Barão
+/** O tamanho dele ao lado dos outros. */
+export const BZ = 0.9;
+/** Ele nunca é espelhado: `dir`, na pose, é que o vira. */
+export function baron(s: Cine, p: BarPose, x: number, y: number = FLOOR + 6, z = BZ, shade = true): void { if (shade) shadow(s, x, y + 1, 34 * z / BZ); putBarao(s.g, s.assets, p, x, y, 3, z); }
+/** Onde a mão dele está, nas medidas do panorama. */
+export const palmOf = (p: BarPose, which: 'right' | 'left', x: number, y: number = FLOOR + 6, z = BZ): Pt => { const [a, b] = barHand(p, which).at; return [x + a * 3 * z, y + b * 3 * z]; };
+/** O meio da caldeira, e cada um dos cinco encaixes. */
+export const chestOf = (p: BarPose, x: number, y: number = FLOOR + 6, z = BZ): Pt => { const [a, b] = barAt(p).chest; return [x + a * 3 * z, y + b * 3 * z]; };
+export const socket = ([x, y]: Pt, i: number, z = BZ): Pt => { const a = -Math.PI / 2 + (i / 5) * 6.2832; return [x + Math.cos(a) * 17.1 * z, y + Math.sin(a) * 17.1 * z]; };
+/** Um pedaço de sebe alto e de perto, para quem apara. */
+export function hedge(s: Cine, x: number, y: number, w: number, h: number): void { const img = s.assets.extra('cena_gram_sebe'); if (!img) return; const { g } = s; for (let q = 0; q < w; q += 108) g.drawImage(img, 112, 208, Math.min(108, w - q), 60, x + q, y - h, Math.min(108, w - q), h); g.fillStyle = '#0e2412'; g.fillRect(x - 2, y - h, 2, h); g.globalAlpha = 0.35; g.fillRect(x, y - 8, w, 8); g.globalAlpha = 1; }
+/** A calçada de pedra que dá a volta no gramado. */
+export function paving(s: Cine, y = 318): void { const { g } = s; g.fillStyle = '#5a5458'; g.fillRect(0, y - 3, 760, 90); g.fillStyle = '#9a9294'; g.fillRect(0, y, 760, 90); for (let r = 0; r < 4; r++) { const yy = y + r * (14 + r * 4), h = 12 + r * 7, w = 62 + r * 16; for (let i = -1; i < 13; i++) { const x = i * w + (r % 2) * w * 0.5; g.fillStyle = ['#a8a0a2', '#b4acac', '#9c9496'][Math.floor(rnd(r * 20 + i + 3) * 3)]!; g.fillRect(x + 1.5, yy + 1.5, w - 3, h - 2); g.fillStyle = '#c4bcba'; g.fillRect(x + 1.5, yy + 1.5, w - 3, 1.5); } } for (let i = 0; i < 60; i++) { g.fillStyle = i % 2 ? '#3f8630' : '#5aa23c'; g.fillRect(rnd(i) * 760, y - 7 + rnd(i + 9) * 4, 3, 6); } }
+/** Os cinco, cada um no gesto em que estava. */
+export const CAUGHT = [['gi_frente', 7], ['gv_senta', 0], ['gl_chapeu', 0], ['gc_cha', 2], ['ga_maco', 0]] as const;
+/** Um mago que perde a cor de baixo para cima. `q` é quanto já perdeu; `top` faz a cor sair por cima. */
+export function drained(s: Cine, id: string, f: number, x: number, y: number, k: number, q: number): void { const { g } = s, H = 220 * k; put(s, id, f, x, y, { k }); if (q <= 0) return; g.save(); g.beginPath(); g.rect(x - 130 * k, y + 14 * k - (H + 14 * k) * clamp01(q), 260 * k, (H + 14 * k) * clamp01(q)); g.clip(); put(s, id, f, x, y, { k, tint: '#8c8c94', tk: 0.12, gray: 1 }); g.restore(); }
+/** As cinco partes na grama: de frente, um aro de luz com o mago dentro. */
+export const RING: readonly Pt[] = [[262, 284], [596, 304], [530, 362], [214, 364], [120, 312]];
+export function piece(s: Cine, t: number, i: number, x: number, y: number, o: { k?: number; gray?: number; a?: number } = {}): void { const { g } = s, { k = 1, gray = 0, a = 1 } = o, r = 30 * k, [id, f] = CAUGHT[i]!; s.glow(x, y - r, r * 2.1 + Math.sin(t * 3 + i) * 3, FIVE[i]!, 0.6 * a * (1 - gray * 0.6)); g.save(); g.globalAlpha = a; g.fillStyle = '#14121c'; g.beginPath(); g.arc(x, y - r, r, 0, 7); g.fill(); g.globalAlpha = a * 0.3 * (1 - gray * 0.7); g.fillStyle = FIVE[i]!; g.fill(); g.globalAlpha = a; g.clip(); drained(s, id, f, x, y - 2 * k, 0.34 * k, gray); g.restore(); g.save(); g.globalAlpha = a; g.strokeStyle = gray > 0.7 ? '#9a9aa4' : FIVE[i]!; g.lineWidth = 3 * k; g.beginPath(); g.arc(x, y - r, r, 0, 7); g.stroke(); g.restore(); }
+/** Um cano que corre por pontos, com uma luz dentro em `q` (negativo: apagado). */
+export function pipeline(s: Cine, pts: readonly Pt[], c: string, q: number, w = 9): void { const { g } = s; g.save(); g.lineJoin = g.lineCap = 'round'; for (const [d, v] of [[w + 4, '#120c0a'], [w, '#8a5420'], [w * 0.4, '#d9a23a']] as const) { g.strokeStyle = v; g.lineWidth = d; g.beginPath(); pts.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); } g.restore(); if (q < 0) return; const len = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1])), all = len.reduce((a, b) => a + b, 0); for (let n = 0; n < 7; n++) { let d = (q - n * 0.035) * all; if (d < 0 || d > all) continue; let i = 0; while (d > len[i]! && i < len.length - 1) d -= len[i++]!; const k = d / len[i]!; s.glow(mixn(pts[i]![0], pts[i + 1]![0], k), mixn(pts[i]![1], pts[i + 1]![1], k), (18 - n * 2) * (w / 9), c, 0.9); } }

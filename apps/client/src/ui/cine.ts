@@ -25,6 +25,8 @@ export interface Shot {
   lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice, unnamed?: string])[];
   cues?: readonly (readonly [at: number, run: () => void])[];
   title?: Title;
+  /** Tela de outro tamanho, em pontos, inteira e sem as tarjas: é como a imagem de 2017 aparece ponto por ponto. */
+  size?: readonly [w: number, h: number];
   fadeIn?: number; fadeOut?: number;
 }
 interface Puppet { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number }
@@ -63,7 +65,7 @@ export class Cine {
   private readonly shots: readonly Shot[];
   private readonly onEnd: () => void;
   private readonly fit: () => void;
-  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private mark: HTMLElement | undefined;
+  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private sized = false; private mark: HTMLElement | undefined;
 
   /** `name`: em dupla, é o de quem joga com o Necromante. */
   constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void, name = settings.name) {
@@ -105,8 +107,14 @@ export class Cine {
     this.titled = on; this.card.className = `letreiro ${l?.place ?? 'centro'} ${on ? 'on' : ''}`;
     if (on && l) { this.card.style.setProperty('--c', l.color ?? '#b9a6ff'); this.card.replaceChildren(...(l.kicker ? [h('span', {}, l.kicker)] : []), h('strong', {}, l.name), ...(l.sub ? [h('em', {}, l.sub)] : [])); }
   }
+  /** Troca a tela quando o plano pede outro tamanho, e devolve a de sempre depois. */
+  private room(size: Shot['size']): void {
+    if (size ? this.W === size[0] && this.H === size[1] : !this.sized) return;
+    this.sized = !!size; if (size) { this.canvas.width = this.W = size[0]; this.canvas.height = this.H = size[1]; } else this.fit();
+    this.canvas.style.objectFit = size ? 'contain' : ''; this.el.classList.toggle('inteira', !!size);
+  }
   private paint(s: Shot): void {
-    const { g, W, H } = this;
+    this.room(s.size); const { g, W, H } = this;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#040309'; g.fillRect(0, 0, W, H);
     g.save(); if (this.jolt > 0 && settings.shake && !calm()) g.translate(Math.round(Math.sin(this.t * 83) * this.jolt ** 2 * 9), Math.round(Math.cos(this.t * 71) * this.jolt ** 2 * 7));
     s.draw(this, this.t); g.restore();

@@ -4,7 +4,7 @@ import { type Img, type RGBA, type Ramp, hex, ramp } from './raster.ts';
 
 /** Os detalhes do Gramado, de perto: a máscara, o pedaço do queixo, a palma, os pés e o botão. */
 const BRONZE = ramp('#3c2410', '#7a4c1e', '#b67e34', '#e4b45a', '#fff0a8'), GLOVE = ramp('#121118', '#24232e', '#3b3a48', '#5a5a6c'), COAT = ramp('#1c0509', '#3f0c13', '#6b151c', '#96262a'), BONE = ramp('#5f544f', '#a39686', '#dccfb8', '#fff6e2');
-const FOOT = ramp('#6f5a63', '#b6a0a2', '#ead9d2', '#ffffff'), BOOT = ramp('#1a1418', '#43343a', '#6d5653', '#a18776'), BARE = ramp('#7a6068', '#c0a4a2', '#efdcd0', '#fffaf4'), LINEN = ramp('#7c7480', '#b4abb0', '#e4dcd6', '#ffffff');
+const FOOT = ramp('#6f5a63', '#b6a0a2', '#ead9d2', '#ffffff'), BOOT = ramp('#1a1418', '#43343a', '#6d5653', '#a18776'), SKIN = ramp('#7a6068', '#c0a4a2', '#efdcd0', '#fffaf4'), LINEN = ramp('#7c7480', '#b4abb0', '#e4dcd6', '#ffffff');
 type V = readonly [number, number];
 const shade = (r: Ramp, v: number): RGBA => r[Math.max(0, Math.min(r.length - 1, Math.round(v)))]!;
 /** Por onde o bronze parte: da marca do polegar até a testa. */
@@ -44,8 +44,8 @@ function palm(l: Img, f: number, front: boolean): void {
   piece(l, (q) => q.limb(-140, 38, -66, 16, 27, 22, COAT)); piece(l, (q) => { q.poly([[-76, -8], [-62, -12], [-56, 30], [-70, 36]], LEATHER[1]!); }); piece(l, (q) => { q.limb(-58, 12, -30, 10, 18, 19, GLOVE); q.ball(-4, 10, 36, 19, GLOVE, 0.1); q.ball(-2, 4, 26, 10, GLOVE, 0.34); });
   if (!f) for (let i = 2; i >= 0; i--) digit(l, [[26, 6 + i * 5], [46, 8 + i * 4], [66 - i * 5, 4 + i * 4 - (i === 0 ? 4 : 0)]], 8 - i * 0.4, GLOVE);
 }
-/** A mão dele, sem luva, que encosta no rosto ou estende o botão: vem da direita. 0 aberta com a palma para cima, 1 com os dedos fechados. */
-function bareHand(l: Img, f: number): void { piece(l, (q) => q.limb(130, 34, 70, 14, 24, 20, LINEN)); piece(l, (q) => q.limb(76, 16, 64, 12, 21, 20, ramp('#561722', '#8a2a32', '#bc5448'))); piece(l, (q) => { q.limb(58, 12, 30, 8, 16, 16, BARE); q.ball(8, 8, 30, 15, BARE, 0.14); }); if (!f) for (let i = 2; i >= 0; i--) digit(l, [[-16, 4 + i * 5], [-36, 7 + i * 4], [-54 + i * 5, 2 + i * 5]], 6.4, BARE); else for (let i = 0; i < 3; i++) digit(l, [[-16, 6 + i * 5], [-32, -2 + i * 5], [-14, -12 + i * 6]], 6.4, BARE); digit(l, [[26, -2], [14, -18], [0, f ? -16 : -26]], 7, BARE); }
+/** A mão dele, sem luva, que encosta no rosto ou estende o botão: vem da direita. 0 aberta com a palma para cima, 1 com os dedos fechados; 2 e 3, as mesmas de luva e casaco. */
+function bareHand(l: Img, k: number): void { const f = k % 2, BARE = k > 1 ? ramp('#57505a', '#9c9298', '#d8cec8', '#fffaf0') : SKIN; piece(l, (q) => q.limb(130, 34, 70, 14, 24, 20, k > 1 ? ramp('#0b0910', '#191520', '#292331', '#40374a') : LINEN)); piece(l, (q) => q.limb(76, 16, 64, 12, 21, 20, ramp('#561722', '#8a2a32', '#bc5448'))); piece(l, (q) => { q.limb(58, 12, 30, 8, 16, 16, BARE); q.ball(8, 8, 30, 15, BARE, 0.14); }); if (!f) for (let i = 2; i >= 0; i--) digit(l, [[-16, 4 + i * 5], [-36, 7 + i * 4], [-54 + i * 5, 2 + i * 5]], 6.4, BARE); else for (let i = 0; i < 3; i++) digit(l, [[-16, 6 + i * 5], [-32, -2 + i * 5], [-14, -12 + i * 6]], 6.4, BARE); digit(l, [[26, -2], [14, -18], [0, f ? -16 : -26]], 7, BARE); }
 /** Os pés do Necromante entrando nos sapatos, sem ele se abaixar: 0 fora, 1 um dentro, 2 os dois. */
 function feet(l: Img, f: number): void {
   const shoe = (x: number, full: boolean): void => { if (!full) piece(l, (q) => q.ball(x - 12, -25, 15, 5, ramp('#0c080a', '#1a1014', '#2a1a1e'))); piece(l, (q) => { q.poly([[x - 28, -25], [x + 4, -24], [x + 18, -15], [x + 42, -11], [x + 46, 0], [x - 29, 0]], (px, py) => BOOT[py > -6 ? 1 : px < x - 8 ? 3 : 2]!); q.rect(x - 29, -3, 75, 5, BOOT[0]!); }); for (let i = 0; i < 3; i++) l.line(x + 6 + i * 8, -21 + i * 4, x + 1 + i * 8, -12 + i * 2, LEATHER[3]!, 2); };
@@ -61,6 +61,6 @@ function score(l: Img): void { const P = ramp('#b89a6c', '#dcc69a', '#f2e6c8', '
 export const LAWN_CLOSE: Record<string, PropSprite> = {
   mascara_perto: set(112, 140, 56, 124, 4, mask, 3), caco_perto: set(104, 68, 52, 36, 2, shard, 3),
   pinca: set(190, 110, 50, 34, 2, (l, f) => pinch(l, f, false), 3), pinca_frente: set(100, 90, 20, 44, 2, (l, f) => pinch(l, f, true), 3),
-  palma: set(220, 90, 142, 36, 3, (l, f) => palm(l, f, false), 3), palma_frente: set(124, 90, 46, 46, 3, (l, f) => palm(l, f, true), 3), mao_tales: set(210, 90, 66, 42, 2, bareHand, 3),
+  palma: set(220, 90, 142, 36, 3, (l, f) => palm(l, f, false), 3), palma_frente: set(124, 90, 46, 46, 3, (l, f) => palm(l, f, true), 3), mao_tales: set(210, 90, 66, 42, 4, bareHand, 3),
   pes_sapatos: set(224, 124, 106, 118, 3, feet, 3), botao_perto: set(44, 44, 22, 22, 2, button, 3), placar_perto: set(228, 128, 114, 64, 1, score, 3),
 };
