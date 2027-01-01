@@ -6,7 +6,7 @@ import { shade } from './mor-cenas.ts';
 import { priced, valley, vigil } from './vale-cenas.ts';
 
 /** Folhas que as cenas da Cripta usam, além das que o jogo já abriu. */
-export const NIGHT = ['cena_noite_ceu', 'cena_noite_longe', 'cena_noite_perto', 'cena_noite_frente', 'foes', 'posters'] as const;
+export const NIGHT = ['cena_noite_ceu', 'cena_noite_longe', 'cena_noite_perto', 'cena_noite_frente', 'foes', 'posters_cripta'] as const;
 export const DAWN = ['cena_aurora_ceu', 'cena_aurora_longe', 'cena_aurora_mata', 'cena_aurora_penhasco'] as const;
 
 /** Panorama com paralaxe: `k` é o quanto a câmera já andou. */

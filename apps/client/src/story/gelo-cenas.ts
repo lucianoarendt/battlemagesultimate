@@ -10,8 +10,8 @@ import { cracks, cut, flakes, hall, look, poly, prop, ripple } from './neve.ts';
 import { NIVEA_SHOTS, cased } from './nivea-cenas.ts';
 
 /** Folhas das cenas das Ruínas: as da chegada, e as que podem vir baixando durante o jogo. */
-export const SHORE = ['cena_gelo_ceu', 'cena_gelo', 'cena_gelo_obra', 'foes', 'posters', 'ice_masmorra_gelo'] as const;
-export const FROST = ['cena_gelo_sala', 'cena_gelo_fundo', 'cena_torre_ceu', 'cena_torre'] as const;
+export const SHORE = ['cena_gelo_ceu', 'cena_gelo', 'cena_gelo_obra', 'foes', 'posters_ruinas', 'ice_masmorra_gelo'] as const;
+export const FROST = ['cena_gelo_sala', 'cena_gelo_fundo', 'cena_torre_ceu', 'cena_torre', 'posters', 'posters_navio', 'posters_mor'] as const;
 
 /** Notas de assobio: três sobem e a última desafina. */
 function whistle(s: Cine, t: number, x: number, y: number): void { for (let i = 0; i < 4; i++) { const q = t - i * 0.34; if (q <= 0 || q > 1.3) continue; const nx = x + 16 + q * 34 + i * 5, ny = y - q * 34 - [0, 10, 18, 4][i]! + Math.sin(q * 7) * 3, a = Math.min(1, (1.3 - q) * 2); s.dot(nx, ny, 5, '#d8f5fd', a); s.dot(nx + 2.5, ny - 6, 2, '#d8f5fd', a); s.dot(nx + 2.5, ny - 10, 2, '#d8f5fd', a); } }

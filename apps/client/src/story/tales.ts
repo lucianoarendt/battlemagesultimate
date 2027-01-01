@@ -1,4 +1,5 @@
-import type { DungeonId } from '@bm/sim';
+import { DUNGEONS, type DungeonId, MAPS, dungeonMap } from '@bm/sim';
+import { mageSheets } from '../render/assets.ts';
 import type { Shot } from '../ui/cine.ts';
 import type { Voice } from '../ui/voices.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
@@ -229,7 +230,7 @@ export const TALES: Record<DungeonId, Tale> = {
   },
   parque: {
     cut: 'parque2:',
-    entering: 'Atravessando a rua dos sorrisos…', first: ['foes', 'posters', 'ursao', ...TOWN], later: FAIR.filter((n) => n.startsWith('cena_')), scenes: PARQUE, boss: { name: 'O Ursão', music: 6 },
+    entering: 'Atravessando a rua dos sorrisos…', first: ['ursao', ...TOWN], later: FAIR.filter((n) => n.startsWith('cena_')), scenes: PARQUE, boss: { name: 'O Ursão', music: 6 },
     givers: { offer: 'Três frascos se abrem, e cada um guarda uma voz. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do frasco para levá-lo', wait: 'Os frascos esperam' },
     rescue: 'O Beijo da Amora faz o guarda abrir a porta, mas só pega em quem parou de sorrir.', half: 'Ele parou de sorrir. Quando ele se curvar, use o Beijo da Amora no peito dele.', bridge: 'A pontezinha desceu', away: '',
     souls: ['A Companhia engarrafa o que cada um sentia e vende de volta, em doses de uma hora.'],
@@ -277,3 +278,11 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar no portão do Parque', fallen: 'Alguém sorriu para você e passou por cima.',
   },
 };
+
+/** Os magos que entram em campo ou em cena no capítulo. */
+const castOf = (id: DungeonId): string[] => { const { hero, ally, escort } = DUNGEONS[id]; return [...mageSheets([hero, ...(ally ? [ally] : []), ...(escort ? [escort] : [])]), ...(ally === 'nivea' ? ['mage_nivea_brava'] : [])]; };
+const groundSheets = (id: DungeonId): string[] => { const map = dungeonMap(id); return [`ground_${map}`, ...(MAPS[map].mechanics.some((m) => m.type === 'tide') ? [`tide_${map}`] : []), ...(id === 'ruinas' || id === 'torre' ? [`ice_${map}`] : [])]; };
+/** O que precisa estar pronto antes de o capítulo começar. */
+export const openingSheets = (id: DungeonId): string[] => [...new Set([...castOf(id), ...groundSheets(id), 'foes', 'relics', ...TALES[id].first])];
+/** Tudo o que o capítulo usa. O resto pode sair da memória. */
+export const sheetsFor = (id: DungeonId): string[] => [...new Set([...openingSheets(id), ...TALES[id].later])];

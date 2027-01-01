@@ -135,8 +135,14 @@ export class Scene {
     this.session = session; this.map = null; muffle(false); this.ps.hold(false); this.coming = null; this.ps.clear(); this.cam.reset();
     this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null; this.face[0] = this.face[1] = null; this.born.clear();
     this.cam.wide = 0; this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
-    this.resize();
+    this.resize(); this.heat();
   }
+  /** Abre, aos poucos, as folhas de quem está em campo. */
+  heat(): void { this.cold = this.session ? this.assets.cast() : []; }
+  /** Folhas que ainda não foram pintadas nesta luta. */
+  private cold: HTMLImageElement[] = [];
+  /** O navegador só abre uma imagem de verdade na primeira vez que a pinta, e isso trava um quadro. Aqui é um ponto de cada folha, uma por quadro, ainda na contagem e debaixo do chão. */
+  private warm(g: G): void { const img = this.cold.pop(); if (img) g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); }
 
   /** A arena é pintada na resolução do pixel art. Quem amplia é o navegador, que faz isso por muito menos do que um segundo desenho em tela cheia. */
   private resize(): void {
@@ -172,6 +178,7 @@ export class Scene {
     const g = this.g, { cam } = this;
     g.imageSmoothingEnabled = false;
     g.setTransform(1, 0, 0, 1, 0, 0);
+    this.warm(g);
     g.fillStyle = inFactory(s.map, cam.y + cam.h) ? '#1d1a20' : MAP_LOOKS[s.map].back; g.fillRect(0, 0, cam.w, cam.h);
     g.translate(-cam.ox, -cam.oy);
     this.drawGround(g, rs);

@@ -1,4 +1,4 @@
-import { TILE, CHAPTERS, DUNGEONS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
+import { TILE, CHAPTERS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
 import { playMusic } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import type { InputSource } from '../game/session.ts';
@@ -6,6 +6,7 @@ import { StorySession } from '../game/story-session.ts';
 import type { UiAct } from '../input/pads.ts';
 import type { Assets } from '../render/assets.ts';
 import { settings } from '../settings.ts';
+import { BACKDROPS } from '../ui/backdrop.ts';
 import { ChapterMap, HALL_STOP } from '../ui/chapter-map.ts';
 import { Cine } from '../ui/cine.ts';
 import { h } from '../ui/dom.ts';
@@ -15,7 +16,7 @@ import { HALL_SHEETS, Santuario } from '../ui/santuario.ts';
 import { StoryHud } from '../ui/story-hud.ts';
 import { chapterEnd, fallen, letterPanel } from '../ui/story-screens.ts';
 import { PLAN, packed, progress, saveProgress } from './progress.ts';
-import { MOMENTS, type Moment, type Said, TALES, type Tale } from './tales.ts';
+import { MOMENTS, type Moment, type Said, TALES, type Tale, openingSheets, sheetsFor } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -72,7 +73,7 @@ export class StoryMode {
   /** A biblioteca. Entra-se pela porta, e dela se volta ao mapa. */
   private async sanctuary(): Promise<void> {
     this.stop(); this.host.leave(); const { host } = this, { ticket } = this, { assets } = host;
-    if (HALL_SHEETS.some((n) => !assets.extra(n)) || !assets.mage('necromante')) { host.show(waiting('Abrindo o Santuário…', () => this.map(HALL_STOP))); await assets.ready(HALL_SHEETS); while (!assets.mage('necromante')) await new Promise((r) => setTimeout(r, 40)); }
+    const need = [...HALL_SHEETS, 'mage_necromante']; if (!assets.has(need)) { host.show(waiting('Abrindo o Santuário…', () => this.map(HALL_STOP))); if (!await assets.ready(need)) return; }
     if (ticket !== this.ticket) return;
     const hall = new Santuario({ assets, get: () => progress, save: (p) => saveProgress(p), stroll: () => host.stroll(), okLabel: () => host.okLabel(), leave: () => this.map(HALL_STOP), read: (shelf) => {
       hall.reading = true;
@@ -84,7 +85,7 @@ export class StoryMode {
   /** Todas as cenas do capítulo em sequência, para quem já o terminou. */
   private async reel(): Promise<void> {
     if (!await this.fetch()) return;
-    await this.host.assets.ready([...this.tale.later]);
+    if (!await this.host.assets.ready(this.tale.later)) return;
     this.host.show(h('section', { class: 'screen' })); playMusic(MAPS[dungeonMap(this.dungeon)].music);
     const next = (left: readonly Moment[]): void => { const [id, ...rest] = left; if (id) this.play(id, () => next(rest)); else { playMusic(0); this.map(); } };
     next(MOMENTS);
@@ -102,13 +103,10 @@ export class StoryMode {
   }
   /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
   private async fetch(): Promise<boolean> {
-    const { assets } = this.host, def = DUNGEONS[this.dungeon], ticket = ++this.ticket, who = [def.hero, ...(def.ally ? [def.ally] : []), ...(def.escort ? [def.escort] : [])], { tale } = this;
+    const { assets } = this.host, ticket = ++this.ticket, { tale } = this;
     this.host.show(waiting(tale.entering, () => this.map()));
-    for (const m of who) { assets.mage(m); assets.giant(m); }
-    if (def.ally === 'nivea') assets.mage('nivea_brava');
-    await assets.ready([...tale.first, 'foes', 'relics', `ground_${dungeonMap(this.dungeon)}`]);
-    while (who.some((m) => !assets.mage(m))) await new Promise((r) => setTimeout(r, 40));
-    return ticket === this.ticket;
+    assets.keep([...sheetsFor(this.dungeon), ...BACKDROPS]); // as do capítulo anterior saem da memória
+    return await assets.ready(openingSheets(this.dungeon)) && ticket === this.ticket;
   }
 
   private start(save?: StorySave): void {

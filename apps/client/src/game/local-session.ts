@@ -9,6 +9,8 @@ export class LocalSession implements Session {
   private readonly side: 0 | 1 | null;
   readonly state: MatchState;
   paused = false;
+  /** Parada até as folhas de desenho chegarem. */
+  held = false;
   private prev: MatchState;
   private readonly seen: LastSeen;
   private readonly sources: [InputSource, InputSource];
@@ -33,7 +35,7 @@ export class LocalSession implements Session {
   frame(now: number): RenderState {
     const dt = Math.min(0.25, (now - (this.last || now)) / 1000);
     this.last = now;
-    if (!this.paused) this.acc += dt * TICK_RATE;
+    if (!this.paused && !this.held) this.acc += dt * TICK_RATE;
     while (this.acc >= 1) {
       this.acc--;
       this.prev = cloneState(this.state);

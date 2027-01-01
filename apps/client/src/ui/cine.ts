@@ -118,24 +118,24 @@ export class Cine {
   /** Camada de panorama. `x` em pontos do desenho; o pé dela encosta no pé da tela. */
   layer(name: string, x: number, y = 0): void { const img = this.assets.extra(`cena_${name}`); if (img) this.g.drawImage(img, Math.round(-Math.max(0, Math.min(PAN_W - this.W, x))), Math.round(this.H - PAN_H + y)); }
   sprite(sheet: string, m: SpriteMeta | undefined, f: number, x: number, y: number, o: { k?: number; flip?: boolean; tint?: string; tk?: number; alpha?: number; /** Tira a cor, de 0 a 1. */ gray?: number } = {}): void {
-    const img = sheet === 'props' ? this.assets.props : this.assets.extra(sheet); if (!img || !m) return;
+    const img = sheet === 'props' ? this.assets.props : this.assets.extra(m?.s ?? sheet); if (!img || !m) return;
     this.stamp(img, m.x + (Math.floor(f) % m.n) * m.w, m.y, m.w, m.h, m.ax, m.ay, x, y, o);
   }
   foe(name: string, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] = {}): void { this.sprite('foes', FOES[name], f, x, y, o); }
   /** O Lenhador-Mor em pose: `k` 1 no tamanho da luta, 2 em close. `tk` escurece ou clareia o corpo inteiro. */
-  mor(p: Pose, x: number, y: number, o: Puppet = {}, inside?: () => void): void { this.puppet((c, sheet) => drawMor(c, sheet, p, inside), x, y, o); }
+  mor(p: Pose, x: number, y: number, o: Puppet = {}, inside?: () => void): void { this.puppet((c, sheet) => drawMor(c, sheet, p, inside), x, y, o, 'mor_tronco'); }
   /** A Bigorna em pose, nas mesmas medidas. */
-  anvil(p: AnvilPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawAnvil(c, sheet, p), x, y, o); }
+  anvil(p: AnvilPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawAnvil(c, sheet, p), x, y, o, 'big_corpo'); }
   /** O Quebra-Gelo em pose, com a linha da água em `y`. */
-  ship(p: ShipPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawShip(c, sheet, p), x, y, o); }
+  ship(p: ShipPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawShip(c, sheet, p), x, y, o, 'nau_proa'); }
   /** O Dínamo em pose, com as rodas em `y`. */
-  dynamo(p: DynPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawDynamo(c, sheet, p), x, y, o); }
+  dynamo(p: DynPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawDynamo(c, sheet, p), x, y, o, 'din_estator'); }
   /** O Cronômetro em pose, com os pés em `y`. */
-  chrono(p: CroPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawChrono(c, sheet, p), x, y, o); }
+  chrono(p: CroPose, x: number, y: number, o: Puppet = {}): void { this.puppet((c, sheet) => drawChrono(c, sheet, p), x, y, o, 'cro_corpo'); }
   /** O Ursão em pose, com o chão em `y`. `arms` tira os braços; `hide`, na pose, tira o resto. */
-  bear(p: UrsPose, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number; arms?: 'todos' | 'nenhum' } = {}): void { const img = this.assets.extra('ursao'); if (img) this.puppet((c) => drawUrsao(c, { img, meta: ATLAS.ursao, k: 1 }, p, o.arms), x, y, o, img); }
-  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number }, own?: HTMLImageElement): void {
-    const { g, tmp } = this, k = o.k ?? 1, img = own ?? this.assets.extra(k === 2 ? 'posters' : 'foes'); if (!img) return;
+  bear(p: UrsPose, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number; arms?: 'todos' | 'nenhum' } = {}): void { const img = this.assets.extra('ursao'); if (img) this.puppet((c) => drawUrsao(c, { img, meta: ATLAS.ursao, k: 1 }, p, o.arms), x, y, o, '', img); }
+  private puppet(draw: (c: G, sheet: Sheet) => void, x: number, y: number, o: Omit<Puppet, 'k'> & { k?: number }, body: string, own?: HTMLImageElement): void {
+    const { g, tmp } = this, k = o.k ?? 1, img = own ?? this.assets.extra(k === 2 ? POSTERS[body]!.s! : 'foes'); if (!img) return;
     const sheet = { img, meta: k === 2 ? POSTERS : FOES, k }, on = (c: G): void => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(o.flip ? -k : k, k); draw(c, sheet); c.restore(); };
     if (!o.tint) { on(g); return; }
     if (tmp.width < this.W || tmp.height < this.H) { tmp.width = Math.max(tmp.width, this.W); tmp.height = Math.max(tmp.height, this.H); }

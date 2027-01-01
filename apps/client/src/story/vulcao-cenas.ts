@@ -10,8 +10,8 @@ import { eyes, mageCard } from './mage-card.ts';
 import { FIRE, embers, shade } from './mor-cenas.ts';
 
 /** Folhas das cenas do Vulcão: as da chegada, e as que podem vir baixando durante o jogo. */
-export const ASH = ['cena_vila_ceu', 'cena_vila', 'cena_vila_lava', 'cena_rio_ceu', 'cena_rio', 'foes', 'posters'] as const;
-export const FORGE = ['cena_forja', 'cena_fuligem_ceu', 'cena_chamines', 'cena_gelo_ceu', 'cena_gelo'] as const;
+export const ASH = ['cena_vila_ceu', 'cena_vila', 'cena_vila_lava', 'foes'] as const;
+export const FORGE = ['cena_forja', 'cena_fuligem_ceu', 'cena_chamines', 'cena_gelo_ceu', 'cena_gelo', 'posters', 'posters_vulcao', 'posters_bigorna'] as const;
 
 const WINDOWS = ATLAS.windows as [number, number, number, number, number][];
 /** A vila vista de longe. `lit(i)` diz quanto a casa `i` está acesa. */

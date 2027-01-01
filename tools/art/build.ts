@@ -27,6 +27,7 @@ import { ICON, buildAppIcon, buildFavicon, buildIcons } from './icons.ts';
 import { MAGE_ART } from './mages/index.ts';
 import { AIM_OFFSETS, AIM_STEP, YAW } from './aim.ts';
 import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
+import { clockPage, posterPage } from './pages.ts';
 import { AIMED_ANIMS, ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, TURNED_ANIMS, pose } from './pose.ts';
 import { PROPS, type PropSprite } from './props.ts';
 import { bookcases, covers, hall } from './library.ts';
@@ -68,9 +69,12 @@ for (const [id, name, mad] of [...MAGE_IDS.map((m) => [m, m, 0] as const), ...MO
   big.save(`${OUT}/big_${id}.png`);
 }
 
+/** Lado máximo de uma folha: todo celular aceita. */
+const TALLEST = 4096;
+type Meta = Record<string, { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number; /** A folha, quando o conjunto se divide em várias. */ s?: string }>;
 /** Empacota em prateleiras. */
-function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<string, { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number }> {
-  const meta: ReturnType<typeof pack> = {};
+function pack(set: Record<string, PropSprite>, file: string, W = 1024): Meta {
+  const meta: Meta = {};
   const items = Object.entries(set).sort((a, b) => b[1].frames[0]!.h - a[1].frames[0]!.h);
   let x = 0, y = 0, shelf = 0;
   for (const [name, s] of items) {
@@ -80,13 +84,21 @@ function pack(set: Record<string, PropSprite>, file: string, W = 1024): Record<s
     meta[name] = { x, y, w, h, ax: s.ax, ay: s.ay, n: s.frames.length };
     x += full; shelf = Math.max(shelf, h);
   }
+  if (y + shelf > TALLEST) throw new Error(`${file}: ${y + shelf} px de altura, e há celular que só aceita ${TALLEST}. Divida em folhas, em tools/art/pages.ts`);
   const img = new Img(W, y + shelf);
   for (const [name, s] of items) s.frames.forEach((f, k) => img.blit(f, meta[name]!.x + k * f.w, meta[name]!.y));
   img.save(`${OUT}/${file}.png`);
   return meta;
 }
+/** Empacota em várias folhas; cada desenho leva o nome da sua. */
+function packPages(set: Record<string, PropSprite>, pageOf: (name: string) => string, W: number): Meta {
+  const pages = new Map<string, Record<string, PropSprite>>(), all: Meta = {};
+  for (const [name, s] of Object.entries(set)) { const p = pageOf(name); pages.set(p, { ...pages.get(p), [name]: s }); }
+  for (const [page, some] of pages) for (const [name, m] of Object.entries(pack(some, page, W))) all[name] = { ...m, s: page };
+  return Object.fromEntries(Object.keys(set).map((name) => [name, all[name]!]));
+}
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES, ...guardSheet(1) }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = pack({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, 'posters', 2048), relogio = pack(CLOCK_CAST, 'relogio', 2048), parque = pack(PARK_CAST, 'parque', 2048), tempestade = pack(TOWER_CAST, 'tempestade', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES, ...guardSheet(1) }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = packPages({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, posterPage, 2048), relogio = packPages(CLOCK_CAST, clockPage, 2048), parque = pack(PARK_CAST, 'parque', 2048), tempestade = pack(TOWER_CAST, 'tempestade', 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, id === 'roberson' ? 1900 : 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
