@@ -200,6 +200,14 @@ export function ultSky(st: Stage): boolean {
   return any;
 }
 
+/** A geada que fecha a borda da tela. Não se mexe, então é pintada uma vez por tamanho de vista. */
+const rim = document.createElement('canvas'); rim.width = 0;
+function frost(w: number, h: number): HTMLCanvasElement {
+  if (rim.width === w && rim.height === h) return rim;
+  rim.width = w; rim.height = h; const g = rim.getContext('2d')!, edge = g.createRadialGradient(w / 2, h / 2, h * 0.42, w / 2, h / 2, w * 0.6); edge.addColorStop(0, '#eefaff00'); edge.addColorStop(1, '#eefaffcc');
+  g.fillStyle = edge; g.fillRect(0, 0, w, h); return rim;
+}
+
 /** Neve ao vento, na frente de tudo e já sem sombra. Rala perto dos magos, para ninguém sumir nela. */
 export function ultFront(st: Stage): void {
   const { g, cam, clock, s } = st;
@@ -216,8 +224,7 @@ export function ultFront(st: Stage): void {
       if (a <= 0.02) continue;
       if (i % 3 === 1) { const len = 14 + pick(i, 4) * 34; g.globalAlpha = a * (0.3 + pick(i, 5) * 0.4); g.lineWidth = i % 2 ? 1 : 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - c * len, y - q * len); g.stroke(); } else { const r = big ? 5 : i % 2 ? 3 : 2; g.globalAlpha = a * 0.9; g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y), r, r); if (big) { g.fillRect(Math.round(x) + 1, Math.round(y) - 1, r - 2, r + 2); g.fillRect(Math.round(x) - 1, Math.round(y) + 1, r + 2, r - 2); } }
     }
-    const edge = g.createRadialGradient(cam.x + cam.w / 2, cam.y + cam.h / 2, cam.h * 0.42, cam.x + cam.w / 2, cam.y + cam.h / 2, cam.w * 0.6); edge.addColorStop(0, '#eefaff00'); edge.addColorStop(1, '#eefaffcc'); // a geada fecha a borda da tela
-    g.globalAlpha = 0.55 * k; g.fillStyle = edge; g.fillRect(cam.x - 20, cam.y - 20, cam.w + 40, cam.h + 40); g.globalAlpha = 1; g.lineCap = 'butt';
+    g.globalAlpha = 0.55 * k; g.drawImage(frost(cam.w, cam.h), cam.ox, cam.oy); g.globalAlpha = 1; g.lineCap = 'butt';
   });
 }
 

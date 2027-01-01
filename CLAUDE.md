@@ -13,11 +13,13 @@ Duelo 1v1 de magos, online, no navegador. Interface, docs e commits em portuguê
 - `npx tsx tools/ults.ts [pasta] [magos]`: regrava os GIFs das supremas em `docs/capturas/supremas`. Com `FOLHA=1`, uma folha de quadros por mago e arena, para conferir. `GOLPE=1` grava a habilidade 1 (0 a 3) em vez da suprema; `RIVAL=1`, a tela do rival.
 - `npx tsx tools/listen.ts <pasta>`: confere a música com a partitura, mede e grava WAV e espectrograma.
 - `npx tsx tools/shots.ts <pasta>`: capturas de menu, seleção, animações, celular e arenas (com o dev de pé). Mudou visual? Olhe as imagens.
+- `npx tsx tools/shots-celular.ts <pasta> [largura] [altura]`: as telas no celular, de toque e deitado (com o dev de pé).
 - `npx tsx tools/shots-pads.ts <pasta>`: capturas das telas de controle, com aparelhos simulados (`e2e/fake-pads.ts`).
 - `npx tsx tools/basicos.ts [lutas]`: compara os ataques básicos com mira de gente, a 150, 300 e 450 px.
 - `npx tsx tools/barra.ts [partidas] [nível] [pasta do sim] [ajustes de ULT em JSON]`: mede a barra da suprema entre bots (ritmo, quem solta primeiro, viradas, vitórias).
 - `npx tsx tools/suprema.ts [mago] [lutas por caso]`: dano médio de uma suprema contra quem foge dela, bots e um alvo com reflexo de gente.
 - `npx tsx tools/assist.ts [partidas]`: mede entre bots se a ajuda de mira do controle dá vantagem.
+- `npx tsx tools/comparar.ts <endereço antigo> <endereço novo> [pasta]`: a mesma luta nas duas versões, ponto a ponto. Rode ao otimizar o desenho sem querer mudar o visual (com um dev de cada versão de pé).
 - `npx tsx tools/cenas.ts [floresta:|vulcao:|ruinas:|torre:|relogio:|parque:]<abertura|portao|sirene|encontro|resgate|cartao|fervura|chefe|metade|oitavo|abraco|fim> <saida.png>`: folha de quadros de uma cinemática da história.
 - `npx tsx tools/jogar.ts <pasta> [velocidade] [cripta|floresta|vulcao|ruinas|torre|relogio|parque]`: joga o capítulo inteiro no navegador com o piloto dos testes e fotografa cada etapa (com o dev de pé; `BM_URL` muda o endereço).
 

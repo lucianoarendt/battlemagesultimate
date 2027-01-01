@@ -1,8 +1,8 @@
 import type { MapChoice } from '@bm/protocol';
-import { type BotLevel, CHAPTERS, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
+import { type BotLevel, CHAPTERS, COUNTDOWN, FOES, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
-import { applyVolume, audioBlocked } from './audio/synth.ts';
+import { applyVolume, audioBlocked, restAudio } from './audio/synth.ts';
 import { LocalSession } from './game/local-session.ts';
 import { StorySession } from './game/story-session.ts';
 import type { InputSource, RenderState, Session } from './game/session.ts';
@@ -10,12 +10,17 @@ import { Controls, DUO_LABELS, SOLO_LABELS } from './input/controls.ts';
 import { Select } from './input/pad-layout.ts';
 import type { UiAct } from './input/pads.ts';
 import { type Seat as Place, type Token, isKeys, padOf, padToken } from './input/seats.ts';
-import { hasTouch, touchPad } from './input/touch.ts';
+import { TouchPad, hasTouch } from './input/touch.ts';
 import { type LobbyView, RoomClient, createRoom, quickMatch } from './net/room-client.ts';
-import type { Assets } from './render/assets.ts';
+import { type Assets, mageSheets } from './render/assets.ts';
 import { Scene } from './render/scene.ts';
+import { ultsOn } from './render/ult-view.ts';
 import { myMages } from './story/progress.ts';
 import { StoryMode } from './story/story-mode.ts';
+import { page } from './moldura.ts';
+import { Meter } from './meter.ts';
+import { Pace } from './pace.ts';
+import type { PhoneHost } from './phone.ts';
 import { saveSettings, settings } from './settings.ts';
 import { clear, h } from './ui/dom.ts';
 import { Hud } from './ui/hud.ts';
@@ -25,6 +30,8 @@ import { glyph, slotGlyphs } from './ui/glyph.ts';
 import { JoinScreen } from './ui/join.ts';
 import { type Dir, Nav, focusMain } from './ui/nav.ts';
 import { keyboard } from './ui/osk.ts';
+import { abilityIcon } from './ui/portrait.ts';
+import { MeterView, meterPanel } from './ui/meter-view.ts';
 import { PadScreen, PadWizard } from './ui/pad-setup.ts';
 import { type Seat, SelectScreen } from './ui/select.ts';
 import { Veil } from './ui/veil.ts';
@@ -70,6 +77,10 @@ export class App {
   private room: RoomClient | null = null;
   private lobby: LobbyView | null = null;
   private readonly veil = new Veil();
+  /** Uma tela de celular muito rápida não precisa de todos os quadros. */
+  readonly pace = new Pace(hasTouch());
+  private readonly meter = new Meter();
+  private readonly gauge = new MeterView(this.meter);
   /** Tela com retrato animado que está aberta. */
   private moving: Ticking | null = null;
   private versus: Versus | null = null;
@@ -79,7 +90,7 @@ export class App {
   private res: ResultScreen | null = null;
   private pausePanel: HTMLElement | null = null;
   private stopQueue: (() => void) | null = null;
-  private pad: { el: HTMLElement; dispose: () => void } | null = null;
+  private pad: TouchPad | null = null;
   private session: Session | null = null;
   private stats = { damage: [0, 0] as [number, number], casts: [0, 0] as [number, number] };
   private picks: { mages: [MageId, MageId]; map: MapChoice; level: BotLevel } = { mages: ['necromante', 'roberson'], map: 'floresta', level: 'normal' };
@@ -88,7 +99,7 @@ export class App {
   private onlineOver: { winner: 0 | 1; reason: 'luta' | 'abandono' } | null = null;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement, assets: Assets) {
-    this.ui = ui; this.assets = assets; ui.before(this.veil.el); ui.after(this.bar);
+    this.ui = ui; this.assets = assets; ui.before(this.veil.el); ui.after(this.bar, this.gauge.el);
     this.scene = new Scene(canvas, assets);
     this.controls = new Controls(canvas);
     this.story = new StoryMode({
@@ -98,7 +109,7 @@ export class App {
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
-    this.controls.assist = () => settings.assist;
+    this.controls.assist = () => settings.assist; this.controls.lead = () => (this.room ? 0 : 0.5);
     this.nav = new Nav(ui, () => !this.controls.enabled, () => !!this.raw && !this.overlay);
     this.nav.onType = (input) => { this.ui.append(keyboard(input, () => { (input.id === 'codigo' ? this.ui.querySelector<HTMLElement>('[data-testid=join]:not(:disabled)') ?? input : input).focus(); })); this.ui.querySelector<HTMLElement>('.osk [data-char]')?.focus(); };
     const { pads } = this.controls;
@@ -127,14 +138,26 @@ export class App {
     if (query.has('demo')) this.demo(); else if (code) this.enterRoom(code.toUpperCase()); else this.menu();
   }
 
+  /** O que a arena mostrou no último quadro. */
+  private seen: RenderState | null = null;
   frame(now: number, dt: number): RenderState | null {
     this.controls.poll(now); this.setup?.tick(dt); this.watch();
-    const rs = this.scene.render(now, dt);
+    const rs = this.seen = this.scene.render(now, dt);
     this.veil.tick(dt); this.moving?.tick(dt); this.story.tick(dt);
     if (this.versus && !this.versus.tick(dt)) { this.versus = null; this.scene.arrive(); if (this.hud) this.hud.hushed = false; }
     if (rs?.s.phase === 'matchEnd' && this.showcase) this.demo();
+    if (this.pad && this.controls.using === 'keys') { const v = this.session?.viewer ?? null; if (v !== null) this.scene.reticle[v] = this.pad.aiming; }
     if (rs && this.hud) { this.hud.update(rs.s); this.pad?.el.classList.toggle('charged', rs.s.mages.some((m, i) => i === this.session?.viewer && ultReady(m))); this.pad?.el.classList.toggle('again', rs.s.mages.some((_, i) => i === this.session?.viewer && canSwap(rs.s, i as 0 | 1))); if (rs.s.phase === 'matchEnd' && !this.ended) this.finish(rs); }
     return rs;
+  }
+
+  /** Um quadro pronto, para o medidor. Só conta com ele ligado em Ajustes. */
+  measure(gap: number, work: number): void { if (settings.meter) this.meter.frame(this.place(), gap, work); this.gauge.tick(); }
+  private place(): string {
+    if (this.story.watching) return 'Cinemáticas';
+    if (!this.session || !this.seen) return 'Menus';
+    const { s } = this.seen, boss = s.sums.some((m) => m.e && FOES[m.s]!.boss);
+    return `${s.story ? 'História' : 'x1'}, ${MAPS[s.map].name}${boss ? ', chefe' : ''}${ultsOn(s).length ? ', com suprema' : ''}`;
   }
 
   // ---- telas
@@ -218,14 +241,17 @@ export class App {
     return h('button', { class: 'link', 'data-testid': 'guest-call', onclick: () => { c.mine.clear(); close(); this.hud?.notice('Jogador 2: aperte um botão no seu controle.'); setTimeout(() => this.hud?.notice(null), 6000); } }, 'Chamar o jogador 2 (controle)');
   }
   private labelsFor(seat: Place): (string | Node)[] {
-    if (this.session instanceof StorySession) { const p = this.controls.pads.pad(this.storyPad(seat)); return p?.ready ? slotGlyphs(this.controls.pads, p) : hasTouch() ? ['', '1', '2', '3', '4'] : [...SOLO_LABELS]; }
+    if (this.session instanceof StorySession) { const p = this.controls.pads.pad(this.storyPad(seat)); return p?.ready ? slotGlyphs(this.controls.pads, p) : hasTouch() ? this.spellIcons(this.session.state.mages[seat].kind) : [...SOLO_LABELS]; }
     const { controls: c } = this, duo = this.session ? this.session.viewer === null : false, at = duo ? padOf(c.seats.who[seat]) : c.using === 'keys' ? null : c.using, pad = c.pads.pad(at);
     if (pad?.ready) return slotGlyphs(c.pads, pad);
     if (duo && !c.seats.soloKeys(seat)) return [...DUO_LABELS[c.seats.who[seat] === 'right' ? 1 : 0]];
-    return hasTouch() && !duo ? ['', '1', '2', '3', '4'] : [...SOLO_LABELS];
+    return hasTouch() && !duo ? ['', '', '', '', ''] : [...SOLO_LABELS];
   }
+  /** No toque, o botão de cada magia é o desenho dela. */
+  private spellIcons(kind: MageId): Node[] { return MAGES[kind].abilities.map((_, k) => abilityIcon(this.assets, MAGE_IDS.indexOf(kind), k)); }
   /** Os botões desenhados na tela acompanham o último aparelho. */
   private relabel(): void {
+    this.ui.classList.toggle('toque', !!this.pad && this.controls.using === 'keys'); // com um controle na mão, os botões saem da tela
     this.story.relabel();
     if (this.hud && this.session instanceof StorySession) {
       for (const seat of [0, 1] as const) { this.hud.labels(seat, this.labelsFor(seat)); this.scene.reticle[seat] = this.storyPad(seat) !== null; }
@@ -254,14 +280,14 @@ export class App {
     if (this.story.busy) return; // a cena segue; quem voltar pega o jogo parado ou no teclado
     if (!this.hud || this.ended) { if (seat !== null && this.offline === 'duo' && this.select) { seats.leave(padToken(i)); this.joinDuo(); } return; }
     if (this.session?.viewer === null && !this.session.story) { if (seat !== null) this.waitFor(seat); }
-    else if (this.controls.using === i) { if (this.session instanceof LocalSession) this.waitFor(0); else { this.hud.notice('Controle desligado. Ligue de novo ou use o teclado.'); setTimeout(() => this.hud?.notice(null), 5000); } }
+    else if (this.controls.using === i) { if (this.session instanceof LocalSession) this.waitFor(0); else { this.hud.notice(hasTouch() ? 'Controle desligado. Ligue de novo ou siga no toque.' : 'Controle desligado. Ligue de novo ou use o teclado.'); setTimeout(() => this.hud?.notice(null), 5000); } }
   }
   private waitFor(seat: Place): void {
     const s = this.session as LocalSession, { seats } = this.controls, duo = s.viewer === null && !(this.session as Session).story;
     if (this.lost !== null) return;
     this.pausePanel?.remove(); this.setup?.el.remove(); this.setup = null; this.controls.pads.captive = null;
     this.lost = seat; s.paused = true; this.controls.enabled = false;
-    const el = h('section', { class: 'screen center shade lost', role: 'alertdialog' }, h('h1', {}, 'Controle desligado'), h('p', { class: 'sub' }, duo ? `${s.names[seat]}: ligue o controle e aperte um botão, ou aperte um botão em outro aparelho para continuar com ele.` : 'Ligue o controle e aperte um botão, ou siga no teclado.'), h('button', { class: 'link', 'data-testid': 'leave', onclick: () => this.menu() }, 'Abandonar partida'));
+    const el = h('section', { class: 'screen center shade lost', role: 'alertdialog' }, h('h1', {}, 'Controle desligado'), h('p', { class: 'sub' }, duo ? `${s.names[seat]}: ligue o controle e aperte um botão, ou aperte um botão em outro aparelho para continuar com ele.` : hasTouch() ? 'Ligue o controle e aperte um botão, ou siga no toque.' : 'Ligue o controle e aperte um botão, ou siga no teclado.'), duo || !hasTouch() ? null : h('button', { class: 'main', 'data-testid': 'go-touch', onclick: () => this.raw?.('left', 'ok') }, 'Seguir no toque'), h('button', { class: 'link', 'data-testid': 'leave', onclick: () => this.menu() }, 'Abandonar partida'));
     this.pausePanel = el; this.ui.append(el);
     const since = performance.now();
     this.raw = (t, act) => {
@@ -278,12 +304,12 @@ export class App {
   menu(message: string | null = null): void {
     this.story.stop();
     this.room?.dispose(); this.room = null; this.lobby = null; this.stopQueue?.(); this.stopQueue = null;
-    history.replaceState(null, '', location.pathname);
+    page.history.replaceState(null, '', location.pathname);
     this.leaveArena();
     const m = mainMenu(this.assets, {
       story: () => this.story.map(), quick: () => this.quick(), create: () => void this.create(), join: (c) => this.enterRoom(c),
       training: () => this.choose('treino'), duo: () => { this.startDuo(); },
-      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }, h('button', { class: 'link', 'data-testid': 'wipe', onclick: (e) => { const here = e.currentTarget as HTMLElement, w = wipePanel(() => { w.remove(); here.focus(); }); sfx('ui'); this.ui.append(w); focusMain(w); } }, 'Apagar dados salvos')); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
+      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }, this.measures(), h('button', { class: 'link', 'data-testid': 'wipe', onclick: (e) => { const here = e.currentTarget as HTMLElement, w = wipePanel(() => { w.remove(); here.focus(); }); sfx('ui'); this.ui.append(w); focusMain(w); } }, 'Apagar dados salvos')); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
     }, message);
     this.screen(m.el); this.moving = m;
   }
@@ -295,7 +321,8 @@ export class App {
     const bots = [createBot(seed(), 'dificil'), createBot(seed(), 'dificil')] as const, map = pick(MAP_IDS), a = pick(MAGE_IDS);
     let s: LocalSession | null = null;
     const src = (i: 0 | 1): InputSource => () => botInput(bots[i], s!.state, i);
-    s = new LocalSession({ map, mages: [a, pick(MAGE_IDS.filter((m) => m !== a))], seed: seed(), names: ['', ''], viewer: null, sources: [src(0), src(1)] });
+    const mages: [MageId, MageId] = [a, pick(MAGE_IDS.filter((m) => m !== a))]; this.assets.keep(mageSheets(mages));
+    s = new LocalSession({ map, mages, seed: seed(), names: ['', ''], viewer: null, sources: [src(0), src(1)] });
     this.session = s; this.scene.show(s);
   }
 
@@ -307,6 +334,8 @@ export class App {
     this.screen(waiting('Abrindo sala…', () => this.menu()));
     try { this.enterRoom(await createRoom()); } catch { this.menu(FAIL['rede']); }
   }
+
+  private measures(): HTMLElement { return meterPanel(this.meter, () => this.pace.hz); }
 
   // ---- dois jogadores aqui
   private startDuo(): void {
@@ -373,18 +402,21 @@ export class App {
   }
 
   private fightLocal(names: [string, string]): void {
+    const need = mageSheets(this.picks.mages); this.assets.keep(need); // as outras folhas, da história e de quem foi só espiado, saem da memória
     const duo = this.offline === 'duo', bot = createBot(seed(), this.picks.level), map: MapId = this.picks.map === 'sorteio' ? pick(MAP_IDS) : this.picks.map;
     let s: LocalSession | null = null;
     const foe: InputSource = duo ? this.controls.seat(1) : () => botInput(bot, s!.state, 1);
     s = new LocalSession({ map, mages: [...this.picks.mages], seed: seed(), names, viewer: duo ? null : 0, sources: [duo ? this.controls.seat(0) : this.controls.solo, foe] });
-    this.enterArena(s, map, s.state.mages.map((m) => m.kind) as [MageId, MageId]);
+    // A contagem só anda com os dois magos e as supremas prontos: ninguém entra em campo invisível, e nada baixa no meio da luta.
+    s.held = !this.assets.has(need); this.enterArena(s, map, s.state.mages.map((m) => m.kind) as [MageId, MageId]);
+    if (s.held) void this.assets.ready(need).then(() => { s.held = false; this.scene.heat(); });
   }
 
   // ---- sala online
   private enterRoom(code: string): void {
     this.leaveArena();
     this.screen(waiting('Entrando na sala…', () => this.menu()));
-    history.replaceState(null, '', `?sala=${code}`);
+    page.history.replaceState(null, '', `?sala=${code}`);
     this.room?.dispose();
     this.room = new RoomClient(code, settings.name.trim() || 'Mago', this.controls.solo, {
       lobby: (v, slot) => this.showLobby(v, slot),
@@ -400,7 +432,7 @@ export class App {
   pollOnline(): void {
     const s = this.pendingOnline, auth = this.room?.session?.authoritative;
     if (!s || !auth || s !== this.room?.session) return;
-    this.pendingOnline = null;
+    this.pendingOnline = null; this.assets.keep(mageSheets(auth.mages.map((m) => m.kind)));
     this.enterArena(s, auth.map, [auth.mages[0].kind, auth.mages[1].kind]);
   }
 
@@ -408,6 +440,7 @@ export class App {
     this.lobby = v;
     if (v.phase === 'over') { this.rematchStatus(v, slot); return; }
     if (v.phase !== 'lobby') return;
+    for (const p of v.players) if (p) { this.assets.mage(p.mage); this.assets.giant(p.mage); } // o do rival também, antes do "Lutar!"
     if (!this.select) { this.leaveArena(); this.buildLobby(); }
     if (this.lock(() => true)(slot, v.players[slot]!.mage)) { this.room!.pick('necromante', false); return; } // o lugar vem com um mago que esta pessoa ainda não salvou
     const me = v.players[slot]!, foe = v.players[slot === 0 ? 1 : 0], [a, b] = v.players;
@@ -443,7 +476,7 @@ export class App {
     const hud = new Hud(this.assets, rs.s, s.names, keys, () => this.togglePause());
     this.veil.set(0);
     this.screen(hud.el); this.hud = hud;
-    if (hasTouch() && s.viewer !== null) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
+    if (s.viewer !== null) this.fingers();
     if (rs.s.phase === 'countdown' && rs.s.round === 1 && rs.s.pt > COUNTDOWN * 0.8) { this.versus = new Versus(this.assets, kinds, s.names); hud.hushed = true; this.ui.append(this.versus.el); sfx('versus'); enterSound(kinds[0], -1); enterSound(kinds[1], 1); }
     (document.activeElement as HTMLElement | null)?.blur(); this.controls.enabled = true; this.relabel();
     if (s.viewer === null) for (const seat of [0, 1] as const) { const p = padOf(this.controls.seats.who[seat]); if (p !== null && !this.controls.pads.pad(p)) this.waitFor(seat); }
@@ -451,11 +484,13 @@ export class App {
     document.title = `${MAGES[kinds[0]].name} x ${MAGES[kinds[1]].name} · BattleMages`;
   }
 
+  private fingers(): void { if (hasTouch()) { this.pad = new TouchPad(this.controls); this.ui.append(this.pad.el); } }
+
   // ---- história
   private enterStory(s: Session, hud: StoryHud): void {
     this.session = s; this.ended = false; this.scene.show(s); this.veil.set(0);
     this.screen(hud.el); this.hud = hud;
-    if (hasTouch()) { this.pad = touchPad(this.controls); this.ui.append(this.pad.el); }
+    this.fingers();
     this.seatGuest(); this.controls.enabled = true; this.relabel(); document.title = 'História · BattleMages';
   }
   /** Cena ou janela da história. Golpes que ainda vinham da luta não escolhem nada nela. */
@@ -463,7 +498,7 @@ export class App {
   private basics(): (string | Node)[] {
     const p = this.controls.pads.pad(this.controls.using === 'keys' ? null : this.controls.using);
     if (p?.ready) return ['Ande com o analógico esquerdo, mire com o direito e ataque com ', h('kbd', {}, this.labelsFor(0)[0] ?? ''), '.'];
-    return [hasTouch() ? 'Ande com o direcional da esquerda. O da direita mira e atira.' : 'Ande com WASD, mire com o mouse e ataque com o clique.'];
+    return [hasTouch() ? 'Ande com o polegar esquerdo e segure o direito para atacar. A mira procura o inimigo; arraste para escolher outro.' : 'Ande com WASD, mire com o mouse e ataque com o clique.'];
   }
   /** Magos que esta pessoa ainda não salvou. Vale para os lugares dela; o bot luta com qualquer um. */
   private lock(mine: (seat: Place) => boolean): (seat: Place, id: MageId) => string | null {
@@ -477,14 +512,15 @@ export class App {
     if (this.pausePanel) { close(); return; }
     if (local) local.paused = true;
     this.controls.enabled = false;
-    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) }, this.guestButton(close));
+    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) }, this.measures(), this.guestButton(close));
     this.ui.append(this.pausePanel); focusMain(this.pausePanel);
   }
 
   /** Vibração curta: dano forte, acerto leve, suprema longa. */
   private shake(seat: number, strong: number, weak: number, ms: number): void {
     if (!settings.rumble || !this.controls.enabled) return;
-    const v = this.session?.viewer ?? null, i = this.session?.story ? this.storyPad(seat as Place) : v === null ? padOf(this.controls.seats.who[seat as Place]) : seat === v && this.controls.using !== 'keys' ? this.controls.using : null;
+    const v = this.session?.viewer ?? null; if (strong && this.pad && this.controls.using === 'keys' && seat === v) { navigator.vibrate?.(Math.min(120, ms / 2)); return; }
+    const i = this.session?.story ? this.storyPad(seat as Place) : v === null ? padOf(this.controls.seats.who[seat as Place]) : seat === v && this.controls.using !== 'keys' ? this.controls.using : null;
     if (i !== null) this.controls.pads.rumble(i, strong, weak, ms);
   }
   private heard(e: SimEvent): void {
@@ -524,6 +560,18 @@ export class App {
     document.title = 'BattleMages';
     if (this.room && this.lobby) this.rematchStatus(this.lobby, this.room.slot);
   }
+
+  /** O que o celular pede ao jogo. */
+  readonly phone: PhoneHost = {
+    hidden: () => { restAudio(true); if (this.session instanceof LocalSession && this.hud && !this.pausePanel) this.togglePause(); },
+    shown: () => restAudio(false),
+    busy: () => !!this.hud || this.story.busy || !!this.versus,
+    back: () => {
+      if (this.hud && !this.ended) { if (this.story.watching) this.story.press(); else if (this.nav.top && this.nav.top !== this.hud.el) this.nav.back(); else this.togglePause(); return true; }
+      if (this.nav.top?.matches('.menu')) return false;
+      this.nav.back(); return true;
+    },
+  };
 
   /** Só leitura, para os testes de ponta a ponta e para depurar com ?debug. */
   inspect(): unknown { const rs = this.session?.frame(performance.now()); return rs && { s: rs.s, viewer: this.session!.viewer, online: !!this.room, rtt: this.room?.session?.rtt }; }

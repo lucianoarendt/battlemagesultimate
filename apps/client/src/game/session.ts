@@ -7,7 +7,7 @@ export interface RenderState {
   time: number;
   mageTime: [number, number];
 }
-export interface Aimer { me: Mage; foe: Mage; /** O rival está escondido: a ajuda de mira do controle não pode entregá-lo. */ hidden?: boolean; /** Cópias iguais ao rival, inclusive para a ajuda de mira. */ alike?: readonly { x: number; y: number }[] }
+export interface Aimer { me: Mage; foe: Mage; /** O rival está escondido: a ajuda de mira do controle não pode entregá-lo. */ hidden?: boolean; /** Cópias iguais ao rival, inclusive para a ajuda de mira. */ alike?: readonly { x: number; y: number }[]; /** Na história: todos os inimigos de pé por perto, para quem aponta escolher entre eles. */ crowd?: readonly { x: number; y: number }[] }
 /** Em quem a ajuda de mira pensa: entre o rival à vista e as cópias dele, o que estiver mais perto da direção pedida. */
 export function sighted({ me, foe, hidden, alike }: Aimer, angle: number): { x: number; y: number } | null {
   const all = [...(alike ?? []), ...(foe.ghost || foe.dead || hidden ? [] : [foe])];

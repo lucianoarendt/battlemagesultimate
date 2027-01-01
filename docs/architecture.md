@@ -124,6 +124,8 @@ Todo aparelho vira a mesma intenção, `{ b, a, d }`. A simulação, o servidor 
 | `pad-aim.ts` | Analógicos viram ângulo e distância, com a ajuda leve de mira. Só recebe o que o jogador já vê |
 | `seats.ts` | `Seats`: que aparelho senta em cada lado. Um aparelho nunca ocupa os dois |
 | `controls.ts` | `Controls`: junta tudo com teclado, mouse e toque |
+| `touch.ts` | `TouchPad`: os dedos. Os botões são só a área do toque; o desenho é o quadro da magia no placar, que o CSS leva para o mesmo lugar |
+| `touch-aim.ts` | A mira do toque: arrastar manda, toque seco mira em quem está à vista |
 
 **Intenção de um jogador.** Uma `InputSource` é `(aimer) => Input`, chamada uma vez por tick:
 
@@ -149,7 +151,7 @@ this.raw = (token, act) => { /* opcional, depois de screen(): cada aparelho fala
 
 Cada mago tem oito direções: cinco corpos desenhados (`DIRS`, em `pose.ts`) e três espelhados. Dentro de cada uma, braço e cajado param em três ângulos, o que dá 24 em volta. No cliente, `facing.ts` escolhe o corpo pela mira, com uma folga nas fronteiras para não tremer, e o passo (para a frente, para trás ou de lado) pelo movimento. `atlas.json` guarda onde fica a ponta de cada cajado: o tiro é desenhado saindo dali e em 0,14 s alcança a posição da simulação, que não muda. A folha de cada mago tem uns 300 a 470 KB e só é baixada quando ele é escolhido ou aparece.
 
-Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução.
+Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução. O que se repete já vem pintado: focos de luz por tamanho, bordas de aviso e a geada da tempestade. O líquido só é desenhado nos blocos em que o chão é vazado (`poolsOf`). Na vista larga do Ursão, `Strain` (`pace.ts`) mede o ritmo; se ele fica abaixo de 36 quadros por segundo, a câmera passa a `soft` e pinta metade da largura e da altura, suavizada, até a página fechar.
 
 Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz três vezes maior, para menus, entrada e resultado. A fonte dos títulos (`display-font.ts`) também nasce aqui, de traços de pena unidos num contorno só.
 
@@ -175,3 +177,15 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 | `packages/sim/test/current.test.ts` | Cobre e água que dão choque, gelo que corta, relés, condensador, e as três partes da luta do Dínamo |
 | `packages/sim/test/story.test.ts` | Etapas, portas, inimigos, relíquias, chefe, e um piloto que termina a dungeon |
 | `e2e` | Navegadores de verdade contra o servidor de verdade |
+
+## No celular
+
+`phone.ts` cuida do que só existe ali: tela cheia e deitada no primeiro toque, tela acesa, pausa ao ir para o fundo e o voltar do sistema, que abre a pausa em vez de fechar o jogo. Quem sai da tela cheia de propósito só volta por "Tela cheia". Nada disso roda fora de aparelho de toque.
+
+`moldura.ts` mantém o jogo deitado desde a abertura. O navegador só trava a rotação depois de um toque, em tela cheia; até lá, e sempre no iPhone, a página de fora gira o jogo, que roda num `iframe` com medidas de tela deitada. Tela cheia, endereço e histórico são da página de fora: use `page`, não `window`. Com `?debug` não há moldura.
+
+`public/sw.js` guarda o jogo para abrir sem internet. Com internet, a rede vem sempre primeiro, então ninguém fica numa versão velha. A lista de arquivos e a versão são escritas por `vite.config.ts` na montagem; em `npm run dev` ele não existe. A instalação não baixa nada: `offline.ts` pede um arquivo por vez (`guardar`), e só fora da luta, para o download não disputar com o jogo. A página inicial é a última, então só há jogo sem internet quando está tudo guardado.
+
+`render/sheets.ts` guarda as folhas de desenho que chegam durante o jogo. Ao entrar num capítulo ou numa luta, `keep` solta as que não são dele; antes, quem passava pelos sete capítulos terminava com mais de 900 MB de imagens abertas. O que cada capítulo usa está em `sheetsFor`, em `story/tales.ts`, e `folhas.test.ts` roda todas as cenas para conferir. Os cartazes das cinemáticas se dividem por capítulo em `tools/art/pages.ts`, e nenhuma folha passa de 4.096 pontos, o limite de muitos celulares. Cartaz novo em cena: marque a folha lá e rode `npm run art`.
+
+`pace.ts` segura em 60 quadros por segundo a tela de toque de 110 Hz ou mais, porque a simulação roda a 30 e o resto só gastaria bateria; no computador não há limite. `meter.ts` mede os quadros, e `ui/meter-view.ts` mostra as medidas quando o jogador liga o medidor em Ajustes. Nada é enviado: ele copia o texto se quiser.

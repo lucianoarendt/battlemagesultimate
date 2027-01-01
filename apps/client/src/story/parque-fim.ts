@@ -90,6 +90,6 @@ const ending: Shot[] = [
 ];
 
 /** Folhas das cenas do Parque: as que a chegada e o portão pedem, e as que podem vir baixando durante o jogo. */
-export const TOWN = ['parque', 'relogio', 'cena_parque_mesa', 'cena_parque_rua', 'cena_parque_portao'] as const, FAIR = ['cena_parque_casinha', 'cena_parque_carrossel', 'cena_parque_caldeira', 'cena_parque_praca', 'ursao', 'foes', 'posters'] as const;
+export const TOWN = ['parque', 'relogio_parque', 'cena_parque_mesa', 'cena_parque_rua', 'cena_parque_portao'] as const, FAIR = ['cena_parque_casinha', 'cena_parque_carrossel', 'cena_parque_caldeira', 'cena_parque_praca', 'ursao', 'foes'] as const;
 /** `assinada` é a conversa na saída da sala do caldeirão. */
 export const PARQUE = { abertura: PARK_SHOTS.arrival, portao: PARK_SHOTS.gate, encontro: AMORA_SHOTS.meeting, resgate: AMORA_SHOTS.rescue, fervura: AMORA_SHOTS.caldron, assinada: AMORA_SHOTS.signed, chefe: URSAO_SHOTS.awakening, metade: URSAO_SHOTS.half, abraco: URSAO_SHOTS.hug, fim: ending } as const satisfies Record<string, readonly Shot[]>;
