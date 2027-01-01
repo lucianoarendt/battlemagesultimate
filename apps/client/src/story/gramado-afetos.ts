@@ -1,8 +1,8 @@
 import { sfx } from '../audio/sfx.ts';
-import { type Cine, type Shot, mixn, span } from '../ui/cine.ts';
+import { type Cine, mixn, span } from '../ui/cine.ts';
 import { putBarao, BAR_POSES, BAR } from '../render/barao.ts';
 import { FLOOR, act, camera, person, put, say, scenery, stage, steps, track, wash } from './atuar.ts';
-import { DAY, gate, hedge, lawn, part, post } from './gramado-palco.ts';
+import { DAY, gate, hedge, lawn, part, post, cut } from './gramado-palco.ts';
 import { poly } from './neve.ts';
 import { close, envelope, love, write } from './parque-palco.ts';
 
@@ -20,7 +20,7 @@ function chest(s: Cine, t: number, pull: number, face = -1): void { const { g } 
 const ROLL = [[296, 0], [306, 1], [352, 3], [338, 4], [286, 3], [364, 0], [326, 4], [372, 1]] as const;
 function spill(s: Cine, t: number): void { ROLL.forEach(([x, f], i) => { const q = part(t, 0.5 + i * 0.09, 1.5 + i * 0.12); if (q > 0) put(s, 'botoes', f, mixn(318, x + (i % 2 ? 30 : -26), q), 372 - Math.abs(Math.sin(q * 9)) * 8 * (1 - q) + (i % 3) * 5, { k: 0.6, rot: q * 6 }); }); }
 
-export const AMORA_TALK: readonly Shot[] = [
+export const AMORA_TALK = cut([
   { // ele larga a tampa e vai para casa
     secs: 7.4, fadeIn: 0.7, fadeOut: 0.06, cues: [snd(0.5, 'love'), snd(3.1, 'gate'), snd(3.8, 'block'), ...walk(4.6, 7)], lines: [say(1.5, 'Hoje tem peça na escola do meu filho, e eu aqui segurando uma tampa!', 'guarda')],
     draw(s, t) { const go = t > 4.6, x = go ? mixn(628, 790, span(t, 4.6, 7.2)) : 622; stage(s, camera(t, [0, [470, 232, 1.35]], [3, [470, 236, 1.5]], [4.6, [470, 232, 1.35]], [7.4, [440, 224, 1.1]]), () => ward(s, { lid: part(t, 3, 3.9), booth: () => { put(s, 'gg_tampa', go ? 3 + act(t, [4.6, steps(6), 8]) : act(t, [0, 0], [1.2, 1], [3.2, 1], [3.9, 2]), x, FLOOR - 8, { flip: !go, k: 0.94 }); if (t < 3) { s.g.fillStyle = '#4b5262'; s.g.fillRect(560, 282, 8, 62); s.g.fillRect(550, 276, 28, 8); } }, draw: () => { for (let i = 0; i < 5; i++) { const q = t * 0.5 + i * 0.2; if (q < 1) love(s, 600 + i * 12, 220 - q * 60, 6, '#ff8ab0', 1 - q); } hero(s, 'gn_ri', 0, 210); person(s, 'amora_lado', 0, 292, FLOOR + 6); } })); } },
@@ -38,10 +38,10 @@ export const AMORA_TALK: readonly Shot[] = [
   { // a roda entre os dois
     secs: 8, fadeIn: 0.06, fadeOut: 0.6, cues: [...walk(3.4, 4.6, 0.34)], lines: [say(0.8, 'Amora.', 'necromante'), say(3, 'Eu sei! Eu já vou ficar! É que eu estou indo devagar.', 'amora')],
     draw(s, t) { const up = t > 2.4, x = track(t, [0, 280], [3.2, 282], [4.6, 318]); stage(s, camera(t, [0, [240, 250, 1.9]], [2.4, [250, 248, 1.8]], [4.6, [310, 242, 1.5]], [8, [320, 242, 1.5]]), () => ward(s, { draw: () => { hero(s, 'gn_ri', act(t, [0, 0], [0.7, 1], [0.9, 0], [5.6, 2]), 186); spill(s, 9); if (!up) person(s, 'ga_botoes', act(t, [0, 2], [1.4, 0]), 280, FLOOR + 14, { flip: true }); else person(s, t > 3.2 && t < 4.6 ? 'amora_anda' : 'amora_frente', t > 3.2 && t < 4.6 ? act(t, [3.2, steps(), 8]) : 0, x, FLOOR + 10); } })); } },
-];
+]);
 
 const AX = 352, KX = 462;
-export const AMORA: readonly Shot[] = [
+export const AMORA = cut([
   { // um pé, e a porta treme; os dois, e ela se abre
     secs: 6.6, fadeIn: 0.5, fadeOut: 0.06, cues: [snd(1, 'thud'), snd(1.1, 'quake'), snd(2.8, 'thud'), snd(3, 'seal'), snd(3.4, 'gate')],
     draw(s, t) { const two = t > 2.8, x = track(t, [0, 306], [0.9, 334], [2.3, 334], [2.8, CX]); stage(s, camera(t, [0, [360, 310, 2.4]], [2.6, [366, 300, 2.3]], [3.6, [380, 232, 1.2]], [6.6, [380, 228, 1.15]]), () => ward(s, { on: two ? 1 : t > 1 ? 0.4 * (1 - span(t, 1.2, 2)) : 0, open: part(t, 3.4, 5), shake: t > 1 && t < 1.8 ? t : 0, draw: () => { const step = (t > 0.3 && t < 0.9) || (t > 2.3 && t < 2.8); person(s, step ? 'amora_anda' : two ? 'amora_frente' : 'amora_lado', step ? act(t, [0, steps(), 8]) : 0, x, FLOOR + 8); hero(s, 'gn_ri', 0, 210); } })); if (two) s.flash(0.16 * (1 - span(t, 2.8, 3.2)), '#ff8a9a'); } },
@@ -61,7 +61,7 @@ export const AMORA: readonly Shot[] = [
   { // o quadrado de luz, na proporção da tela de 2017
     secs: 10, fadeIn: 0.5, fadeOut: 1,
     draw(s, t) { stage(s, camera(t, [0, [380, 206, 1.16]], [10, [380, 206, 1.06]]), () => tunnel(s, t, act(t, [0, 0], [2.2, 5], [6.6, [5, 6], 0.8]), act(t, [0, 0], [3.4, 1], [3.8, 2], [6, [2, 3], 0.7]))); } },
-];
+]);
 /** Do fundo do corredor: a porta é um quadrado de luz de 16 por 15, com ela no meio, e as costas dele na frente. */
 export function tunnel(s: Cine, t: number, her: number, his: number | null): void {
   const { g } = s, w = 192, h = 180, x = 292, y = 92; g.fillStyle = '#08070d'; g.fillRect(-80, -80, 920, 560); for (let i = 5; i > 0; i--) { const q = i * 0.34; g.strokeStyle = '#1a1620'; g.lineWidth = 3; g.strokeRect(x - w * q, y - h * q * 0.6, w * (1 + q * 2), h * (1 + q * 1.3)); }
@@ -83,24 +83,24 @@ function order(s: Cine, x: number, y: number, w: number, h: number): void {
 }
 /** Uma linha na letra dele, sem dizer o que está escrito: laços inclinados, sempre do mesmo jeito. */
 function script(s: Cine, x: number, y: number, w: number, k: number, seed: number): void { const { g } = s; g.save(); g.strokeStyle = '#3a2c44'; g.lineWidth = 1.1 * k; g.beginPath(); let at = x, up = true; while (at < x + w) { const n = (3 + ((seed * 7 + Math.round((at - x) / k)) % 3)) * k, tall = (seed * 5 + Math.round((at - x) / k)) % 7 === 0 ? 5 : 2.6; if (up) g.moveTo(at, y); g.quadraticCurveTo(at + n * 0.9, y - tall * 1.6 * k, at + n * 0.5, y); g.quadraticCurveTo(at + n * 0.6, y + 1.4 * k, at + n, y - 0.6 * k); at += n; up = (seed + Math.round((at - x) / k)) % 9 === 0; if (up) at += 4 * k; } g.stroke(); g.restore(); }
-export const GREENHOUSE: readonly Shot[] = [
+export const GREENHOUSE = cut([
   { secs: 7.4, fadeIn: 0.8, fadeOut: 0.5, cues: [...walk(0.3, 2.6), snd(3.2, 'splash'), snd(5, 'splash')], lines: [[1, 'No meio da fábrica havia um cômodo sem máquina nenhuma.', 5.2]],
     draw(s, t) { stage(s, camera(t, [0, [300, 214, 1.05]], [3, [330, 236, 1.35]], [5.4, [344, 262, 1.8]], [7.4, [410, 232, 1.5]]), () => glass(s, t, () => { const go = t < 2.8; hero(s, go ? 'necro_livre' : 'gn_ri', go ? act(t, [0, steps(), 7]) : act(t, [2.8, 2], [6, 0]), track(t, [0, 60], [2.8, 262])); })); } },
-];
-export const ORDER: readonly Shot[] = [
+]);
+export const ORDER = cut([
   { // a mesma mão
     secs: 5.6, fadeIn: 0.3, fadeOut: 0.06, cues: [snd(0.7, 'leaves')], lines: [say(3, 'A letra é a mesma.', 'necromante')],
     draw(s, t) { const a = part(t, 0.5, 1.5); close(s, [170, 130, 2.6], () => glass(s, t, () => undefined), 0.3, () => { const k = track(t, [0, 1], [5.6, 1.08]); s.g.scale(k, k); order(s, 104, 4, 104, 134); const x = mixn(-420, -152, a), y = 26 + Math.sin(t * 1.5) * 2; s.g.save(); s.g.translate(x, y); s.g.rotate(-0.06); envelope(s, 92, 58, false); for (let i = 0; i < 3; i++) script(s, -60, -14 + i * 20, [112, 84, 60][i]!, 1.8, i + 2); s.g.restore(); put(s, 'luva', 3, x - 62, y + 52, { k: 0.8 }); put(s, 'luva_dedos', 0, x - 62, y + 52, { k: 0.8 }); }, '#4a5a40'); } },
   { // o trinco de jardim, e os sapatos limpos
     secs: 4.6, fadeIn: 0.06, fadeOut: 0.5, cues: [snd(0.6, 'leaves'), snd(1.1, 'leaves'), snd(2.6, 'block'), snd(3, 'gate')],
     draw(s, t) { stage(s, camera(t, [0, [590, 300, 2.2]], [1.8, [590, 290, 2.1]], [2.6, [610, 226, 1.7]], [4.6, [620, 222, 1.7]]), () => glass(s, t, () => { poly(s, [[566, 352], [646, 352], [656, 366], [556, 366]], '#7a5a3a'); poly(s, [[570, 354], [642, 354], [650, 363], [562, 363]], '#a88050'); hero(s, 'gn_cuida', act(t, [0, [2, 1], 3.4], [1.7, 1], [2.4, 0]), 586); }, part(t, 2.9, 4.4))); } },
-];
+]);
 /** O banco com a cartola em cima do caderno, na ponta nova. */
 export function bench(s: Cine, x: number, y: number, o: { hat?: boolean; book?: number | null; shears?: boolean; coat?: boolean } = {}): void {
   put(s, 'banco_jardim', 0, x, y); if (o.coat) { const { g } = s; for (const [a, b, c] of [[28, 72, '#0b0910'], [31, 69, '#292331'], [31, 48, '#40374a']] as const) { g.fillStyle = c; g.fillRect(x + a + 40, y - 138 + (a > 28 ? 3 : 0), b - a, a > 28 ? 34 : 40); } g.fillStyle = '#8a2a32'; g.fillRect(x + 71, y - 109, 38, 4); put(s, 'botao_osso', 0, x + 94, y - 122, { k: 0.56 }); }
   if (o.book !== null) put(s, 'placar', o.book ?? 0, x + (o.hat === false ? 0 : -72), y - 47, { k: 0.7 }); if (o.hat !== false) put(s, 'cartola', 0, x - 72, y - 54, { k: 0.8 }); if (o.shears) { const { g } = s; g.save(); g.translate(x + 160, y - 76); g.rotate(1.57); put(s, 'tesoura', 0, 0, 0); g.restore(); }
 }
-export const ENTER: readonly Shot[] = [
+export const ENTER = cut([
   { // o zumbido acaba de uma vez
     secs: 6.4, fadeIn: 0.9, fadeOut: 0.06, cues: [snd(0.5, 'gate'), snd(1.2, 'leaves'), snd(3.6, 'crystal')], lines: [[1.4, 'A grama tinha sido cortada naquela manhã, como em todas as outras.', 5.8]],
     draw(s, t) { stage(s, camera(t, [0, [380, 250, 1.3]], [6.4, [380, 214, 1]]), () => { lawn(s, DAY); bench(s, 196, 320); putBarao(s.g, s.assets, BAR_POSES.apara(t, 1, { ...BAR, hat: 0, wear: 0 }, 0), 590, 296, 3, 0.62); hedge(s, 634, 300, 126, 110); }); s.flash(1.4 * (1 - span(t, 0, 1.3)), '#fff8dc'); } },
@@ -110,4 +110,4 @@ export const ENTER: readonly Shot[] = [
   { // corta, corta, para
     secs: 4.6, fadeIn: 0.06, fadeOut: 0.5, cues: [snd(0.6, 'slash'), snd(1.3, 'slash'), snd(2.4, 'slash')],
     draw(s, t) { const snip = [0.6, 1.3, 2.4].reduce((n, at) => n + (t > at - 0.35 && t < at + 0.1 ? (t < at ? span(t, at - 0.35, at - 0.05) : 1 - span(t, at, at + 0.1)) : 0), 0); stage(s, camera(t, [0, [470, 226, 1.4]], [4.6, [500, 222, 1.7]]), () => { lawn(s, DAY); hedge(s, 604, 304, 156, 150); putBarao(s.g, s.assets, BAR_POSES.apara(t, 1, { ...BAR, hat: 0, wear: 0 }, snip), 548, 306, 3, 0.8); for (const at of [0.62, 1.32, 2.42]) if (t > at && t < at + 0.8) for (let i = 0; i < 4; i++) s.dot(604 + i * 6, 196 + (t - at) * 110 + i * 5, 4, i % 2 ? '#5aa23c' : '#86c452'); }); } },
-];
+]);

@@ -1,9 +1,9 @@
 import { sfx } from '../audio/sfx.ts';
 import { BAR, BAR_POSES, type BarPose, barIdle, barMix, barRoar, barWalk } from '../render/barao.ts';
-import { type Cine, type Shot, mixn, rnd, span } from '../ui/cine.ts';
+import { type Cine, mixn, rnd, span } from '../ui/cine.ts';
 import { FLOOR, act, camera, person, put, say, scenery, spark, stage, steps, track, wash } from './atuar.ts';
 import { bench } from './gramado-afetos.ts';
-import { BZ, CAUGHT, DAY, FIVE, LATE, RING, baron, chestOf, drained, hedge, lawn, orb, palmOf, part, paving, piece, pipeline, post, socket, steam, tufts } from './gramado-palco.ts';
+import { BZ, CAUGHT, DAY, FIVE, LATE, RING, baron, chestOf, drained, hedge, lawn, orb, palmOf, part, paving, piece, pipeline, post, socket, steam, tufts, cut } from './gramado-palco.ts';
 import { type Pt, poly } from './neve.ts';
 import { arc, close, envelope } from './parque-palco.ts';
 
@@ -20,7 +20,7 @@ const twig = (s: Cine, x: number, y: number, r = 0): void => { const { g } = s; 
 const MOUTHS = [92, 236, 380, 524, 668] as const;
 function pipes(s: Cine, x: number, p: BarPose, q: (i: number) => number): void { const c = chestOf(p, x); MOUTHS.forEach((m, i) => { const e = socket(c, i), side = m < x ? -1 : 1, yy = 300 + i * 7; pipeline(s, [[m, 262], [m, yy], [x + side * (52 - Math.abs(i - 2) * 6), yy], [x + side * (34 - Math.abs(i - 2) * 5), e[1] + 22], e], FIVE[i]!, q(i), 7); }); }
 
-export const BOSS: readonly Shot[] = [
+export const BOSS = cut([
   { // um galho só
     secs: 5.2, fadeIn: 0.7, fadeOut: 0.06, cues: [snd(0.5, 'slash'), snd(1.2, 'slash')], lines: [say(2.1, 'Um instante, que só falta este galho.', 'barao')],
     draw(s, t) { const snip = [0.5, 1.2].reduce((n, at) => n + (t > at - 0.35 && t < at ? span(t, at - 0.35, at - 0.05) : 0), 0) + (t > 2 && t < 4.8 ? 0.5 : 0); stage(s, camera(t, [0, [430, 240, 1.35]], [5.2, [480, 236, 1.7]]), () => yard(s, () => { twig(s, 594, 196); hero(s, 'necro_livre', act(t, [0, steps(), 7], [1.3, 0]), track(t, [0, 120], [1.3, NX])); baron(s, BAR_POSES.apara(t, 1, GARDENER, snip), TX + 20); })); } },
@@ -40,7 +40,7 @@ export const BOSS: readonly Shot[] = [
     secs: 7.2, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.9, 'leaves'), snd(1.9, 'leaves')], lines: [say(1.9, 'Eu lembro que enterrei alguém.', 'necromante'), say(5, 'Enterrou mal.', 'barao')],
     draw(s, t) { stage(s, camera(t, [0, [250, 236, 2]], [4.4, [256, 236, 2.05]], [4.4, [420, 232, 1.5]], [7.2, [430, 232, 1.6]]), () => yard(s, () => { hero(s, t < 2.6 ? 'gn_envelope' : 'gn_ri', t < 2.6 ? act(t, [0, 1], [0.9, 2], [1.9, 3]) : 0, NX); baron(s, { ...barIdle(t, -1, GARDENER), nod: track(t, [4.6, 0], [5, 0.12], [6, 0.02]) }, TX); })); } },
   { // a luz chega de quem ficou nas portas
-    secs: 11.6, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.7, 'leaves'), snd(1.4, 'fire'), ...[2.4, 3.3, 4.2, 5.1, 6].map((at) => snd(at, 'seal'))], lines: [say(6.7, 'Nos encaixes eu só tenho a medida. A magia vem pelos canos, de quem você deixou nas portas.', 'barao')],
+    secs: 11.6, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.7, 'leaves'), snd(1.4, 'fire'), ...[2.4, 3.3, 4.2, 5.1, 6].map((at) => snd(at, 'seal'))], lines: [say(5.7, 'Nos encaixes eu só tenho a medida. A magia vem pelos canos, de quem você deixou nas portas.', 'barao')],
     draw(s, t) {
       const AT = [2.4, 3.3, 4.2, 5.1, 6], k = part(t, 0.5, 1.3), lights = AT.map((at, i) => (t < at ? 0.34 * k : 1.2 + 0.5 * Math.sin(t * 5 + i))), p: BarPose = { ...barMix(barIdle(t, -1, { ...GARDENER, shears: null }), BAR_POSES.abre(t, -1, { ...OPEN, lights }), k), lights, heat: 0.5 };
       stage(s, camera(t, [0, [TX, 232, 2]], [1.5, [TX, 250, 3]], [2, [TX, 250, 3]], [2.9, [400, 226, 1.2]], [6.4, [420, 232, 1.35]], [7.4, [470, 232, 1.8]], [11.6, [480, 232, 1.9]]), () => yard(s, () => { if (t > 1.8) { const c = part(t, 1.8, 2.2); s.g.save(); s.g.globalAlpha = c; pipes(s, TX, p, (i) => (t < AT[i]! ? span(t, AT[i]! - 0.8, AT[i]!) : (t * 0.7 + i * 0.2) % 1)); s.g.restore(); } hero(s, 'gn_ri', 0, NX); baron(s, p, TX); if (t > 2) AT.forEach((at, i) => { const e = socket(chestOf(p, TX), i); s.glow(e[0], e[1], 34 * spark(t, at, 0.6), FIVE[i]!, 1); }); }));
@@ -63,7 +63,7 @@ export const BOSS: readonly Shot[] = [
   { // o cartaz
     secs: 6.4, fadeIn: 0.05, fadeOut: 0.3, cues: [snd(0.1, 'versus'), snd(2.6, 'fire')], title: { at: 0.5, until: 6.2, place: 'lado', kicker: 'A revanche', name: 'O Barão Caldeira', sub: 'Dono de tudo o que alguém largou', color: '#ffb060' }, lines: [say(2.7, 'Você demorou, mas a grama está aparada.', 'barao')],
     draw(s, t) { const k = part(t, 0, 0.4), p = t < 2 ? barRoar(t, mixn(0.3, 0.8, span(t, 0, 2)), 1) : { ...barMix(barRoar(t, 0.8, 1), barIdle(t, 1, { ...BAR, heat: 1 }), part(t, 2, 2.5)), look: 0 as const }; stage(s, [380, 212, 1.12], () => { lawn(s, LATE, { sun: 0.6 }); wash(s, '#1a0a18', 0.62); s.glow(540, 210, 260, '#ff7a22', 0.5 + 0.15 * Math.sin(t * 8)); for (let i = 0; i < 26; i++) { const q = (t * 0.35 + rnd(i)) % 1; s.dot(60 + rnd(i + 9) * 560, 400 - q * 380, 3 + rnd(i) * 3, i % 3 ? '#ff9a3a' : '#ffe08a', 1 - q); } baron(s, { ...p, lights: [1.4, 1.4, 1.4, 1.4, 1.4] }, mixn(660, 548, k), 388, 1.34); }); s.flash(0.5 * (1 - span(t, 0, 0.35)), '#ffe0b0'); } },
-];
+]);
 
 // ---- a metade
 const SETS = ['gram_calor', 'gram_gelo', 'gram_gavetas', 'gram_horas', 'gram_afetos'] as const;
@@ -75,7 +75,7 @@ const staff = (s: Cine, x: number, y: number, rot = -0.06): void => { const { g 
 const field = (s: Cine, draw: () => void, sun = 0.25): void => { lawn(s, DAY, { sun }); draw(); };
 /** Ele com as cinco cores: peito cheio, tesoura no cinto e cartola acesa. */
 const FULL: BarPose = { ...FIGHT, heat: 1.3, lights: [1.5, 1.5, 1.5, 1.5, 1.5] }, KX = 250, FX = 520;
-export const HALF: readonly Shot[] = [
+export const HALF = cut([
   { // cinco gestos que param
     secs: 6.4, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.1, 'undo'), ...AT5.map((at) => snd(at + 0.45, 'drain')), snd(0.95, 'fork')],
     draw(s, t) { const i = AT5.reduce<number>((n, at, j) => (t >= at ? j : n), 0), at = AT5[i]!, u = t - at, q = part(u, 0.3, 1), [id, f] = CAUGHT[i]!, live = u < 0.35, pose = [live ? act(t, [0, [7, 2], 3]) : f, live ? 2 : f, f, f, live ? 0 : f][i]!; stage(s, [i === 4 ? 380 : 480, i === 2 ? 236 : 262, 2.2 + u * 0.08], () => { scenery(s, SETS[i]!); post(s, i === 4 ? 380 : 480, 362, i, 1 - q); if (i === 1) { put(s, 'cadeira_gelo', 0, 476, FLOOR); put(s, 'cadeira_gelo', 0, 552 + (live ? Math.sin(u * 9) * 3 : 0), FLOOR); } if (i === 0 && live) steam(s, t, 540, 314, 1, -1, 50); drained(s, id, pose, i === 4 ? 380 : 480, FLOOR, 1, q); wash(s, '#8a8a94', 0.4 * q); }); } },
@@ -98,7 +98,7 @@ export const HALF: readonly Shot[] = [
     draw(s, t) { stage(s, camera(t, [0, [KX + 20, 264, 2.8]], [5, [KX + 18, 262, 3]]), () => field(s, () => { hero(s, 'gn_joelho', 2, KX, false, Y + Math.sin(t * 1.9) * 0.8); orb(s, KX + 66, Y - 70, 5.4 + Math.sin(t * 5)); })); } },
   { // cinco cores de um lado, uma do outro
     secs: 6, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(2.1, 'drain')], lines: [say(2.8, 'Então é por isso que está fácil.', 'barao')],
-    draw(s, t) { const q = part(t, 1.9, 4); close(s, [330, 320, 3], () => field(s, () => undefined), 0.3, () => { put(s, 'palma', 0, -214, 52, { k: 0.8 }); put(s, 'palma_frente', 0, -214, 52, { k: 0.8 }); orb(s, -216, 6 + Math.sin(t * 3) * 2, 15); put(s, 'mao_tales', 2, 208, 46, { k: 0.8 }); for (let i = 0; i < 5; i++) { const a = t * 1.6 + i * 1.257, out = Math.max(0, 1 - q * 1.5 - i * 0.02); if (out > 0) { s.g.save(); s.g.globalAlpha = out; orb(s, 202 + Math.cos(a) * 24, 2 + Math.sin(a) * 15, 13, FIVE[i]!); s.g.restore(); } } }, '#20301c'); } },
+    draw(s, t) { const q = part(t, 1.9, 4); close(s, [330, 320, 3], () => field(s, () => undefined), 0.3, () => { put(s, 'palma', 0, -214, 52, { k: 0.8 }); put(s, 'palma_frente', 0, -214, 52, { k: 0.8 }); orb(s, -216, 6 + Math.sin(t * 3) * 2, 15); put(s, 'mao_tales_luva', 0, 208, 46, { k: 0.8 }); for (let i = 0; i < 5; i++) { const a = t * 1.6 + i * 1.257, out = Math.max(0, 1 - q * 1.5 - i * 0.02); if (out > 0) { s.g.save(); s.g.globalAlpha = out; orb(s, 202 + Math.cos(a) * 24, 2 + Math.sin(a) * 15, 13, FIVE[i]!); s.g.restore(); } } }, '#20301c'); } },
   { // ele joga a vitória fora
     secs: 10.6, fadeIn: 0.06, fadeOut: 0.06, cues: [...[1.4, 2.4, 3.4, 6.6, 7.4].map((at) => snd(at, 'swing')), ...[1.9, 2.9, 3.9, 7.1, 7.9].map((at) => snd(at, 'thud')), snd(8.6, 'win')], lines: [say(3.5, 'Pega de volta. Eu não esperei mil anos para ganhar de metade.', 'barao')],
     draw(s, t) {
@@ -106,14 +106,14 @@ export const HALF: readonly Shot[] = [
       const p = !throwing ? barIdle(t, -1, base) : u < -0.25 ? barMix(barIdle(t, -1, base), { ...BAR_POSES.acerta(t, -1, base), shears: base.shears }, span(u, -0.9, -0.5)) : barMix({ ...BAR_POSES.acerta(t, -1, base), shears: base.shears }, { ...BAR_POSES.estende(t, -1, base, 'aberta'), shears: base.shears }, span(u, -0.25, 0)), BXX = 430, from = palmOf(p, 'right', BXX, 330, 0.7);
       stage(s, camera(t, [0, [430, 226, 2]], [3.4, [420, 230, 1.7]], [6, [380, 226, 1.15]], [10.6, [380, 222, 1.02]]), () => field(s, () => { RING.slice(0, 1).forEach(([x, y], i) => { if (t > AT[i]! + 0.5) piece(s, t, i, x, y, { gray: 1 - part(t, AT[i]! + 0.7, AT[i]! + 1.9) }); }); hero(s, 'gn_joelho', act(t, [0, 0], [1.9, 1]), 318, false, 348); baron(s, p, BXX, 330, 0.7); RING.forEach(([x, y], i) => { const q = span(t, AT[i]!, AT[i]! + 0.5); if (q >= 1 && i) piece(s, t, i, x, y, { gray: 1 - part(t, AT[i]! + 0.7, AT[i]! + 1.9) }); else if (q > 0 && q < 1) { const [ax, ay] = arc(from, [x, y], q, 70); piece(s, t, i, ax, ay, { k: 0.3 + q * 0.7, gray: 1 }); } if (t > AT[i]! + 0.5) tufts(s, x, y, t - AT[i]! - 0.5, 10, 90); }); }, 0.35));
     } },
-];
+]);
 
 // ---- a recusa
 const CORE: BarPose = { ...FIGHT, lights: OFF, heat: 0.6, reel: false }, CROSS: Partial<BarPose> = { right: [5, -37], left: [-5, -36], rh: 'solta', lh: 'solta' };
 const ring = (s: Cine, t: number, a = 1, drop = 0): void => RING.forEach(([x, y], i) => { if (i < 2 || i === 4) piece(s, t, i, x, y + drop * 50, { a }); });
 const ringFront = (s: Cine, t: number, a = 1, drop = 0): void => RING.forEach(([x, y], i) => { if (i === 2 || i === 3) piece(s, t, i, x, y + drop * 50, { a }); });
 const EMPTY: BarPose = { ...CORE, hat: 2 };
-export const REFUSAL: readonly Shot[] = [
+export const REFUSAL = cut([
   { // de mãos vazias
     secs: 5.6, fadeIn: 0.5, fadeOut: 0.06, cues: walk(0.1, 2.6), lines: [say(3.2, 'Pega! É tudo seu!', 'barao')],
     draw(s, t) { const go = t < 2.8; stage(s, camera(t, [0, [430, 226, 1.15]], [2.8, [520, 234, 1.5]], [5.6, [540, 234, 1.6]]), () => field(s, () => { ring(s, t); baron(s, t > 3.1 && t < 5 ? { ...BAR_POSES.estende(t, -1, CORE, 'aberta'), shears: CORE.shears } : { ...barIdle(t, -1, CORE), ...CROSS }, 652, 350); hero(s, go ? 'necro_livre' : 'gn_ri', go ? act(t, [0, steps(), 7]) : act(t, [2.8, 1], [3, 0]), track(t, [0, 320], [2.8, 536]), false, 350); ringFront(s, t); }, 0.4)); } },
@@ -135,4 +135,4 @@ export const REFUSAL: readonly Shot[] = [
       const p = t < 0.5 ? barMix(barIdle(t, -1, plain), head, span(t, 0, 0.4)) : t < 1.3 ? barMix(head, left, span(t, 0.5, 0.9)) : t < 2 ? barMix(left, barIdle(t, 1, plain), span(t, 1.3, 1.7)) : t < 3.2 ? barMix(barIdle(t, 1, plain), put2, part(t, 2, 2.6)) : t < 4.6 ? barMix(barIdle(t, 1, plain), fold, part(t, 3.2, 3.7)) : t < 5.3 ? barMix(fold, put2, part(t, 4.6, 5)) : t < 8.2 ? { ...barIdle(t, -1, plain), look: t < 6 ? 0 as const : -1 as const } : barWalk(t, (t - 8.2) * 1.5, 1, plain), px = t < 8.2 ? X + track(t, [0, 0], [1.4, 0], [2.2, 64], [5.4, 64], [6, 40]) : X + 40 + (t - 8.2) * 90, h = palmOf(p, 'right', px, 352);
       stage(s, camera(t, [0, [390, 244, 1.7]], [5, [400, 244, 1.75]], [5.6, [420, 232, 1.7]], [8, [420, 232, 1.5]], [10.8, [380, 222, 1]]), () => field(s, () => { bench(s, X, 322, { hat: false, book: null, shears: !belt, coat: t > 5 }); put(s, 'placar', 0, X - 72, 322 - 47, { k: 0.7 }); if (!hat) put(s, 'cartola', 0, t < 1.15 ? h[0] : X - 72, t < 1.15 ? h[1] + 4 : 322 - 54, { k: 0.8 }); baron(s, p, px, 352); if (!coat && t < 5) { const c: Pt = [px + 8, 352 - 96]; poly(s, [[c[0] - 24, c[1] - 14], [c[0] + 24, c[1] - 14], [c[0] + 22, c[1] + 16], [c[0] - 22, c[1] + 16]], '#0b0910'); poly(s, [[c[0] - 21, c[1] - 11], [c[0] + 21, c[1] - 11], [c[0] + 19, c[1] + 13], [c[0] - 19, c[1] + 13]], '#292331'); put(s, 'botao_osso', 0, c[0] + 8, c[1], { k: 0.56 }); } const go = t > 8.2; hero(s, go ? 'necro_livre' : 'gn_ri', go ? act(t, [8.2, steps(), 7]) : 0, go ? 250 - (t - 8.2) * 80 : 250, go, 354); }, 0.5));
     } },
-];
+]);

@@ -61,6 +61,6 @@ function score(l: Img): void { const P = ramp('#b89a6c', '#dcc69a', '#f2e6c8', '
 export const LAWN_CLOSE: Record<string, PropSprite> = {
   mascara_perto: set(112, 140, 56, 124, 4, mask, 3), caco_perto: set(104, 68, 52, 36, 2, shard, 3),
   pinca: set(190, 110, 50, 34, 2, (l, f) => pinch(l, f, false), 3), pinca_frente: set(100, 90, 20, 44, 2, (l, f) => pinch(l, f, true), 3),
-  palma: set(220, 90, 142, 36, 3, (l, f) => palm(l, f, false), 3), palma_frente: set(124, 90, 46, 46, 3, (l, f) => palm(l, f, true), 3), mao_tales: set(210, 90, 66, 42, 4, bareHand, 3),
+  palma: set(220, 90, 142, 36, 3, (l, f) => palm(l, f, false), 3), palma_frente: set(124, 90, 46, 46, 3, (l, f) => palm(l, f, true), 3), mao_tales: set(210, 90, 66, 42, 2, bareHand, 3), mao_tales_luva: set(210, 90, 66, 42, 2, (l, f) => bareHand(l, f + 2), 3),
   pes_sapatos: set(224, 124, 106, 118, 3, feet, 3), botao_perto: set(44, 44, 22, 22, 2, button, 3), placar_perto: set(228, 128, 114, 64, 1, score, 3),
 };
