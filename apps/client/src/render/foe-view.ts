@@ -66,7 +66,7 @@ const SHIPS: ReadonlySet<string> = new Set(['lenhador_mor', 'bigorna', 'quebra_g
 export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: number): void {
   if (SHIPS.has(sm.s)) { drawBoss(g, assets, sm, s, time); return; }
   if (sm.s === 'laco') { drawKnot(g, assets, sm, time); return; }
-  const e = sm.e!, { sprite, frame } = foeShot(sm, time), ours = GR[sprite], sheet = assets.extra(ours ? 'gramado' : 'foes'), m = ours ?? SPRITES[sprite];
+  const e = sm.e!, { sprite, frame } = foeShot(sm, time), ours = GR[sprite], sheet = assets.extra(ours ? 'gramado_jogo' : 'foes'), m = ours ?? SPRITES[sprite];
   if (!sheet || !m) return;
   const flip = Math.cos(sm.f) < 0, up = 1 - e.rise / RISE, hurt = time - e.hurt < 3, frozen = e.st.some((s) => s.k === 'stun'), cold = e.st.some((s) => s.k === 'chill' || s.k === 'slow'), burn = e.st.some((s) => s.k === 'burn') && Math.floor(time / 4) % 2 === 0;
   const metal = iron(sm), low = (e.hot ?? 0) < 36 && Math.floor(time / 4) % 2 === 0; // antes de esfriar, pisca

@@ -9,8 +9,10 @@ import type { Stage } from './ult-view.ts';
 type G = CanvasRenderingContext2D;
 type Later = (y: number, draw: () => void) => void;
 const TAU = Math.PI * 2, BLUE = '#8fd8ff', RED = '#ff5a3c', BOTH = '#ffe08a';
-export const GR = ATLAS.gramado as Record<string, SpriteMeta>;
+export const GR = ATLAS.gramado_jogo as Record<string, SpriteMeta>;
 export const isLawn = (s: MatchState): boolean => s.map === 'masmorra_gramado';
+/** Depois do duelo ninguém mais luta: o Barão anda sem barra de vida. */
+export const lawnCalm = (s: MatchState): boolean => { const k = s.story?.lawn?.stage; return k === 'mais' || k === 'volta' || k === 'cais'; };
 /** O miolo de 2017 na tela: no duelo e no passo que vem depois dele. */
 export const inDuel = (s: MatchState): boolean => { const k = s.story?.lawn?.stage; return isLawn(s) && (k === 'duelo' || k === 'mais'); };
 const ROOMS = DUNGEONS.gramado.rooms, MAKERS: readonly MageId[] = ['ignara', 'nivea', 'voltaire', 'cronos', 'amora'];
@@ -18,9 +20,10 @@ const roomAt = (x: number, y: number): (typeof ROOMS)[number] | undefined => ROO
 /** Símbolo de cada roda com desenho, na ordem dos quadros de `gr_posto`. */
 const signOf = (x: number, y: number): number => { const r = roomAt(x, y); return r?.id === 'gramado' ? LAWN.sockets.findIndex((o) => o.x === x && o.y === y) : r?.post === 'roberson' ? 5 : MAKERS.indexOf(r?.post ?? 'ignara'); };
 const SIGN_LIGHT = [...LIGHTS, BLUE] as const;
-const put = (g: G, assets: Assets, name: string, frame: number, x: number, y: number, rot = 0, scale = 1): void => { const img = assets.extra('gramado'), m = GR[name]; if (img && m) blit(g, img, m, frame, x, y, rot, scale); };
+const put = (g: G, assets: Assets, name: string, frame: number, x: number, y: number, rot = 0, scale = 1): void => { const img = assets.extra('gramado_jogo'), m = GR[name]; if (img && m) blit(g, img, m, frame, x, y, rot, scale); };
 
 /** O gramado inteiro, em pontos do mapa, e o quanto um ponto está dentro dele: lá fora é dia, e dentro das alas, latão. */
+const GALLERY = ROOMS.findIndex((r) => r.id === 'galeria');
 const OPEN = ROOMS.find((r) => r.id === 'gramado')!.rect;
 export const outdoors = (x: number, y: number): number => { const [a, b, w, h] = OPEN; return clamp01(1 - Math.max(a * TILE - x, x - (a + w) * TILE, b * TILE - y, y - (b + h) * TILE, 0) / 160); };
 const blend = (a: string, b: string, k: number): string => { const n = (c: string, i: number): number => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * k).toString(16).padStart(2, '0')).join('')}`; };
@@ -104,7 +107,7 @@ export function lawnObject(stage: Stage, o: { k: string; x: number; y: number },
     case 'jet': {
       const r = roomAt(o.x, o.y); if (!r?.steam || r.hand) { if (r?.hand) draw('gr_cano', 0, 12); return true; } const p = r.steam.find((q) => q.jet[0] === Math.floor(o.x / TILE) && q.jet[1] === Math.floor(o.y / TILE)), right = !!p && Math.cos(p.face) > 0, age = s.tick - st.t, hot = (st.v === 1 || st.v === 2) && age >= 0;
       const f = !hot ? 0 : age < 21 ? 1 : age < 36 ? 2 : 0, shake = f === 1 ? Math.sin(clock * 60) : 0; later(o.y + 16, () => { g.save(); g.translate(o.x + (right ? -4 : 4) + shake, o.y + 16); if (right) g.scale(-1, 1); put(g, assets, 'gr_boca', f, 0, 0); g.restore(); });
-      if (st.v) light.add(o.x, o.y, 60, st.v === 1 ? BLUE : RED, 0.8); if (f === 2) later(o.y + 30, () => steam(g, light, o.x, o.y, p?.face ?? 0, reach(s, o, p?.face ?? 0), (age - 21 + stage.frac) / 15, st.v === 1)); return true;
+      if (st.v) light.add(o.x, o.y, 60, st.v === 1 ? BLUE : RED, 0.8); if (f === 2) later(o.y + 30, () => steam(g, assets, light, o.x, o.y, p?.face ?? 0, reach(s, o, p?.face ?? 0), (age - 21 + stage.frac) / 15, st.v === 1)); return true;
     }
     case 'hedge': {
       const green = outdoors(o.x, o.y) === 1, up = st.hp > 0; if (green && !up) return true; // as passagens do gramado
@@ -126,8 +129,9 @@ function reach(s: MatchState, o: { x: number; y: number }, face: number): number
   const map = MAPS[s.map], dx = Math.cos(face); let d = 24; for (; d < 1100; d += 8) { const c = Math.floor((o.x + dx * d) / TILE), r = Math.floor(o.y / TILE); if ((map.grid[r]?.[c] ?? '#') === '#') break; const k = map.objects.findIndex((h) => h.k === 'hedge' && Math.floor(h.x / TILE) === c && Math.floor(h.y / TILE) === r); if (k >= 0 && s.obj[k]!.hp > 0) break; } return d;
 }
 /** O jato, rolo por rolo: branco no meio e a cor de quem ele serve na borda. */
-function steam(g: G, light: Stage['light'], x: number, y: number, a: number, len: number, k: number, mine: boolean): void {
-  const n = Math.ceil(len / 20), edge = mine ? BLUE : '#ff8a70', fade = clamp01((1 - k) * 2); g.save(); for (const pass of [0, 1]) for (let i = 0; i < n; i++) { const d = i * 20 + 12, q = clamp01(k * 5 - d / 420); if (q <= 0) continue; const w = (pass ? 17 : 24) * (0.7 + 0.5 * q) * (0.8 + 0.3 * Math.sin(i * 2.3 + k * 16)), v = Math.sin(i * 1.7 + k * 9) * 12; g.globalAlpha = fade * (pass ? 0.75 : 0.5); g.fillStyle = pass ? '#ffffff' : edge; g.beginPath(); g.ellipse(x + Math.cos(a) * d, y - 12 + Math.sin(a) * d + v - k * 14, w, w * 0.86, 0, 0, TAU); g.fill(); } g.restore();
+function steam(g: G, assets: Assets, light: Stage['light'], x: number, y: number, a: number, len: number, k: number, mine: boolean): void {
+  const n = Math.ceil(len / 24), edge = mine ? BLUE : '#ff8a70', fade = clamp01((1 - k) * 3); g.globalAlpha = fade * 0.92;
+  for (let i = 0; i < n; i++) { const d = i * 24 + 14, q = clamp01(k * 6 - d / 380); if (q <= 0) continue; const v = Math.sin(i * 1.9) * 10, f = Math.min(3, Math.floor(k * 3.4 + ((i * 7) % 3) * 0.35)); put(g, assets, 'gr_vapor', f + (mine ? 0 : 4), Math.round(x + Math.cos(a) * d), Math.round(y - 14 + Math.sin(a) * d + v - k * 18), 0, (i * 5) % 3 ? 1 : 0.8); } g.globalAlpha = 1;
   for (let d = 40; d < len; d += 120) light.add(x + Math.cos(a) * d, y - 10, 90, edge, 0.7 * fade);
 }
 
@@ -147,21 +151,25 @@ export function plainBaron(s: MatchState, clock: number, go: number): BarPose {
 export function lawnMage(stage: Stage, i: number, x: number, y: number, go: number): boolean {
   const { g, s, assets, light, clock } = stage, l = s.story?.lawn; if (!l || i !== 1 || !(l.stage === 'duelo' || l.stage === 'mais' || l.stage === 'volta' || l.stage === 'cais')) return false;
   const sheet = baronSheet(assets, 1); if (!sheet) return true; const p = plainBaron(s, clock, go), lit = l.walk?.lit; g.save(); g.translate(Math.round(x), Math.round(y)); drawBarao(g, sheet, p); g.restore();
-  light.add(x, y - 36, lit === undefined ? 70 : 40 + lit * 90, '#ff9a4a', lit === undefined ? 0.6 : 0.35 + lit * 0.6); return true;
+  if (lit !== undefined) { const k = clamp01((lit - 0.25) / 0.75) * (0.9 + 0.1 * Math.sin(clock * 5)); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ff8a2a'; for (const r of [26, 17, 9]) { g.globalAlpha = 0.17 * k; g.beginPath(); g.arc(x, y - 36, r * (0.5 + k * 0.5), 0, TAU); g.fill(); } g.fillStyle = '#ffd076'; for (let i = 0; i < 4; i++) { const u = (clock * 0.5 + i / 4) % 1; g.globalAlpha = k * (1 - u); g.fillRect(Math.round(x + Math.sin(i * 2.4 + u * 5) * 8), Math.round(y - 38 - u * 34), 2, 2); } g.restore(); } // a brasa do peito: cheia perto de você, quase apagada longe
+  light.add(x, y - 36, lit === undefined ? 70 : 30 + lit * 110, '#ff9a4a', lit === undefined ? 0.6 : 0.1 + lit * 0.9); return true;
 }
 
 /** O que fica na altura dos corpos sem ser objeto do mapa: banco, barca, o ponteiro das Horas, os magos da recusa e a magia emprestada. */
 export function lawnMarks(stage: Stage, later: Later): void {
   const { g, s, assets, clock, light, cam } = stage, l = s.story?.lawn; if (!l) return; const st = l.stage, b = LAWN.bench;
+  if (s.story!.rooms[GALLERY] === 0 && cam.sees((OPEN[0] + OPEN[2] / 2) * TILE, (OPEN[1] + OPEN[3] / 2) * TILE, 1400)) later(1e6, () => { g.fillStyle = '#08070b'; g.fillRect((OPEN[0] - 1) * TILE, (OPEN[1] - 1) * TILE, (OPEN[2] + 2) * TILE, (OPEN[3] + 2) * TILE); }); // o verde não aparece antes da hora
   if (cam.sees(b.x, b.y, 120)) later(b.y + 15, () => put(g, assets, 'gr_banco', st === 'salas' ? 0 : st === 'encaixes' || st === 'metade' ? 1 : st === 'duelo' || st === 'mais' ? 2 : 1, b.x, b.y + 15));
   const h = l.hand; if (h) hand(stage, h, later); else { const r = ROOMS.find((q) => q.hand)!.hand!; const x = r.at[0] * TILE, y = r.at[1] * TILE; if (cam.sees(x, y, 320)) hand(stage, { x, y, a: -Math.PI / 2, l: r.length, v: 0 }, later); }
-  if (l.ring) { const q = l.ring, hero = s.mages[0]; q.parts.forEach((p, i) => later(p.y + 1, () => { const y = p.y + Math.sin(clock * 1.6 + i * 1.3) * 2.5, shake = p.hold > 0 ? Math.sin(clock * 50) * (p.hold / 30) : 0; appear(g, assets, MAKERS[i]!, p.x + shake, y + 4, 0.62 - p.k * 0.2, p.k); icon(g, assets, i, p.x + shake, y - 78, p.hold < 0 ? 0.3 : 1); }));
+  if (l.ring) { const q = l.ring, hero = s.mages[0]; q.parts.forEach((p, i) => later(p.y + 1, () => { const y = p.y + Math.sin(clock * 1.6 + i * 1.3) * 2.5, shake = p.hold > 0 ? Math.sin(clock * 50) * (p.hold / 30) : 0; appear(g, assets, MAKERS[i]!, p.x + shake, y + 4, 0.88 - p.k * 0.36, p.k); icon(g, assets, i, p.x + shake, y - 78, p.hold < 0 ? 0.3 : 1); }));
     q.parts.forEach((p, i) => { if (p.k > 0.05) later(hero.y + 2, () => { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = LIGHTS[i]!; for (let n = 0; n < 7; n++) { const u = (clock * 0.7 + n / 7) % 1; g.globalAlpha = p.k * (1 - u) * 0.9; g.fillRect(Math.round(p.x + (hero.x - p.x) * u), Math.round(p.y - 30 + (hero.y - p.y) * u + Math.sin(u * 9 + n) * 5), 3, 3); } g.restore(); }); }); }
+  const sm = s.sums.find((q) => q.s === 'barao'); if (sm && st === 'encaixes') { const mx = 26, x = Math.min(Math.max(sm.x, cam.x + mx), cam.x + cam.w - mx), y = Math.min(Math.max(sm.y - 60, cam.y + 74), cam.y + cam.h - 90); // fora da tela, o lado em que ele está
+    if (Math.abs(x - sm.x) > 30 || sm.y - 20 < cam.y || sm.y - 120 > cam.y + cam.h) later(1e6, () => { const a = Math.atan2(sm.y - 60 - y, sm.x - x); g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a); for (const [k, c] of [[3, '#0a0610'], [0, '#ff9a4a']] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(15 + k + Math.sin(clock * 6) * 2, 0); g.lineTo(-7 - k, -11 - k); g.lineTo(-2 - k, 0); g.lineTo(-7 - k, 11 + k); g.fill(); } g.restore(); }); }
   const baron = l.baron; if (baron && baron.lend >= 0) { const m = s.mages[0], k = baron.lend, side = m.x > LAWN.sockets[k]!.x ? 1 : -1; light.add(m.x, m.y - 50, 110, LIGHTS[k]!, 0.9); later(m.y - 1, () => appear(g, assets, MAKERS[k]!, m.x + side * 26, m.y - 4 + Math.sin(clock * 2) * 2, 0.5 + 0.12 * Math.sin(clock * 6), 0)); later(m.y + 60, () => icon(g, assets, k, m.x, m.y - 84 + Math.sin(clock * 5) * 3, 1)); }
   chains(stage, later);
 }
 /** O símbolo de uma parte, pequeno e aceso. */
-function icon(g: G, assets: Assets, i: number, x: number, y: number, a: number): void { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = LIGHTS[i]!; for (const r of [17, 11]) { g.globalAlpha = 0.16 * a; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } g.restore(); g.save(); g.globalAlpha = a; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), 12, 9, 0, 0, TAU); g.clip(); put(g, assets, 'gr_posto', 6 + i, x, y); g.restore(); }
+function icon(g: G, assets: Assets, i: number, x: number, y: number, a: number): void { g.globalAlpha = a; put(g, assets, 'gr_sinal', i, Math.round(x), Math.round(y)); g.globalAlpha = 1; }
 /** O cano que gira como ponteiro: a sombra dele no chão é onde ele fere. */
 function hand({ g, clock, light }: Stage, h: { x: number; y: number; a: number; l: number; v: number }, later: Later): void {
   const c = h.v === 1 ? BLUE : h.v === 2 ? RED : h.v ? BOTH : '#c8a070', ex = h.x + Math.cos(h.a) * h.l, ey = h.y + Math.sin(h.a) * h.l, line = (w: number, q: string, a: number, up = 0): void => { g.globalAlpha = a; g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(h.x, h.y - up); g.lineTo(ex, ey - up); g.stroke(); };
@@ -187,4 +195,4 @@ export function lawnIce(g: G, x: number, y: number, at: number): void { g.fillSt
 /** Quem é gente não morre: senta, tira o quepe, fica um pouco e vai embora. */
 export interface Beaten { kind: 'vigia' | 'cobrador'; x: number; y: number; t: number }
 export const BEATEN = 5;
-export function drawBeaten(g: G, assets: Assets, b: Beaten): void { const f = b.t < 0.7 ? 0 : b.t < 2.4 ? 1 : 2, m = GR[`${b.kind}_vencido`], img = assets.extra('gramado'); if (!m || !img) return; g.globalAlpha = clamp01((BEATEN - b.t) * 1.4); g.fillStyle = '#05030a'; g.save(); g.globalAlpha *= 0.3; g.beginPath(); g.ellipse(b.x, b.y, 17, 6, 0, 0, TAU); g.fill(); g.restore(); blit(g, img, m, f, b.x, b.y); g.globalAlpha = 1; }
+export function drawBeaten(g: G, assets: Assets, b: Beaten): void { const f = b.t < 0.7 ? 0 : b.t < 2.4 ? 1 : 2, m = GR[`${b.kind}_vencido`], img = assets.extra('gramado_jogo'); if (!m || !img) return; g.globalAlpha = clamp01((BEATEN - b.t) * 1.4); g.fillStyle = '#05030a'; g.save(); g.globalAlpha *= 0.3; g.beginPath(); g.ellipse(b.x, b.y, 17, 6, 0, 0, TAU); g.fill(); g.restore(); blit(g, img, m, f, b.x, b.y); g.globalAlpha = 1; }

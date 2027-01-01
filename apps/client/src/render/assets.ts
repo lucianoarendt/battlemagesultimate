@@ -61,7 +61,7 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
   const sheets = new Sheets(image);
   return {
     extra: (n) => sheets.get(n), mage: (id) => sheets.get(`mage_${id}`), giant: (id) => sheets.get(`ult_${id}`),
-    ready: (n) => sheets.ready(n), has: (n) => sheets.has(n), keep: (n) => sheets.keep(n), cast: () => sheets.some('mage_', 'ult_', 'foes', 'ursao', 'gramado', 'barao'), big, ground, tide, props, fx, icons, water, lava,
+    ready: (n) => sheets.ready(n), has: (n) => sheets.has(n), keep: (n) => sheets.keep(n), cast: () => sheets.some('mage_', 'ult_', 'foes', 'ursao', 'gramado_jogo', 'barao'), big, ground, tide, props, fx, icons, water, lava,
   };
 }
 

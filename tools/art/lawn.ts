@@ -108,12 +108,21 @@ function lamp(l: Img): void { piece(l, (q) => { q.ball(0, 0, 8, 4, IRON); q.limb
 function rime(l: Img, f: number): void { const c = ramp('#2c3644', '#4c5c70', '#7c90a4', '#b0c4d0', '#e8f4f8'), h = [30, 24, 34][f]!; piece(l, (q) => { q.poly([[-16, 4], [-17, -h * 0.5], [-10, -h], [-5, -h * 0.66], [2, -h - 6], [8, -h * 0.7], [13, -h * 0.9], [17, -h * 0.4], [16, 4]], (x, y) => shade(c, 3.2 - x / 11 - (y + h) / h * 0.9 + (n1(x / 4, y / 4) > 0.6 ? 0.8 : 0))); }); for (let i = 0; i < 9; i++) l.rect(-13 + ((i * 11) % 26), -h * 0.7 + ((i * 7) % 22), 2, 2, SOOT[1]!); l.line(-9, -h + 3, -11, -h * 0.4, hex('#ffffff', 180)); }
 
 const at = (w: number, h: number, ax: number, ay: number, n: number, draw: (l: Img, f: number) => void): PropSprite => set(w, h, ax, ay, n, draw);
+/** Rolo de vapor: 0 a 3 do lado do jogador (azul na borda), 4 a 7 do outro (vermelho). De cheio a desfeito. */
+function puff(l: Img, f: number): void {
+  const k = f % 4, c = f < 4 ? ramp('#2c5a86', '#6fb4dc', '#c4e8f8', '#ffffff') : ramp('#7a2c2c', '#d47a68', '#f4d0c4', '#ffffff'), lobes = Array.from({ length: 6 }, (_, i) => { const a = i * 1.05 + k * 0.8; return [Math.cos(a) * (9 + k * 2), Math.sin(a) * (7 + k * 1.5), 10 - k * 1.3 + ((i * 5) % 3)] as const; });
+  l.fill(-27, -23, 27, 23, (x, y) => { let d = 9, sh = 0; for (const [u, v, r] of [[0, 0, 12 - k] as const, ...lobes]) { const q = Math.hypot(x - u, y - v) / r; if (q < d) { d = q; sh = 2.9 - (y - v) / r * 1.1 - (x - u) / r * 0.5 - q * 0.7; } } const grid = (((x + y) % 2) + 2) % 2; if (d > 1 || (k > 1 && d > 1.5 - k * 0.28 && grid < 1)) return null; const t = Math.max(0, Math.min(3, Math.floor(sh - (d > 0.86 ? 1 : 0) + grid * 0.5))); return c[t]!; });
+}
+/** O símbolo de pé, para flutuar: medalhão escuro, aro e desenho na cor da parte. */
+function medal(l: Img, i: number): void { const c = SIGN_RAMP(i); oval(l, 0, 0, 14, 14, [c[0], c[1], c[2], 60]); piece(l, (q) => { oval(q, 0, 0, 11.5, 11.5, c); oval(q, 0, 0, 9.6, 9.6, (u, v) => shade(IRON, 0.9 - u * 0.5 - v * 0.6)); }); sign(l, i, 0, 0, 6.2, c, 1); }
+/** Labareda em pé, a origem na brasa. */
+function blaze(l: Img, f: number): void { const p = (f / 6) * Math.PI * 2, c = ramp('#a02a14', '#f0641e', '#ffb43c', '#fff2b0'); oval(l, 0, 0, 11, 4, [255, 120, 40, 90]); for (const [k, w, h] of [[0, 9, 27], [1, 7, 21], [2, 4.6, 14], [3, 2.4, 7]] as const) l.fill(-12, -32, 12, 2, (x, y) => { const v = -y / h; if (v < -0.08 || v > 1) return null; const sway = Math.sin(p + v * 4) * 3.6 * v, side = Math.sin(p * 2 + y * 0.7) * 0.9, r = w * (v < 0.25 ? 0.7 + v * 1.2 : Math.pow(1 - (v - 0.25) / 0.75, 0.8)) + side; return Math.abs(x - sway) < r ? c[k]! : null; }); const e = (f * 5) % 12; l.rect(Math.round(Math.sin(f * 2.4) * 6), -24 - Math.floor(e / 2), 1, 2, c[2]!); }
 export const LAWN_PROPS: Record<string, PropSprite> = {
   gr_parede: at(32, 64, 0, 64, 8, wall), gr_roda: at(64, 48, 32, 24, 4, smooth), gr_posto: at(72, 52, 36, 26, 12, (l, f) => signed(l, f % 6, f > 5)), gr_tampa: at(84, 52, 36, 32, 3, lid),
   gr_boca: at(44, 48, 22, 40, 3, mouth), gr_cano: at(32, 96, 16, 88, 1, arm), gr_sebe: at(32, 40, 16, 24, 10, hedge), gr_cabine: at(64, 96, 32, 90, 3, booth), gr_sino: at(56, 56, 28, 50, 4, gong), gr_toco: at(44, 48, 22, 32, 2, bridgehead),
   gr_ordem: at(32, 48, 16, 44, 4, paper), gr_placa: at(48, 48, 24, 42, 1, board), gr_boia: at(72, 44, 36, 24, 3, buoy), gr_porta: at(40, 64, 20, 58, 5, gate),
   gr_caldeira: at(72, 124, 36, 120, 4, boiler), gr_lagrimas: at(68, 68, 34, 64, 2, tears), gr_bancada: at(68, 56, 34, 52, 2, bench), gr_caixas: at(36, 44, 18, 38, 3, crates), gr_mudas: at(72, 48, 36, 44, 2, seedlings), gr_regador: at(40, 32, 18, 26, 1, can),
-  gr_mascara: at(32, 48, 16, 44, 5, mask), gr_ganchos: at(64, 40, 32, 38, 1, hooks), gr_vitrine: at(52, 72, 24, 66, 2, showcase), gr_banco: at(96, 48, 48, 42, 4, seat), gr_barca: at(160, 76, 80, 58, 2, boat), gr_poste: at(40, 72, 14, 66, 1, lamp), gr_gelo: at(40, 52, 20, 44, 3, rime),
+  gr_mascara: at(32, 48, 16, 44, 5, mask), gr_ganchos: at(64, 40, 32, 38, 1, hooks), gr_vitrine: at(52, 72, 24, 66, 2, showcase), gr_banco: at(96, 48, 48, 42, 4, seat), gr_barca: at(160, 76, 80, 58, 2, boat), gr_poste: at(40, 72, 14, 66, 1, lamp), gr_sinal: at(32, 32, 16, 16, 5, medal), gr_fogo: at(28, 40, 14, 35, 6, blaze), gr_vapor: at(56, 48, 28, 24, 8, puff), gr_gelo: at(40, 52, 20, 44, 3, rime),
 };
 /** Tiros do capítulo, na folha de efeitos. */
 export const LAWN_SHOTS: Record<string, PropSprite> = {

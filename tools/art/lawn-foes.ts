@@ -1,5 +1,5 @@
 import { type Do, type Look, type V, adult, stroll } from './clock-scenes.ts';
-import { type Act, BRASS, INK, IRON, LEATHER, N, SKIN, TAU, WOOD, piece, polar, rig, set } from './foes.ts';
+import { type Act, BRASS, INK, IRON, LEATHER, N, SKIN, TAU, WOOD, piece, polar, set } from './foes.ts';
 import type { PropSprite } from './props.ts';
 import { type Img, type RGBA, type Ramp, hex, ramp } from './raster.ts';
 

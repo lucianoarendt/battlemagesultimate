@@ -3,6 +3,7 @@ import { type SfxName, sfx } from '../audio/sfx.ts';
 import { type Assets, FX, blit } from './assets.ts';
 import { LIGHTS } from './barao.ts';
 import type { FxWorld } from './event-fx.ts';
+import { GR } from './lawn-view.ts';
 import type { Lighting } from './lighting.ts';
 import { clamp01 } from './mor.ts';
 
@@ -31,7 +32,7 @@ export function lawnZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
 /** A parte alta das áreas daqui. */
 export function lawnZoneBody(g: G, assets: Assets, z: Zone, t: number): boolean {
   const sp = spec(ZONES, z.s), delay = secs(sp.delay), on = t - delay, total = secs(sp.duration);
-  if (z.s === 'barao_fogo') { if (on < 0) return true; const out = Math.min(1, (total - on) / 10), n = Math.ceil(sp.length! / 20), come = clamp01(on / 6); for (let i = 1; i < n * come; i++) { const d = i * 20, w = Math.sin(i * 2.3) * sp.radius * 0.6; blit(g, assets.fx, FX['flame']!, (t / 2.4 + i * 1.7) % 6, z.x + Math.cos(z.a) * d - Math.sin(z.a) * w, z.y + Math.sin(z.a) * d + Math.cos(z.a) * w + 4, 0, (0.8 + 0.25 * Math.sin(i * 1.9)) * Math.max(0.05, out)); } return true; }
+  if (z.s === 'barao_fogo') { const fire = assets.extra('gramado_jogo'); if (on < 0 || !fire) return true; const out = Math.min(1, (total - on) / 10), n = Math.ceil(sp.length! / 20), come = clamp01(on / 6); for (let i = 1; i < n * come; i++) { const d = i * 20, w = Math.sin(i * 2.3) * sp.radius * 0.6; blit(g, fire, GR['gr_fogo']!, Math.floor(t / 2.4 + i * 1.7) % 6, Math.round(z.x + Math.cos(z.a) * d - Math.sin(z.a) * w), Math.round(z.y + Math.sin(z.a) * d + Math.cos(z.a) * w + 5), 0, (1.2 + 0.3 * Math.sin(i * 1.9)) * Math.max(0.05, out)); } return true; }
   if (z.s === 'barao_fagulhas') { const left = -on; if (on >= 0 || left > 20) return true; const x = z.x + Math.sin(z.id * 3) * left * 1.4, y = z.y - left * 9; for (let i = 0; i < 4; i++) { g.globalAlpha = 1 - i * 0.24; g.fillStyle = ['#fff4c4', '#ffd76b', '#ff8a2a', '#7a2417'][i]!; const r = 9 - i * 2; g.fillRect(Math.round(x - r / 2 + Math.sin(z.id * 3) * i * 5), Math.round(y - i * 11 - r / 2), r, r); } g.globalAlpha = 1; return true; }
   if (z.s === 'lent_meteoro') { const left = -on; if (on < 0 && left < 16) blit(g, assets.fx, FX['meteor']!, t / 2, z.x + left * 9, z.y - left * 24, 0, 2.2); return true; }
   if (z.s === 'barao_geada' && on >= 0) { const k = clamp01(on / 4), out = clamp01((total - on) / 8); for (let i = 0; i < 9; i++) { const a = i * 0.7 + z.id, d = sp.radius * (0.25 + ((i * 37) % 60) / 90), h = (12 + ((i * 7) % 11)) * k * out, x = Math.round(z.x + Math.cos(a) * d), y = Math.round(z.y + Math.sin(a) * d * 0.88); g.fillStyle = '#3a6a8c'; g.beginPath(); g.moveTo(x - 5, y + 1); g.lineTo(x + 1, y - h - 2); g.lineTo(x + 6, y + 1); g.fill(); g.fillStyle = '#d8f5fd'; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 1, y - h); g.lineTo(x + 1, y); g.fill(); } return true; }
@@ -62,7 +63,7 @@ export function lawnEvent(e: SimEvent, s: MatchState, { ps, cam }: FxWorld, flas
   }
 
   if (e.k === 'foedeath' && (e.s === 'vigia' || e.s === 'cobrador')) { // largam o quepe e se sentam
-    play('thud', e.x); ps.label(e.x, e.y - 24, 'CHEGA!', '#ffe6c0', true); ps.burst(e.x, e.y, { n: 10, c: ['#ffffff', '#c8b8a0', '#8a7a68'], speed: 60, up: 50, g: 260, life: 0.5, z: 6 }); return true; }
+    play('thud', e.x); ps.burst(e.x, e.y, { n: 10, c: ['#ffffff', '#c8b8a0', '#8a7a68'], speed: 60, up: 50, g: 260, life: 0.5, z: 6 }); return true; }
   if (e.k === 'foedeath' && (e.s === 'manequim' || e.s === 'jardineiro')) { play('boom', e.x); const c = e.s === 'manequim' ? ['#fff4c8', '#ecc470', '#b8843a', '#3a2414'] : ['#ffffff', '#929eb0', '#8c5030', '#c0904c']; ps.burst(e.x, e.y, { n: 34, c, speed: 170, up: 170, g: 460, life: 0.8, size: 5, z: 24 }); ps.burst(e.x, e.y, { n: 14, c: ['#ffffff', '#b4adba'], speed: 40, up: 90, life: 1, size: 7, z: 20 }); return true; }
   if (e.k === 'foeact' && e.s === 'manequim') { play('clock', e.x); ps.ring(e.x, e.y - 44, 22, 5, '#9fd0ff', 0.3, 3, false); return true; }
   if (e.k === 'foeact' && e.s === 'cobrador') { play('bell', e.x); return true; }
@@ -71,7 +72,7 @@ export function lawnEvent(e: SimEvent, s: MatchState, { ps, cam }: FxWorld, flas
     case 'locked': { const k = l.locks.at(-1), m = s.mages[k?.m ?? 0]; play('chain', m.x); ps.label(m.x, m.y - 44, 'MAGIA TRANCADA', '#ffc04a', true); ps.ring(m.x, m.y - 30, 44, 12, '#ffc04a', 0.35, 4, false); return true; }
     case 'unlocked': { const m = s.mages[s.story!.lead]; play('gate', m.x); ps.label(m.x, m.y - 44, 'SOLTA!', '#a8ffb0', true); ps.burst(m.x, m.y, { n: 16, c: ['#ffffff', '#ffe08a', '#a8741c'], speed: 130, up: 90, g: 380, life: 0.5, z: 50 }); return true; }
     case 'post': case 'way': { const m = s.mages[s.story!.lead]; if (e.e === 'way') { sfx('rune'); return true; } play('altar', m.x); sfx('gate'); ps.ring(m.x, m.y, 10, 120, '#ffe08a', 0.8, 5); ps.burst(m.x, m.y, { n: 40, c: ['#ffffff', '#ffe08a', '#e8b84a'], speed: 40, up: 140, life: 1, glow: true, spread: 20, z: 2 }); return true; }
-    case 'mate': sfx('back' as SfxName); ps.ring(hero.x, hero.y, 8, 70, '#8df5c8', 0.5, 4); return true;
+    case 'mate': sfx('altar'); ps.ring(hero.x, hero.y, 8, 70, '#8df5c8', 0.5, 4); return true;
     case 'socket': play('gate', bx); sfx('fuse'); ps.ring(bx, by, 50, 14, RED, 0.4, 5); ps.burst(bx, by, { n: 24, c: ['#ffffff', LIGHTS[e.v] ?? '#ffb04a'], speed: 110, up: 90, life: 0.6, glow: true, z: 4 }); return true;
     case 'lend': play('altar', hero.x); ps.label(hero.x, hero.y - 90, 'EMPRESTADA', LIGHTS[e.v] ?? '#ffffff', true); ps.ring(hero.x, hero.y, 8, 90, LIGHTS[e.v] ?? '#ffffff', 0.6, 5); flash(hero.x, hero.y - 20, 170, LIGHTS[e.v] ?? '#ffffff', 0.4); return true;
     case 'vent': play('nova', bx); ps.burst(bx, by, { n: 20, c: ['#ffffff', '#b4adba'], speed: 50, up: 190, life: 0.9, size: 7, z: 70 }); return true;

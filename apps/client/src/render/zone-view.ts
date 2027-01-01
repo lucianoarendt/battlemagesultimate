@@ -27,7 +27,7 @@ function ringOf(r: number, warn: string, t: number): HTMLCanvasElement {
 export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: Lighting): void {
   const sp = spec(ZONES, z.s), lk = look(z.s), c = lk.c, delay = secs(sp.delay), total = delay + secs(sp.duration);
   if (t <= 0 || sp.scene || sp.at === 'arena') return;
-  const warn = mine ? c[1]! : '#ff4a4a'; if ((isLawnZone(z.s) || z.s === 'tesoura_poda') && lawnZoneGround(g, z, t, mine, light)) return;
+  const warn = mine && !(z.o === 2 && isLawnZone(z.s)) ? c[1]! : '#ff4a4a'; if ((isLawnZone(z.s) || z.s === 'tesoura_poda') && lawnZoneGround(g, z, t, z.o !== 2, light)) return;
   if (z.s.endsWith('_lane')) { // investida: a faixa inteira por onde a máquina vai passar
     if (t >= delay) return;
     const k = t / delay; g.save(); g.translate(Math.round(z.x), Math.round(z.y)); g.rotate(z.a);

@@ -22,7 +22,7 @@ import { SPLIT, ageOf, dividing, drainWorld, drawChime, drawFuture, drawHalt, fr
 import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ultParticles, ultSky, ultsOn } from './ult-view.ts';
 import { type Fading, SPIRITS, drawFading, drawSpirit } from './spirits.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
-import { BEATEN, type Beaten, LAWN_EXTRAS, drawBeaten, drawLawnSolid, inDuel, isLawn, lawnAmbient, lawnGround, lawnIce, lawnMage, lawnMarks, lawnObject, lawnSolid } from './lawn-view.ts';
+import { BEATEN, type Beaten, LAWN_EXTRAS, drawBeaten, drawLawnSolid, inDuel, isLawn, lawnAmbient, lawnCalm, lawnGround, lawnIce, lawnMage, lawnMarks, lawnObject, lawnSolid } from './lawn-view.ts';
 
 type G = CanvasRenderingContext2D;
 interface Solid { y: number; x: number; sprite: string; /** Quadro fixo, para o que não balança. */ frame?: number }
@@ -270,13 +270,14 @@ export class Scene {
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
     if (foe && !foe.ghost && !s.story && !dividing(s, v === 0 ? 1 : 0)) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
-    const wide = boss?.s === 'cronometro' ? 480 : boss?.s === 'ursao' ? 600 : inDuel(s) ? 480 : 0;
+    const wide = boss?.s === 'cronometro' ? 480 : boss?.s === 'ursao' ? 600 : inDuel(s) ? 480 : s.story?.lawn?.ring ? 480 : boss?.s === 'barao' ? 430 : 0;
     // No Ursão, a tela tem de mostrar o rosto e os dois braços.
     if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
     const knot = s.sums.find((sm) => sm.s === 'laco' && sm.hp > 0); // o laço nasce no fundo da sala, e é nele que se bate
     if (knot && v !== null) { x += clamp(knot.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(knot.y - s.mages[v].y, 0, 300) * 0.75; }
     else if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - (boss.s === 'ursao' ? 170 : 90) - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
+    const ring = s.story?.lawn?.ring; if (ring) { x = ring.x; y = ring.y - 88; } // na recusa cabem o Barão em cima e as cinco luzes
     if (inDuel(s)) { const [gx, gy, gw, gh] = LAWN.green; x = gx + gw / 2; y = gy + gh / 2 + 6; } // o duelo inteiro cabe na tela, como cabia em 2017
     const court = s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
     this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : wide ? 110 : 0); // eles são altos, e a arena encosta na beira do mapa
@@ -570,7 +571,7 @@ export class Scene {
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.tp !== undefined) { this.shadow(g, sm.x, sm.y, 10); drawEcho(this.stage(rs), sm, rs.time); return; }
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
-    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, sm.s === 'barao' ? 32 : boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
     if (spec(SUMMONS, sm.s).ai === 'double') { this.drawDouble(g, rs, sm); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
@@ -640,7 +641,7 @@ export class Scene {
       if (m.ghost || m.dead || s.phase === 'matchEnd') return;
       const v = this.session!.viewer;
       if (v !== null && i !== v && !s.story && hasStatus(m, 'invis')) return;
-      this.drawBar(g, s, i, m.x, m.y);
+      if (i === 1 && lawnCalm(s)) return; this.drawBar(g, s, i, m.x, m.y);
     });
     // As cópias do rival mostram a vida, a mana e o nome dela. As próprias ficam sem, para a dona se achar.
     for (const sm of s.sums) {
