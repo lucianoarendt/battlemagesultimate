@@ -24,6 +24,8 @@ import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
 type G = CanvasRenderingContext2D;
 interface Solid { y: number; x: number; sprite: string; /** Quadro fixo, para o que não balança. */ frame?: number }
+/** Lado de um quadro das folhas de água e lava. */
+const POOL = 128;
 /** Duração da chegada na arena, em segundos. */
 const ARRIVE = 0.5;
 const TALL: ReadonlySet<string> = new Set(['necromante', 'roberson', 'voltaire']);
@@ -82,6 +84,17 @@ function solidsOf(id: MapId): Solid[] {
   return out;
 }
 
+/** Blocos do mapa com líquido à vista. O chão é vazado até uma célula além da margem. */
+function poolsOf(id: MapId, ice: ReadonlyMap<number, number>): Set<string> {
+  const { terrain, cols } = MAPS[id], out = new Set<string>();
+  terrain.forEach((t, i) => {
+    if (t !== 'water' && t !== 'deep' && t !== 'lava' && t !== 'tide' && !ice.has(i)) return;
+    const c = i % cols, r = Math.floor(i / cols);
+    for (const dc of [-1, 1]) for (const dr of [-1, 1]) out.add(`${Math.floor(((c + dc) * TILE) / POOL) * POOL},${Math.floor(((r + dr) * TILE) / POOL) * POOL}`);
+  });
+  return out;
+}
+
 /** Desenha uma partida. Não altera nada nela. */
 export class Scene {
   readonly cam = new Camera();
@@ -108,6 +121,8 @@ export class Scene {
   private torches: [number, number][] = [];
   /** Célula do mapa para objeto de gelo, no lago. */
   private readonly ice = new Map<number, number>();
+  /** Blocos em que o líquido aparece, fora os da beira do mapa. No resto ele ficaria debaixo do chão. */
+  private pools: ReadonlySet<string> = new Set();
   private readonly doors = new Doors();
   private readonly bridges = new Bridges();
   /** Balanço da arena. Para junto com o tempo; `live` nunca para. */
@@ -230,6 +245,7 @@ export class Scene {
 
   private setMap(id: MapId): void {
     this.ice.clear(); MAPS[id].objects.forEach((o, i) => { if (isIce(o.k)) this.ice.set(Math.floor(o.y / TILE) * MAPS[id].cols + Math.floor(o.x / TILE), i); });
+    this.pools = poolsOf(id, this.ice);
     this.map = id; this.solids = solidsOf(id); this.torches = []; this.doors.reset(); this.bridges.reset();
     // Numa dungeon as tochas ficam nas paredes do fundo de cada sala.
     if (id === 'masmorra_cripta') MAPS[id].grid.forEach((row, r, grid) => [...row].forEach((ch, c) => { if (ch === '#' && c % 5 === 2 && '.' === grid[r + 1]?.[c] && grid[r + 1]![c - 1] === '.' && grid[r + 1]![c + 1] === '.') this.torches.push([c * TILE + 16, (r + 1) * TILE + 4]); }));
@@ -325,7 +341,7 @@ export class Scene {
     if (wet || hot) {
       const img = hot ? assets.lava : assets.water, pool = assets.water, f = Math.floor(this.clock * (hot ? 6 : 9)) % 12;
       const S = img.height;
-      for (let y = Math.floor(cam.y / S) * S; y < cam.y + cam.h; y += S) for (let x = Math.floor(cam.x / S) * S; x < cam.x + cam.w; x += S) g.drawImage(img, f * S, 0, S, S, x, y, S, S);
+      for (let y = Math.floor(cam.oy / S) * S; y < cam.oy + cam.h; y += S) for (let x = Math.floor(cam.ox / S) * S; x < cam.ox + cam.w; x += S) if (this.pools.has(`${x},${y}`) || x < 0 || y < 0 || x + S > map.w || y + S > map.h) g.drawImage(img, f * S, 0, S, S, x, y, S, S);
       // Onde há fogo e água, a água só aparece nas próprias células.
       if (hot && wet) { const P = pool.height, q = Math.floor(this.clock * 9) % 12; map.terrain.forEach((t, i) => { if (t !== 'water') return; const x = (i % map.cols) * TILE, y = Math.floor(i / map.cols) * TILE; if (cam.sees(x, y, 40)) g.drawImage(pool, q * P + (x % P), y % P, TILE, TILE, x, y, TILE, TILE); }); }
     }
@@ -375,11 +391,13 @@ export class Scene {
   private drawIce(g: G, s: RenderState['s']): void {
     if (!this.ice.size) return;
     const sheet = this.assets.extra(`ice_${s.map}`), { cam } = this, map = MAPS[s.map]; if (!sheet) return;
+    // O gelo inteiro vai em faixas: um desenho por trecho contínuo, e não um por célula.
+    const whole = (at: number): boolean => { const i = this.ice.get(at); return i !== undefined && s.obj[i]!.hp > 0; }, c0 = Math.max(0, Math.floor(cam.ox / TILE)), c1 = Math.min(map.cols, Math.ceil((cam.ox + cam.w) / TILE)), r1 = Math.min(map.rows, Math.ceil((cam.oy + cam.h) / TILE));
+    for (let r = Math.max(0, Math.floor(cam.oy / TILE)); r < r1; r++) for (let c = c0; c < c1; c++) { if (!whole(r * map.cols + c)) continue; const from = c; while (c < c1 && whole(r * map.cols + c)) c++; const x = from * TILE, y = r * TILE, w = (c - from) * TILE; g.drawImage(sheet, x, y, w, TILE, x, y, w, TILE); }
     for (const [at, i] of this.ice) {
       const x = (at % map.cols) * TILE, y = Math.floor(at / map.cols) * TILE; if (!cam.sees(x + 16, y + 16, 30)) continue;
       const ob = s.obj[i]!, k = map.objects[i]!.k;
       if (ob.hp > 0) {
-        g.drawImage(sheet, x, y, TILE, TILE, x, y, TILE, TILE);
         const v = k === 'rotten' && ob.v ? 0.62 : ob.v / CRACK_FULL; if (v > 0.12) blit(g, this.assets.props, PROPS['trinca']!, Math.min(3, Math.floor(v * 4)), x + 16, y + 16);
         const left = k === 'water' ? (ob.t - s.tick) / 30 : 9; if (left < 2 && Math.floor(this.clock * 7) % 2) { g.globalAlpha = 0.35; g.fillStyle = '#1c4468'; g.fillRect(x, y, TILE, TILE); g.globalAlpha = 1; } // o chão emprestado avisa antes de sumir
         continue;
