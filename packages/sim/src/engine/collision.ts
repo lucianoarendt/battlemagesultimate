@@ -65,7 +65,7 @@ export function hitSolid(map: MapDef, x: number, y: number, r: number, flying = 
 }
 
 /** Este mago pode entrar na água funda agora? Só com uma pessoa no leme, e nunca no meio de uma luta de sala. */
-const sailing = (s: MatchState, owner: number): boolean => { const st = s.story, m = s.mages[owner as 0 | 1] as Mage | undefined; return !!st?.duo && !!m && st.at < 0 && !st.away && !!MAGES[m.kind].sails && (st.lead === owner || st.coop); };
+const sailing = (s: MatchState, owner: number): boolean => { const st = s.story, m = s.mages[owner as 0 | 1] as Mage | undefined; return !!st?.duo && !!m && (st.at < 0 || !!st.lawn?.up) && !st.away && !!MAGES[m.kind].sails && (st.lead === owner || st.coop); };
 
 /** Move um corpo e o empurra para fora de cenário, objetos e muralhas. */
 export function moveBody(s: MatchState, map: MapDef, b: { x: number; y: number }, dx: number, dy: number, r: number, owner: number): void {

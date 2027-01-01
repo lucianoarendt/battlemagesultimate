@@ -16,7 +16,9 @@ import { hurtSurroundings } from '../targets.ts';
 import { brush, conduct, giveBack, ride } from './current.ts';
 import { clockFloor, clockScale, stepClock } from './clock.ts';
 import { fell, hatch, openBack, paceOf, stepEcho, stopped, unstamp, windNext, windUp } from './siren.ts';
+import { baronFloor, baronScale, stepBaron } from './lawn.ts';
 import { hugFloor, hugScale, kissBear, stepHug } from './hug.ts';
+import { bill, duty, mirror } from './posts.ts';
 import { SPITE, beloved, captain, gallop, kissed, lidded, loose, mood, quicken, rankSpot, sideOf, snap, sour } from './perfume.ts';
 import { heat, iron, ironFloor, ironScale, pry, squeeze } from './forge.ts';
 import { cut, dive, hullFloor, hullScale, ram, shatter, statue } from './ice.ts';
@@ -83,8 +85,8 @@ export function strikeFoe(c: Ctx, sm: Summon, b: Blow): void {
   if (e.hold) pry(c, sm, b.src, b.dmg);
   if (b.status?.some((s) => s.k === 'burn')) heat(sm);
   const cold = !!b.status?.some((s) => s.k === 'chill' || s.k === 'stun'), broken = b.src >= 0 && b.dmg > 0 ? shatter(c, sm) : 1;
-  const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1 || hugScale(c, sm) < 1);
-  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm), clockFloor(sm), hugFloor(sm))), b.dmg * (b.src >= WILD ? SPITE : 1) * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm) * openBack(sm) * clockScale(sm) * hugScale(c, sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
+  const dull = !b.inside && (iron(sm) === 'cold' || hullScale(sm) < 1 || hugScale(c, sm) < 1 || baronScale(c.s, sm) < 1);
+  const dmg = q(Math.min(Math.max(0, sm.hp - Math.max(ironFloor(c, sm), hullFloor(sm), clockFloor(sm), hugFloor(sm), baronFloor(sm))), b.dmg * (b.src >= WILD ? SPITE : 1) * broken * (b.inside ? 1 : ironScale(sm) * hullScale(sm) * openBack(sm) * clockScale(sm) * hugScale(c, sm) * baronScale(c.s, sm)) * (held ? BLOCKED : root || plate === 'bare' ? BARE : plate ? PLATED : 1) * (src ? powerScale(c.s, b.src) * preyScale(c.s, sm) * (1 + statusValue(src, 'power')) : 1)));
   if (dmg > 0 && (held || dull || (plate === 'shut' && !root))) c.ev.push({ k: 'foeblock', id: sm.id, x: q(sm.x), y: q(sm.y - def.radius) });
   if (dmg > 0) {
     sm.hp = q(sm.hp - dmg); e.hurt = c.s.tick;
@@ -148,13 +150,16 @@ export function stepFoe(c: Ctx, sm: Summon): boolean {
   mood(c, sm);
   if (def.rail && gallop(c, sm)) return true;
   if (def.clock) { stepClock(c, sm); return true; }
+  if (def.baron) { stepBaron(c, sm as Summon & { e: Foe }); return true; }
   if (def.hugs) { stepHug(c, sm as Summon & { e: Foe }); return true; }
   if (e.coil) e.coil--;
   if (squeeze(c, sm) || (e.stuck ?? 0) > 0) return true;
-  const held = has(e, 'stun') || e.inv > 0 || (e.act < 0 && stopped(sm)), lead = def.ranks ? captain(c, sm) : null, love = def.heart ? beloved(c, sm) : null;
-  const errand = love ?? (def.winds ? windNext(c, sm) : null), target = lead ? { x: sm.x + Math.cos(lead.f) * 200, y: sm.y + Math.sin(lead.f) * 200 } : prey(c, sideOf(sm), sm.x, sm.y);
+  const held = has(e, 'stun') || e.inv > 0 || (e.act < 0 && stopped(sm)) || (!!def.bills && bill(c, sm as Summon & { e: Foe })), lead = def.ranks ? captain(c, sm) : null, love = def.heart ? beloved(c, sm) : null;
+  const post = (def.mans || def.prunes) && !held ? duty(c, sm as Summon & { e: Foe }) : null;
+  const errand = love ?? post?.go ?? (def.winds ? windNext(c, sm) : null), target = post?.at ?? (lead ? { x: sm.x + Math.cos(lead.f) * 200, y: sm.y + Math.sin(lead.f) * 200 } : prey(c, sideOf(sm), sm.x, sm.y));
   let vx = 0, vy = 0;
-  if (!held && errand) {
+  if (def.mirrors) { if (!held) ({ vx, vy } = mirror(c, sm as Summon & { e: Foe })); }
+  else if (!held && errand) {
     const dx = errand.x - sm.x, dy = errand.y - sm.y, d = Math.hypot(dx, dy); if (d > 1) { sm.f = q(Math.atan2(dy, dx)); if (!has(e, 'root')) { const v = def.speed * (1 - Math.min(0.8, val(e, 'slow'))); vx = (dx / d) * v; vy = (dy / d) * v; e.go = true; } }
   } else if (!held && lead && e.act < 0) {
     const to = rankSpot(lead, e.line!.slot), dx = to.x - sm.x, dy = to.y - sm.y, d = Math.hypot(dx, dy); sm.f = lead.f;
