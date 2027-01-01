@@ -82,9 +82,9 @@ test('dupla online: na Cripta, quem entra é a Vela, que voa, solta fagulhas e a
   await a.page.getByTestId('room-begin').click(); await rolling(a, b); await expect(b.page.getByText('Você é a Vela: voa, e nada a acerta.')).toBeVisible();
   const flame = async (p: Player) => (await story(p))!.wisp!, x = (await flame(a)).x; await b.page.keyboard.down('KeyD'); await expect.poll(async () => (await flame(a)).x).toBeGreaterThan(x + 30); await b.page.keyboard.up('KeyD');
   await b.page.screenshot({ path: info.outputPath('cripta-beto.png') }); await a.page.screenshot({ path: info.outputPath('cripta-ana.png') });
-  const ward = async (p: Player): Promise<boolean> => (await story(p))!.mages[0].st.some((e) => e.k === 'shield');
+  const spent = async (p: Player): Promise<number> => (await flame(p)).guard; // o escudo pode sumir num golpe antes de ser visto; a espera até o próximo, não
   await b.page.keyboard.down('KeyA'); await expect.poll(async () => Math.abs((await flame(b)).x - (await story(b))!.mages[0].x)).toBeLessThan(40); await b.page.keyboard.up('KeyA');
-  await b.page.locator('.abilities.vela').waitFor(); await b.page.keyboard.press(ASSIST, { delay: 120 }); await expect.poll(() => ward(a)).toBe(true); await a.page.waitForTimeout(250); await a.page.screenshot({ path: info.outputPath('amparo-ana.png') }); await b.page.screenshot({ path: info.outputPath('amparo-beto.png') });
+  await b.page.locator('.abilities.vela').waitFor(); await b.page.keyboard.press(ASSIST, { delay: 120 }); await expect.poll(() => spent(a)).toBeGreaterThan(0); await a.page.waitForTimeout(250); await a.page.screenshot({ path: info.outputPath('amparo-ana.png') }); await b.page.screenshot({ path: info.outputPath('amparo-beto.png') });
   // Sem o Beto, a Vela some, e a Ana segue sozinha.
   await b.cut(); await expect.poll(async () => (await story(a))!.wisp).toBeUndefined(); b.up(); await expect.poll(async () => { await b.page.getByTestId('skip').click({ timeout: 100 }).catch(() => undefined); return !!(await story(a))!.wisp; }, { timeout: 30_000 }).toBe(true);
   expect([...a.errors, ...b.errors]).toEqual([]);
@@ -131,4 +131,27 @@ test('dupla online com atraso de rede: vencem o chefe, os dois guardam o capítu
   await b.page.getByTestId('to-room').click(); await expect(a.page.getByText('Beto está na sala.')).toBeVisible();
   await a.page.screenshot({ path: info.outputPath('sala-depois.png') }); await a.page.locator('[data-pick=cap3]').click(); await expect(b.page.getByRole('heading', { name: 'O Vulcão' })).toBeVisible(); await a.page.getByTestId('room-begin').click(); await drive({ b: 0, a: 0, d: 0 }); await rolling(a, b); expect((await story(b))!.dungeon).toBe('vulcao');
   expect([...a.errors, ...b.errors]).toEqual([]);
+});
+
+test('dupla online no celular: entra pelo link, é a Vela na Cripta, e sair da tela pausa para os dois', async ({ browser }, info) => {
+  const [a, b, code] = await room(browser, 1, []); await b.page.context().close();
+  // O Beto abre o link com o aparelho em pé.
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, deviceScaleFactor: 2, viewport: { width: 412, height: 800 } }), p = await ctx.newPage(), errors: string[] = []; p.on('pageerror', (e) => errors.push(e.message));
+  await p.addInitScript(() => sessionStorage.setItem('bm:debug', '1')); await p.goto(`/?sala=${code}`); const game = p.frameLocator('#moldura'), inner = () => p.frames()[1]!;
+  await expect(game.getByRole('heading', { name: 'A Cripta' })).toBeVisible({ timeout: 20_000 }); expect(new URL(p.url()).search).toBe(`?sala=${code}`); await p.screenshot({ path: info.outputPath('sala.png') });
+  await a.page.getByTestId('room-begin').click();
+  const s = (): Promise<MatchState> => inner().evaluate(() => (window as unknown as { bm: { inspect(): { s: MatchState } } }).bm.inspect().s);
+  const skips = async (): Promise<void> => { if (await a.page.getByTestId('skip').count()) await a.page.getByTestId('skip').click({ timeout: 300 }).catch(() => undefined); if (await game.getByTestId('skip').count()) await game.getByTestId('skip').tap({ timeout: 300 }).catch(() => undefined); };
+  await expect.poll(async () => { await skips(); return (await a.see())?.s.tick ?? 0; }, { timeout: 40_000 }).toBeGreaterThan(20); await expect.poll(async () => !!(await s()).story!.wisp).toBe(true);
+  await expect(game.getByText('Você é a Vela')).toBeVisible(); await expect(game.locator('.tbtn.t1')).toBeVisible(); for (const n of [2, 3, 4]) await expect(game.locator(`.tbtn.t${n}`)).toBeHidden();
+  const at = async (sel: string): Promise<{ x: number; y: number }> => { const r = (await game.locator(sel).first().boundingBox())!; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const t1 = await at('.tbtn.t1'), slot = await at('.abilities.vela .slot:nth-child(2)'); expect(Math.hypot(t1.x - slot.x, t1.y - slot.y)).toBeLessThan(3); await p.waitForTimeout(400); await p.screenshot({ path: info.outputPath('vela.png') });
+  // Amparo com um toque, ainda perto do herói; depois voa para cima e solta fagulhas.
+  await game.locator('.tbtn.t1').tap(); await expect.poll(async () => (await a.state()).story!.wisp!.guard).toBeGreaterThan(0);
+  const cdp = await ctx.newCDPSession(p), touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), from = { ...await at('.tzone'), id: 1 }, stick = { ...await at('.stick.aim'), id: 2 }, y = (await s()).story!.wisp!.y;
+  await touch('touchStart', from, stick); await touch('touchMove', { ...from, x: from.x + 40 }, stick); await expect.poll(async () => (await a.state()).story!.wisp!.y).toBeLessThan(y - 30); await expect.poll(async () => (await a.state()).story!.wisp!.spark).toBeGreaterThan(0); await touch('touchEnd');
+  // Ir para o fundo abre a pausa aqui, e a Ana espera.
+  await inner().evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(game.locator('.options')).toBeVisible(); await expect(a.page.getByText('Esperando Mago…')).toBeVisible(); expect(await inner().evaluate(() => { const r = document.querySelector('.tbtn.t1')!.getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.touch'); })).toBe(false); const t = (await a.state()).tick; await p.goBack(); await expect.poll(async () => (await a.state()).tick).toBeGreaterThan(t + 10);
+  expect([...a.errors, ...errors]).toEqual([]);
 });

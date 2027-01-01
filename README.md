@@ -139,7 +139,11 @@ Cada capítulo liberta um mago para o duelo. Um mago só fica preso quando o cap
 | Travar a mira | | | | L3 |
 | Pausa | Esc | Esc | Esc | Start |
 
-`N` liga e desliga o som, `Esc` abre o menu. No celular, deitado, aparecem direcionais na tela.
+`N` liga e desliga o som, `Esc` abre o menu.
+
+### No celular
+
+O jogo já abre deitado, e entra em tela cheia no primeiro toque (no iPhone, use Compartilhar, Adicionar à Tela de Início). O polegar esquerdo anda a partir de onde pousar. Segurar o da direita ataca quem está à vista; arrastar escolhe o lado, e a mira gruda em quem estiver por ali. As magias seguem a mesma ideia: tocar mira sozinho, arrastar aponta, e elas saem ao soltar. Em Ajustes, "Botões na tela" muda a transparência. Com um controle ligado, os botões somem da tela. Em Ajustes dá para instalar o jogo, e depois da primeira visita a história e o treino abrem sem internet.
 
 ### Com controle
 
@@ -196,7 +200,7 @@ Para publicar uma cópia sua, na sua conta: `npx wrangler login` e depois `npm r
 
 - O jogo está no ar desde 28/12/2026 em https://battlemages.luciano-arendt.workers.dev. O consumo do plano gratuito com gente jogando ainda não foi medido.
 - O online foi testado com navegadores no mesmo computador, inclusive contra o servidor publicado: do Brasil, a resposta levou uns 130 ms. Falta testar entre duas internets.
-- O toque foi testado num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
+- O toque, a tela cheia e o jogo sem internet foram testados num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
 - Nenhum controle de verdade foi testado ainda. A ajuda de mira foi medida entre bots (`npx tsx tools/assist.ts`), com erros de mão supostos.
 - Se o servidor reiniciar no meio da luta, os dois voltam para a sala. Na história, a sala guarda a última fogueira.
 - A história em dupla online foi testada com navegadores no mesmo computador, com 70 ms de atraso simulado em cada sentido. Falta testar entre duas internets e no servidor publicado.

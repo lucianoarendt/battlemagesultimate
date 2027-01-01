@@ -74,7 +74,7 @@ export class StoryHud {
       relics: bind((v) => relics.replaceChildren(...v.split(',').filter(Boolean).map((id) => relicIcon(id)))),
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
       letters: bind((v) => { letters.hidden = v === ''; btitle.hidden = v !== ''; [...letters.children].forEach((el, i) => el.classList.toggle('on', i < Number(v))); letters.classList.toggle('acaba', Number(v) >= 3); }),
-      duo: bind((v) => { this.el.classList.toggle('dupla', v === '1' || v === '2'); this.el.classList.toggle('duo', v === '2' || v === '3'); }),
+      duo: bind((v) => { this.el.classList.toggle('dupla', v === '1' || v === '2'); this.el.classList.toggle('duo', v === '2' || v === '3'); this.el.classList.toggle('chama', v === '4'); }),
     };
     this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, this.wisp.side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar, this.wisp.bar);
   }
@@ -106,7 +106,7 @@ export class StoryHud {
 
   update(s: MatchState): void {
     const st = s.story!, def = dungeonOf(st), { set } = this;
-    set.duo(!st.duo ? (st.wisp && !this.mate ? 3 : 0) : st.coop && !this.mate ? 2 : 1);
+    set.duo(!st.duo ? (this.helper ? 4 : st.wisp && !this.mate ? 3 : 0) : st.coop && !this.mate ? 2 : 1);
     for (const i of [0, 1] as const) this.seat(s, i); this.flame(s);
     const m = s.mages[st.lead], r = st.at >= 0 ? def.rooms[st.at]! : null;
     if (r) { const n = s.sums.filter((x) => x.e).length; set.room(r.name); set.left(st.offer ? this.tale.givers.wait : !r.waves.length || FOES[r.waves[0]?.[0]?.foe ?? '']?.boss || st.at === def.rooms.length - 1 ? '' : n ? `${n} de pé · onda ${st.wave} de ${r.waves.length}` : st.wave < r.waves.length || st.given.includes(st.at) || st.rooms[st.at] === 2 ? '' : r.altars ? 'Acenda os altares' : r.plates ? 'Segure todas as placas' : ''); } else { set.room(def.name); set.left(''); }

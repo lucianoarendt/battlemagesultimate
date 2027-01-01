@@ -60,3 +60,12 @@ export function buildFavicon(file: string): void {
   for (let y = 0; y < ICON; y++) for (let x = 0; x < ICON; x++) { const i = (y * ICON + x) * 4; big.rect(x * 2, y * 2, 2, 2, [l.d[i]!, l.d[i + 1]!, l.d[i + 2]!, l.d[i + 3]!]); }
   big.save(file);
 }
+
+/** O ícone do jogo instalado no celular: o orbe num fundo escuro, com folga para o sistema recortar a borda. */
+export function buildAppIcon(file: string, size: number): void {
+  const l = new Img(ICON, ICON).at(ICON / 2, ICON / 2), k = Math.floor((size * 0.62) / ICON), big = new Img(size, size), o = Math.round((size - ICON * k) / 2), glow = hex(MAGES.necromante.magic), night = hex('#0f0b1c');
+  ICONS.necromante[0]!(l, glow); l.outline(INK).at(0, 0);
+  for (let y = 0; y < size; y += k) for (let x = 0; x < size; x += k) big.rect(x, y, k, k, mix(night, glow, Math.max(0, 0.42 - Math.hypot(x + k / 2 - size / 2, y + k / 2 - size / 2) / size) * 0.9));
+  for (let y = 0; y < ICON; y++) for (let x = 0; x < ICON; x++) { const i = (y * ICON + x) * 4; if (l.d[i + 3]) big.rect(o + x * k, o + y * k, k, k, [l.d[i]!, l.d[i + 1]!, l.d[i + 2]!, 255]); }
+  big.save(file);
+}

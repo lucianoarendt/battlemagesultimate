@@ -1,0 +1,36 @@
+name: teste
+# Cada pull request publica uma cópia do jogo num endereço de teste, separado do jogo no ar, para jogar antes de juntar.
+# O endereço é um só: vale o último pull request que mudou.
+on:
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read
+concurrency:
+  group: teste
+  cancel-in-progress: true
+jobs:
+  publica:
+    # Pull request de fork não recebe os segredos da Cloudflare.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Publica em battlemages-teste
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        # O primeiro endereço workers.dev demora alguns minutos para responder.
+        run: |
+          npx wrangler deploy -c apps/server/wrangler.jsonc --name battlemages-teste
+          url=$(jq -r 'select(.type == "deploy") | .targets[0] // empty' "$WRANGLER_OUTPUT_FILE_PATH")
+          curl -fsS --retry 20 --retry-delay 15 --retry-all-errors "$url/api/health" | grep -q '"ok":true'
+          curl -fsS --retry 5 --retry-all-errors "$url/" | grep -qi battlemages
+          echo "Teste no ar: $url" | tee -a "$GITHUB_STEP_SUMMARY"

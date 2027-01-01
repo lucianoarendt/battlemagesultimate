@@ -10,6 +10,7 @@ Interface, documentação e commits em português; identificadores do código em
 ## Do ramo ao jogo no ar
 
 - `develop` recebe todas as mudanças, sempre por pull request com a checagem `check` verde.
+- Cada pull request para a `develop` publica uma cópia em `battlemages-teste`, separada do jogo no ar, para jogar antes de juntar (`.github/workflows/teste.yml`). O endereço aparece no resumo da execução, e vale o último pull request que mudou.
 - `main` é o que está publicado. Ela só recebe pull request vindo da `develop`, com merge commit (não squash), para as duas não se separarem.
 - Cada entrada na `main` roda os testes e publica na Cloudflare, cliente e servidor juntos (`.github/workflows/deploy.yml`). Publicar no meio de uma luta devolve os dois jogadores para a sala.
 - Para voltar atrás, reverta o pull request na `develop` e leve à `main`. Com pressa: `npx wrangler rollback -c apps/server/wrangler.jsonc`.

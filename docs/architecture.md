@@ -135,6 +135,8 @@ Todo aparelho vira a mesma intenção, `{ b, a, d }`. A simulação, o servidor 
 | `pad-aim.ts` | Analógicos viram ângulo e distância, com a ajuda leve de mira. Só recebe o que o jogador já vê |
 | `seats.ts` | `Seats`: que aparelho senta em cada lado. Um aparelho nunca ocupa os dois |
 | `controls.ts` | `Controls`: junta tudo com teclado, mouse e toque |
+| `touch.ts` | `TouchPad`: os dedos. Os botões são só a área do toque; o desenho é o quadro da magia no placar, que o CSS leva para o mesmo lugar |
+| `touch-aim.ts` | A mira do toque: arrastar manda, toque seco mira em quem está à vista |
 
 **Intenção de um jogador.** Uma `InputSource` é `(aimer) => Input`, chamada uma vez por tick:
 
@@ -186,3 +188,11 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 | `packages/sim/test/current.test.ts` | Cobre e água que dão choque, gelo que corta, relés, condensador, e as três partes da luta do Dínamo |
 | `packages/sim/test/story.test.ts` | Etapas, portas, inimigos, relíquias, chefe, e um piloto que termina a dungeon |
 | `e2e` | Navegadores de verdade contra o servidor de verdade |
+
+## No celular
+
+`phone.ts` cuida do que só existe ali: tela cheia e deitada no primeiro toque, tela acesa, pausa ao ir para o fundo e o voltar do sistema, que abre a pausa em vez de fechar o jogo. Quem sai da tela cheia de propósito só volta por "Tela cheia". Nada disso roda fora de aparelho de toque.
+
+`moldura.ts` mantém o jogo deitado desde a abertura. O navegador só trava a rotação depois de um toque, em tela cheia; até lá, e sempre no iPhone, a página de fora gira o jogo, que roda num `iframe` com medidas de tela deitada. Tela cheia, endereço e histórico são da página de fora: use `page`, não `window`. Com `?debug` não há moldura.
+
+`public/sw.js` guarda o jogo para abrir sem internet. Com internet, a rede vem sempre primeiro, então ninguém fica numa versão velha. A lista de arquivos e a versão são escritas por `vite.config.ts` na montagem; em `npm run dev` ele não existe.
