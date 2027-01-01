@@ -6,6 +6,7 @@ import { muffle } from '../audio/synth.ts';
 import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
 import { Camera } from './camera.ts';
+import { Strain } from '../pace.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
 import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash, swims } from './foe-view.ts';
 import { drawSoul, drawSoulRing } from './soul-view.ts';
@@ -100,6 +101,7 @@ export class Scene {
   readonly cam = new Camera();
   readonly ps = new Particles();
   private readonly g: G;
+  private readonly strain = new Strain();
   /** Pontos de CSS por ponto do mundo. */
   private zoom = 1;
   private readonly light = new Lighting();
@@ -163,9 +165,9 @@ export class Scene {
   private resize(): void {
     const { canvas, cam } = this, dpr = Math.min(3, devicePixelRatio || 1);
     cam.resize(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)); this.zoom = cam.scale / dpr;
-    canvas.width = cam.w; canvas.height = cam.h;
+    canvas.width = Math.ceil(cam.w * cam.grain); canvas.height = Math.ceil(cam.h * cam.grain);
     // Por transformação, e não por largura: o tamanho em CSS é arredondado e entortaria uma coluna de pontos.
-    canvas.style.width = `${cam.w}px`; canvas.style.height = `${cam.h}px`; canvas.style.transform = `scale(${this.zoom})`;
+    canvas.style.width = `${canvas.width}px`; canvas.style.height = `${canvas.height}px`; canvas.style.transform = `scale(${this.zoom / cam.grain})`;
     canvas.style.imageRendering = Number.isInteger(cam.scale) ? '' : 'auto';
   }
 
@@ -183,6 +185,7 @@ export class Scene {
     if (this.coming !== null && ((this.coming += dt) >= ARRIVE || s.phase !== 'countdown')) { this.coming = null; s.mages.forEach((m) => this.ps.burst(m.x, m.y, { n: 16, c: ['#ffffff', mageColor(m.kind)], speed: 90, life: 0.5, z: 2, glow: true })); this.cam.shake(0.12); }
     this.fx.viewer = this.session.viewer;
     this.aimCamera(rs, dt);
+    if (this.strain.tired(!!this.cam.wide && !this.cam.soft, dt)) { this.cam.soft = true; this.resize(); }
     s.mages.forEach((m, i) => { this.face[i] = facing(m.aim, this.face[i]); });
     this.fx.muzzle = (o, x, y) => this.muzzle(s, o, x, y);
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
@@ -191,8 +194,8 @@ export class Scene {
     if (!s.halt) this.weather(s.map, dt, galeLevel(s)); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
 
     const g = this.g, { cam } = this;
-    g.imageSmoothingEnabled = false;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = cam.grain < 1;
+    g.setTransform(cam.grain, 0, 0, cam.grain, 0, 0);
     this.warm(g);
     g.fillStyle = inFactory(s.map, cam.y + cam.h) ? '#1d1a20' : MAP_LOOKS[s.map].back; g.fillRect(0, 0, cam.w, cam.h);
     g.translate(-cam.ox, -cam.oy);
@@ -201,7 +204,7 @@ export class Scene {
     this.ps.draw(g, cam, false);
     for (const f of this.fx.flashes) this.light.add(f.x, f.y, f.r, f.c, f.t / f.life);
     this.fx.flashes = this.fx.flashes.filter((f) => (f.t -= dt) > 0);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(cam.grain, 0, 0, cam.grain, 0, 0);
     this.light.apply(g, cam, s.story?.dark ? '#1c1a34' : this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : MAP_LOOKS[s.map].ambient));
     const still = haltLevel(s, rs.time % 1); if (still) drainWorld(g, cam, still);
     g.translate(-cam.ox, -cam.oy);

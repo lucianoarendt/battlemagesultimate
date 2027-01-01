@@ -151,7 +151,7 @@ this.raw = (token, act) => { /* opcional, depois de screen(): cada aparelho fala
 
 Cada mago tem oito direções: cinco corpos desenhados (`DIRS`, em `pose.ts`) e três espelhados. Dentro de cada uma, braço e cajado param em três ângulos, o que dá 24 em volta. No cliente, `facing.ts` escolhe o corpo pela mira, com uma folga nas fronteiras para não tremer, e o passo (para a frente, para trás ou de lado) pelo movimento. `atlas.json` guarda onde fica a ponta de cada cajado: o tiro é desenhado saindo dali e em 0,14 s alcança a posição da simulação, que não muda. A folha de cada mago tem uns 300 a 470 KB e só é baixada quando ele é escolhido ou aparece.
 
-Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução.
+Em tempo de jogo, `scene.ts` desenha chão, objetos e magos ordenados pela altura, depois partículas, e por último multiplica uma camada de luz com metade da resolução. O que se repete já vem pintado: focos de luz por tamanho, bordas de aviso e a geada da tempestade. O líquido só é desenhado nos blocos em que o chão é vazado (`poolsOf`). Na vista larga do Ursão, `Strain` (`pace.ts`) mede o ritmo; se ele fica abaixo de 36 quadros por segundo, a câmera passa a `soft` e pinta metade da largura e da altura, suavizada, até a página fechar.
 
 Cada mago sai em duas resoluções da mesma função: a da arena e um cartaz três vezes maior, para menus, entrada e resultado. A fonte dos títulos (`display-font.ts`) também nasce aqui, de traços de pena unidos num contorno só.
 
