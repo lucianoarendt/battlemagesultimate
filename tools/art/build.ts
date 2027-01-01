@@ -13,6 +13,7 @@ import { guardSheet } from './park-guard.ts';
 import { FORGE_POSTERS, FORGE_PROPS, FORGE_SHOTS, FORGE_SPRITES, bakeForge } from './forge.ts';
 import { ICE_POSTERS, ICE_PROPS, ICE_SHOTS, ICE_SPRITES, bakeLake } from './frost.ts';
 import { BEAR_SPRITES } from './bear.ts';
+import { baronParts } from './baron.ts';
 import { FX } from './fx.ts';
 import { CLOCK_POSTERS, CLOCK_PROPS, CLOCK_SHOTS, CLOCK_SPRITES } from './clock.ts';
 import { bakeClock } from './clock-ground.ts';
@@ -98,7 +99,7 @@ function packPages(set: Record<string, PropSprite>, pageOf: (name: string) => st
   return Object.fromEntries(Object.keys(set).map((name) => [name, all[name]!]));
 }
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES, ...guardSheet(1) }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = packPages({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, posterPage, 2048), relogio = packPages(CLOCK_CAST, clockPage, 2048), parque = pack(PARK_CAST, 'parque', 2048), tempestade = pack(TOWER_CAST, 'tempestade', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES, ...guardSheet(1) }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), barao_duelo = pack(baronParts(1), 'barao_duelo', 1400), barao = pack(baronParts(1.5), 'barao', 1400), barao_perto = pack(baronParts(3), 'barao_perto', 1400), posters = packPages({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, posterPage, 2048), relogio = packPages(CLOCK_CAST, clockPage, 2048), parque = pack(PARK_CAST, 'parque', 2048), tempestade = pack(TOWER_CAST, 'tempestade', 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, id === 'roberson' ? 1900 : 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
@@ -110,5 +111,5 @@ relicSheet().save(`${OUT}/relics.png`);
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png'); for (const s of [192, 512]) buildAppIcon(`apps/client/public/icone-${s}.png`, s);
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, ursao, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, ursao, barao_duelo, barao, barao_perto, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
 console.log('arte pronta');
