@@ -96,6 +96,9 @@ describe('as seis trocas', () => {
     const t = at('calor', cell('calor', 15, 13)), st = t.story!; st.wave = 2; st.given = [room('calor')]; run(t, 30, () => press()); for (const i of objs('rime', 'calor')) t.obj[i]!.hp = 0; const o = map.objects[objs('post', 'calor')[0]!]!;
     run(t, 40, () => { for (const m of t.mages) Object.assign(m, { x: o.x, y: o.y }); return press(); }); expect(st.rooms[room('calor')]).toBe(1); run(t, 2, () => { for (const m of t.mages) Object.assign(m, { x: o.x, y: o.y }); return press({}, {}); }); expect(st.rooms[room('calor')]).toBe(2); // com uma segunda pessoa no mago dela, vale
   });
+  it('quem volta no tempo para antes da porta cai de novo dentro da sala', () => {
+    const s = at('horas', cell('horas', 3, 9)); foe(s, 'cobrador', cell('horas', 20, 9), 9999); for (const m of s.mages) Object.assign(m, cell('respostas', 20, 8)); run(s, 2, () => press()); for (const m of s.mages) expect(inside('horas', m)).toBe(true);
+  });
   it('o Necromante não chega sozinho a roda nenhuma, nem com o Passo Sombrio', () => {
     for (const id of ['cais', 'calor', 'lembrancas', 'respostas', 'horas'] as const) {
       const s = at(id, cell(id, ...START[id]!)), st = s.story!, r = def.rooms[room(id)]!; st.wave = 9; st.given = [room(id)]; run(s, 30, () => press()); expect(st.lawn!.up).toBe(true);

@@ -5,9 +5,9 @@ import { LAWN } from '../../content/story/gramado.ts';
 import { DUNGEONS } from '../../content/story/index.ts';
 import type { DungeonDef, RoomDef, SteamDef } from '../../content/story/types.ts';
 import type { ZoneSpec } from '../../content/types.ts';
-import { dist2, q, segDist2 } from '../../math.ts';
+import { clamp, dist2, q, segDist2 } from '../../math.ts';
 import type { Foe, LawnState, MatchState, RoomState, StoryBeat, StoryState, Summon, Zone } from '../../state.ts';
-import { charAt } from '../collision.ts';
+import { charAt, hitSolid } from '../collision.ts';
 import { type Ctx, FOE, WILD, targetable } from '../ctx.ts';
 import { hurtMage } from '../damage.ts';
 import { addZone, shootProjectile } from '../spawn.ts';
@@ -106,6 +106,12 @@ export function mirror(c: Ctx, sm: Summon & { e: Foe }): { vx: number; vy: numbe
   e.go = Math.hypot(m.vx, m.vy) > 1; return { vx: -m.vx, vy: m.vy };
 }
 
+/** Com uma sebe na frente, contorna por um lado, sempre o mesmo para cada um. */
+function around(c: Ctx, sm: Summon, to: { x: number; y: number }): { x: number; y: number } {
+  const a = Math.atan2(to.y - sm.y, to.x - sm.x), side = sm.id % 2 ? 1 : -1;
+  for (const off of [0, 0.6, 1.2, 1.7, 2.3, -0.6, -1.2, -1.7]) { const p = { x: sm.x + Math.cos(a + off * side) * 46, y: sm.y + Math.sin(a + off * side) * 46 }; if (sightly(c, sm, p) && !hitSolid(c.map, p.x, p.y, 12) && !hedged(c, p.x, p.y)) return p; }
+  return to;
+}
 /** O que o vigia e o jardineiro querem agora: `go` é um lugar onde ficar; `at`, em quem ou no que bater. */
 export function duty(c: Ctx, sm: Summon & { e: Foe }): { go?: { x: number; y: number }; at?: { x: number; y: number } } | null {
   const def = foeDef(sm), r = roomNow(c.s); if (!r || sm.e.act >= 0) return def.prunes ? { at: victim(c, sm) ?? sm } : null;
@@ -114,7 +120,8 @@ export function duty(c: Ctx, sm: Summon & { e: Foe }): { go?: { x: number; y: nu
     const wheels = r.steam.map((p) => mid(p.wheel)), mine = wheels.find((w) => dist2(w.x, w.y, sm.x, sm.y) < WHEEL_R ** 2); if (mine) return { go: mine };
     const open = wheels.filter((w) => !c.s.sums.some((o) => o !== sm && standing(o) && foeDef(o).mans && dist2(o.x, o.y, w.x, w.y) < dist2(sm.x, sm.y, w.x, w.y)) && sightly(c, sm, w)).sort((a, b) => dist2(a.x, a.y, sm.x, sm.y) - dist2(b.x, b.y, sm.x, sm.y));
     const free = open.find((w) => !(weight(c.s, w) & 1)); if (free) return { go: free };
-    const held = open[0] && prey(c, FOE, open[0].x, open[0].y, WHEEL_R + 6); return held ? { at: held } : null;
+    const held = open[0] && prey(c, FOE, open[0].x, open[0].y, WHEEL_R + 6); if (held) return { at: held };
+    const to = prey(c, FOE, sm.x, sm.y); return to && !sightly(c, sm, to) ? { go: around(c, sm, to) } : null;
   }
   if (!def.prunes) return null;
   const to = victim(c, sm); if (!to) return null;
@@ -227,6 +234,16 @@ export function ringBell(c: Ctx, i: number, owner: number): boolean {
   c.s.obj[i]!.v = 1; for (const g of inside(c, r, 'gap')) c.s.obj[g]!.hp = 0; beat(c, 'relay', i); return true;
 }
 
+/** Ninguém fica do lado de fora de uma luta: o Retrocesso de quem acabou de entrar leva até antes da porta. */
+function corral(c: Ctx, r: RoomDef): void {
+  const [a, b, w, h] = r.rect;
+  for (const m of c.s.mages) {
+    if (m.dead || m.ghost || m.dash || inRoom(r, m.x, m.y, -24)) continue;
+    const x = clamp(m.x, a * TILE + 30, (a + w) * TILE - 30), y = clamp(m.y, b * TILE + 30, (b + h) * TILE - 30), cx = (a + w / 2) * TILE, cy = (b + h / 2) * TILE, d = Math.hypot(cx - x, cy - y) || 1;
+    let n = 0; while (n < d && (hitSolid(c.map, x + ((cx - x) * n) / d, y + ((cy - y) * n) / d, 12) || hedged(c, x + ((cx - x) * n) / d, y + ((cy - y) * n) / d))) n += 8;
+    Object.assign(m, { x: q(x + ((cx - x) * n) / d), y: q(y + ((cy - y) * n) / d), kx: 0, ky: 0 });
+  }
+}
 /** Um tick das salas do Gramado. */
 export function stepPosts(c: Ctx): void {
   const st = c.s.story!, l = st.lawn; if (!l) return;
@@ -234,6 +251,6 @@ export function stepPosts(c: Ctx): void {
   const r = roomNow(c.s), live = !!r && foesLeft(c) > 0 && !st.offer;
   if (r?.steam) { stepSteam(c, r, live); if (!live && l.hand) delete l.hand; }
   if (l.stage !== 'salas') return;
-  gather(c, st);
+  gather(c, st); if (r && st.rooms[st.at] === 1) corral(c, r);
   if (!l.latch) for (const d of defOf(c.s).doors) if (d.latch && d.cells.some((p) => { const o = mid(p), m = c.s.mages[0]; return !m.dead && dist2(o.x, o.y, m.x, m.y) < 46 ** 2; })) { l.latch = true; beat(c, 'latch'); }
 }

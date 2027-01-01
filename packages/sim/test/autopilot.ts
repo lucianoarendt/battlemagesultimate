@@ -170,7 +170,7 @@ export class Autopilot {
   }
   /** O Gramado: por qual das duas salas não passar; se vai atrás dos postos; e quanto fica num encaixe, em segundos. */
   skip = 'ensaio'; posts = true; stays = 6;
-  private hold: P | null = null; private save = false; private seen: number[] = []; private side = 1; private shot = 0;
+  private hold: P | null = null; private save = false; private total = 0; private since = 0; private seen: number[] = []; private side = 1; private shot = 0;
   private lawn(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
     const st = s.story!, l = st.lawn!, map = MAPS[s.map], m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0], r = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
     const far = (o: P): number => Math.hypot(o.x - m.x, o.y - m.y), at = (o: P): Pick<Input, 'a' | 'd'> => ({ a: radToAim(Math.atan2(o.y - m.y, o.x - m.x)), d: far(o) }), go = (o: P): Input => ({ b: far(o) < 6 ? 0 : dirBits((o.x - m.x) / far(o), (o.y - m.y) / far(o)), ...at(o) });
@@ -190,6 +190,9 @@ export class Autopilot {
     }
     if (!r) { if (!l.latch && st.rooms.at(-2) === 2) { const d = dungeonOf(st).doors.find((x) => x.latch)!.cells[1]!; this.goto = { x: (d[0] + 0.5) * TILE, y: (d[1] + 0.5) * TILE }; } return lead(0); }
     if (foe) {
+      // Quinze segundos sem ferir ninguém: anda um pouco ao acaso, como faria qualquer pessoa.
+      const all = s.sums.reduce((n, f) => n + (f.e ? f.hp : 0), 0); if (all !== this.total) { this.total = all; this.since = s.tick; }
+      const idle = s.tick - this.since; if (idle > secs(15) && idle % secs(4) < secs(1.5)) { const a = (Math.floor(idle / secs(4)) + this.beat) * 2.4; return { b: dirBits(Math.cos(a), Math.sin(a)) | (idle % 20 < 10 ? Btn.Basic : 0), ...at(foe) }; }
       const free = this.posts && r.steam?.map((p) => ({ x: (p.wheel[0] + 0.5) * TILE, y: (p.wheel[1] + 0.5) * TILE })).filter((w) => !(weight(s, w) & 1) || far(w) < WHEEL_R).sort((a, b) => far(a) - far(b))[0];
       const pest = s.sums.some((f) => f.e && ((FOES[f.s]!.prunes && Math.hypot(f.x - m.x, f.y - m.y) < 130) || f.e.stool));
       if (free && !pest && s.sums.some((f) => f.e && FOES[f.s]!.mans)) this.hold = free;
