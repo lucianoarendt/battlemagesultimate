@@ -14,7 +14,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 /** Aceita qualquer coisa e devolve um progresso que o jogo entende. O código vem de fora: nada nele é confiável. */
 export function sane(raw: unknown): Progress {
   const r = obj(raw), run = obj(r['run']), id = run['dungeon'];
-  const out: Progress = { ...blank(), boons: saneBoons(r['boons']), done: ints(r['done'], CHAPTERS.length).filter((n) => CHAPTERS.some((c) => c.n === n && c.dungeon)), frag: num(r['frag'], 9999), seen: Array.isArray(r['seen']) ? r['seen'].filter((x): x is string => typeof x === 'string').slice(0, 100) : [] };
+  const out: Progress = { ...blank(), boons: saneBoons(r['boons']), done: ints(r['done'], CHAPTERS.length).filter((n) => CHAPTERS.some((c) => c.n === n && c.dungeon)), frag: num(r['frag'], 9999), seen: Array.isArray(r['seen']) ? r['seen'].filter((x): x is string => typeof x === 'string').slice(0, 200) : [] };
   if (Array.isArray(r['carry'])) out.carry = [...new Set(r['carry'].filter((x): x is string => typeof x === 'string' && !!out.boons[x] && BOONS[x]!.shelf > 0))].slice(0, CARRY);
   if (isDungeonId(id) && run['plan'] === PLAN) { const save = saneSave(id, run['save']); if (save) out.run = { plan: PLAN, dungeon: id, save }; }
   return out;
@@ -40,6 +40,8 @@ export function fromCode(text: string): Progress | null {
 }
 /** A mesa está sempre aberta; a estante de um mago abre com o capítulo dele vencido. */
 export const shelfOpen = (p: Progress, shelf: number): boolean => shelf === 0 || p.done.includes(shelf);
+/** Esta estante já se vê no Santuário? A do Tales só aparece depois do final. */
+export const shelfThere = (p: Progress, shelf: number): boolean => shelf < 8 || shelfOpen(p, shelf);
 /** Sobe um livro de nível. Quem estreia já vai na viagem, se houver lugar. */
 export function buyBoon(p: Progress, id: string): Progress | null {
   const def = BOONS[id], n = p.boons[id] ?? 0, cost = def?.costs[n];

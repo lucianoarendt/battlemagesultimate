@@ -76,7 +76,7 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
   const sleeve = (s: number, x: number, y: number): void => part(dst, (l) => { const sx = (side ? 2 : 8 * s) + lx, sy = r.shY + 4, mx = (sx + x) / 2 + (side ? -1 : s * 2), my = (sy + y) / 2 + 2; l.limb(sx, sy, mx, my, 3.8, 3.6, ROBE, 0.14); l.limb(mx, my, x, y, 3.5, 3.3, ROBE, 0.14); for (const d of [-2, 0.4, 2.6]) l.limb(x + d - s, y + 1, x + d - s * 2.4 + p.sway * 0.4, y + 7 + d * 0.5, 1.4, 0.3, ROBE, 0.05); });
   const free = (): void => { const s = side ? 1 : back ? 1 : -1, ex = side ? 9 + lx - p.free * 0.2 : (15 + p.free * 0.2) * s, ey = r.fy; sleeve(s, ex, ey); hand(ex + s * 2, ey + 1, s); };
 
-  barge(dst, dir, p, false);
+  if (!p.ashore) barge(dst, dir, p, false);
   if (back) { staff(); free(); } else part(dst, (l) => cape(l, { ...r, shY: r.shY - 1 }, p, ROBE, { ragged: side ? 6 : 3, wind: side ? -7 : -2, w0: 9, w1: side ? 13 : 12, bottom: side ? -13 : -8 }));
   part(dst, (l) => {
     bell(l, { x: side ? -1 : 0, top: r.shY, bottom: -5, w0: side ? 6.5 : 8.5, w1: (side ? 8 : 11) + p.flare, curve: 1, lean: lx, sway: p.sway * 0.8, ramp: ROBE, folds: 5, phase: p.sway, ragged: 4 });
@@ -96,6 +96,6 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
   if (p.anim === 'select' && p.f > 4) part(dst, (l) => { for (const [x, a, c] of [[-22, -1.9, 0.05], [-13, -1.4, -0.09], [14, -1.8, 0.09], [23, -1.3, -0.05]] as const) vine(l, x, 0, a, c, 46, Math.min(1, (p.f - 4) / 5), p.ph, 1.9); }, VINE[0]!);
   skull(dst, r, p, grow);
   if (side) free();
-  if (p.aim === null || back) { if (!back) staff(); sleeve(1, ...cuff); grasp(); barge(dst, dir, p, true); return; }
+  if (p.aim === null || back) { if (p.bare) return; if (!back) staff(); sleeve(1, ...cuff); grasp(); if (!p.ashore) barge(dst, dir, p, true); return; }
   barge(dst, dir, p, true); staff(); sleeve(1, ...cuff); grasp(); // mirando, o cajado passa por cima da proa
 }

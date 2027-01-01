@@ -25,7 +25,7 @@ export const powerScale = (s: MatchState, i: number): number => share(s, i) * (h
 /** O que muda conforme quem apanha: inimigo ainda inteiro, chefe ou máquina grande. */
 export const preyScale = (s: MatchState, sm: Summon): number => { const f = FOES[sm.s]!; return (sm.hp >= f.hp ? 1 + 0.15 * level(s.story, 'neve') : 1) * (f.boss || f.big ? 1 + 0.05 * level(s.story, 'antena') : 1); };
 /** No duelo, 1 para os dois. */
-export const armorScale = (s: MatchState, i: number): number => (dueling(s) ? 1 : s.story ? STORY.taken : 1) * (handled(s, i) || dueling(s) ? 1 : STORY.guard) * (has(s.story, 'manto_antigo') ? 0.8 : 1);
+export const armorScale = (s: MatchState, i: number): number => (dueling(s) ? 1 : s.story ? STORY.taken : 1) * (handled(s, i) || dueling(s) ? 1 : STORY.guard) * (has(s.story, 'manto_antigo') ? 0.8 : 1) * (s.story?.duo && s.story.down[i ? 0 : 1] ? 1 - 0.08 * level(s.story, 'remo') : 1);
 export const chargeScale = (s: MatchState): number => (has(s.story, 'coracao_frio') ? 2 : 1) * (1 + 0.08 * level(s.story, 'fornalha'));
 export const harvests = (s: MatchState): boolean => has(s.story, 'colheita');
 export const wakes = (s: MatchState): { wait: number; hp: number } => { const early = 1.5 * level(s.story, 'travessia'); return has(s.story, 'lanterna') ? { wait: 6 - early / 2, hp: 0.7 } : { wait: 12 - early, hp: 0.4 }; };
@@ -33,7 +33,14 @@ export const wakes = (s: MatchState): { wait: number; hp: number } => { const ea
 export const firstCharge = (save: StorySave, boons: Record<string, number>): number => Math.max(save.uc, (ULT.full / 5) * (boons['sono'] ?? 0));
 export const roomFrag = (s: MatchState, frag: number): number => Math.ceil(frag * (1 + 0.15 * level(s.story, 'dizimo') + (s.story?.fell ? 0 : 0.2 * level(s.story, 'postal'))) - 1e-9);
 export const roomHeal = (s: MatchState): number => 4 * level(s.story, 'suplica');
-export const roomShield = (s: MatchState): number => 6 * level(s.story, 'geada');
+/** Escudo do começo de uma luta. Quem volta de uma queda leva também o do Manual de Poda, só na primeira. */
+export const roomShield = (s: MatchState, first = false): number => 6 * level(s.story, 'geada') + (first && s.story?.save.fell ? 10 * level(s.story, 'poda') : 0);
+/** As Três Regras: conta mais um básico em `foe` e devolve quanto ele fere. */
+export function thirdScale(s: MatchState, i: 0 | 1, foe: number): number {
+  const st = s.story!, n = level(st, 'regras'); if (!n) return 1;
+  const run = (st.streak ??= [[-1, 0], [-1, 0]])[i]; run[1] = run[0] === foe ? run[1] % 3 + 1 : 1; run[0] = foe;
+  return run[1] === 3 ? 1 + 0.15 * n : 1;
+}
 /** Ticks que saem de cada recarga quando um inimigo cai. */
 export const hurry = (s: MatchState): number => secs(0.3 * level(s.story, 'faisca'));
 /** Escudo de quem entra na troca, e a parte de uma cura que vai para o outro mago. */

@@ -71,7 +71,7 @@ export interface Foe {
 /** 0 = nunca entrou, 1 = lutando, 2 = vencida. */
 export type RoomState = 0 | 1 | 2;
 /** O que uma fogueira guarda. É tudo o que se precisa para voltar dela. */
-export interface StorySave { x: number; y: number; known: number[]; relics: string[]; rooms: RoomState[]; lit: number[]; gone: number[]; frag: number; uc: number; /** O mago salvo já está junto. */ duo?: boolean; /** Volta-se direto ao último duelo. */ duel?: boolean }
+export interface StorySave { x: number; y: number; known: number[]; relics: string[]; rooms: RoomState[]; lit: number[]; gone: number[]; frag: number; uc: number; /** O mago salvo já está junto. */ duo?: boolean; /** Quem volta daqui acabou de cair. */ fell?: boolean; /** Volta-se direto ao último duelo. */ duel?: boolean }
 export interface StoryState {
   dungeon: DungeonId;
   /** Magias que o herói já lembrou. */ known: number[];
@@ -98,6 +98,7 @@ export interface StoryState {
   /** Último chão firme de cada mago, longe de ponte que se recolhe. */ firm?: [{ x: number; y: number }, { x: number; y: number }];
   /** Salas em que Seis e Dez já salvou, e magias sem recarga que restam nesta luta. */ six?: number; spare?: number;
   /** Sala em que o Remetente já salvou, e se alguém caiu nesta luta. */ sent?: number; fell?: boolean;
+  /** As Três Regras: em quem cada mago vem acertando o básico, e quantas vezes seguidas. */ streak?: [[id: number, n: number], [id: number, n: number]];
   /** O lago congelou de vez: nada mais racha. */ winter?: boolean;
   /** Tick até o qual nada fere cada mago, depois de um golpe. */ safe?: [number, number];
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
@@ -199,6 +200,7 @@ export interface Blow {
   dmg: number; /** Quem bateu: 0, 1 ou -1 (cenário). */ src: number;
   /** De onde vem o empurrão. */ x: number; y: number;
   knock?: number; status?: readonly StatusSpec[]; steal?: number;
+  /** Saiu do ataque básico de um mago. */ basic?: boolean;
   /** Por dentro: escudo e couraça não contam. */ inside?: boolean;
 }
 
