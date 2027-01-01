@@ -7,6 +7,7 @@ import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
 import { KITCHEN, RELOGIO, TOWER } from './relogio-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
+import { GRAMADO, LAWN_FIRST, LAWN_LATER } from './gramado-cenas.ts';
 import { FAIR, PARQUE, TOWN } from './parque-fim.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
@@ -288,8 +289,7 @@ export const TALES: Record<DungeonId, Tale> = {
   // O que é dito jogando, e não cabe aqui, está em gramado-falas.ts.
   gramado: {
     cut: 'gramado1:',
-    // As cenas e as folhas delas vêm de `GRAMADO`, em gramado-cenas.ts.
-    entering: 'Subindo o canal da Companhia…', first: [], later: [], scenes: {}, boss: { name: 'O Barão Caldeira', music: 6 },
+    entering: 'Subindo o canal da Companhia…', first: LAWN_FIRST, later: LAWN_LATER, scenes: GRAMADO, boss: { name: 'O Barão Caldeira', music: 6 },
     givers: { offer: 'Três vitrines se abrem, e de cada uma sai uma voz. Chegue perto para ouvir; você leva só uma.', near: 'Fique ao lado da vitrine para levar', wait: 'As vitrines esperam' },
     rescue: '', half: '', bridge: '', away: '',
     souls: ['A placa diz “Não tocar”, na letra do envelope.'],

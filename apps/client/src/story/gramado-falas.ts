@@ -3,18 +3,6 @@ import type { Said } from './tales.ts';
 
 /** O que se diz e se lê jogando o Gramado, fora das cenas. Só dados e funções puras: quem sabe a hora de cada um é `story-mode.ts`. */
 
-// ---- o nome de quem joga
-/** Três falas chamam o Necromante pelo nome escrito em “Seu nome”. Sem nome, cada uma tem a sua versão, e nada indica que faltou algo. */
-const CALLS = {
-  chefe: ['— {nome}. É seu. Você esqueceu até isso?', '— É o seu. Você esqueceu até isso?'],
-  nome: ['— Oi, {nome}.', '— Oi.'],
-  fim: ['— {nome}! A tesoura ficou no banco!', '— Ei! A tesoura ficou no banco!'],
-} as const;
-export type Call = keyof typeof CALLS;
-/** O nome como as falas o usam: sem sobra de espaço, com até 14 letras, ou vazio. Em dupla, passe o de quem joga com o Necromante. */
-export const calledBy = (raw: string | null | undefined): string => [...(raw ?? '').trim().replace(/\s+/g, ' ')].slice(0, 14).join('').trim();
-export const call = (id: Call, raw: string | null | undefined): string => { const name = calledBy(raw), [with_, without] = CALLS[id]; return name ? with_.replace('{nome}', () => name) : without; };
-
 // ---- os cinco encaixes, na ordem do contrato: chama, lágrima, interrogação, ampulheta, lacre
 export const SOCKETS = ['ignara', 'nivea', 'voltaire', 'cronos', 'amora'] as const satisfies readonly MageId[];
 /** O Barão chegou antes (`socket`). */

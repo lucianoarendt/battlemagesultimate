@@ -1,16 +1,17 @@
 import { type DungeonDef, DUNGEONS, FOES } from '@bm/sim';
 import { expect, it, vi } from 'vitest';
-import { ASK, LENDS, LOW, PARTS, SOCKETS, STAFF, TAKES, TIPS, WALK, call, calledBy, onFall, onHit, onScore, onTaken, stayed } from '../src/story/gramado-falas.ts';
+import { ASK, LENDS, LOW, PARTS, SOCKETS, STAFF, TAKES, TIPS, WALK, onFall, onHit, onScore, onTaken, stayed } from '../src/story/gramado-falas.ts';
 import { TALES } from '../src/story/tales.ts';
+import { named } from '../src/ui/cine.ts';
 import { whatNext } from '../src/ui/story-screens.ts';
 
 vi.hoisted(() => { vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined })); vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({}) }) }); });
 const says = (s: readonly [string, string] | null): string | undefined => s?.[1];
 
 it('sem nome escrito, as três falas mudam e não sobra marca nenhuma', () => {
-  expect(call('nome', '  Ana   Lu ')).toBe('— Oi, Ana Lu.'); expect(call('chefe', 'Ana')).toBe('— Ana. É seu. Você esqueceu até isso?');
-  for (const id of ['chefe', 'nome', 'fim'] as const) for (const raw of ['', '   ', null, undefined]) expect(call(id, raw)).not.toMatch(/[{}]|undefined|, [.!]/);
-  expect(calledBy('abcdefghijklmnopq')).toBe('abcdefghijklmn'); expect(call('nome', '$&')).toBe('— Oi, $&.');
+  const shots = Object.values(TALES.gramado.scenes).flat(), lines = (name: string): string[] => shots.flatMap((s) => named(s, name).lines ?? []).map((l) => l[1]);
+  const calls = shots.flatMap((s) => s.lines ?? []).filter((l) => l[1].includes('{nome}')); expect(calls).toHaveLength(3); for (const l of calls) expect(l[4], l[1]).toBeTruthy();
+  for (const name of ['', '   ', 'Ana', '$&']) expect(lines(name).filter((t) => /[{}]/.test(t))).toEqual([]); expect(lines('Ana')).toContain('— Oi, Ana.'); expect(lines(' ')).toContain('— Oi.');
 });
 it('o Barão diz o placar certo, e cala quando a cena fala por ele', () => {
   expect(says(onHit(1, 0))).toBe('Um a zero.'); expect(says(onHit(1, 2))).toBe('Um a dois.'); expect(onHit(3, 0)).toBeNull(); expect(onHit(5, 4)).toBeNull();
