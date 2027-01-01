@@ -2,6 +2,8 @@ import './ui/style.css';
 import { App } from './app.ts';
 import { unlockAudio } from './audio/synth.ts';
 import { loadAssets } from './render/assets.ts';
+import { frame, wantsFrame } from './moldura.ts';
+import { settle } from './phone.ts';
 import { h } from './ui/dom.ts';
 import { followWipe } from './ui/wipe.ts';
 
@@ -12,9 +14,11 @@ async function boot(): Promise<void> {
   ui.append(load);
   const assets = await loadAssets((p) => { bar.style.width = `${p * 100}%`; });
   const app = new App(canvas, ui, assets);
-  for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, unlockAudio);
+  // No toque, o navegador só aceita o gesto quando o dedo sai da tela.
+  for (const ev of ['pointerdown', 'keydown', 'pointerup', 'click'] as const) addEventListener(ev, unlockAudio);
   if (new URLSearchParams(location.search).has('debug') || sessionStorage.getItem('bm:debug')) { sessionStorage.setItem('bm:debug', '1'); Object.assign(window, { bm: app }); }
   app.onGesture = unlockAudio; followWipe();
+  settle(app.phone);
   app.start(); // limpa o endereço: leia os parâmetros antes
   let last = performance.now();
   const loop = (now: number): void => {
@@ -24,4 +28,5 @@ async function boot(): Promise<void> {
   };
   requestAnimationFrame(loop);
 }
-boot().catch((e: unknown) => { console.error(e); ui.replaceChildren(h('section', { class: 'screen center waiting' }, h('p', { role: 'alert' }, 'O jogo não carregou. Recarregue a página.'))); });
+if (wantsFrame()) frame();
+else boot().catch((e: unknown) => { console.error(e); ui.replaceChildren(h('section', { class: 'screen center waiting' }, h('p', { role: 'alert' }, 'O jogo não carregou. Recarregue a página.'))); });

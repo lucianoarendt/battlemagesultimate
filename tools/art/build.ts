@@ -23,7 +23,7 @@ import { TOWER_POSTERS, TOWER_PROPS, TOWER_SHOTS, TOWER_SPRITES } from './tower.
 import { bakeTower } from './tower-ground.ts';
 import { GIANTS } from './giants.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
-import { ICON, buildFavicon, buildIcons } from './icons.ts';
+import { ICON, buildAppIcon, buildFavicon, buildIcons } from './icons.ts';
 import { MAGE_ART } from './mages/index.ts';
 import { AIM_OFFSETS, AIM_STEP, YAW } from './aim.ts';
 import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
@@ -95,7 +95,7 @@ for (const [name, draw] of Object.entries({ ...SCENES, ...CLOCK_SCENES, ...PARK_
 
 hall().save(`${OUT}/santuario.png`); bookcases().save(`${OUT}/estantes.png`); covers().save(`${OUT}/livros.png`);
 relicSheet().save(`${OUT}/relics.png`);
-buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png');
+buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png'); for (const s of [192, 512]) buildAppIcon(`apps/client/public/icone-${s}.png`, s);
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
 writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, ursao, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);

@@ -23,6 +23,8 @@ export function unlockAudio(): void {
   }
   if (ac.state === 'suspended') void ac.resume();
 }
+/** O celular foi para o bolso: silêncio até voltar. */
+export function restAudio(on: boolean): void { if (on) void ac?.suspend(); else if (ac) void ac.resume(); }
 /** Tempo parado: a música fica atrás de um vidro. Os efeitos de quem se move continuam nítidos. */
 export function muffle(on: boolean): void {
   if (on === muffled) return;
