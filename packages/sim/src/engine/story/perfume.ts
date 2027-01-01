@@ -41,7 +41,7 @@ export function spill(c: Ctx, x: number, y: number, r: number = MIST.r, time: nu
 export const smiling = (sm: Summon): boolean => { const e = sm.e, d = foeDef(sm); return !!e && (!!e.smile || (!!d.vial && !e.broke && !(e.sour ?? 0))); };
 export const sour = (sm: Summon): boolean => { const e = sm.e; return !!e && !e.smile && (!!e.broke || (e.sour ?? 0) > 0); };
 /** De que lado sai o golpe: fora da névoa, dos inimigos; dentro, só dele mesmo. */
-export const sideOf = (sm: Summon): number => (sm.e?.smile ? WILD + sm.id : FOE);
+export const sideOf = (sm: Summon): number => (sm.e?.smile || foeDef(sm).prunes ? WILD + sm.id : FOE);
 export const quicken = (sm: Summon): number => (sour(sm) ? QUICK : 1);
 
 /** Um tick do rosto: entra na névoa, sai dela, perde o frasquinho. */

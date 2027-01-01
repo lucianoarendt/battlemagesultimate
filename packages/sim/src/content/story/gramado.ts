@@ -246,7 +246,7 @@ export const gramado: DungeonDef = {
       waves: [wave('calor', ['vigia', [9, 5], [9, 13]], ['cobrador', [4, 4]]), wave('calor', ['vigia', [15, 3], [3, 12], [20, 8]], ['cobrador', [5, 3], [12, 13]])] },
     { id: 'lembrancas', name: 'Divisão das Lembranças', rect: rect('lembrancas'), frag: 3, mate: 'nivea', post: 'nivea', relic: shelves('lembrancas', 8, 11), steam: steam('lembrancas', [[5, 9], [0, 14], 0]),
       waves: [wave('lembrancas', ['manequim', [7, 9], [13, 9]]), wave('lembrancas', ['manequim', [11, 3], [11, 13]], ['vigia', [3, 6], [18, 3]]), wave('lembrancas', ['manequim', [9, 4], [13, 13]], ['vigia', [3, 11], [20, 14]], ['cobrador', [18, 2]])] },
-    { id: 'respostas', name: 'Divisão das Respostas', rect: rect('respostas'), frag: 3, mate: 'voltaire', post: 'voltaire', relic: shelves('respostas', 12, 8), steam: steam('respostas', [[10, 11], [27, 13], 1]),
+    { id: 'respostas', name: 'Divisão das Respostas', rect: rect('respostas'), frag: 3, mate: 'voltaire', post: 'voltaire', paper: 'placa', relic: shelves('respostas', 12, 8), steam: steam('respostas', [[10, 11], [27, 13], 1]),
       waves: [wave('respostas', ['jardineiro', [18, 8]], ['vigia', [15, 2], [22, 9]]), wave('respostas', ['jardineiro', [11, 2]], ['manequim', [10, 8], [18, 8]]), wave('respostas', ['jardineiro', [2, 2], [24, 9]], ['cobrador', [17, 3]], ['vigia', [12, 2], [17, 14]])] },
     { id: 'horas', name: 'Divisão das Horas', rect: rect('horas'), frag: 3, mate: 'cronos', post: 'cronos', relic: shelves('horas', 13, 12), hand: { at: put('horas', 14, 8.5), length: 7 * TILE }, steam: steam('horas', [[19, 4], [13, 0], 0], [[9, 12], [13, 0], 0]),
       waves: [wave('horas', ['vigia', [17, 7], [21, 7], [7, 10], [12, 13]]), wave('horas', ['vigia', [22, 2], [5, 13]], ['manequim', [11, 4], [18, 11]], ['cobrador', [22, 12]]), wave('horas', ['vigia', [17, 2], [23, 5], [5, 11], [12, 14]], ['jardineiro', [21, 12]], ['cobrador', [10, 2]])] },
@@ -257,7 +257,7 @@ export const gramado: DungeonDef = {
       waves: [wave('galeria', ['vigia', [2, 11], [17, 4], [14, 12]], ['cobrador', [10, 12]]), wave('galeria', ['vigia', [2, 5], [17, 9]], ['jardineiro', [10, 12]], ['manequim', [10, 7]])] },
     { id: 'ensaio', name: 'A sala de ensaio', rect: rect('ensaio'), frag: 6, relic: shelves('ensaio', 9, 9, true),
       waves: [wave('ensaio', ['manequim', [3, 4], [14, 4], [9, 12]]), wave('ensaio', ['manequim', [3, 3], [14, 3], [3, 12], [14, 12]], ['cobrador', [9, 14]])] },
-    { id: 'estufa', name: 'A estufa', rect: rect('estufa'), frag: 0, waves: [] },
+    { id: 'estufa', name: 'A estufa', rect: rect('estufa'), paper: 'ordem', frag: 0, waves: [] },
     { id: 'gramado', name: 'O gramado', rect: rect('gramado'), frag: 30, steam: steam('gramado', [[2, 20], [8, 11], 0], [[31, 20], [25, 13], 1]), waves: [[{ foe: 'barao', at: put('gramado', 17, 23.8) }]] },
   ],
 };

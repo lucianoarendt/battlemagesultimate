@@ -7,10 +7,13 @@ import { freeSpot, hitSolid, terrainAt } from '../collision.ts';
 import { type Ctx, mageDef, other } from '../ctx.ts';
 import { swapSlot } from '../futures.ts';
 import { applyStatus } from '../status.ts';
+import { leftAt, staying } from './posts.ts';
 import { onIsland } from './perfume.ts';
 import { lightFuse } from './forge.ts';
 import { strikeFoe } from './foes.ts';
 import { keepsFaith, maxHp, swapMana, swapShield, wakes } from './gifts.ts';
+import { plainInputs } from './duel.ts';
+import { borrow } from './lawn.ts';
 import { LOST_AFTER, partnerInput } from './partner.ts';
 import { stepWisp } from './wisp.ts';
 
@@ -23,6 +26,8 @@ const standing = (c: Ctx, i: 0 | 1): boolean => !c.s.mages[i].dead;
 export function storyInputs(c: Ctx, inputs: readonly [Readonly<Input>, Readonly<Input>]): readonly [Readonly<Input>, Readonly<Input>] {
   const st = c.s.story!, [one, two] = inputs;
   st.coop = !!(two.b & StoryBtn.Here);
+  const stage = st.lawn?.stage, alone = !!stage && stage !== 'salas' && stage !== 'encaixes';
+  if (alone) { if (stage === 'duelo' || stage === 'mais' || (stage === 'volta' && st.lawn!.duel?.human)) delete st.wisp; else stepWisp(c, two); return plainInputs(c, one, two); }
   const swap = !!((one.b | two.b) & StoryBtn.Swap);
   if (swap && !st.held) trade(c, st);
   st.held = swap;
@@ -30,8 +35,10 @@ export function storyInputs(c: Ctx, inputs: readonly [Readonly<Input>, Readonly<
   stepWisp(c, two);
   const mate = other(st.lead), out: [Input, Input] = [{ ...one }, { ...one }];
   out[mate] = !st.duo || st.away ? { b: 0, a: c.s.mages[mate].aim, d: 0 } : st.coop ? { ...two } : partnerInput(c, mate);
+  if (stage === 'encaixes') out[0].b = borrow(c, out[0]);
   // O herói da história só usa as magias que já lembrou; o mago salvo lembra de todas.
   out[0].b = SLOT_BTN.reduce((b, bit, slot) => (st.known.includes(slot) ? b : b & ~bit), out[0].b);
+  for (const k of st.lawn?.locks ?? []) out[k.m].b &= ~SLOT_BTN[k.slot]!;
   // Quebrado o pêndulo, ela não vê mais nada adiante: a Miragem se apaga até o fim da luta.
   if (st.clock?.part === 3) for (const i of [0, 1] as const) if (swapSlot(c.s.mages[i]) >= 0) out[i].b &= ~SLOT_BTN[swapSlot(c.s.mages[i])]!;
   return out;
@@ -41,7 +48,8 @@ export function canTrade(st: StoryState, down: boolean, ghost: boolean): boolean
 function trade(c: Ctx, st: StoryState): void {
   const to = other(st.lead), m = c.s.mages[to];
   if (!canTrade(st, m.dead, !!m.ghost) || c.s.mages[st.lead].ghost) return;
-  st.lead = to; st.lost = 0;
+  if (!st.coop) leftAt(c, st.lead);
+  st.lead = to; st.lost = 0; if (st.lawn) st.lawn.stay[to] = -1;
   m.mana = q(Math.min(MAX_MANA, m.mana + swapMana(c.s)));
   if (swapShield(c.s)) applyStatus(c, to, { k: 'shield', t: 3, v: swapShield(c.s) });
   if (keepsFaith(c.s)) applyStatus(c, to, { k: 'power', t: 4, v: 0.45 });
@@ -102,7 +110,7 @@ function sail(c: Ctx, st: StoryState): void {
 /** Quem fica para trás reaparece ao lado de quem lidera, em vez de travar numa quina ou do outro lado do barranco. */
 function keepUp(c: Ctx, st: StoryState): void {
   const i = other(st.lead), m = c.s.mages[i], lead = c.s.mages[st.lead];
-  if (m.dead || m.ghost || lead.dead || lead.ghost || onIsland(c.s, lead)) return;
+  if (m.dead || m.ghost || lead.dead || lead.ghost || onIsland(c.s, lead) || staying(c.s, i)) return;
   const d = dist2(m.x, m.y, lead.x, lead.y);
   st.lost = d > 100 ** 2 && Math.hypot(m.vx, m.vy) > 0 && !c.s.sums.some((sm) => sm.e) ? st.lost + 1 : 0;
   const slow = !st.coop && st.lost > LOST_AFTER * (d > 260 ** 2 ? 1 : 2.5);

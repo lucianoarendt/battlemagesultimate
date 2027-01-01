@@ -21,4 +21,6 @@ const keepsTime = (m: Mage): boolean => mageDef(m).abilities.some((a) => a.effec
 export function stilled(s: MatchState, owner: number): boolean {
   return !!s.halt && hostile(s, s.halt.o, owner) && !((owner === 0 || owner === 1) && keepsTime(s.mages[owner]));
 }
-export const hostile = (s: MatchState, a: number, b: number): boolean => (s.story && (a === 0 || a === 1) && (b === 0 || b === 1) ? false : a !== b);
+/** O último duelo do Gramado, correndo: só ali os dois magos da história são rivais. */
+export const dueling = (s: MatchState): boolean => s.story?.lawn?.stage === 'duelo' && s.story.lawn.duel?.ask === 0;
+export const hostile = (s: MatchState, a: number, b: number): boolean => (s.story && !dueling(s) && (a === 0 || a === 1) && (b === 0 || b === 1) ? false : a !== b);
