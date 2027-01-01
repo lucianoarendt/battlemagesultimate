@@ -61,7 +61,7 @@ export const STAFF: { watch: readonly (readonly Said[])[]; collector: readonly S
 
 // ---- textos de tela
 export const TIPS = {
-  /** O primeiro `locked`, e não a entrada da sala 2: antes disso nada está trancado. */ locked: 'O cobrador trancou a sua última magia. Derrube-o para tê-la de volta.',
+  /** O primeiro `locked`, e não a entrada da sala 2: antes disso nada está trancado. */ locked: 'O cobrador trancou a sua última magia. Ela volta quando ele cair.',
   socket: 'Chegue ao encaixe antes do Barão e fique nele. Enquanto você ficar, o mago empresta a magia.',
   parts: 'Chegue perto de cada parte. Quando quiser, saia da roda.',
   duel: 'Só o orbe. Cinco acertos. As relíquias e os livros não valem aqui.',
@@ -74,6 +74,6 @@ export const stayed = (mage: MageId): string => `${MAGES[mage].name} ficou no po
 export const ONCE_MORE = 'Mais uma';
 /** Antes do duelo, com uma segunda pessoa: dez segundos para responder. Sem resposta, quem joga é a IA. */
 export const ASK = {
-  secs: 10, says: 'A outra pessoa pode jogar com o Barão.', yes: 'Jogar com o Barão', no: 'Só assistir', wait: 'A outra pessoa está escolhendo…',
+  secs: 10, says: 'A outra pessoa pode jogar com o Barão.', /** Pela rede, na tela de quem escolhe. */ you: 'Você pode jogar com o Barão.', yes: 'Jogar com o Barão', no: 'Só assistir', wait: 'A outra pessoa está escolhendo…',
   left: (secs: number): string => `O Barão joga sozinho em ${secs} s`,
 } as const;

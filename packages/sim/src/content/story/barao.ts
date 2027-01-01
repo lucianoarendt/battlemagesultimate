@@ -14,9 +14,9 @@ export const BARON: FoeDef = {
     { anim: 'raios', min: 0, max: 999, windup: 0.6, after: 0.4, rest: 1, hold: 1.4, effects: [area('barao_raios', { radius: 14, length: 520, count: 6, turn: Math.PI / 3 }), area('barao_raios_vao', { radius: 14, length: 520, count: 6, turn: Math.PI / 3, wait: 0.75 })] }, // tesoura erguida
     { anim: 'corrente', min: 0, max: 999, windup: 0.5, after: 0.3, rest: 0.6, effects: [area('barao_corrente', { at: 'enemy', range: 900, radius: 78, delay: 0.8, damage: 13, tick: 0, duration: 3, every: 0.3, status: [{ k: 'slow', t: 0.5, v: 0.5 }] })] }, // relógio de bolso
     { anim: 'cartas', min: 0, max: 999, windup: 0.6, after: 0.4, rest: 1, effects: [{ type: 'projectile', id: 'barao_carta', speed: 150, radius: 9, damage: 9, life: 4, homing: 1.1, count: 4, spread: 1.9 }] }, // lacre na lapela
-    { anim: 'estocada', min: 0, max: 165, windup: 0.4, after: 0.45, rest: 1.6, effects: [area('barao_estocada', { radius: 15, length: 150, delay: 0.7, damage: 13, knockback: 110 })] }, // tesoura fechada
-    { anim: 'fagulhas', min: 0, max: 999, windup: 0.01, after: 0, rest: 1, effects: [area('barao_fagulhas', { at: 'enemy', range: 900, radius: 28, delay: 0.95, count: 4, scatter: 95, stepDelay: 0.08, damage: 11 })] }, // cartola
-    { anim: 'descarga', min: 0, max: 999, windup: 0.9, after: 0.5, rest: 1, effects: [area('barao_descarga', { radius: 130, delay: 0.6, damage: 16, knockback: 760 })] }, // válvula da caldeira
+    { anim: 'estocada', min: 0, max: 165, windup: 0.4, after: 0.45, rest: 1.6, effects: [area('barao_estocada', { radius: 15, length: 150, delay: 0.7, damage: 11, knockback: 110 })] }, // tesoura fechada
+    { anim: 'fagulhas', min: 0, max: 999, windup: 0.01, after: 0, rest: 1, effects: [area('barao_fagulhas', { at: 'enemy', range: 900, radius: 28, delay: 0.95, count: 4, scatter: 95, stepDelay: 0.08, damage: 8 })] }, // cartola
+    { anim: 'descarga', min: 0, max: 999, windup: 0.9, after: 0.5, rest: 1, effects: [area('barao_descarga', { radius: 130, delay: 0.6, damage: 13, knockback: 760 })] }, // válvula da caldeira
   ],
 };
 /** Lugar de cada golpe fora dos encaixes em `BARON.attacks`. */

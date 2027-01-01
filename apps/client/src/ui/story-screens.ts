@@ -21,8 +21,8 @@ export function fallen(room: string, run: { /** Onde se levanta sem fogueira, e 
   return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. ${run.says}`), run.frag ? h('p', { class: 'sub' }, run.frag === 1 ? 'Você guardou 1 fragmento de alma. Gaste-o no Santuário.' : `Você guardou ${run.frag} fragmentos de alma. Gaste-os no Santuário.`) : null, btn(run.lit ? 'Levantar na fogueira' : run.bed, 'retry', on.retry, 'main'), btn('Ir ao Santuário', 'to-hall', on.hall), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
 }
 /** A pergunta à segunda pessoa, antes do último duelo. Quem não escolhe só vê a espera, sem botões. */
-export function askPanel(mine: boolean, on: { yes(): void; no(): void }): { el: HTMLElement; tick(left: number): void; sent(): void } {
-  const count = h('p', { class: 'sub', role: 'status' }), say = h('p', { class: 'sub' }, mine ? ASK.says : ASK.wait), yes = btn(ASK.yes, 'ask-yes', on.yes, 'main'), no = btn(ASK.no, 'ask-no', on.no);
+export function askPanel(mine: boolean, alone: boolean, on: { yes(): void; no(): void }): { el: HTMLElement; tick(left: number): void; sent(): void } {
+  const count = h('p', { class: 'sub', role: 'status' }), say = h('p', { class: 'sub' }, !mine ? ASK.wait : alone ? ASK.you : ASK.says), yes = btn(ASK.yes, 'ask-yes', on.yes, 'main'), no = btn(ASK.no, 'ask-no', on.no);
   const el = h('section', { class: mine ? 'screen center shade pergunta' : 'espera' }, mine ? h('h1', {}, 'O último duelo') : null, say, count, ...(mine ? [yes, no] : []));
   return { el, tick: (left) => { const text = ASK.left(left); if (count.textContent !== text) count.textContent = text; }, sent: () => { yes.disabled = no.disabled = true; } };
 }

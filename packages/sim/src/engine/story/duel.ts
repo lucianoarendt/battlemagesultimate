@@ -108,7 +108,7 @@ export function stepMore(c: Ctx, l: LawnState): void {
   if (l.t > COMES && d > 36) step(c, hero, 46); else { baron.vx = 0; baron.vy = 0; }
   if (l.near < STAY) return;
   beat(c, 'stay', l.duel!.won); gates(c, false); enterStage(l, 'volta'); l.walk = { lit: 1, idle: 0 };
-  const { x, y } = LAWN.bench; Object.assign(baron, { x: q(x + 18), y: q(y + 46), vx: 0, vy: 0 }); Object.assign(hero, { x: q(x - 18), y: q(y + 46), vx: 0, vy: 0, kx: 0, ky: 0, hp: 100 }); beat(c, 'walk');
+  const { x, y } = LAWN.bench; Object.assign(baron, { x: q(x + 24), y: q(y + 46), vx: 0, vy: 0 }); Object.assign(hero, { x: q(x - 24), y: q(y + 46), vx: 0, vy: 0, kx: 0, ky: 0, hp: 100 }); beat(c, 'walk');
 }
 /** O Tales dá um passo na direção deste ponto. */
 function step(c: Ctx, to: { x: number; y: number }, speed: number): void {
@@ -121,7 +121,7 @@ export function stepReturn(c: Ctx, l: LawnState): void {
   const st = c.s.story!, [hero, tales] = c.s.mages, w = l.walk!, d = Math.hypot(hero.x - tales.x, hero.y - tales.y), near = d < ARM, human = l.duel!.human && st.coop;
   w.lit = q(clamp(w.lit + (near ? 0.04 : -0.012), 0.25, 1)); w.idle = Math.hypot(hero.vx, hero.vy) > 1 ? 0 : w.idle + 1;
   if (!human) {
-    if (near && d > 34 && w.idle < NUDGE) step(c, hero, WALK);
+    if (near && d > 42 && w.idle < NUDGE) step(c, hero, WALK);
     else if (w.idle >= NUDGE && w.idle < NUDGE + secs(0.5) && near) step(c, ahead(tales), 48);
     else { tales.vx = 0; tales.vy = 0; }
     if (w.idle > NUDGE + secs(4)) w.idle = 0;

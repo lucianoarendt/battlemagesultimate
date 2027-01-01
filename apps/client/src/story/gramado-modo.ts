@@ -47,6 +47,7 @@ export class LawnScript {
       }
       case 'way': { const id = post && TALK[post]; if (id) desk.once(id); return true; }
       case 'post': { const id = post && SCENE[post]; desk.hint(0.01, ''); if (id) desk.once(id, () => desk.later(0.5, () => desk.hint(8, stayed(post)))); return true; }
+      case 'fire': if (this.first('bolo')) desk.talk(tale.talks?.enter['fogueira'] ?? [], 2); return false;
       case 'locked': if (this.first('locked')) { desk.hint(9, TIPS.locked); desk.talk(STAFF.collector, 0.6); } return true;
       case 'order': desk.paper(tale.letter, () => desk.once('ordem')); return true;
       case 'latch': desk.once('entrada'); return true;

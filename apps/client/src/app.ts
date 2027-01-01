@@ -119,7 +119,7 @@ export class App {
     const { pads } = this.controls;
     pads.onUi = (i, act) => this.padAct(i, act);
     pads.claim = (i) => this.claim(i);
-    pads.onPress = (i) => { if (pads.pad(i)?.ready) this.controls.use(i); this.onGesture(); this.versus?.skip(); };
+    pads.onPress = (i) => { if (pads.pad(i)?.ready && i !== this.controls.guest) this.controls.use(i); this.onGesture(); this.versus?.skip(); };
     pads.onStranger = (i) => this.stranger(i);
     pads.onLost = (i) => { this.declined.delete(i); this.padLost(i); };
     this.controls.onUsing = () => this.relabel();

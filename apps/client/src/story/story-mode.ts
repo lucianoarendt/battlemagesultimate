@@ -217,7 +217,7 @@ export class StoryMode {
     const s = this.session, q = s && !this.cine && !s.state.story!.over ? this.lawn?.asking(!(s instanceof OnlineStorySession) || s.seated === 1) ?? null : null;
     if (!q) { if (this.ask) { const { el, mine } = this.ask; this.ask = null; el.remove(); if (mine) { this.panel = null; this.host.control(true); } } return; }
     if (!this.ask) {
-      const say = (b: number): void => { s!.answer(b); panel.sent(); }, panel = askPanel(q.mine, { yes: () => say(ANSWER.yes), no: () => say(ANSWER.no) });
+      const say = (b: number): void => { s!.answer(b); panel.sent(); }, panel = askPanel(q.mine, s instanceof OnlineStorySession, { yes: () => say(ANSWER.yes), no: () => say(ANSWER.no) });
       this.ask = { ...panel, mine: q.mine }; if (q.mine) { this.panel = panel.el; this.host.over(panel.el); } else this.hud!.el.append(panel.el);
     }
     this.ask.tick(q.left);
