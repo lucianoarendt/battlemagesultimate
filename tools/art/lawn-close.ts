@@ -39,7 +39,7 @@ function pinch(l: Img, f: number, front: boolean): void {
 }
 /** A palma do Necromante, para cima, vinda da esquerda: 0 aberta, 1 dedos no meio do caminho, 2 fechada. A `_frente` são os dedos que se dobram por cima do que ela segura. */
 function palm(l: Img, f: number, front: boolean): void {
-  const tips: readonly V[] = [[[62, 6], [58, -4], [52, -12]], [[52, -18], [44, -22], [36, -22]], [[20, -24], [16, -22], [12, -18]]][f]!, mid: V = [[48, 12], [56, 2], [46, -12]][f] as unknown as V;
+  const tips = ([[[62, 6], [58, -4], [52, -12]], [[52, -18], [44, -22], [36, -22]], [[20, -24], [16, -22], [12, -18]]] as V[][])[f]!, mid: V = [[48, 12], [56, 2], [46, -12]][f] as unknown as V;
   if (front) { if (f) for (let i = 0; i < 3; i++) digit(l, [[30 - i * 4, 16 + i * 4], [mid[0] - i * 2, mid[1] + i * 6], [tips[i]![0], tips[i]![1] + i * 7]], 8 - i * 0.5, GLOVE); digit(l, f === 2 ? [[-26, -2], [-6, -18], [16, -16]] : [[-28, -2], [-18, -22], [-8 + f * 4, -32 + f * 4]], 8.6, GLOVE); return; }
   piece(l, (q) => q.limb(-140, 38, -66, 16, 27, 22, COAT)); piece(l, (q) => { q.poly([[-76, -8], [-62, -12], [-56, 30], [-70, 36]], LEATHER[1]!); }); piece(l, (q) => { q.limb(-58, 12, -30, 10, 18, 19, GLOVE); q.ball(-4, 10, 36, 19, GLOVE, 0.1); q.ball(-2, 4, 26, 10, GLOVE, 0.34); });
   if (!f) for (let i = 2; i >= 0; i--) digit(l, [[26, 6 + i * 5], [46, 8 + i * 4], [66 - i * 5, 4 + i * 4 - (i === 0 ? 4 : 0)]], 8 - i * 0.4, GLOVE);

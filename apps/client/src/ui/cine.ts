@@ -21,8 +21,8 @@ export interface Title { at: number; until: number; kicker?: string; name: strin
 export interface Shot {
   secs: number;
   draw(c: Cine, t: number): void;
-  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. */
-  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice])[];
+  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. Onde o texto diz `{nome}`, entra o que a pessoa escreveu em "Seu nome"; `unnamed` é a fala de quem não escreveu. */
+  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice, unnamed?: string])[];
   cues?: readonly (readonly [at: number, run: () => void])[];
   title?: Title;
   fadeIn?: number; fadeOut?: number;
@@ -44,6 +44,8 @@ export function paced(shot: Shot): Shot {
   const k = stretch(shot); if (k === 1) return shot;
   return { ...shot, secs: shot.secs * k, draw: (c, t) => shot.draw(c, t / k), ...(shot.lines && { lines: shot.lines.map(([at, text, until, who]) => [at * k, text, until * k, who] as const) }), ...(shot.cues && { cues: shot.cues.map(([at, run]) => [at * k, run] as const) }), ...(shot.title && { title: { ...shot.title, at: shot.title.at * k, until: shot.title.until * k } }) };
 }
+/** As falas com o nome de quem joga no lugar de `{nome}`, ou na versão sem nome. */
+export function named(shot: Shot, name: string): Shot { return shot.lines?.some(([, text]) => text.includes('{nome}')) ? { ...shot, lines: shot.lines.map(([at, text, until, who, unnamed]) => [at, name.trim() || unnamed === undefined ? text.replaceAll('{nome}', () => name.trim()) : unnamed, until, who] as const) } : shot; }
 
 /**
  * Toca uma sequência de planos por cima do jogo parado. Cada plano é função do tempo, então dá para pular, repetir e gravar.
@@ -63,8 +65,9 @@ export class Cine {
   private readonly fit: () => void;
   private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private mark: HTMLElement | undefined;
 
-  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void) {
-    this.assets = assets; this.shots = shots.map(paced); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
+  /** `name`: em dupla, é o de quem joga com o Necromante. */
+  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void, name = settings.name) {
+    this.assets = assets; this.shots = shots.map((s) => paced(named(s, name))); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
     this.el = h('section', { class: 'screen cine', onclick: () => this.press() }, this.canvas, h('i', { class: 'tarja alto' }), h('i', { class: 'tarja baixo' }), this.card, this.line, this.hint);
     this.fit = () => {
       const dpr = Math.min(3, devicePixelRatio || 1), pw = innerWidth * dpr, ph = innerHeight * dpr;
