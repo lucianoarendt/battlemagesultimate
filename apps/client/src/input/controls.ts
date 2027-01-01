@@ -1,8 +1,9 @@
 import { Btn, type Input, StoryBtn, clamp, radToAim } from '@bm/sim';
 import type { InputSource } from '../game/session.ts';
 import { keyboardAim } from './keyboard-aim.ts';
-import { padAim } from './pad-aim.ts';
+import { OCTANT_BITS, padAim } from './pad-aim.ts';
 import { Pads } from './pads.ts';
+import { type TouchRead, touchAim } from './touch-aim.ts';
 import { type Seat, Seats, type Token, padOf } from './seats.ts';
 
 type Keymap = Record<string, number>;
@@ -30,7 +31,8 @@ export class Controls {
   private mouseAims = true;
   private facing: [number, number] = [0, Math.PI];
   /** Preenchido pela camada de toque. */
-  touch: { b: number; angle: number | null } | null = null;
+  touch: { read(): TouchRead; hush(): void } | null = null;
+  private readonly finger = touchAim(0);
   toWorld: (x: number, y: number) => { x: number; y: number } = (x, y) => ({ x, y });
   private on = false;
   readonly pads: Pads;
@@ -52,7 +54,7 @@ export class Controls {
   stray(i: number): boolean { return this.crew && i !== this.using && i !== this.guest && !this.mine.has(i); }
   get enabled(): boolean { return this.on; }
   /** Ao entrar na luta, botão de controle que já vinha apertado do menu espera ser solto. Tecla segurada vale. */
-  set enabled(v: boolean) { if (v && !this.on) this.pads.hush(); this.on = v; this.pads.enabled = v; }
+  set enabled(v: boolean) { if (v !== this.on) this.touch?.hush(); if (v && !this.on) this.pads.hush(); this.on = v; this.pads.enabled = v; }
 
   constructor(canvas: HTMLElement, pads = new Pads()) {
     this.pads = pads;
@@ -121,10 +123,9 @@ export class Controls {
   private readonly keyboard: InputSource = (a) => {
     let b = this.enabled ? this.read(SOLO_KEYS) : 0;
     if (this.touch) {
-      b |= this.touch.b;
-      const k = keyboardAim(b, this.facing[0], a);
-      this.facing[0] = this.touch.angle ?? k.angle;
-      return pack(b, this.facing[0], this.touch.angle === null ? k.dist : 200);
+      if (!this.enabled) return this.finger({ b: 0, move: null, aim: null }, a, false);
+      const r = this.touch.read(), k = OCTANT_BITS.findIndex((bits) => bits === (b & 15)); // um teclado ligado ao celular soma
+      return this.finger({ b: r.b | b, move: r.move ?? (k < 0 ? null : (k * Math.PI) / 4), aim: r.aim }, a, this.assist());
     }
     if (this.enabled && (this.mouse.down || this.mouse.tap)) b |= Btn.Basic;
     if (this.enabled && this.mouse.right) b |= Btn.Move;
