@@ -73,5 +73,12 @@ export function bakeLawn(id: MapId): Img {
   const blooms = [hex('#ffffff'), hex('#ffe08a')]; for (let i = 0; i < 420; i++) { const x = (lx + rnd() * lw) * TILE, y = (ly + rnd() * 32) * TILE; if (gravel(x, y) < 34 || (x > gx - 40 && x < gx + gw + 40 && y > gy - 40 && y < gy + gh + 30)) continue; for (const [u, v] of [[0, -2], [-2, 0], [2, 0], [0, 2]] as const) { put(x + u, y + v, blooms[0]!, 1); put(x + u + 1, y + v, blooms[0]!, 1); } put(x, y, blooms[1]!, 1); put(x + 1, y, blooms[1]!, 1); }
   // A sombra da sebe e a das paredes, do lado de onde o sol não vem.
   for (let r = 0; r < map.rows; r++) for (let c = 0; c < map.cols; c++) { const ch = grid[r]![c]!; if (ch === '#' || ch === 'v') continue; if (grid[r - 1]?.[c] === '#') for (let y = 0; y < 12; y++) for (let x = 0; x < TILE; x++) put(c * TILE + x, r * TILE + y, PIT, 0.42 * (1 - y / 12)); if (grid[r]![c - 1] === '#') for (let y = 0; y < TILE; y++) for (let x = 0; x < 9; x++) put(c * TILE + x, r * TILE + y, PIT, 0.34 * (1 - x / 9)); }
-  return g;
+  thrift(g); return g;
+}
+/** As sombras misturadas abrem milhares de tons quase iguais. Aqui ficam no máximo 255, e a folha cai para menos da metade. */
+function thrift(g: Img): void {
+  const { d } = g, px = new Uint32Array(d.buffer, d.byteOffset, d.length / 4), count = new Map<number, number>(); for (const c of px) if (c) count.set(c, (count.get(c) ?? 0) + 1);
+  const far = (a: number, b: number): number => Math.max(Math.abs((a & 255) - (b & 255)), Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)), Math.abs(((a >> 16) & 255) - ((b >> 16) & 255))), list = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  let keep: number[] = []; for (let t = 4; t < 40; t++) { keep = []; for (const c of list) if (keep.length < 256 && !keep.some((k) => far(k, c) < t)) keep.push(c); if (keep.length < 256) break; }
+  const to = new Map(list.map((c) => [c, keep.reduce((best, k) => (far(k, c) < far(best, c) ? k : best))])); for (let i = 0; i < px.length; i++) if (px[i]) px[i] = to.get(px[i]!)!;
 }
