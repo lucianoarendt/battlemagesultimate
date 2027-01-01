@@ -8,7 +8,7 @@ const area = (id: string, z: Partial<ZoneSpec>): ZoneSpec => ({ type: 'zone', id
 export const LAWN_FOES: FoeDef[] = [
   {
     id: 'vigia', name: 'Vigia do turno', hp: 34, speed: 132, radius: 11, keep: 26, push: 0.9, mans: true,
-    attacks: [{ anim: 'golpe', min: 0, max: 50, windup: 0.2, after: 0.3, rest: 1, effects: [area('cassetete_vigia', { radius: 30, count: 1, step: 28, knockback: 330 })] }],
+    attacks: [{ anim: 'golpe', min: 0, max: 50, windup: 0.2, after: 0.3, rest: 1.9, effects: [area('cassetete_vigia', { radius: 30, count: 1, step: 28, damage: 6, knockback: 330 })] }],
   },
   { id: 'cobrador', name: 'Cobrador', hp: 48, speed: 80, radius: 15, keep: 200, push: 0.8, bills: true, attacks: [{ anim: 'sineta', min: 0, max: 0, windup: 0.8, after: 0, rest: 3, weight: 0, effects: [] }] },
   {

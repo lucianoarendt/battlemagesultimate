@@ -46,7 +46,7 @@ function answer(d: DuelState, two: Readonly<Input>): void { if (two.b & StoryBtn
 // A cabeça do Barão -----------------------------------------------------------------------------------------------------------
 
 /** Reage ao que viu há 0,37 segundo, erra um pouco a mira e guarda mana. */
-const LAG = 11, MISS = 0.1, KEEP = 40, PREFER = 235;
+const LAG = 11, MISS = 0.15, KEEP = 40, PREFER = 250;
 const DIRS: readonly [number, number, number][] = [[0, 0, 0], [Btn.Right, 1, 0], [Btn.Right | Btn.Down, 0.71, 0.71], [Btn.Down, 0, 1], [Btn.Left | Btn.Down, -0.71, 0.71], [Btn.Left, -1, 0], [Btn.Left | Btn.Up, -0.71, -0.71], [Btn.Up, 0, -1], [Btn.Right | Btn.Up, 0.71, -0.71]];
 function baronInput(s: MatchState, d: DuelState): Input {
   const me = s.mages[1], foe = s.mages[0], k = d.mind; k.seen.push(foe.x, foe.y, foe.vx, foe.vy); if (k.seen.length > LAG * 4) k.seen.splice(0, k.seen.length - LAG * 4);
@@ -68,7 +68,7 @@ function baronInput(s: MatchState, d: DuelState): Input {
     }
   }
   const lead = (far / spec(PROJECTILES, 'orbe_barao').speed + 0.3) * 0.75, a = Math.atan2(fy + fvy * lead - me.y, fx + fvx * lead - me.x);
-  const free = me.mana - 20 >= KEEP || dry, fire = s.tick >= k.shot && free && !me.cast && me.cd[0]! <= 0;
+  const free = me.mana - 20 >= KEEP || dry, peril = s.proj.some((p) => p.o === 0 && p.t >= LAG && (me.x - p.x) * p.vx + (me.y - p.y) * p.vy > 0), fire = s.tick >= k.shot && free && !peril && !me.cast && me.cd[0]! <= 0;
   if (fire) { k.shot = s.tick + secs(randRange(s, 0.55, 1.5)); k.a = radToAim(a + randRange(s, -MISS, MISS)); }
   return { b: k.b | (fire ? Btn.Basic : 0), a: k.a, d: Math.round(far) };
 }

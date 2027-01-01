@@ -1,4 +1,4 @@
-import { Btn, LAWN, WHEEL_R, ahead, grilleOpen, weight, type DungeonId, FOES, MAPS, type Input, type MatchState, type SimEvent, type StorySave, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, bending, iron, lidded, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
+import { Btn, LAWN, WHEEL_R, ahead, grilleOpen, weight, type DungeonId, FOES, MAPS, type Input, type MatchState, type SimEvent, type StorySave, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, PROJECTILES, bending, iron, lidded, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
 import { segDist2 } from '../src/math.ts';
 
 type P = { x: number; y: number };
@@ -170,7 +170,7 @@ export class Autopilot {
   }
   /** O Gramado: por qual das duas salas não passar; se vai atrás dos postos; e quanto fica num encaixe, em segundos. */
   skip = 'ensaio'; posts = true; stays = 6;
-  private hold: P | null = null; private seen: number[] = []; private side = 1; private shot = 0;
+  private hold: P | null = null; private save = false; private seen: number[] = []; private side = 1; private shot = 0;
   private lawn(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
     const st = s.story!, l = st.lawn!, map = MAPS[s.map], m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0], r = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
     const far = (o: P): number => Math.hypot(o.x - m.x, o.y - m.y), at = (o: P): Pick<Input, 'a' | 'd'> => ({ a: radToAim(Math.atan2(o.y - m.y, o.x - m.x)), d: far(o) }), go = (o: P): Input => ({ b: far(o) < 6 ? 0 : dirBits((o.x - m.x) / far(o), (o.y - m.y) / far(o)), ...at(o) });
@@ -182,6 +182,7 @@ export class Autopilot {
     if (l.stage === 'metade') return { b: 0, a: 0, d: 0 };
     if (l.stage === 'encaixes' && l.baron) {
       const b = l.baron; if (b.mode === 'espera') { this.hold = LAWN.trims; return null; }
+      this.save = !grilleOpen(b) && m.mana < 170; if (!this.posts) return null;
       if (b.mode === 'aviso' || b.mode === 'anda' || (b.mode === 'preso' && b.t < secs(this.stays))) this.hold = LAWN.sockets[b.to]!;
       else if (b.mode === 'engata') this.hold = LAWN.center;
       if (grilleOpen(b)) this.hold ??= LAWN.center;
@@ -219,7 +220,7 @@ export class Autopilot {
         if (v > best) { best = v; this.bits = dirBits(x, y); }
       }
     }
-    const t = (d / 330 + 0.1) * 0.75, fire = s.tick >= this.shot && me.mana >= 60; if (fire) this.shot = s.tick + secs(0.55 + r(20) * 0.95);
+    const t = (d / spec(PROJECTILES, 'orbe_duelo').speed + 0.1) * 0.75, fire = s.tick >= this.shot && me.mana >= 60; if (fire) this.shot = s.tick + secs(0.55 + r(20) * 0.95);
     return { b: this.bits | (fire ? Btn.Basic : 0), a: radToAim(Math.atan2(fy + fvy * t - me.y, fx + fvx * t - me.x) + (r(21) - 0.5) * this.miss), d };
   }
   private goto: P | null = null;
@@ -265,7 +266,7 @@ export class Autopilot {
   input(s: MatchState): Input {
     const m = s.mages[s.story!.lead], map = MAPS[s.map];
     const foes = s.sums.filter((f) => f.e && f.e.rise <= 0 && !FOES[f.s]!.tape && !lidded(f) && !s.story!.clock?.exit).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes.find((f) => f.s === 'laco') ?? foes[0];
-    this.bud = null; this.dream = false; this.goto = null; this.hold = null; this.lure = null;
+    this.bud = null; this.dream = false; this.goto = null; this.hold = null; this.save = false; this.lure = null;
     const trick = this.puzzle(s, foe); if (trick) return trick;
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;
     if (!foe && s.story!.at >= 0 && dungeonOf(s.story!).rooms[s.story!.at]!.plates) b |= Btn.Skill1;
@@ -297,14 +298,15 @@ export class Autopilot {
       let best = Infinity, tc = c, tr = r;
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const v = f[(r + y) * map.cols + c + x] ?? -1; if (v < 0 || (x && y && ((f[r * map.cols + c + x] ?? -1) < 0 || (f[(r + y) * map.cols + c] ?? -1) < 0))) continue; if (v < best) { best = v; tc = c + x; tr = r + y; } }
       const gx = best === 0 ? to.x : (tc + 0.5) * TILE, gy = best === 0 ? to.y : (tr + 0.5) * TILE, l = Math.hypot(gx - m.x, gy - m.y);
-      if (l > 4) { vx = (gx - m.x) / l; vy = (gy - m.y) / l; }
+      if (l > 4 && !(hold && s.story!.lawn?.baron && Math.hypot(to.x - m.x, to.y - m.y) < 34)) { vx = (gx - m.x) / l; vy = (gy - m.y) / l; }
       if (map.grid[tr]?.[tc] === ':') { b |= Btn.Move; a = radToAim(Math.atan2(gy - m.y, gx - m.x)); }
       if (hazardLevel(map, 'spikes', s.ft + 12) && map.grid[tr]?.[tc] === '^' && map.grid[r]?.[c] !== '^') { vx = 0; vy = 0; }
     }
+    if (this.save as boolean) b &= ~(Btn.Basic | Btn.Skill1 | Btn.Skill2 | Btn.Ult); // guarda a mana para o peito aberto
     // Foge do que já está avisado há `lag` ticks.
     for (const z of s.zones) {
       const sp = spec(ZONES, z.s); if (z.o < 2 && z.o >= 0) continue;
-      if (z.t < this.lag || z.t > secs(sp.delay + (sp.length ? sp.duration : 0)) + 4 || sp.scene) continue;
+      if (z.t < this.lag || z.t > secs(sp.delay + (sp.length || s.story!.lawn ? sp.duration : 0)) + 4 || sp.scene) continue;
       let px = z.x, py = z.y;
       if (sp.length) { const t = Math.max(0, Math.min(z.l ?? sp.length, (m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a))); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
       const l = Math.hypot(m.x - px, m.y - py) || 1;

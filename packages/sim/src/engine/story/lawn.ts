@@ -41,7 +41,9 @@ export function arrive(c: Ctx): void {
 }
 
 const turn = (b: BaronState, mode: BaronMode, left = 0): void => { b.mode = mode; b.t = 0; b.left = left; b.slow = false; };
-const holder = (c: Ctx, i: number): boolean => c.s.mages.some((m, k) => targetable(m) && handled(c.s, k) && dist2(m.x, m.y, LAWN.sockets[i]!.x, LAWN.sockets[i]!.y) < LOCK_R ** 2);
+/** Trancado, a roda perdoa meio passo: um empurrão da tesoura não basta para perdê-la. */
+const GRACE = 16;
+const holder = (c: Ctx, i: number, r = LOCK_R): boolean => c.s.mages.some((m, k) => targetable(m) && handled(c.s, k) && dist2(m.x, m.y, LAWN.sockets[i]!.x, LAWN.sockets[i]!.y) < r ** 2);
 /** Pula sempre um, no sentido do relógio: assim passa pelos cinco sem repetir. */
 function onward(b: BaronState): void { b.to = (b.to + 2) % 5; b.lend = -1; turn(b, 'aviso', LOOK); }
 
@@ -87,7 +89,7 @@ export function stepBaron(c: Ctx, sm: Body): void {
       turn(b, 'preso', HOLD); if (!b.lent.includes(b.to)) { b.lend = b.to; beat(c, 'lend', b.to); }
       break;
     case 'preso':
-      if (!holder(c, b.to)) { plug(c, b); break; } // trancado, só enquanto você ficar
+      if (!holder(c, b.to, LOCK_R + GRACE)) { plug(c, b); break; } // trancado, só enquanto você ficar
       if (b.left > secs(1)) stab();
       if (--b.left <= 0 && e.act < 0) { turn(b, 'solta'); swing(c, sm, VENT); }
       break;
@@ -133,7 +135,7 @@ function take(c: Ctx, l: LawnState, sm: Body): void {
   l.baron!.lend = -1; enterStage(l, 'metade'); lights(c, undefined); applyStatus(c, 0, { k: 'invuln', t: 9 }); hero.cast = null; hero.dash = null; beat(c, 'take');
 }
 /** As cinco luzes caem na grama, em roda, cada uma do lado da ala dela. Um passo para fora é a recusa. */
-const RING = 188, PARTS = 96, NEAR = 46, SEEN = secs(0.5), FULL = secs(2.2), BEFORE = secs(4), GRIP = secs(2), ALONE = secs(20);
+const RING = 188, PARTS = 96, NEAR = 46, SEEN = secs(0.6), FULL = secs(2.2), BEFORE = secs(4), GRIP = secs(2), ALONE = secs(20);
 function openRing(c: Ctx, l: LawnState, sm: Body): void {
   const { x, y } = LAWN.center, hero = c.s.mages[0]; enterStage(l, 'roda'); Object.assign(hero, { x, y, kx: 0, ky: 0, vx: 0, vy: 0, hp: Math.max(hero.hp, 30) }); c.s.sums = [sm];
   Object.assign(sm, { x, y: q(y - RING - 46), f: q(Math.PI / 2) });
