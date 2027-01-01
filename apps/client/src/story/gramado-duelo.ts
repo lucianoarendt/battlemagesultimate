@@ -4,7 +4,7 @@ import type { Voice } from '../ui/voices.ts';
 import { type Cine, type Shot, mixn, rnd, span } from '../ui/cine.ts';
 import { FLOOR, act, camera, hop, person, put, say, scenery, spark, stage, steps, track } from './atuar.ts';
 import { bench } from './gramado-afetos.ts';
-import { EMBER, LATE, baron, chestOf, gate, lawn, orb, palmOf, part, post, tufts } from './gramado-palco.ts';
+import { EMBER, LATE, baron, chestOf, gate, lawn, orb, palmOf, part, post, tufts, cut } from './gramado-palco.ts';
 import { poly } from './neve.ts';
 import { close, write } from './parque-palco.ts';
 
@@ -34,7 +34,7 @@ const FALLEN: readonly Shot[] = [
     secs: 4.6, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.4, 'leaves'), snd(1.9, 'ice')],
     draw(s, t) { if (t > 2) { stage(s, camera(t, [2, [500, 244, 1.7]], [4.6, [514, 244, 1.8]]), () => { scenery(s, 'gram_gelo'); gate(s, 1); post(s, 500, 362, 1, 0); put(s, 'cadeira_gelo', 0, 556, FLOOR); person(s, 'gv_lado', act(t, [2, 0], [2.7, 5]), 484, FLOOR); }); return; } stage(s, camera(t, [0, [320, 232, 2]], [2, [316, 232, 2]]), () => field(s, () => { const turn = t > 1; hero(s, turn ? 'gn_ri' : 'gn_envelope', turn ? 1 : 3, 324, turn); if (t < 0.5) put(s, 'caco_perto', 0, 324 + 24, Y - 62 + t * 10, { k: 0.1 }); })); } },
 ];
-export const MASK: readonly Shot[] = [
+export const MASK = cut([
   { // o bronze trinca
     secs: 5.2, fadeIn: 0.05, fadeOut: 0.06, cues: [snd(0.15, 'arrow'), snd(0.5, 'blunder'), snd(0.72, 'ice'), snd(4.5, 'tick')],
     draw(s, t) { const hit = t > 0.5, frozen = t > 0.5 && t < 0.7, crack = span(t, 0.7, 1.4), p = barMix(barIdle(frozen ? 0.5 : t, -1, as(crack > 0 ? 'rachada' : 'inteira')), { ...BAR_POSES.rosto(t, -1, as('rachada')), look: 0 }, part(t, 1.4, 2.1)); stage(s, camera(t, [0, [TX - 30, 212, 2.3]], [0.5, [TX - 6, 210, 2.9]], [5.2, [TX, 210, 3.3]]), () => field(s, () => { baron(s, { ...p, look: 0, nod: hit ? -0.14 * (1 - span(t, 0.9, 1.6)) : 0, lean: p.lean + (hit ? 0.1 * (1 - span(t, 0.8, 1.6)) : 0) }, TX); if (t < 0.5) orb(s, mixn(330, TX - 14, t / 0.5), 210, 9); else s.glow(TX - 6, 212, 110 * spark(t, 0.5, 0.5), '#bfe2ff', 1); if (hit) for (let i = 0; i < 12; i++) { const q = span(t, 0.7, 1.5); if (q > 0 && q < 1) s.dot(TX + (rnd(i) - 0.5) * 120 * q, 210 + (rnd(i + 5) - 0.7) * 90 * q + 90 * q * q, 3, i % 2 ? '#fff0a8' : '#b67e34', 1 - q); } chip(s, TX + 2, 226, 360, span(t, 4.4, 5.3)); })); s.flash(0.5 * spark(t, 0.5, 0.25), '#e0f0ff'); if (frozen) s.shake(0.5); } },
@@ -45,7 +45,7 @@ export const MASK: readonly Shot[] = [
       const base = as('metade'), low = BAR_POSES.agacha(t > 2.4 && t < 3.8 ? t : 1.9, -1, base), p = t < 1.2 ? barMix(barIdle(t, -1, base), low, part(t, 0.3, 1.1)) : t < 3.8 ? low : barMix(low, { ...barIdle(t, -1, base), right: [-16, -33], rh: 'aberta', ra: Math.PI * 0.9 }, part(t, 3.8, 4.8)), X = 480, hx = X - 46, h = palmOf(p, 'right', X);
       stage(s, t < 4 ? camera(t, [0, [460, 300, 2]], [1.2, [446, 322, 2.8]], [4, [446, 322, 2.9]]) : camera(t, [4, [470, 244, 2]], [5.4, [430, 234, 1.5]], [8.4, [400, 230, 1.3]]), () => field(s, () => { s.g.fillStyle = '#3a2618'; s.g.beginPath(); s.g.ellipse(hx, Y + 2, 17, 6, 0, 0, 7); s.g.fill(); const inn = part(t, 1.5, 2.4); if (t < 1.2) { for (let i = 0; i < 5; i++) s.dot(hx - 34 + i * 5, Y - 2 - (i % 2) * 4, 7, i % 2 ? '#5aa23c' : '#3f8630'); } else { s.g.fillStyle = '#3f8630'; s.g.beginPath(); s.g.ellipse(t < 2.4 ? h[0] : hx, mixn(h[1] + 6, Y + 1, inn), 18, 7 - (t > 2.5 && t < 2.8 ? 2 : 0), 0, 0, 7); s.g.fill(); for (let i = 0; i < 7; i++) s.dot((t < 2.4 ? h[0] : hx) - 14 + i * 5, mixn(h[1], Y - 5, inn) - (i % 2) * 3, 4, '#86c452'); } baron(s, p, X); if (t > 4) for (let i = 0; i < 4; i++) s.dot(h[0] - 6 + i * 4, h[1] - 3 + (i % 2) * 3, 3, '#5a3a20'); const go = t > 5.4; hero(s, go ? 'necro_livre' : 'gn_ri', go ? act(t, [5.4, steps(), 7]) : 0, go ? 320 - (t - 5.4) * 62 : 320, go); }));
     } },
-];
+]);
 
 // ---- "Mais uma"
 /** As sombras compridas de dois rapazes na mesma pose, na grama. */
@@ -58,12 +58,12 @@ const ASK: Shot = { // a mão que não tem luz
 const LIT: Shot = { // o orbe responde sozinho, e não sai
   secs: 6.4, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(1.1, 'ready'), snd(2.8, 'crystal'), snd(4.4, 'crystal')],
   draw(s, t) { const p = BAR_POSES.cansado(t, -1, LOW, 1); stage(s, camera(t, [0, [NX + 20, 236, 2.1]], [1.9, [NX + 20, 236, 2.1]], [3, [380, 232, 1.06]], [6.4, [380, 232, 1]]), () => field(s, () => { const a = part(t, 1.9, 3.2) * 0.62; shades(s, 250, 322, false, a); shades(s, 520, 322, true, a); hero(s, 'gn_orbe', act(t, [0, 4], [0.7, 0], [1.1, 1], [1.5, 2], [1.7, 1]), 250, false, 322); baron(s, p, 520, 322); dusk(s, t, p, 520, 322); s.glow(250 + 48, 322 - 104, 44 + Math.sin(t * 24) * 3, '#6fb7ff', span(t, 1.1, 1.5) * 0.9); }, 0.85)); } };
-export const ONCE_MORE: readonly Shot[] = [
+export const ONCE_MORE = cut([
   { // o braço cede uma vez
     secs: 7.2, fadeIn: 0.05, fadeOut: 0.06, cues: [snd(0.1, 'heartfall'), snd(0.7, 'thud'), snd(3.6, 'thud')],
     draw(s, t) { const lie = BAR_POSES.caido(t, -1, LOW), up = BAR_POSES.cotovelo(t, -1, LOW, 1), fall = barMix({ ...barIdle(t, -1, LOW), lean: 0.3 }, lie, part(t, 0, 0.7)), p = t < 0.8 ? fall : t < 3.4 ? barMix(lie, up, part(t, 1.9, 2.8)) : t < 4.6 ? barMix(up, lie, part(t, 3.4, 3.7)) : barMix(lie, up, part(t, 4.8, 5.9)); stage(s, camera(t, [0, [450, 246, 1.5]], [1.2, [480, 290, 2]], [5.8, [480, 290, 2.1]], [7.2, [480, 276, 1.9]]), () => field(s, () => { baron(s, p, 470); dusk(s, t, p, 470); tufts(s, 500, Y, span(t, 0.7, 1.7), 16, 110); }, 0.85)); } },
   ASK, LIT,
-];
+]);
 
 // ---- o banco
 const BX = 400, BY = 360, TY = 362;
@@ -115,12 +115,12 @@ const SPENT: Shot = { // o fogo vira brasa
   secs: 7.2, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.7, 'drain')], lines: [say(4.1, 'Mais uma.', 'barao')],
   draw(s, t) { const fire = 1 - part(t, 0.5, 2), base = as('metade', { heat: 0.3 + 0.4 * fire }), p = barMix(barIdle(t, -1, base), BAR_POSES.cansado(t, -1, base, part(t, 3, 4)), part(t, 1.4, 2.8)); stage(s, camera(t, [0, [TX - 10, 238, 2]], [7.2, [TX - 20, 234, 2.3]]), () => field(s, () => { baron(s, p, TX); dusk(s, t, p, TX); }, 0.85)); } };
 /** O Barão ganhou, e a máscara já tinha rachado. */
-export const THEIRS_CRACKED: readonly Shot[] = [...THEIRS('metade'), SPENT, LIT];
+export const THEIRS_CRACKED = cut([...THEIRS('metade'), SPENT, LIT]);
 /** O Barão ganhou com a máscara inteira: ela racha sozinha, e toca a cena dela. */
-export const THEIRS_WHOLE: readonly Shot[] = [...THEIRS('inteira'),
+export const THEIRS_WHOLE = cut([...THEIRS('inteira'),
   { secs: 3.4, fadeIn: 0.06, fadeOut: 0.06, cues: [snd(0.8, 'ice'), snd(1.2, 'blunder'), snd(2.7, 'tick')],
     draw(s, t) { const cracked = t > 0.9, p = barMix(barIdle(t, -1, as(cracked ? 'rachada' : 'inteira')), BAR_POSES.rosto(t, -1, as('rachada')), part(t, 1.3, 2)); stage(s, camera(t, [0, [TX, 210, 3.1]], [3.4, [TX, 210, 3.4]]), () => field(s, () => { baron(s, { ...p, look: 0, nod: 0.12 * part(t, 0, 0.8) }, TX); chip(s, TX + 2, 226, 360, span(t, 2.6, 3.5)); }, 0.8)); } },
-  ...FALLEN, SPENT, LIT];
+  ...FALLEN, SPENT, LIT]);
 export const BENCH_THEIRS = bankOf('Antes de hoje, eu ganhei três vezes. Quantas você deixou?', 'Então põe aí só a de hoje, que essa eu vi.');
 
 // ---- o nome
@@ -129,7 +129,7 @@ const TALES: Voice = 'tales';
 /** As calças dele de perto: o colo onde a máscara fica. */
 function lap(s: Cine): void { for (const k of [-1, 1]) { poly(s, [[k * 4, -300], [k * 400, -300], [k * 330, 60], [k * 250, 110], [k * 60, 110], [k * 6, 40]], '#100d18'); poly(s, [[k * 10, -300], [k * 392, -300], [k * 322, 54], [k * 246, 100], [k * 66, 100], [k * 14, 36]], '#34303f'); poly(s, [[k * 30, -300], [k * 120, -300], [k * 140, 80], [k * 80, 92], [k * 30, 30]], '#45404f'); } }
 /** O último quadro é o primeiro da caminhada. */
-export const NAME: readonly Shot[] = [
+export const NAME = cut([
   { // ninguém pisa
     secs: 7.2, fadeIn: 0.4, fadeOut: 0.06, cues: [...walk(0, 1.4, 0.2), snd(1.4, 'swing')], lines: [say(2.2, 'A gente ganhou? ...Ah.', 'ignara')],
     draw(s, t) { const x = track(t, [0, 10], [1.3, 176], [1.7, 190]); stage(s, camera(t, [0, [240, 238, 1.2]], [1.6, [300, 238, 1.2]], [4, [300, 238, 1.2]], [7.2, [190, 246, 1.7]]), () => sunset(s, () => { seats(s, t, { his: breathe(t), book: 1, ground: true, p: SIT(t, 'metade') }); person(s, t < 2 ? 'crona_anda' : 'crona_lado', t < 2 ? act(t, [0, steps(), 8]) : 0, track(t, [0, -60], [2, 62]), 338, { k: 0.8 }); person(s, t < 1.9 ? 'volt_anda' : 'gl_chapeu', t < 1.9 ? act(t, [0, steps(), 8]) : act(t, [1.9, 0], [4, 1]), track(t, [0, -10], [1.9, 120]), 342, { k: 0.8 }); person(s, t < 1.3 ? 'gi_corre' : t < 2 ? 'gi_lado' : t < 5.2 ? 'gi_frente' : 'gi_lado', t < 1.3 ? act(t, [0, steps(), 13]) : t < 2 ? 3 : t < 5.2 ? act(t, [2, 2], [3.3, 4]) : 4, x, 350, { k: 0.84, flip: t > 5.2 }); })); } },
@@ -162,4 +162,4 @@ export const NAME: readonly Shot[] = [
       const coat = t > 4, stand = t > 6, blink = t > 1.9 && t < 2.5 ? Math.abs(Math.sin(t * 16)) * 0.4 : 0.3, base = SIT(t, t < 0.9 ? 'nua' : 'nua_baixa', { heat: blink, look: t < 2 ? 0 : -1, wear: coat ? 1 : 2, ...(t > 4.6 && t < 5.6 && { lean: -0.5, right: [-20, -6], nod: -0.1 }) }), { g } = s;
       stage(s, camera(t, [0, [BX + 40, 256, 2.3]], [2.8, [BX + 10, 250, 1.8]], [5.6, [BX - 20, 252, 1.6]], [8.6, [BX - 10, 238, 1.25]]), () => sunset(s, () => { friends(s, t); seats(s, t, { his: t < 2.8 ? act(t, [0, 0], [2.2, 2]) : null, book: stand ? 0 : 1, coat: t < 3.3, ground: true, mask: t > 5.4, p: stand ? null : base }); if (t > 2.8 && !stand) { hero(s, 'gn_cuida', act(t, [2.8, 0], [3.4, 1], [3.7, 0], [4.3, 1]), BX - 8, false, 356); if (t > 3.3 && !coat) { g.fillStyle = '#0b0910'; g.fillRect(BX + 44, 268, 44, 40); g.fillStyle = '#292331'; g.fillRect(BX + 47, 271, 38, 34); put(s, 'botao_osso', 0, BX + 74, 290, { k: 0.56 }); } } if (t > 4.6 && t < 5.4) put(s, 'mascara_perto', 1, mixn(BX + 20, BX - 60, span(t, 4.6, 5.4)), mixn(330, 372, span(t, 4.6, 5.4)), { k: 0.17, rot: 0.3 }); if (stand) { const p: BarPose = { ...barWalk(t, t * 0.9, -1, as('nua', { wear: 1, heat: 0.3 })), hip: [0, 2], lean: -0.12 }, x = BX + 40 - (t - 6) * 26; baron(s, t < 6.8 ? { ...barIdle(t, -1, as('nua', { wear: 1, heat: 0.3 })), hip: [0, 2] } : p, x, 372); hero(s, t < 6.8 ? 'gn_cuida' : 'necro_livre', t < 6.8 ? 1 : act(t, [6.8, steps(), 5]), x - 74, t >= 6.8, 374); } person(s, 'ga_recebe', 4, 250, 378, { k: 0.94 }); }));
     } },
-];
+]);

@@ -1,7 +1,7 @@
 import { sfx } from '../audio/sfx.ts';
-import { type Cine, type Shot, mixn, span } from '../ui/cine.ts';
+import { type Cine, mixn, span } from '../ui/cine.ts';
 import { FLOOR, act, camera, person, put, say, scenery, spring, stage, steps, track, wash } from './atuar.ts';
-import { DAWN, GREEN, type Rider, boat, lanterns, mist, part, quay, sky } from './gramado-palco.ts';
+import { DAWN, GREEN, type Rider, boat, lanterns, mist, part, quay, sky, cut } from './gramado-palco.ts';
 import { WARM, close, crypt, envelope } from './parque-palco.ts';
 
 /** A chegada: ele tenta ir sozinho, e os outros já estavam na barca. O objeto é o par de sapatos. */
@@ -16,7 +16,7 @@ function crew(s: Cine, t: number, o: Crew = {}): void {
 }
 const dock = (s: Cine, t: number, o: Crew & { n?: readonly [id: string, f: number]; nx?: number; front?: () => void } = {}): void => quay(s, t, DAWN, { fog: 1, front: () => { crew(s, t, o); person(s, o.n?.[0] ?? 'gn_sapatos', o.n?.[1] ?? 0, o.nx ?? NX, NY, { k: 0.84 }); s.glow(BX - 172, BY - 60, 90, GREEN, 0.5); o.front?.(); } });
 
-export const ARRIVAL: readonly Shot[] = [
+export const ARRIVAL = cut([
   { // as cartas, o envelope, e o fio no lugar do botão
     secs: 5.4, fadeIn: 0.9, fadeOut: 0.06, cues: [[0.9, () => sfx('leaves')], [2.4, () => sfx('leaves')], [3.7, () => sfx('swing')]],
     draw(s, t) {
@@ -82,6 +82,6 @@ export const ARRIVAL: readonly Shot[] = [
     secs: 8, fadeIn: 0.5, fadeOut: 0.9, cues: [[0.3, () => sfx('blunder')], [3.4, () => sfx('crystal')]], title: { at: 2.6, until: 7.4, name: 'O Gramado', sub: 'Onde tudo começou.', place: 'baixo', color: '#a8e08a' },
     draw(s, t) { stage(s, camera(t, [0, [380, 300, 2]], [5, [380, 212, 1]], [8, [380, 212, 1]]), () => { scenery(s, 'gram_alto'); wash(s, '#c8b0b0', 0.25 * (1 - span(t, 0, 3))); mist(s, t, 0.5 * (1 - part(t, 0, 4)), 330, '#c0b0b4'); s.glow(380, 214, 150, '#9adf70', 0.2 + 0.06 * Math.sin(t)); }); },
   },
-];
+]);
 /** Todos sentados, e o Roberson rema. */
 function boatOff(s: Cine, t: number): void { boat(s, t, 340, 336, { wake: 1, oars: [{ at: -1, a: t * 2 }], riders: [{ id: 'gr_rema', f: act(t, [0, [0, 1, 2, 1], 2]), at: -1, k: 0.8 }, { id: 'gi_dorme', f: 3, at: 0 }, { id: 'gv_senta', f: Math.floor(t) % 2, at: 1 }, { id: 'gc_conta', f: 2, at: 2 }, { id: 'gl_dorme', f: Math.floor(t) % 2, at: 3 }, { id: 'gn_ri', f: 0, at: 4, k: 0.68 }, { id: 'amora_lado', f: 0, at: 5, flip: true }] }); }

@@ -1,5 +1,5 @@
 import { type BarPose, barAt, barHand, putBarao } from '../render/barao.ts';
-import { type Cine, clamp01, mixn, rnd, span } from '../ui/cine.ts';
+import { type Cine, type Shot, clamp01, mixn, rnd, span } from '../ui/cine.ts';
 import { FLOOR, put, scenery, wash } from './atuar.ts';
 import { shadow } from './mor-cenas.ts';
 import { type Pt, poly, ripple } from './neve.ts';
@@ -10,6 +10,9 @@ export const GREEN = '#7dff8a', ORB = '#6fb7ff', EMBER = '#ff8a3a';
 /** As cinco luzes, na ordem dos encaixes. */
 export const FIVE = ['#ff8a2a', '#e4f6ff', '#ffe95e', '#e8b46a', '#ff4a6a'] as const;
 const NIGHT = '#101a38';
+
+/** Uma cena: a lista dos seus planos. */
+export const cut = (shots: readonly Shot[]): readonly Shot[] => shots;
 
 /** Um céu em faixas, do alto até o horizonte. */
 export function sky(s: Cine, colors: readonly string[], to = 262): void { const { g } = s, n = 18; const c = g.createLinearGradient(0, 0, 0, to); colors.forEach((v, i) => c.addColorStop(i / (colors.length - 1), v)); g.fillStyle = c; g.fillRect(-60, -60, 880, to + 62); void n; }
