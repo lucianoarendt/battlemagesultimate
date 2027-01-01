@@ -15,7 +15,7 @@ import { shelfPanel } from '../ui/estante.ts';
 import { type Ticking, waiting } from '../ui/menus.ts';
 import { HALL_SHEETS, Santuario } from '../ui/santuario.ts';
 import { ELAS, StoryHud } from '../ui/story-hud.ts';
-import { chapterEnd, fallen, letterPanel } from '../ui/story-screens.ts';
+import { chapterEnd, fallen, letterPanel, whatNext } from '../ui/story-screens.ts';
 import { PLAN, packed, progress, saveProgress } from './progress.ts';
 import { MOMENTS, type Moment, type Said, TALES, type Tale, openingSheets, sheetsFor } from './tales.ts';
 
@@ -316,9 +316,8 @@ export class StoryMode {
     const st = s.state.story!, def = dungeonOf(st), first = !progress.done.includes(def.chapter), more = Math.max(0, st.frag - this.banked), frag = this.earned + more;
     saveProgress({ frag: progress.frag + more, done: [...new Set([...progress.done, def.chapter])], ...(this.pair && !this.pair.owner ? {} : { run: null }) });
     this.play('fim', () => {
-      const next = CHAPTERS.find((c) => c.n === def.chapter + 1);
       const { pair } = this; this.host.leave(); playMusic(0);
-      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()), menu: () => this.part(() => this.host.menu()), ...(pair ? { room: () => pair.room() } : {}) });
+      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: whatNext(def.chapter), ...(def.chapter === CHAPTERS.length ? { title: 'Fim' } : {}) }, { hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()), menu: () => this.part(() => this.host.menu()), ...(pair ? { room: () => pair.room() } : {}) });
       this.stop(); this.pair = pair; this.host.show(end.el, end); sfx('win');
     });
   }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOONS, CARRY, DUNGEONS } from '@bm/sim';
-import { PLAN, blank, buyBoon, fromCode, packed, sane, toCode, toggleCarry } from '../src/story/progress.ts';
+import { PLAN, blank, buyBoon, fromCode, packed, sane, shelfThere, toCode, toggleCarry } from '../src/story/progress.ts';
 
 const save = { x: 900, y: 700, known: [0, 1], relics: ['alma_gemea'], rooms: DUNGEONS.cripta.rooms.map((_, i) => (i < 3 ? 2 : 0)), lit: [], frag: 9 };
 const some = { ...blank(), done: [1], frag: 12, boons: { [Object.keys(BOONS)[0]!]: 1 } };
@@ -30,6 +30,7 @@ describe('progresso da história', () => {
     for (let i = 0; i < b.costs.length; i++) p = buyBoon(p, b.id)!;
     expect(p.frag).toBe(0); expect(buyBoon({ ...p, frag: 999 }, b.id)).toBeNull();
   });
+  it('a estante do Tales só existe depois do final', () => { expect(shelfThere(blank(), 7)).toBe(true); expect(shelfThere({ ...blank(), done: [1, 2, 3, 4, 5, 6, 7] }, 8)).toBe(false); expect(shelfThere({ ...blank(), done: [8] }, 8)).toBe(true); });
   it('cada estante só vende depois do capítulo dela', () => {
     const rich = { ...blank(), frag: 999 };
     for (const b of Object.values(BOONS)) {
