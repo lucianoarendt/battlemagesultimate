@@ -11,8 +11,8 @@ import { KID, lit, town } from './torre-palco.ts';
 import { VOLTAIRE_SHOTS } from './voltaire-cenas.ts';
 
 /** Folhas das cenas da Torre: as da chegada, e as que podem vir baixando durante o jogo. */
-export const RAINFALL = ['cena_torre_ceu', 'cena_torre', 'cena_torre_rua', 'foes', 'posters', 'relogio', 'tempestade', 'ice_masmorra_torre'] as const;
-export const STORM = ['cena_torre_sala', 'cena_torre_topo', 'cena_torre_alto', 'cena_torre_rua_noite', 'cena_torre_lar'] as const;
+export const RAINFALL = ['cena_torre_ceu', 'cena_torre', 'cena_torre_rua', 'foes', 'posters_torre', 'relogio_torre', 'tempestade', 'ice_masmorra_torre'] as const;
+export const STORM = ['cena_torre_sala', 'cena_torre_topo', 'cena_torre_alto', 'cena_torre_rua_noite', 'cena_torre_lar', 'posters', 'posters_dinamo'] as const;
 
 const arrival: Shot[] = [
   { // uma pergunta na rua, e uma resposta pronta

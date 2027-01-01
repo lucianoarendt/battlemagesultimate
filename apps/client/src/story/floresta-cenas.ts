@@ -7,7 +7,7 @@ import { eyes, mageCard } from './mage-card.ts';
 import { SOULS, vine } from './vinhas.ts';
 
 /** Folhas das cenas da Floresta: as da chegada, e as que podem vir baixando durante o jogo. */
-export const DUSK = ['cena_mata_ceu', 'cena_mata_longe', 'cena_mata_perto', 'cena_tocos_ceu', 'cena_tocos', 'cena_rio_ceu', 'cena_rio', 'foes', 'posters'] as const;
+export const DUSK = ['cena_mata_ceu', 'cena_mata_longe', 'cena_mata_perto', 'cena_tocos_ceu', 'cena_tocos', 'cena_rio_ceu', 'cena_rio', 'foes', 'posters_mor'] as const;
 export const MILL = ['cena_fabrica'] as const;
 
 const SAP = ['#e8ffb0', '#9be878', '#22b14c'];

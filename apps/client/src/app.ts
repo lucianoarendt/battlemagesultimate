@@ -12,7 +12,7 @@ import type { UiAct } from './input/pads.ts';
 import { type Seat as Place, type Token, isKeys, padOf, padToken } from './input/seats.ts';
 import { TouchPad, hasTouch } from './input/touch.ts';
 import { type LobbyView, RoomClient, createRoom, quickMatch } from './net/room-client.ts';
-import type { Assets } from './render/assets.ts';
+import { type Assets, mageSheets } from './render/assets.ts';
 import { Scene } from './render/scene.ts';
 import { ultsOn } from './render/ult-view.ts';
 import { myMages } from './story/progress.ts';
@@ -321,7 +321,8 @@ export class App {
     const bots = [createBot(seed(), 'dificil'), createBot(seed(), 'dificil')] as const, map = pick(MAP_IDS), a = pick(MAGE_IDS);
     let s: LocalSession | null = null;
     const src = (i: 0 | 1): InputSource => () => botInput(bots[i], s!.state, i);
-    s = new LocalSession({ map, mages: [a, pick(MAGE_IDS.filter((m) => m !== a))], seed: seed(), names: ['', ''], viewer: null, sources: [src(0), src(1)] });
+    const mages: [MageId, MageId] = [a, pick(MAGE_IDS.filter((m) => m !== a))]; this.assets.keep(mageSheets(mages));
+    s = new LocalSession({ map, mages, seed: seed(), names: ['', ''], viewer: null, sources: [src(0), src(1)] });
     this.session = s; this.scene.show(s);
   }
 
@@ -401,11 +402,14 @@ export class App {
   }
 
   private fightLocal(names: [string, string]): void {
+    const need = mageSheets(this.picks.mages); this.assets.keep(need); // as outras folhas, da história e de quem foi só espiado, saem da memória
     const duo = this.offline === 'duo', bot = createBot(seed(), this.picks.level), map: MapId = this.picks.map === 'sorteio' ? pick(MAP_IDS) : this.picks.map;
     let s: LocalSession | null = null;
     const foe: InputSource = duo ? this.controls.seat(1) : () => botInput(bot, s!.state, 1);
     s = new LocalSession({ map, mages: [...this.picks.mages], seed: seed(), names, viewer: duo ? null : 0, sources: [duo ? this.controls.seat(0) : this.controls.solo, foe] });
-    this.enterArena(s, map, s.state.mages.map((m) => m.kind) as [MageId, MageId]);
+    // A contagem só anda com os dois magos e as supremas prontos: ninguém entra em campo invisível, e nada baixa no meio da luta.
+    s.held = !this.assets.has(need); this.enterArena(s, map, s.state.mages.map((m) => m.kind) as [MageId, MageId]);
+    if (s.held) void this.assets.ready(need).then(() => { s.held = false; this.scene.heat(); });
   }
 
   // ---- sala online
@@ -428,7 +432,7 @@ export class App {
   pollOnline(): void {
     const s = this.pendingOnline, auth = this.room?.session?.authoritative;
     if (!s || !auth || s !== this.room?.session) return;
-    this.pendingOnline = null;
+    this.pendingOnline = null; this.assets.keep(mageSheets(auth.mages.map((m) => m.kind)));
     this.enterArena(s, auth.map, [auth.mages[0].kind, auth.mages[1].kind]);
   }
 
@@ -436,6 +440,7 @@ export class App {
     this.lobby = v;
     if (v.phase === 'over') { this.rematchStatus(v, slot); return; }
     if (v.phase !== 'lobby') return;
+    for (const p of v.players) if (p) { this.assets.mage(p.mage); this.assets.giant(p.mage); } // o do rival também, antes do "Lutar!"
     if (!this.select) { this.leaveArena(); this.buildLobby(); }
     if (this.lock(() => true)(slot, v.players[slot]!.mage)) { this.room!.pick('necromante', false); return; } // o lugar vem com um mago que esta pessoa ainda não salvou
     const me = v.players[slot]!, foe = v.players[slot === 0 ? 1 : 0], [a, b] = v.players;

@@ -16,6 +16,8 @@ const SCENES: readonly { layers: readonly (readonly [string, number])[]; motes: 
   { layers: [['cena_aurora_ceu', 0.2], ['cena_aurora_longe', 0.8]], motes: 'folha' },
   { layers: [['cena_tocos_ceu', 0.3]], motes: 'poeira' },
 ];
+/** As folhas de todos os cenários do mapa. São pequenas: ficam, para a volta ao mapa não piscar. */
+export const BACKDROPS: readonly string[] = [...new Set(SCENES.flatMap((s) => s.layers.map(([name]) => name)))];
 const W = 760, H = 400, DRIFT = 16, WIPE = 0.42;
 interface View { n: number; open: boolean; color: string }
 
@@ -26,7 +28,7 @@ export class Backdrop {
   private readonly assets: Assets;
   private now: View | null = null; private was: View | null = null;
   private t = 0; private wipe = 1; private dir = 1;
-  constructor(assets: Assets) { this.assets = assets; for (const s of SCENES) for (const [name] of s.layers) assets.extra(name); }
+  constructor(assets: Assets) { this.assets = assets; for (const name of BACKDROPS) assets.extra(name); }
 
   show(n: number, open: boolean, color: string, dir: number): void { this.was = this.now; this.now = { n, open, color }; this.dir = dir; this.wipe = dir && !calm() ? 0 : 1; }
 
