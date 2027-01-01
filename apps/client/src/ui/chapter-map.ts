@@ -50,7 +50,7 @@ export class ChapterMap implements Ticking {
     el.style.setProperty('--c', color); el.style.setProperty('--i', String(n)); this.stops.set(n, el); return el;
   }
   private hallStop(p: Progress): HTMLElement {
-    const fresh = CHAPTERS.some((c) => c.n < 8 && shelfOpen(p, c.n) && !p.seen.includes(`estante:${c.n}`)), el = this.stop(HALL_STOP, 'Santuário', SOUL, 'aberto porta', fresh ? 'Estante nova' : affordable(p) ? 'Há o que ler' : null, h('i', { class: 'portal', 'aria-hidden': 'true' }));
+    const fresh = CHAPTERS.some((c) => shelfOpen(p, c.n) && !p.seen.includes(`estante:${c.n}`)), el = this.stop(HALL_STOP, 'Santuário', SOUL, 'aberto porta', fresh ? 'Estante nova' : affordable(p) ? 'Há o que ler' : null, h('i', { class: 'portal', 'aria-hidden': 'true' }));
     el.dataset['testid'] = 'sanctuary'; return el;
   }
   private chapterStop(p: Progress, c: Chapter, next: boolean): HTMLElement {
@@ -83,7 +83,7 @@ export class ChapterMap implements Ticking {
   }
   private chapterWords(p: Progress, c: Chapter, open: boolean): HTMLElement[] {
     const done = p.done.includes(c.n), run = !!p.run && p.run.dungeon === c.dungeon, prior = CHAPTERS[c.n - 2];
-    const state = !c.dungeon ? 'Este capítulo ainda está sendo escrito.' : !open ? `Abre quando você vencer o capítulo ${c.n - 1}, ${prior?.name}.` : done ? 'Concluído' : run ? 'A fogueira deste capítulo está acesa.' : KEEPERS[c.n] ? `Ao vencer, você abre a ${KEEPERS[c.n]!.title} no Santuário.` : '';
+    const state = !c.dungeon ? 'Este capítulo ainda está sendo escrito.' : !open ? `Abre quando você vencer o capítulo ${c.n - 1}, ${prior?.name}.` : done ? 'Concluído' : run ? 'A fogueira deste capítulo está acesa.' : !c.frees ? 'Ao vencer, uma estante nova aparece no Santuário.' : `Ao vencer, você abre a ${KEEPERS[c.n]!.title} no Santuário.`;
     return [h('p', { class: 'num' }, `Capítulo ${c.n}`), h('h1', {}, c.name), h('p', { class: 'sub' }, c.tease), h('p', { class: `estado ${done ? 'ok' : ''}` }, state)];
   }
   /** O que dá para fazer no lugar escolhido. */
