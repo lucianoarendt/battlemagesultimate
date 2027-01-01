@@ -10,7 +10,7 @@ import { hostile } from './ctx.ts';
 import { steamed } from './story/perfume.ts';
 
 /** Objetos do mapa que ocupam espaço enquanto inteiros, com o raio. */
-export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17, flask: 13, valve: 14, keeper: 16 };
+export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17, flask: 13, valve: 14, keeper: 16, hedge: 17, booth: 16 };
 
 const ices = new WeakMap<MapDef, Int32Array>();
 /** O objeto de gelo ou água nesta célula, ou -1. */

@@ -281,6 +281,11 @@ export const TALES: Record<DungeonId, Tale> = {
     cries: { low: ['amora', 'Fica atrás de mim, que eu cuido disso!'], late: ['amora', 'Não precisa ficar bravo com ele, só não deixa ele pegar você!'] },
     bed: 'Levantar no portão do Parque', fallen: 'Alguém sorriu para você e passou por cima.',
   },
+  // Esboço: o texto de verdade vem do roteiro do capítulo 8.
+  gramado: {
+    cut: 'gramado1:', entering: 'Subindo o canal da Companhia…', first: NIGHT, later: DAWN, scenes: {}, boss: { name: 'O Barão Caldeira', music: 6 },
+    givers: SOULS, souls: [''], rescue: '', half: '', bridge: '', away: '', letter: { title: '', lines: [], sign: '' }, enter: {}, clear: {}, bed: 'Levantar no cais', fallen: '',
+  },
 };
 
 /** Os magos que entram em campo ou em cena no capítulo. */
