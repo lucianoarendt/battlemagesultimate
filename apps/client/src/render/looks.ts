@@ -66,6 +66,7 @@ export const MAP_LOOKS: Record<MapId, MapLook> = {
   cripta: { skin: 'cripta', ambient: '#a09ac6', border: 'wall', weather: 'poeira', torches: true, back: '#0d0a18', leaf: ['#7be0c8', '#3f6655', '#28443a'], dust: ['#8a83a8', '#625c80'] },
   vulcao: { skin: 'vulcao', ambient: '#c29a8c', border: 'wall', weather: 'brasa', torches: false, back: '#140a0b', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#9a7a72', '#5e4543'] },
   gelo: { skin: 'gelo', ambient: '#b9d0ee', border: 'wall', weather: 'neve', torches: false, back: '#1a2c44', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },
+  gramado: { skin: 'floresta', ambient: '#f2dcb4', border: 'round', weather: 'polen', torches: false, back: '#1c481c', leaf: ['#98d064', '#3f8630', '#24561f'], dust: ['#a8c98a', '#6d9a58'] },
   masmorra_floresta: { skin: 'floresta', ambient: '#a9b0b4', border: 'round', weather: 'polen', torches: false, back: '#1d4a22', leaf: ['#b4e68c', '#51aa4c', '#22622c'], dust: ['#98784c', '#5f452c'] },
   masmorra_vulcao: { skin: 'vulcao', ambient: '#a8848a', border: 'wall', weather: 'brasa', torches: false, back: '#0d090c', leaf: ['#ffd76b', '#d2702c', '#5a2016'], dust: ['#8a767a', '#4f4246'] },
   masmorra_gelo: { skin: 'gelo', ambient: '#9fb2d0', border: 'wall', weather: 'neve', torches: false, back: '#14233a', leaf: ['#ffffff', '#b2d6e6', '#74a8c4'], dust: ['#ffffff', '#cfe2ee'] },

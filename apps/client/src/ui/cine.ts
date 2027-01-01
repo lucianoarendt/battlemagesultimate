@@ -28,6 +28,7 @@ export interface Shot {
   /** Tela de outro tamanho, em pontos, inteira e sem as tarjas: é como a imagem de 2017 aparece ponto por ponto. */
   size?: readonly [w: number, h: number];
   fadeIn?: number; fadeOut?: number;
+  /** Começa outra parte de uma cena comprida: pular leva até aqui, e não ao fim. */ part?: true;
 }
 interface Puppet { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number }
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -61,7 +62,7 @@ export class Cine {
   private readonly canvas = h('canvas', { 'aria-hidden': 'true' });
   private readonly line = h('p', { class: 'fala', role: 'status' });
   private readonly card = h('div', { class: 'letreiro' });
-  private readonly hint = h('button', { class: 'link pular', 'data-testid': 'skip', onclick: (e: Event) => { e.stopPropagation(); this.end(); } }, 'Pular');
+  private readonly hint = h('button', { class: 'link pular', 'data-testid': 'skip', onclick: (e: Event) => { e.stopPropagation(); this.skip(); } }, 'Pular');
   private readonly shots: readonly Shot[];
   private readonly onEnd: () => void;
   private readonly fit: () => void;
@@ -80,9 +81,12 @@ export class Cine {
   }
   get over(): boolean { return this.done; }
   /** Um toque avisa; o segundo pula. */
-  press(): void { if (this.asked > 0) { this.end(); return; } this.asked = AGAIN; this.hint.textContent = 'De novo para pular'; this.hint.classList.add('sim'); }
+  press(): void { if (this.asked > 0) { this.skip(); return; } this.asked = AGAIN; this.hint.textContent = 'De novo para pular'; this.hint.classList.add('sim'); }
   /** Some sem avisar: outra tela assumiu. */
   drop(): void { this.done = true; removeEventListener('resize', this.fit); this.el.remove(); }
+  /** Pula até a próxima parte, ou até o fim. */
+  private skip(): void { const next = this.shots.findIndex((s, i) => i > this.i && s.part); if (next < 0) { this.end(); return; } this.turn(next); this.asked = 0; this.hint.textContent = 'Pular'; this.hint.classList.remove('sim'); }
+  private turn(i: number): void { this.t = 0; this.i = i; this.shown = ''; this.said = 0; this.titled = false; this.line.textContent = ''; this.card.replaceChildren(); }
   end(): void { if (this.done) return; this.done = true; removeEventListener('resize', this.fit); this.el.remove(); this.onEnd(); }
 
   tick(dt: number): void {
@@ -93,7 +97,7 @@ export class Cine {
     if (this.asked > 0 && (this.asked -= dt) <= 0) { this.hint.textContent = 'Pular'; this.hint.classList.remove('sim'); }
     this.jolt = Math.max(0, this.jolt - dt * 1.7);
     this.speak(shot); this.letter(shot); this.paint(shot);
-    if (this.t >= shot.secs) { this.t = 0; this.i++; this.shown = ''; this.said = 0; this.titled = false; this.line.textContent = ''; this.card.replaceChildren(); if (this.i >= this.shots.length) this.end(); }
+    if (this.t >= shot.secs) { this.turn(this.i + 1); if (this.i >= this.shots.length) this.end(); }
   }
   private speak(s: Shot): void {
     const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), who = now?.[3], text = (now?.[1] ?? '').replace(who ? /^— / : /^$/, ''); // o símbolo faz o papel do travessão

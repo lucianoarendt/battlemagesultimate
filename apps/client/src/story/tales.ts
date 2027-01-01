@@ -16,8 +16,10 @@ export const MOMENTS = [
   'abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'assinada',
   // O Gramado: as seis despedidas, a estufa e o trinco vêm antes do chefe; a recusa, o duelo e o fim, depois.
   'roberson', 'ignara', 'nivea_fala', 'nivea', 'voltaire_fala', 'voltaire', 'crona_fala', 'crona', 'amora_fala', 'amora', 'estufa', 'ordem', 'entrada',
-  'chefe', 'metade', 'oitavo', 'abraco', 'recusa', 'mascara', 'mais', 'banco', 'banco_dele', 'nome', 'fim'] as const;
-export type Moment = (typeof MOMENTS)[number];
+  'chefe', 'metade', 'oitavo', 'abraco', 'recusa', 'mascara', 'mais', 'banco', 'nome', 'fim'] as const;
+/** O que toca no lugar de `mais` e `banco` quando a segunda pessoa ganha com o Barão. Ficam fora da sessão de cinemáticas do mapa. */
+export const INSTEAD = ['mais_dele', 'mais_dele_inteira', 'banco_dele'] as const;
+export type Moment = (typeof MOMENTS)[number] | (typeof INSTEAD)[number];
 /** Uma fala dita durante o jogo, sem pausar. */
 export type Said = readonly [who: Voice, text: string];
 /** Tudo o que muda na tela de uma dungeon para outra: cenas, falas, dicas e música. As regras ficam na simulação. */

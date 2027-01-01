@@ -1,6 +1,6 @@
 import { type ClientMessage, type LobbyPlayer, type MapChoice, PROTOCOL_VERSION, type RoomPhase, type ServerMessage } from '@bm/protocol';
 import {
-  type ArenaId, type LastSeen, MAP_IDS, type MageId, type MapId, type MatchState, type SimEvent, TICK_RATE,
+  type ArenaId, DRAWN_MAPS, type LastSeen, type MageId, type MapId, type MatchState, type SimEvent, TICK_RATE,
   createMatch, eventVisible, forfeit, freshLastSeen, isHidden, step, viewFor,
 } from '@bm/sim';
 import { InputQueue } from './input-queue.ts';
@@ -183,7 +183,7 @@ export class Room {
   private start(): void {
     const [a, b] = this.rec.players;
     if (!a || !b) return;
-    const map: MapId = this.rec.map === 'sorteio' ? MAP_IDS[this.io.randomInt(MAP_IDS.length)]! : this.rec.map;
+    const map: MapId = this.rec.map === 'sorteio' ? DRAWN_MAPS[this.io.randomInt(DRAWN_MAPS.length)]! : this.rec.map;
     this.match = createMatch({ map, mages: [a.mage, b.mage], seed: this.io.randomInt(2 ** 31) });
     this.seen = freshLastSeen(this.match);
     this.queues = [new InputQueue(), new InputQueue()];

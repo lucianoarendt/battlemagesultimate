@@ -222,4 +222,6 @@ const LAST: readonly Shot[] = [
     secs: 20, fadeIn: 0.02, fadeOut: 0.01, size: FULL, cues: [snd(0.3, 'leaves'), snd(1.6, 'love'), snd(2.6, 'type'), snd(3.3, 'caw'), snd(4.4, 'leaves')],
     draw(s, t) { passage(s, t); } },
 ];
-export const END: readonly Shot[] = [...BARGE, ...EPILOGUE, ...LAST];
+/** A barca, o que cada um levou, e a tarde no gramado: três partes, e pular leva de uma à outra. */
+const opens = ([first, ...rest]: readonly Shot[]): Shot[] => [{ ...first!, part: true }, ...rest];
+export const END: readonly Shot[] = [...BARGE, ...opens(EPILOGUE), ...opens(LAST)];

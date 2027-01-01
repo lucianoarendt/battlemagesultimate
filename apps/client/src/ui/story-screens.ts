@@ -5,6 +5,9 @@ import type { Assets } from '../render/assets.ts';
 import { h } from './dom.ts';
 import type { Ticking } from './menus.ts';
 import { Portrait } from './portrait.ts';
+import { ASK, ONCE_MORE } from '../story/gramado-falas.ts';
+import { LAST_SIZE, lastFrame } from '../story/gramado-fim.ts';
+import type { Cine } from './cine.ts';
 import { scorched } from './scorched.ts';
 import { sigil } from './sigil.ts';
 
@@ -16,6 +19,18 @@ export function letterPanel({ head, title, lines, sign, burnt }: { head?: string
 
 export function fallen(room: string, run: { /** Onde se levanta sem fogueira, e o que o jogo diz. */ bed: string; says: string; /** Fragmentos juntados nesta tentativa. */ frag: number; /** Já acendeu a fogueira. */ lit: boolean }, on: { retry(): void; hall(): void; map(): void }): HTMLElement {
   return h('section', { class: 'screen center shade queda' }, h('h1', {}, 'Você caiu'), h('p', { class: 'sub' }, `${room}. ${run.says}`), run.frag ? h('p', { class: 'sub' }, run.frag === 1 ? 'Você guardou 1 fragmento de alma. Gaste-o no Santuário.' : `Você guardou ${run.frag} fragmentos de alma. Gaste-os no Santuário.`) : null, btn(run.lit ? 'Levantar na fogueira' : run.bed, 'retry', on.retry, 'main'), btn('Ir ao Santuário', 'to-hall', on.hall), h('button', { class: 'link', 'data-testid': 'to-map', 'data-back': '', onclick: () => { sfx('ui'); on.map(); } }, 'Voltar ao mapa'));
+}
+/** A pergunta à segunda pessoa, antes do último duelo. Quem não escolhe só vê a espera, sem botões. */
+export function askPanel(mine: boolean, on: { yes(): void; no(): void }): { el: HTMLElement; tick(left: number): void; sent(): void } {
+  const count = h('p', { class: 'sub', role: 'status' }), say = h('p', { class: 'sub' }, mine ? ASK.says : ASK.wait), yes = btn(ASK.yes, 'ask-yes', on.yes, 'main'), no = btn(ASK.no, 'ask-no', on.no);
+  const el = h('section', { class: mine ? 'screen center shade pergunta' : 'espera' }, mine ? h('h1', {}, 'O último duelo') : null, say, count, ...(mine ? [yes, no] : []));
+  return { el, tick: (left) => { const text = ASK.left(left); if (count.textContent !== text) count.textContent = text; }, sent: () => { yes.disabled = no.disabled = true; } };
+}
+/** O último quadro do jogo, igual ao de 2017, com um botão só embaixo dele. */
+export function lastScreen(assets: Assets, on: { again(): void; go(): void }): HTMLElement {
+  const [w, hh] = LAST_SIZE, canvas = h('canvas', { width: String(w), height: String(hh), 'aria-hidden': 'true' });
+  lastFrame({ g: canvas.getContext('2d')!, assets, W: w, H: hh } as Cine);
+  return h('section', { class: 'screen ultimo' }, canvas, btn(ONCE_MORE, 'once-more', on.again, 'main'), btn('Continuar', 'last-go', on.go));
 }
 /** O que vem depois de vencer o capítulo `n`. O último não abre outro: abre a arena e a estante. */
 export function whatNext(n: number, chapters: readonly Chapter[] = CHAPTERS): string {

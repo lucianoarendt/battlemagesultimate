@@ -6,6 +6,7 @@ const FLOOR: Record<ArenaId, Ramp> = {
   floresta: ramp('#2f7529', '#38822f', '#3f8a33', '#48963a', '#55a342'), // #3f8a33 é o verde de fundo.png
   cripta: ramp('#1d1a30', '#2b2743', '#37324f', '#433d60', '#514a70'),
   vulcao: ramp('#2a1c1e', '#372527', '#453032', '#543b3c', '#664948'),
+  gramado: ramp('#24561f', '#327026', '#3f8630', '#52993a', '#74b44c'),
   gelo: ramp('#9fbfd6', '#b7d2e4', '#cde2ee', '#dfeef6', '#f2fafd'),
 };
 const BANK: Record<string, [string, string]> = { water: ['#8a6b3c', '#5d4526'], lava: ['#6b2a18', '#1a0e10'], tide: ['#43302f', '#251718'], ice: ['#ffffff', '#8fb4cf'] };
@@ -32,7 +33,7 @@ export function bakeGround(id: ArenaId): { ground: Img; tide: Img | null } {
   for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
     const wob = (n(x / 11, y / 11) - 0.5) * 0.34;
     let v = 0.5 + (n(x / 60, y / 60) - 0.5) * 0.7 + (fine(x / 5, y / 5) - 0.5) * 0.35;
-    if (id === 'floresta' && x % 8 === ((y >> 3) % 2) * 4 && y % 8 === 3) v -= 0.4; // o pontilhado do gramado original
+    if ((id === 'floresta' || id === 'gramado') && x % 8 === ((y >> 3) % 2) * 4 && y % 8 === 3) v -= 0.4; // o pontilhado do gramado original
     if (id === 'cripta') { const sx = (x + ((y >> 5) % 2) * 16) % 32, sy = y % 32; v = 0.42 + (n(Math.floor((x + ((y >> 5) % 2) * 16) / 32) * 3.7, (y >> 5) * 5.3) - 0.5) * 0.6 + (fine(x / 4, y / 4) - 0.5) * 0.2; if (sx === 0 || sy === 0) v = 0; else if (sx === 1 || sy === 1) v += 0.2; }
     if (id === 'vulcao' && Math.abs(n(x / 26 + 40, y / 26) - 0.5) < 0.018) v = 0;
     let px = tone(r, v, x, y, 0.55);
@@ -64,7 +65,7 @@ export function bakeGround(id: ArenaId): { ground: Img; tide: Img | null } {
   for (let i = 0; i < 520; i++) {
     const x = 40 + rnd() * (map.w - 80), y = 40 + rnd() * (map.h - 80), ch = map.grid[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] ?? '#';
     const clear = [f.water, f.lava, f.tide, f.ice].every((fn) => fn(x, y) < 0.15);
-    if ('.@&bM'.includes(ch) && clear) decor(id, rnd, g, Math.round(x), Math.round(y));
+    if ('.@&bM'.includes(ch) && clear) decor(id === 'gramado' ? 'floresta' : id, rnd, g, Math.round(x), Math.round(y));
   }
   return { ground: g, tide };
 }

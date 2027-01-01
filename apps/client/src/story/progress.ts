@@ -1,4 +1,4 @@
-import { BOONS, CARRY, CHAPTERS, type DungeonId, MAGE_IDS, type MageId, type StorySave, freeMages, isDungeonId, saneBoons, saneSave } from '@bm/sim';
+import { type ArenaId, DRAWN_MAPS, MAP_IDS, BOONS, CARRY, CHAPTERS, type DungeonId, MAGE_IDS, type MageId, type StorySave, freeMages, isDungeonId, saneBoons, saneSave } from '@bm/sim';
 
 /** O que a pessoa já fez na história. Fica só neste navegador; o código leva para outro. */
 export interface Progress { /** Capítulos terminados. */ done: number[]; /** Fragmentos de alma guardados. */ frag: number; boons: Record<string, number>; /** Livros das estantes que vão na próxima viagem. */ carry: string[]; /** Cenas já vistas: da segunda vez, um toque pula. */ seen: string[]; /** Última fogueira. */ run: { dungeon: DungeonId; save: StorySave; /** Planta da dungeon em que foi guardada: `lit` e `gone` são índices dela. */ plan: number } | null }
@@ -28,6 +28,8 @@ export function saveProgress(patch: Partial<Progress>): void {
 }
 /** Magos que esta pessoa pode usar no x1. */
 export const myMages = (): MageId[] => freeMages(MAGE_IDS, progress.done);
+/** Arenas que esta pessoa pode escolher: o gramado só depois do último capítulo. */
+export const myMaps = (): ArenaId[] => (progress.done.includes(CHAPTERS.length) ? [...MAP_IDS] : [...DRAWN_MAPS]);
 
 const HEAD = 'BM1-';
 const check = (s: string): string => { let k = 7; for (let i = 0; i < s.length; i++) k = (k * 31 + s.charCodeAt(i)) >>> 0; return (k % 46656).toString(36).padStart(3, '0'); };
