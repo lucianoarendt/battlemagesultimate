@@ -14,10 +14,15 @@ export class Camera {
   /** Altura mínima da vista, para um chefe que não cabe na comum. Aceita meia escala; 0 é a vista comum. */
   wide = 0;
 
+  /** Pontos pintados por ponto do mundo: metade na vista larga de um aparelho que não dá conta dela (`soft`). */
+  grain = 1; soft = false;
+
   resize(pw: number, ph: number): void {
+    this.grain = 1;
     if (this.fit) { this.scale = Math.min(pw / this.fit.w, ph / this.fit.h); this.w = Math.ceil(pw / this.scale); this.h = Math.ceil(ph / this.scale); return; }
     this.scale = Math.max(1, Math.round(Math.min(ph / TARGET_H, pw / TARGET_W)));
     if (this.wide) this.scale = Math.min(this.scale, Math.max(1, Math.floor((ph / this.wide) * 2) / 2));
+    if (this.wide && this.soft && this.scale < 2) this.grain = 0.5;
     this.w = Math.ceil(pw / this.scale); this.h = Math.ceil(ph / this.scale);
   }
   shake(v: number): void { this.trauma = Math.min(1, this.trauma + v); }

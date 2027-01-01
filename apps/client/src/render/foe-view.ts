@@ -69,7 +69,7 @@ export function drawFoe(g: G, assets: Assets, sm: Summon, s: MatchState, time: n
   const tint: [string, number] | null = hurt ? ['#ffffff', 0.8] : e.ice ? ['#c4f0ff', 0.72] : frozen && !metal ? ['#a8e4ff', 0.5] : metal === 'hot' ? ['#ff6a14', low ? 0.25 : 0.5 + 0.08 * Math.sin(time * 0.4)] : metal === 'cracked' ? ['#1b2434', 0.38] : burn ? ['#ff7a2a', 0.3] : cold ? ['#7fdcff', 0.22] : e.wet ? ['#2f6aa8', 0.24] : null;
   let src: CanvasImageSource = sheet, sx = m.x + (frame % m.n) * m.w, sy = m.y;
   if (tint) {
-    tg.globalCompositeOperation = 'copy'; tg.globalAlpha = 1; tg.drawImage(sheet, sx, sy, m.w, m.h, 0, 0, m.w, m.h);
+    tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1; tg.clearRect(0, 0, m.w, m.h); tg.drawImage(sheet, sx, sy, m.w, m.h, 0, 0, m.w, m.h);
     tg.globalCompositeOperation = 'source-atop'; tg.globalAlpha = tint[1]; tg.fillStyle = tint[0]; tg.fillRect(0, 0, m.w, m.h);
     if (metal === 'cracked') { // rachado de vez: riscos claros pelo corpo
       tg.globalAlpha = 0.9; tg.lineWidth = 1; tg.strokeStyle = '#cfe8f4';
