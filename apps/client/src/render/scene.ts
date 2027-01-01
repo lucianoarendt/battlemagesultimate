@@ -86,8 +86,9 @@ function solidsOf(id: MapId): Solid[] {
 export class Scene {
   readonly cam = new Camera();
   readonly ps = new Particles();
-  private readonly low = document.createElement('canvas');
-  private readonly g = this.low.getContext('2d')!;
+  private readonly g: G;
+  /** Pontos de CSS por ponto do mundo. */
+  private zoom = 1;
   private readonly light = new Lighting();
   private readonly gloom = new Gloom();
   private readonly canvas: HTMLCanvasElement;
@@ -121,7 +122,7 @@ export class Scene {
   readonly reticle: [boolean, boolean] = [false, false];
 
   constructor(canvas: HTMLCanvasElement, assets: Assets) {
-    this.canvas = canvas; this.assets = assets;
+    this.canvas = canvas; this.assets = assets; this.g = canvas.getContext('2d', { alpha: false })!;
     this.fx = { ps: this.ps, cam: this.cam, shots: [], flashes: [], bounce: new Map(), viewer: null, muzzle: () => null };
     const fit = (): void => this.resize();
     addEventListener('resize', fit); fit();
@@ -137,22 +138,19 @@ export class Scene {
     this.resize();
   }
 
+  /** A arena é pintada na resolução do pixel art. Quem amplia é o navegador, que faz isso por muito menos do que um segundo desenho em tela cheia. */
   private resize(): void {
-    const dpr = Math.min(3, devicePixelRatio || 1);
-    this.canvas.width = Math.round(innerWidth * dpr); this.canvas.height = Math.round(innerHeight * dpr);
-    this.cam.resize(this.canvas.width, this.canvas.height);
-    this.low.width = this.cam.w; this.low.height = this.cam.h;
+    const { canvas, cam } = this, dpr = Math.min(3, devicePixelRatio || 1);
+    cam.resize(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)); this.zoom = cam.scale / dpr;
+    canvas.width = cam.w; canvas.height = cam.h;
+    // Por transformação, e não por largura: o tamanho em CSS é arredondado e entortaria uma coluna de pontos.
+    canvas.style.width = `${cam.w}px`; canvas.style.height = `${cam.h}px`; canvas.style.transform = `scale(${this.zoom})`;
+    canvas.style.imageRendering = Number.isInteger(cam.scale) ? '' : 'auto';
   }
 
   /** Ponto da tela (CSS px) para o mundo. */
-  toWorld(x: number, y: number): { x: number; y: number } {
-    const k = this.canvas.width / innerWidth / this.cam.scale;
-    return { x: x * k + this.cam.x, y: y * k + this.cam.y };
-  }
-  toScreen(x: number, y: number): { x: number; y: number } {
-    const k = this.cam.scale / (this.canvas.width / innerWidth);
-    return { x: (x - this.cam.x) * k, y: (y - this.cam.y) * k };
-  }
+  toWorld(x: number, y: number): { x: number; y: number } { return { x: x / this.zoom + this.cam.x, y: y / this.zoom + this.cam.y }; }
+  toScreen(x: number, y: number): { x: number; y: number } { return { x: (x - this.cam.x) * this.zoom, y: (y - this.cam.y) * this.zoom }; }
 
   render(now: number, dt: number): RenderState | null {
     const rs = this.session?.frame(now);
@@ -189,7 +187,6 @@ export class Scene {
     this.ps.draw(g, cam, true); ultFront(this.stage(rs));
     this.drawBars(g, rs);
     this.ps.drawLabels(g);
-    this.present();
     return rs;
   }
 
@@ -222,12 +219,6 @@ export class Scene {
     list.push(...this.shots.filter((d) => !stilled(s, d.o)));
     list.sort((a, b) => a.y - b.y); for (const d of list) d.draw();
     drawHalt(g, s, time % 1, this.cam, this.session!.viewer);
-  }
-
-  private present(): void {
-    const out = this.canvas.getContext('2d')!, { cam } = this;
-    out.imageSmoothingEnabled = !Number.isInteger(cam.scale);
-    out.drawImage(this.low, 0, 0, cam.w * cam.scale, cam.h * cam.scale);
   }
 
   private setMap(id: MapId): void {

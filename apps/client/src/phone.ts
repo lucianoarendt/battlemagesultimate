@@ -1,11 +1,12 @@
 import { hasTouch } from './input/touch.ts';
+import { keepOffline } from './offline.ts';
 import { page } from './moldura.ts';
 import { settings } from './settings.ts';
 
 /** O que o Chrome entrega quando o jogo pode virar aplicativo. Não está nos tipos do TypeScript. */
 interface InstallEvent extends Event { prompt(): Promise<unknown> }
 type Lockable = ScreenOrientation & { lock?(to: 'landscape'): Promise<void> };
-export interface PhoneHost { /** O jogo foi para o fundo, ou a tela apagou. */ hidden(): void; /** De volta à frente. */ shown(): void; /** O voltar do sistema. Falso quando não há para onde voltar: aí ele sai do jogo. */ back(): boolean }
+export interface PhoneHost { /** O jogo foi para o fundo, ou a tela apagou. */ hidden(): void; /** De volta à frente. */ shown(): void; /** O voltar do sistema. Falso quando não há para onde voltar: aí ele sai do jogo. */ back(): boolean; /** Há luta ou cena na tela: nada de baixar arquivos agora. */ busy(): boolean }
 
 const quiet = (p: Promise<unknown> | undefined): void => { p?.catch(() => undefined); };
 /** Aberto pelo ícone, como aplicativo: já vem sem as barras do navegador. */
@@ -48,5 +49,5 @@ export function settle(host: PhoneHost): void {
   const guard = (): void => { if (page.history.state !== 'jogo') page.history.pushState('jogo', ''); };
   addEventListener('click', guard, true);
   page.addEventListener('popstate', () => { if (host.back()) guard(); else page.history.back(); });
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) quiet(navigator.serviceWorker.register('/sw.js'));
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) quiet(keepOffline(() => host.busy()));
 }

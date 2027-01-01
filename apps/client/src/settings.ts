@@ -1,6 +1,6 @@
-export interface Settings { name: string; sound: number; music: number; muted: boolean; shake: boolean; /** Só no controle. */ assist: boolean; rumble: boolean; /** Tela cheia no celular. */ full: boolean; /** Quanto os botões de toque aparecem. */ touch: number }
+export interface Settings { name: string; sound: number; music: number; muted: boolean; shake: boolean; /** Só no controle. */ assist: boolean; rumble: boolean; /** Tela cheia no celular. */ full: boolean; /** Quanto os botões de toque aparecem. */ touch: number; /** A linha com os quadros por segundo. */ meter: boolean }
 export const SETTINGS_KEY = 'bm:ajustes';
-const DEFAULTS: Settings = { name: '', sound: 0.7, music: 0.5, muted: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, assist: true, rumble: true, full: true, touch: 0.4 };
+const DEFAULTS: Settings = { name: '', sound: 0.7, music: 0.5, muted: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, assist: true, rumble: true, full: true, touch: 0.4, meter: false };
 
 function load(): Settings {
   try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<Settings>) }; } catch { return { ...DEFAULTS }; }

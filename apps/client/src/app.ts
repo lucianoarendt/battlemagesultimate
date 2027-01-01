@@ -1,5 +1,5 @@
 import type { MapChoice } from '@bm/protocol';
-import { type BotLevel, CHAPTERS, COUNTDOWN, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
+import { type BotLevel, CHAPTERS, COUNTDOWN, FOES, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
 import { applyVolume, audioBlocked, restAudio } from './audio/synth.ts';
@@ -14,9 +14,12 @@ import { TouchPad, hasTouch } from './input/touch.ts';
 import { type LobbyView, RoomClient, createRoom, quickMatch } from './net/room-client.ts';
 import type { Assets } from './render/assets.ts';
 import { Scene } from './render/scene.ts';
+import { ultsOn } from './render/ult-view.ts';
 import { myMages } from './story/progress.ts';
 import { StoryMode } from './story/story-mode.ts';
 import { page } from './moldura.ts';
+import { Meter } from './meter.ts';
+import { Pace } from './pace.ts';
 import type { PhoneHost } from './phone.ts';
 import { saveSettings, settings } from './settings.ts';
 import { clear, h } from './ui/dom.ts';
@@ -28,6 +31,7 @@ import { JoinScreen } from './ui/join.ts';
 import { type Dir, Nav, focusMain } from './ui/nav.ts';
 import { keyboard } from './ui/osk.ts';
 import { abilityIcon } from './ui/portrait.ts';
+import { MeterView, meterPanel } from './ui/meter-view.ts';
 import { PadScreen, PadWizard } from './ui/pad-setup.ts';
 import { type Seat, SelectScreen } from './ui/select.ts';
 import { Veil } from './ui/veil.ts';
@@ -73,6 +77,10 @@ export class App {
   private room: RoomClient | null = null;
   private lobby: LobbyView | null = null;
   private readonly veil = new Veil();
+  /** Uma tela de celular muito rápida não precisa de todos os quadros. */
+  readonly pace = new Pace(hasTouch());
+  private readonly meter = new Meter();
+  private readonly gauge = new MeterView(this.meter);
   /** Tela com retrato animado que está aberta. */
   private moving: Ticking | null = null;
   private versus: Versus | null = null;
@@ -91,7 +99,7 @@ export class App {
   private onlineOver: { winner: 0 | 1; reason: 'luta' | 'abandono' } | null = null;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement, assets: Assets) {
-    this.ui = ui; this.assets = assets; ui.before(this.veil.el); ui.after(this.bar);
+    this.ui = ui; this.assets = assets; ui.before(this.veil.el); ui.after(this.bar, this.gauge.el);
     this.scene = new Scene(canvas, assets);
     this.controls = new Controls(canvas);
     this.story = new StoryMode({
@@ -130,15 +138,26 @@ export class App {
     if (query.has('demo')) this.demo(); else if (code) this.enterRoom(code.toUpperCase()); else this.menu();
   }
 
+  /** O que a arena mostrou no último quadro. */
+  private seen: RenderState | null = null;
   frame(now: number, dt: number): RenderState | null {
     this.controls.poll(now); this.setup?.tick(dt); this.watch();
-    const rs = this.scene.render(now, dt);
+    const rs = this.seen = this.scene.render(now, dt);
     this.veil.tick(dt); this.moving?.tick(dt); this.story.tick(dt);
     if (this.versus && !this.versus.tick(dt)) { this.versus = null; this.scene.arrive(); if (this.hud) this.hud.hushed = false; }
     if (rs?.s.phase === 'matchEnd' && this.showcase) this.demo();
     if (this.pad && this.controls.using === 'keys') { const v = this.session?.viewer ?? null; if (v !== null) this.scene.reticle[v] = this.pad.aiming; }
     if (rs && this.hud) { this.hud.update(rs.s); this.pad?.el.classList.toggle('charged', rs.s.mages.some((m, i) => i === this.session?.viewer && ultReady(m))); this.pad?.el.classList.toggle('again', rs.s.mages.some((_, i) => i === this.session?.viewer && canSwap(rs.s, i as 0 | 1))); if (rs.s.phase === 'matchEnd' && !this.ended) this.finish(rs); }
     return rs;
+  }
+
+  /** Um quadro pronto, para o medidor. Só conta com ele ligado em Ajustes. */
+  measure(gap: number, work: number): void { if (settings.meter) this.meter.frame(this.place(), gap, work); this.gauge.tick(); }
+  private place(): string {
+    if (this.story.watching) return 'Cinemáticas';
+    if (!this.session || !this.seen) return 'Menus';
+    const { s } = this.seen, boss = s.sums.some((m) => m.e && FOES[m.s]!.boss);
+    return `${s.story ? 'História' : 'x1'}, ${MAPS[s.map].name}${boss ? ', chefe' : ''}${ultsOn(s).length ? ', com suprema' : ''}`;
   }
 
   // ---- telas
@@ -290,7 +309,7 @@ export class App {
     const m = mainMenu(this.assets, {
       story: () => this.story.map(), quick: () => this.quick(), create: () => void this.create(), join: (c) => this.enterRoom(c),
       training: () => this.choose('treino'), duo: () => { this.startDuo(); },
-      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }, h('button', { class: 'link', 'data-testid': 'wipe', onclick: (e) => { const here = e.currentTarget as HTMLElement, w = wipePanel(() => { w.remove(); here.focus(); }); sfx('ui'); this.ui.append(w); focusMain(w); } }, 'Apagar dados salvos')); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
+      options: () => { const o = options(() => { o.remove(); focusMain(m.el); }, null, { open: () => this.padScreen(null) }, this.measures(), h('button', { class: 'link', 'data-testid': 'wipe', onclick: (e) => { const here = e.currentTarget as HTMLElement, w = wipePanel(() => { w.remove(); here.focus(); }); sfx('ui'); this.ui.append(w); focusMain(w); } }, 'Apagar dados salvos')); this.ui.append(o); focusMain(o); }, color: (c) => this.veil.set(1, '#463c86', c),
     }, message);
     this.screen(m.el); this.moving = m;
   }
@@ -314,6 +333,8 @@ export class App {
     this.screen(waiting('Abrindo sala…', () => this.menu()));
     try { this.enterRoom(await createRoom()); } catch { this.menu(FAIL['rede']); }
   }
+
+  private measures(): HTMLElement { return meterPanel(this.meter, () => this.pace.hz); }
 
   // ---- dois jogadores aqui
   private startDuo(): void {
@@ -486,7 +507,7 @@ export class App {
     if (this.pausePanel) { close(); return; }
     if (local) local.paused = true;
     this.controls.enabled = false;
-    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) }, this.guestButton(close));
+    this.pausePanel = options(close, () => { this.room?.leave(); this.room = null; this.menu(); }, { open: () => this.padScreen(this.controls.using === 'keys' ? null : this.controls.using) }, this.measures(), this.guestButton(close));
     this.ui.append(this.pausePanel); focusMain(this.pausePanel);
   }
 
@@ -539,6 +560,7 @@ export class App {
   readonly phone: PhoneHost = {
     hidden: () => { restAudio(true); if (this.session instanceof LocalSession && this.hud && !this.pausePanel) this.togglePause(); },
     shown: () => restAudio(false),
+    busy: () => !!this.hud || this.story.busy || !!this.versus,
     back: () => {
       if (this.hud && !this.ended) { if (this.story.watching) this.story.press(); else if (this.nav.top && this.nav.top !== this.hud.el) this.nav.back(); else this.togglePause(); return true; }
       if (this.nav.top?.matches('.menu')) return false;

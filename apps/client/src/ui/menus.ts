@@ -46,9 +46,9 @@ export function waiting(text: string, cancel: () => void): HTMLElement {
   return el;
 }
 
-export function options(back: () => void, leave: (() => void) | null, pad: PadLinks, more: HTMLElement | null = null): HTMLElement {
+export function options(back: () => void, leave: (() => void) | null, pad: PadLinks, measures: HTMLElement, more: HTMLElement | null = null): HTMLElement {
   const slider = (label: string, key: 'sound' | 'music' | 'touch', min = '0'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'range', min, max: '100', value: String(settings[key] * 100), oninput: (e) => { saveSettings({ [key]: Number((e.target as HTMLInputElement).value) / 100 }); applyVolume(); showButtons(); }, onchange: () => sfx('rune') }));
-  const check = (label: string, key: 'muted' | 'shake' | 'assist' | 'rumble'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'checkbox', checked: settings[key], onchange: (e) => { saveSettings({ [key]: (e.target as HTMLInputElement).checked }); applyVolume(); } }));
+  const check = (label: string, key: 'muted' | 'shake' | 'assist' | 'rumble' | 'meter'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'checkbox', checked: settings[key], onchange: (e) => { saveSettings({ [key]: (e.target as HTMLInputElement).checked }); applyVolume(); measures.hidden = !settings.meter; } }));
   const touch = hasTouch(), full = touch && canFill() ? h('label', {}, h('span', {}, 'Tela cheia'), h('input', { type: 'checkbox', 'data-testid': 'full', checked: settings.full, onchange: (e) => { const on = (e.target as HTMLInputElement).checked; saveSettings({ full: on }); if (on) fill(); else unfill(); } })) : null;
   const row = (a: string, ...b: string[]): HTMLElement => h('tr', {}, h('th', {}, a), ...b.map((x) => h('td', {}, x)));
   const keys = h('table', { hidden: true }, h('thead', {}, row('', 'Mouse', 'Só teclado', 'Jogador 2', 'Controle')), h('tbody', {}, row('Andar', 'WASD', 'WASD ou setas', 'Setas', 'Analógico esquerdo'), row('Atacar', 'Clique', 'F', 'K', 'R2 ou R1'), row('Habilidade 1', 'Q', 'G', 'J', 'L1 ou quadrado'), row('Habilidade 2', 'E', 'H', 'L', 'L2 ou bola'), row('Mobilidade', 'Espaço', 'Espaço', 'M', 'Xis'), row('Suprema', 'R', 'T', 'I', 'Triângulo'), row('Trocar de mago (história)', 'Tab ou X', 'Tab ou X', '', 'Select ou R3')));
@@ -56,7 +56,8 @@ export function options(back: () => void, leave: (() => void) | null, pad: PadLi
   const close = btn(leave ? 'Continuar' : 'Voltar', 'back', back, 'main'); close.dataset['back'] = '';
   return h('section', { class: 'screen center shade options' },
     h('h1', {}, leave ? 'Pausa' : 'Ajustes'),
-    h('div', { class: 'settings' }, slider('Efeitos', 'sound'), slider('Música', 'music'), touch ? slider('Botões na tela', 'touch', '15') : null, check(touch ? 'Mudo' : 'Mudo (N)', 'muted'), check('Tremor de tela', 'shake'), check(touch ? 'Ajuda de mira' : 'Ajuda de mira no controle', 'assist'), check(touch ? 'Vibração' : 'Vibração do controle', 'rumble'), full),
+    h('div', { class: 'settings' }, slider('Efeitos', 'sound'), slider('Música', 'music'), touch ? slider('Botões na tela', 'touch', '15') : null, check(touch ? 'Mudo' : 'Mudo (N)', 'muted'), check('Tremor de tela', 'shake'), check(touch ? 'Ajuda de mira' : 'Ajuda de mira no controle', 'assist'), check(touch ? 'Vibração' : 'Vibração do controle', 'rumble'), check('Medidor de desempenho', 'meter'), full),
+    measures,
     !leave && canInstall() ? btn('Instalar no celular', 'install', installApp) : null, !leave && appleHint() ? h('p', { class: 'small' }, 'Para jogar em tela cheia no iPhone: Compartilhar, Adicionar à Tela de Início.') : null,
     leave ? more : null, btn('Testar e configurar controle', 'pads', pad.open), keys, show, leave ? null : more, close, leave ? btn('Abandonar partida', 'leave', leave) : null);
 }
