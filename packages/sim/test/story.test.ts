@@ -119,8 +119,8 @@ describe('inimigos', () => {
     expect(boss.e!.phase).toBe(2); expect(boss.e!.inv).toBeGreaterThan(0);
     expect(s.story!.known).toContain(4); expect(s.mages[0].uc).toBe(100);
   });
-  it('todo golpe avisa pelo menos 0,3 s antes', () => {
-    for (const f of Object.values(FOES)) for (const a of f.attacks) for (const e of a.effects) expect(a.windup + (e.type === 'zone' ? e.delay : 0), `${f.id}: ${a.anim}`).toBeGreaterThanOrEqual(0.44);
+  it('todo golpe avisa pelo menos 0,3 s antes', () => { // menos o manequim, que só responde a uma magia
+    for (const f of Object.values(FOES)) for (const a of f.mirrors ? [] : f.attacks) for (const e of a.effects) expect(a.windup + (e.type === 'zone' ? e.delay : 0), `${f.id}: ${a.anim}`).toBeGreaterThanOrEqual(0.44);
   });
 });
 

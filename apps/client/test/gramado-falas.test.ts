@@ -1,3 +1,4 @@
+import { type DungeonDef, DUNGEONS, FOES } from '@bm/sim';
 import { expect, it, vi } from 'vitest';
 import { ASK, LENDS, LOW, PARTS, SOCKETS, STAFF, TAKES, TIPS, WALK, call, calledBy, onFall, onHit, onScore, onTaken, stayed } from '../src/story/gramado-falas.ts';
 import { TALES } from '../src/story/tales.ts';
@@ -23,6 +24,11 @@ it('cada encaixe tem as suas falas, na voz de quem é dono dele', () => {
 });
 it('a última luta antes do gramado ouve a última frase da vitrine, por qualquer caminho', () => {
   for (const p of TALES.gramado.pleas!) { expect(p).toHaveLength(7); expect(p[6]).toBe(p[5]); expect(new Set(p).size).toBe(6); }
+});
+it('os textos por sala falam de salas que existem, e cada despedida tem a sua dica', () => {
+  const t = TALES.gramado, { rooms }: DungeonDef = DUNGEONS.gramado, ids = rooms.map((r) => r.id);
+  for (const k of [t.enter, t.clear, t.posts!, t.signs!, t.falls!, t.notes!, t.talks!.enter].flatMap((o) => Object.keys(o))) expect(ids).toContain(k);
+  expect(rooms.filter((r) => r.post).map((r) => r.id)).toEqual(Object.keys(t.posts!)); expect(t.pleas![0]).toHaveLength(rooms.filter((r) => r.relic).length); expect(FOES['barao']!.name).toBe(t.boss.name);
 });
 it('todo texto curto cabe numa leitura', () => {
   const { enter, posts, clear, talks } = TALES.gramado, tips = [...Object.values(enter), ...Object.values(posts!), ...Object.values(clear), ...Object.values(TIPS)];
