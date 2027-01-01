@@ -68,6 +68,8 @@ export interface ZoneSpec {
   leaps?: number;
   /** Carimba quem atinge. */
   stamps?: boolean;
+  /** Corta as sebes que alcança. */
+  prunes?: boolean;
   /** Som: não fere quem tem uma parede ou um pilar no caminho. */
   echo?: boolean;
   /** Com `length`: ao acabar, vira esta muralha ao longo da faixa. */

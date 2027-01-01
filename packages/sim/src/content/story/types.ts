@@ -59,12 +59,17 @@ export interface FoeDef {
   /** Gira devagar: radianos por segundo. */ turns?: number;
   /** Presente fechado: não sofre dano até abrir. */ box?: boolean;
   /** Corre preso ao carrossel da sala. */ rail?: boolean;
+  /** O Gramado (engine/story/posts.ts): corre para a roda lisa; tranca a última magia, de cima do banquinho; espelha os passos de quem joga e responde a cada magia; procura quem está num posto e corta a sebe. */
+  mans?: boolean; bills?: boolean; mirrors?: boolean; prunes?: boolean;
+  /** O Barão na primeira parte: ver engine/story/lawn.ts. */ baron?: boolean;
   attacks: FoeAttack[];
 }
 /** Todo inimigo também é uma invocação, para as magias já saberem acertá-lo. */
 export const asSummon = (f: FoeDef): SummonSpec => ({ type: 'summon', id: f.id, count: 1, hp: f.hp, speed: f.speed, damage: 0, radius: f.radius, life: 9999, every: 1, ai: 'chase' });
 
 export interface Spawn { foe: string; /** Célula do mapa. */ at: readonly [col: number, row: number]; /** Para onde olha quem não gira, em radianos. */ face?: number; /** Fila de tantos, ombro a ombro, com o do meio nesta célula. */ line?: number }
+/** Uma roda lisa e a boca do cano que ela liga, em células do mapa. `face`: para onde o vapor sai, em radianos. */
+export interface SteamDef { wheel: readonly [col: number, row: number]; jet: readonly [col: number, row: number]; face: number }
 export interface RoomDef {
   id: string; name: string;
   /** Interior, em células: coluna, linha, largura, altura. */ rect: readonly [number, number, number, number];
@@ -92,10 +97,13 @@ export interface RoomDef {
   /** Um guarda segura a porta depois da última onda. O que o faz parar de sorrir: nada, a torneira ou a placa. Depois disso, o Beijo abre. */ keeper?: 'kiss' | 'valve' | 'plate';
   /** De tempos em tempos, os canos enchem a sala de perfume. */ pipes?: boolean;
   /** O trilho dos cavalinhos: centro, em células, raio e achatamento. */ carousel?: { at: readonly [col: number, row: number]; r: number; flat: number };
+  /** Quem anda com o herói nesta sala, num capítulo em que a companhia muda. */ mate?: MageId;
+  /** Vencida a sala, a porta só abre quando este mago fica na roda com desenho. */ post?: MageId;
+  /** Rodas lisas e o cano de cada uma. Com `hand`, todas ligam o mesmo, que gira no meio da sala: centro em células, comprimento em px. */ steam?: readonly SteamDef[]; hand?: { at: readonly [col: number, row: number]; length: number };
   /** Ninguém chega aqui durante a luta, em células. */ island?: readonly [number, number, number, number];
   frag: number;
 }
-export interface DoorDef { /** Células: coluna, linha. */ cells: readonly (readonly [number, number])[]; /** Abre quando esta sala termina. */ after?: string; /** Fecha durante a luta destas salas. */ seals: readonly string[] }
+export interface DoorDef { /** Células: coluna, linha. */ cells: readonly (readonly [number, number])[]; /** Abre quando esta sala termina. */ after?: string; /** Fecha durante a luta destas salas. */ seals: readonly string[]; /** Só um trinco: abre quando alguém chega perto. */ latch?: boolean; /** Só abre no fim do capítulo. */ last?: boolean }
 export interface DungeonDef {
   chapter: number; map: string; name: string; hero: MageId; /** Quem se salva no meio da dungeon. */ ally?: MageId; /** Quem acompanha o herói até o resgate, e então dá lugar a `ally`. */ escort?: MageId; /** Segundos que uma ponte de raízes aguenta antes de queimar. Sem isto, ela fica. */ burns?: number; boss: string;
   /** Magias com que se começa. */ known: readonly number[];
