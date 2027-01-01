@@ -11,6 +11,7 @@ import { freeze, melt } from './story/ice.ts';
 import { stamp } from './story/siren.ts';
 import { owns } from './story/gifts.ts';
 import { seek, swallow, touchSwitch } from './story/current.ts';
+import { kissBooth, ringBell } from './story/posts.ts';
 import { kissKeeper, lidded } from './story/perfume.ts';
 import { prey, strikeFoe, strikeFoes } from './story/foes.ts';
 import { hurtObject, hurtSurroundings } from './targets.ts';
@@ -87,7 +88,7 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
   if (!over) for (let i = 0; i < c.map.objects.length; i++) {
     const o = c.map.objects[i]!;
     if ((c.s.obj[i]?.hp ?? 0) <= 0) continue;
-    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' || o.k === 'flask' ? 14 : o.k === 'valve' ? 22 : o.k === 'keeper' ? 24 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'source' || o.k === 'grate' || o.k === 'gear' ? 15 : o.k === 'relay' || o.k === 'urn' ? 30 : 0;
+    const r = o.k === 'mirror' ? 17 : o.k === 'barrel' || o.k === 'crystal' || o.k === 'tank' || o.k === 'flask' ? 14 : o.k === 'valve' ? 22 : o.k === 'keeper' || o.k === 'booth' ? 24 : o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'source' || o.k === 'grate' || o.k === 'gear' || o.k === 'hedge' ? 15 : o.k === 'relay' || o.k === 'urn' ? 30 : 0;
     if (!r || dist2(o.x, o.y, p.x, p.y) > (r + sp.radius) ** 2) continue;
     if (o.k === 'mirror') {
       const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
@@ -96,9 +97,10 @@ function collide(c: Ctx, p: Projectile, sp: ProjectileSpec): boolean {
       c.ev.push({ k: 'impact', s: 'mirror', x: q(p.x), y: q(p.y) });
       return true;
     }
-    if (o.k === 'relay' || o.k === 'urn') { touchSwitch(c, i, p.o); finish(c, p, sp); return false; }
+    if (o.k === 'relay' || o.k === 'urn') { if (!ringBell(c, i, p.o)) touchSwitch(c, i, p.o); finish(c, p, sp); return false; }
     if (o.k === 'keeper') { if (sp.status?.some((s) => s.k === 'charm')) { kissKeeper(c, i, p.o); dear(c, p.o); } finish(c, p, sp); return false; }
-    if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'grate' || o.k === 'gear') { finish(c, p, sp); return false; }
+    if (o.k === 'booth') { if (sp.status?.some((s) => s.k === 'charm')) { kissBooth(c, i, p.o); dear(c, p.o); } finish(c, p, sp); return false; }
+    if (o.k === 'source' || o.k === 'door' || o.k === 'pillar' || o.k === 'hearth' || o.k === 'rime' || o.k === 'column' || o.k === 'grate' || o.k === 'gear' || o.k === 'hedge') { finish(c, p, sp); return false; }
     if (p.h.includes(-10 - i)) continue;
     hurtObject(c, i, damage + (sp.explode?.damage ?? 0), p.o);
     if (!sp.pierce) { finish(c, p, sp); return false; }

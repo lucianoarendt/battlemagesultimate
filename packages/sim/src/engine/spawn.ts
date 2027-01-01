@@ -11,6 +11,7 @@ import { echoShot } from './futures.ts';
 import { applyStatus } from './status.ts';
 import { glint, trail } from './story/current.ts';
 import { prey } from './story/foes.ts';
+import { overheard, relay } from './story/posts.ts';
 import { rebuild, sweepBack, tapeCast } from './story/siren.ts';
 import { gifted, owns } from './story/gifts.ts';
 
@@ -113,7 +114,7 @@ function runEffect(c: Ctx, e: Effect, owner: number): void {
     case 'status': applyStatus(c, owner, e.status); break;
     case 'heal': healMage(c, owner, e.amount); break;
     case 'rewind': {
-      if (rebuild(c, owner)) break;
+      if (rebuild(c, owner) || relay(c, owner)) break;
       const back = Math.floor((e.seconds * TICK_RATE) / HIST_EVERY);
       const at = Math.max(0, m.hist.length / 3 - back) * 3;
       const [hx, hy, hhp] = [m.hist[at], m.hist[at + 1], m.hist[at + 2]];
@@ -147,7 +148,7 @@ export const needsHistory = (abilities: readonly AbilityDef[]): boolean =>
 export function releaseAbility(c: Ctx, owner: number, slot: number, ab: AbilityDef): void {
   const m = c.s.mages[owner as 0 | 1];
   m.rv = c.s.tick + secs(0.7);
-  c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner); tapeCast(c, owner, slot);
+  c.ev.push({ k: 'cast', m: owner, slot }); glint(c, owner); tapeCast(c, owner, slot); overheard(c, owner, slot);
   if (slot !== 0 || !ab.effects.some((e) => e.type === 'status')) m.st = m.st.filter((s) => s.k !== 'invis');
   for (const e of gifted(c.s, ab.effects)) runEffect(c, e, owner);
   lap(c, owner, slot);

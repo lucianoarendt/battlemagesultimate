@@ -6,6 +6,7 @@ import { charAt, terrainAt } from '../collision.ts';
 import { currentAt } from './current.ts';
 import { hazardAt } from '../world.ts';
 import { type Ctx, FOE, WILD, mageDef } from '../ctx.ts';
+import { sightly, staying } from './posts.ts';
 import { galloping } from './perfume.ts';
 import { foeDef, prey, rushLane } from './foes.ts';
 
@@ -38,7 +39,7 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
   let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;
   const lx = lead.x - m.x, ly = lead.y - m.y, ld = Math.hypot(lx, ly) || 1;
   const p = prey(c, i, m.x, m.y, 420);
-  if (p?.f && clear(c, m.x, m.y, p.x, p.y)) {
+  if (p?.f && (c.s.story!.lawn ? sightly(c, m, p, false) : clear(c, m.x, m.y, p.x, p.y))) {
     const dx = p.x - m.x, dy = p.y - m.y, dd = Math.hypot(dx, dy) || 1, boss = !!foeDef(p.f).boss || !!foeDef(p.f).big;
     a = Math.round(((Math.atan2(dy, dx) + Math.sin(tick * 0.31 + i) * 0.13 + TAU) / TAU) * AIM_STEPS) % AIM_STEPS; d = dd;
     const def = mageDef(m);
@@ -54,7 +55,7 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
     if (z.o !== FOE && z.o !== -1 && z.o < WILD) continue;
     const sp = spec(ZONES, z.s); if (z.t < REACT || z.t > secs(sp.delay + (sp.length ? sp.duration : 0)) + 4 || sp.scene) continue;
     let px = z.x, py = z.y;
-    if (sp.length) { const t = clamp((m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a), 0, sp.length); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
+    if (sp.length) { const t = clamp((m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a), 0, z.l ?? sp.length); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
     const l = Math.hypot(m.x - px, m.y - py) || 1;
     if (l < sp.radius + 28) { vx += ((m.x - px) / l) * 3; vy += ((m.y - py) / l) * 3; }
   }
@@ -69,7 +70,7 @@ export function partnerInput(c: Ctx, i: 0 | 1): Input {
     const side = Math.sign(dx * s.vy - dy * s.vx) || 1, v = spec(PROJECTILES, s.s).speed; vx += (s.vy / v) * side * 1.6; vy -= (s.vx / v) * side * 1.6;
   }
   [vx, vy] = steer(c.map, c.s.ft, m.x, m.y, vx, vy, c.s, !!mageDef(m).sails);
-  const l = Math.hypot(vx, vy);
+  const l = staying(c.s, i) ? 0 : Math.hypot(vx, vy);
   if (l > 0.3) { vx /= l; vy /= l; b |= (vx > 0.38 ? Btn.Right : vx < -0.38 ? Btn.Left : 0) | (vy > 0.38 ? Btn.Down : vy < -0.38 ? Btn.Up : 0); }
   return { b, a, d: q(d) };
 }

@@ -100,6 +100,7 @@ export interface RoomDef {
   /** Quem anda com o herói nesta sala, num capítulo em que a companhia muda. */ mate?: MageId;
   /** Vencida a sala, a porta só abre quando este mago fica na roda com desenho. */ post?: MageId;
   /** Rodas lisas e o cano de cada uma. Com `hand`, todas ligam o mesmo, que gira no meio da sala: centro em células, comprimento em px. */ steam?: readonly SteamDef[]; hand?: { at: readonly [col: number, row: number]; length: number };
+  /** O papel desta sala: uma placa, que só se lê, ou a Ordem de serviço. */ paper?: 'placa' | 'ordem';
   /** Ninguém chega aqui durante a luta, em células. */ island?: readonly [number, number, number, number];
   frag: number;
 }

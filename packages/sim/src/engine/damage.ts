@@ -3,7 +3,7 @@ import { ULT_EFFECTS } from '../content/registry.ts';
 import { q } from '../math.ts';
 import type { Mage } from '../state.ts';
 import { gainCharge } from './charge.ts';
-import { type Ctx, stilled } from './ctx.ts';
+import { type Ctx, dueling, stilled } from './ctx.ts';
 import { pend } from './halt.ts';
 import { armorScale, grace, maxHp, risesAgain, sharedCure, spared, turnsBack } from './story/gifts.ts';
 import { applyStatus, getStatus, hasStatus, removeStatus, statusValue } from './status.ts';
@@ -67,7 +67,7 @@ export function hurtMage(c: Ctx, idx: number, amount: number, hit: HitInfo): num
     c.s.story!.rose = true; m.hp = 45;
     applyStatus(c, idx, { k: 'invuln', t: 2 });
     c.ev.push({ k: 'story', e: 'rose', v: 0 });
-  } else if (m.hp <= 0) {
+  } else if (m.hp <= 0 && !dueling(c.s)) { // no último duelo, quem decide é engine/story/duel.ts
     m.dead = true; m.cast = null; m.dash = null; m.st = []; m.at = c.s.tick;
     c.ev.push({ k: 'death', m: idx, x: m.x, y: m.y });
   } else if (c.s.story && !hit.soft && !hit.raw && grace(c.s) > 0) (c.s.story.safe ??= [0, 0])[idx as 0 | 1] = c.s.tick + secs(grace(c.s));

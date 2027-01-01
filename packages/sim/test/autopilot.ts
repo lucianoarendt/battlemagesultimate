@@ -1,4 +1,4 @@
-import { Btn, type DungeonId, FOES, MAPS, type Input, type MatchState, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, bending, iron, lidded, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
+import { Btn, LAWN, WHEEL_R, ahead, grilleOpen, weight, type DungeonId, FOES, MAPS, type Input, type MatchState, type SimEvent, type StorySave, SOLIDS, STORY_ALTAR, aground, TILE, StoryBtn, TANK_R, createDungeon, dungeonOf, hazardLevel, bending, iron, lidded, plating, rushLane, radToAim, spec, steer, step, overloaded, ZONES, secs } from '../src/index.ts';
 import { segDist2 } from '../src/math.ts';
 
 type P = { x: number; y: number };
@@ -6,8 +6,8 @@ const ROBERSON = 1;
 /** Células por onde dá para andar agora. Com Passo Sombrio, o abismo conta como passagem. */
 function flow(s: MatchState, to: P, dream = false): Int32Array {
   const map = MAPS[s.map], d = new Int32Array(map.cols * map.rows).fill(-1), shut = new Set<number>();
-  map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'grate' || o.k === 'gear' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank' || o.k === 'flask') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
-  map.objects.forEach((o) => { if (o.k === 'source' || o.k === 'relay' || o.k === 'urn' || o.k === 'valve' || o.k === 'keeper') shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  map.objects.forEach((o, i) => { if ((o.k === 'door' || o.k === 'pillar' || o.k === 'barrel' || o.k === 'crystal' || o.k === 'gap' || o.k === 'grate' || o.k === 'gear' || o.k === 'cage' || o.k === 'hearth' || o.k === 'tank' || o.k === 'flask' || o.k === 'hedge') && s.obj[i]!.hp > 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
+  map.objects.forEach((o) => { if (o.k === 'source' || o.k === 'relay' || o.k === 'urn' || o.k === 'valve' || o.k === 'keeper' || o.k === 'booth') shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   if (!dream) map.objects.forEach((o, i) => { const hp = s.obj[i]!.hp; if ((o.k === 'rime' || o.k === 'column' || o.k === 'mirror') ? hp > 0 : (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water') && hp <= 0) shut.add(Math.floor(o.y / TILE) * map.cols + Math.floor(o.x / TILE)); });
   const start = Math.floor(to.y / TILE) * map.cols + Math.floor(to.x / TILE), list = [start]; d[start] = 0;
   for (let h = 0; h < list.length; h++) {
@@ -15,7 +15,7 @@ function flow(s: MatchState, to: P, dream = false): Int32Array {
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const n = (r + dr) * map.cols + c + dc, ch = map.grid[r + dr]?.[c + dc] ?? '#', solid = SOLIDS[ch];
       if ((ch === 'L' || ch === '-') && s.story!.lead !== ROBERSON) continue; // na barca, a lava é caminho
-      if (d[n] !== -1 || shut.has(n) || (solid && !(solid.deep ? s.story!.lead === ROBERSON && s.story!.at < 0 : solid.low && s.story!.known.includes(3)))) continue;
+      if (d[n] !== -1 || shut.has(n) || (solid && !(solid.deep ? s.story!.lead === ROBERSON && (s.story!.at < 0 || (!!s.story!.lawn?.up && s.mages[1].kind === 'roberson')) : solid.low && s.story!.known.includes(3)))) continue;
       d[n] = d[at]! + 1; list.push(n);
     }
   }
@@ -33,6 +33,7 @@ export class Autopilot {
   private sees(s: MatchState, to: P): boolean {
     const m = s.mages[s.story!.lead], n = Math.ceil(Math.hypot(to.x - m.x, to.y - m.y) / 16);
     for (let i = 1; i < n; i++) if (MAPS[s.map].grid[Math.floor((m.y + ((to.y - m.y) * i) / n) / TILE)]?.[Math.floor((m.x + ((to.x - m.x) * i) / n) / TILE)] === '#') return false;
+    if (s.story!.lawn) for (const [i, o] of MAPS[s.map].objects.entries()) if (o.k === 'hedge' && s.obj[i]!.hp > 0 && segDist2(o.x, o.y, m.x, m.y, to.x, to.y) < 22 ** 2) return false;
     for (const o of MAPS[s.map].objects) if (o.k === 'source' && segDist2(o.x, o.y, m.x, m.y, to.x, to.y) < 24 ** 2) return false;
     return true;
   }
@@ -55,9 +56,9 @@ export class Autopilot {
     for (const [i, o] of map.objects.entries()) {
       const room = st.rooms[seen(o)], ob = s.obj[i]!;
       if (o.k === 'altar' && room === 1 && ob.v < STORY_ALTAR) return o;
-      if (room === 2 && ((o.k === 'fire' && ob.v === 0) || (o.k === 'rune' && ob.hp > 0 && me.hp < 60) || (o.k === 'letter' && ob.hp > 0))) return o;
+      if (room === 2 && ((o.k === 'fire' && ob.v === 0) || (o.k === 'rune' && ob.hp > 0 && me.hp < 60) || (o.k === 'letter' && ob.hp > 0 && def.rooms[seen(o)]!.paper !== 'placa'))) return o;
     }
-    const k = st.rooms.findIndex((r) => r !== 2), [a, b, w, h] = def.rooms[k]!.rect;
+    const k = st.rooms.findIndex((r, i) => r !== 2 && !(st.lawn && def.rooms[i]!.id === this.skip)), [a, b, w, h] = def.rooms[k]!.rect;
     const spot = def.rooms[k]!.relic?.at; if (def.burns && spot) return { x: (spot[0] + 0.5) * TILE, y: (spot[1] + 0.5) * TILE };
     return { x: (a + w / 2) * TILE, y: (b + h / 2) * TILE + 20 };
   }
@@ -65,6 +66,7 @@ export class Autopilot {
   /** Passagens que pedem o outro mago, e a couraça do chefe. */
   private puzzle(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
     const st = s.story!, m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0];
+    if (st.lawn) return this.lawn(s, foe);
     if (dungeonOf(st).chapter === 7) return this.park(s, foe);
     if (!st.duo || st.away) return null;
     if (dungeonOf(st).chapter === 6) return this.siren(s, foe);
@@ -166,6 +168,60 @@ export class Autopilot {
     if (!st.offer && st.wave === 0 && r.arena) this.goto = { x: (r.arena[0] + r.arena[2] / 2) * TILE, y: (r.arena[1] + r.arena[3] / 2 + 0.6) * TILE };
     return lead(0);
   }
+  /** O Gramado: por qual das duas salas não passar; se vai atrás dos postos; e quanto fica num encaixe, em segundos. */
+  skip = 'ensaio'; posts = true; stays = 6;
+  private hold: P | null = null; private seen: number[] = []; private side = 1; private shot = 0;
+  private lawn(s: MatchState, foe: MatchState['sums'][number] | undefined): Input | null {
+    const st = s.story!, l = st.lawn!, map = MAPS[s.map], m = s.mages[st.lead], mate = s.mages[st.lead === 0 ? 1 : 0], r = st.at >= 0 ? dungeonOf(st).rooms[st.at]! : null;
+    const far = (o: P): number => Math.hypot(o.x - m.x, o.y - m.y), at = (o: P): Pick<Input, 'a' | 'd'> => ({ a: radToAim(Math.atan2(o.y - m.y, o.x - m.x)), d: far(o) }), go = (o: P): Input => ({ b: far(o) < 6 ? 0 : dirBits((o.x - m.x) / far(o), (o.y - m.y) / far(o)), ...at(o) });
+    const lead = (want: 0 | 1): Input | null => (!st.duo || st.lead === want || mate.dead || mate.ghost || m.cast ? null : { b: s.tick % 2 ? StoryBtn.Swap : 0, a: m.aim, d: 100 });
+    if (l.stage === 'roda') return l.ring!.parts.some((p) => p.seen) ? { b: Btn.Right, a: 0, d: 9 } : go(l.ring!.parts[2]!);
+    if (l.stage === 'duelo') return this.duel(s);
+    if (l.stage === 'mais') return far(s.mages[1]) > 40 ? go(s.mages[1]) : { b: 0, a: 0, d: 0 };
+    if (l.stage === 'volta') return far(s.mages[1]) > 48 ? go(s.mages[1]) : go(ahead(m));
+    if (l.stage === 'metade') return { b: 0, a: 0, d: 0 };
+    if (l.stage === 'encaixes' && l.baron) {
+      const b = l.baron; if (b.mode === 'espera') { this.hold = LAWN.trims; return null; }
+      if (b.mode === 'aviso' || b.mode === 'anda' || (b.mode === 'preso' && b.t < secs(this.stays))) this.hold = LAWN.sockets[b.to]!;
+      else if (b.mode === 'engata') this.hold = LAWN.center;
+      if (grilleOpen(b)) this.hold ??= LAWN.center;
+      return null;
+    }
+    if (!r) { if (!l.latch && st.rooms.at(-2) === 2) { const d = dungeonOf(st).doors.find((x) => x.latch)!.cells[1]!; this.goto = { x: (d[0] + 0.5) * TILE, y: (d[1] + 0.5) * TILE }; } return lead(0); }
+    if (foe) {
+      const free = this.posts && r.steam?.map((p) => ({ x: (p.wheel[0] + 0.5) * TILE, y: (p.wheel[1] + 0.5) * TILE })).filter((w) => !(weight(s, w) & 1) || far(w) < WHEEL_R).sort((a, b) => far(a) - far(b))[0];
+      const pest = s.sums.some((f) => f.e && ((FOES[f.s]!.prunes && Math.hypot(f.x - m.x, f.y - m.y) < 130) || f.e.stool));
+      if (free && !pest && s.sums.some((f) => f.e && FOES[f.s]!.mans)) this.hold = free;
+      return lead(0);
+    }
+    if (st.offer || !l.up) return lead(0);
+    const [a, b, w, h] = r.rect, one = (k: string): number => map.objects.findIndex((o) => o.k === k && o.x > a * TILE && o.x < (a + w) * TILE && o.y > b * TILE && o.y < (b + h) * TILE), swap = lead(1); if (swap) return swap; if (st.lead !== 1) return null;
+    const post = map.objects[one('post')]!; this.goto = post;
+    if (!l.way) {
+      const booth = one('booth'), bell = one('relay'), stump = one('stump');
+      if (booth >= 0) { const o = map.objects[booth]!, near = this.shoot(s, o, 200); return near ? { ...near, b: s.tick % 8 < 4 ? Btn.Skill1 : 0 } : null; }
+      if (bell >= 0) return this.shoot(s, map.objects[bell]!, 300);
+      if (stump >= 0) { const o = map.objects[stump]!; if (far(o) < 60) return { b: s.tick % 6 < 3 ? Btn.Move : 0, ...at(o) }; this.goto = o; return null; }
+    }
+    const f = flow(s, post), here = Math.floor(m.y / TILE) * map.cols + Math.floor(m.x / TILE); return f[here]! >= 0 ? null : this.thaw(s, post);
+  }
+  /** O duelo, por uma pessoa: vê tudo com atraso, erra um pouco e atira quando dá. */
+  private duel(s: MatchState): Input {
+    const me = s.mages[0], foe = s.mages[1], k = this.seen; k.push(foe.x, foe.y, foe.vx, foe.vy); if (k.length > this.lag * 4) k.splice(0, k.length - this.lag * 4);
+    const [fx, fy, fvx, fvy] = k as [number, number, number, number], d = Math.hypot(fx - me.x, fy - me.y) || 1, [gx, gy, gw, gh] = LAWN.green, r = (n: number): number => { const v = Math.sin((s.tick + this.beat) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+    if (s.tick % 6 === 0 || s.proj.some((p) => p.o === 1 && p.t === this.lag)) {
+      if (r(1) < 0.09) this.side *= -1; let best = -Infinity;
+      for (let i = 0; i < 9; i++) {
+        const a = (i * Math.PI) / 4, x = i === 8 ? 0 : Math.cos(a), y = i === 8 ? 0 : Math.sin(a), px = me.x + x * 56, py = me.y + y * 56; let v = r(i + 3) * 0.3;
+        if (px < gx + 24 || py < gy + 24 || px > gx + gw - 24 || py > gy + gh - 24) v -= 2.5;
+        v -= Math.abs(Math.hypot(px - fx, py - fy) - 235) / 70; v += ((-(fy - me.y) * x + (fx - me.x) * y) / d) * this.side * 0.7;
+        for (const p of s.proj) { if (p.o === 0 || p.t < this.lag) continue; const t = ((me.x - p.x) * p.vx + (me.y - p.y) * p.vy) / (p.vx ** 2 + p.vy ** 2); if (t > 0 && t < 0.9 && (px - p.x - p.vx * t) ** 2 + (py - 8 - p.y - p.vy * t) ** 2 < 32 ** 2) v -= 2.6; }
+        if (v > best) { best = v; this.bits = dirBits(x, y); }
+      }
+    }
+    const t = (d / 330 + 0.1) * 0.75, fire = s.tick >= this.shot && me.mana >= 60; if (fire) this.shot = s.tick + secs(0.55 + r(20) * 0.95);
+    return { b: this.bits | (fire ? Btn.Basic : 0), a: radToAim(Math.atan2(fy + fvy * t - me.y, fx + fvx * t - me.x) + (r(21) - 0.5) * this.miss), d };
+  }
   private goto: P | null = null;
   /** Mira num alvo parado; longe demais ou sem vista, anda até ele antes. */
   private shoot(s: MatchState, to: P, reach: number): Input | null {
@@ -209,7 +265,7 @@ export class Autopilot {
   input(s: MatchState): Input {
     const m = s.mages[s.story!.lead], map = MAPS[s.map];
     const foes = s.sums.filter((f) => f.e && f.e.rise <= 0 && !FOES[f.s]!.tape && !lidded(f) && !s.story!.clock?.exit).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)), foe = foes.find((f) => f.s === 'laco') ?? foes[0];
-    this.bud = null; this.dream = false; this.goto = null; this.lure = null;
+    this.bud = null; this.dream = false; this.goto = null; this.hold = null; this.lure = null;
     const trick = this.puzzle(s, foe); if (trick) return trick;
     let b = 0, a = m.aim, d = 200, vx = 0, vy = 0;
     if (!foe && s.story!.at >= 0 && dungeonOf(s.story!).rooms[s.story!.at]!.plates) b |= Btn.Skill1;
@@ -232,9 +288,10 @@ export class Autopilot {
     if (lure) { const mid = { x: MAPS[s.map].w * 0.4375, y: 13 * TILE }, l = Math.hypot(lure.x - m.x, lure.y - m.y) || 1; const near = l < 400 ? mid : lure, k = Math.hypot(near.x - m.x, near.y - m.y) || 1; if (k > 90) { vx = vx * 0.3 + ((near.x - m.x) / k) * 0.9; vy = vy * 0.3 + ((near.y - m.y) / k) * 0.9; } if (l < 440) { a = radToAim(Math.atan2(lure.y - m.y, lure.x - m.x)); b = (b & ~(Btn.Skill1 | Btn.Skill2 | Btn.Ult)) | Btn.Basic; } }
     if (lake?.nova) b |= Btn.Skill1; else if (lake) b &= ~Btn.Skill1;
     const blind = !!foe && (!this.sees(s, foe) || (dungeonOf(s.story!).chapter === 5 && d > 200 && !FOES[foe.s]!.flies && !FOES[foe.s]!.boss && !this.clear(s, foe, true)));
-    if (!foe || blind) {
+    const hold = this.hold as P | null;
+    if (!foe || blind || hold) {
       vx = 0; vy = 0;
-      const to = foe ?? this.goto ?? this.bud ?? this.next(s), key = `${Math.round(to.x)},${Math.round(to.y)},${s.story!.rooms.join('')}${s.story!.lead}`;
+      const to = hold ?? foe ?? this.goto ?? this.bud ?? this.next(s), key = `${Math.round(to.x)},${Math.round(to.y)},${s.story!.rooms.join('')}${s.story!.lead}`;
       if (key !== this.goal || s.tick % 60 === 0) { this.field = flow(s, to, this.dream); this.goal = key; }
       const f = this.field!, c = Math.floor(m.x / TILE), r = Math.floor(m.y / TILE);
       let best = Infinity, tc = c, tr = r;
@@ -249,37 +306,37 @@ export class Autopilot {
       const sp = spec(ZONES, z.s); if (z.o < 2 && z.o >= 0) continue;
       if (z.t < this.lag || z.t > secs(sp.delay + (sp.length ? sp.duration : 0)) + 4 || sp.scene) continue;
       let px = z.x, py = z.y;
-      if (sp.length) { const t = Math.max(0, Math.min(sp.length, (m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a))); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
+      if (sp.length) { const t = Math.max(0, Math.min(z.l ?? sp.length, (m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a))); px += Math.cos(z.a) * t; py += Math.sin(z.a) * t; }
       const l = Math.hypot(m.x - px, m.y - py) || 1;
-      if (l < sp.radius + 30) { vx += ((m.x - px) / l) * 3; vy += ((m.y - py) / l) * 3; if (l < sp.radius && sp.damage >= 12) b |= Btn.Move; }
+      if (l < sp.radius + 30) { vx += ((m.x - px) / l) * 3; vy += ((m.y - py) / l) * 3; if (l < sp.radius && sp.damage >= 12 && !hold) b |= Btn.Move; }
     }
     for (const f of foes) {
       const z = rushLane(f); if (!z) continue;
       const t = Math.max(0, Math.min(z.length, (m.x - z.x) * Math.cos(z.a) + (m.y - z.y) * Math.sin(z.a))), px = z.x + Math.cos(z.a) * t, py = z.y + Math.sin(z.a) * t, l = Math.hypot(m.x - px, m.y - py) || 1;
       if (l < z.radius + 34) { vx += ((m.x - px) / l) * 4; vy += ((m.y - py) / l) * 4; }
     }
-    for (const p of s.proj) if (p.o === 2 && p.t > this.lag / 2) { const l = Math.hypot(m.x - p.x, m.y - p.y); if (l < 130 && (m.x - p.x) * p.vx + (m.y - p.y) * p.vy > 0) { const side = Math.sign((m.x - p.x) * p.vy - (m.y - p.y) * p.vx) || 1, v = Math.hypot(p.vx, p.vy); vx += (p.vy / v) * side * 1.6; vy -= (p.vx / v) * side * 1.6; } }
+    for (const p of s.proj) if ((p.o === 2 || (s.story!.lawn && p.o >= 100)) && p.t > this.lag / 2) { const l = Math.hypot(m.x - p.x, m.y - p.y); if (l < 130 && (m.x - p.x) * p.vx + (m.y - p.y) * p.vy > 0) { const side = Math.sign((m.x - p.x) * p.vy - (m.y - p.y) * p.vx) || 1, v = Math.hypot(p.vx, p.vy); vx += (p.vy / v) * side * 1.6; vy -= (p.vx / v) * side * 1.6; } }
     if (foe || map.grid[Math.floor(m.y / TILE)]?.[Math.floor(m.x / TILE)] !== '^') [vx, vy] = steer(map, s.ft, m.x, m.y, vx, vy, s);
-    if (s.tick % 4 === 0 || !foe || blind) { const l = Math.hypot(vx, vy); this.bits = l > 0.3 ? dirBits(vx / l, vy / l) : 0; }
+    if (s.tick % 4 === 0 || !foe || blind || hold) { const l = Math.hypot(vx, vy); this.bits = l > 0.3 ? dirBits(vx / l, vy / l) : 0; }
     return { b: b | this.bits, a, d };
   }
 }
 export interface Run { s: MatchState; deaths: { room: string; at: number }[]; seconds: number; hpAt: Record<string, number>; lost: Record<string, number>; stuck: boolean }
 /** Joga até o fim, voltando da fogueira a cada morte. */
-export function playThrough(seed: number, opts: { dungeon?: DungeonId; lag?: number; miss?: number; boons?: Record<string, number>; maxDeaths?: number; minutes?: number } = {}): Run {
-  let pilot = new Autopilot(opts.lag, opts.miss, seed); const deaths: Run['deaths'] = [], hpAt: Record<string, number> = {}, lost: Record<string, number> = {};
+export function playThrough(seed: number, opts: { dungeon?: DungeonId; lag?: number; miss?: number; boons?: Record<string, number>; maxDeaths?: number; minutes?: number; save?: StorySave; /** Como joga o Gramado. */ lawn?: { skip?: string; posts?: boolean; stays?: number }; onTick?: (s: MatchState, ev: SimEvent[]) => void } = {}): Run {
+  const fresh = (k: number): Autopilot => Object.assign(new Autopilot(opts.lag, opts.miss, k), opts.lawn ?? {}); let pilot = fresh(seed); const deaths: Run['deaths'] = [], hpAt: Record<string, number> = {}, lost: Record<string, number> = {};
   const dungeon = opts.dungeon ?? 'cripta';
-  let s = createDungeon({ dungeon, seed, boons: opts.boons ?? {} }), ticks = 0;
+  let s = createDungeon({ dungeon, seed, boons: opts.boons ?? {}, ...(opts.save ? { save: opts.save } : {}) }), ticks = 0;
   const def = dungeonOf(s.story!);
   while (ticks++ < (opts.minutes ?? 25) * 1800) {
-    const ev = step(s, [pilot.input(s), { b: 0, a: 0, d: 0 }]);
+    const ev = step(s, [pilot.input(s), { b: 0, a: 0, d: 0 }]); opts.onTick?.(s, ev);
     for (const e of ev) if (e.k === 'hit') { const id = def.rooms[s.story!.at]?.id ?? 'fora'; lost[id] = Math.round((lost[id] ?? 0) + e.dmg); }
     for (const e of ev) if (e.k === 'story' && e.e === 'clear') hpAt[def.rooms[e.v]!.id] = Math.round(s.mages[0].hp);
     if (s.story!.over === 'vitoria') return { s, deaths, seconds: ticks / 30, hpAt, lost, stuck: false };
     if (s.story!.over === 'morte') {
       deaths.push({ room: def.rooms[Math.max(0, s.story!.at)]!.id, at: Math.round(ticks / 30) });
       if (deaths.length > (opts.maxDeaths ?? 12)) return { s, deaths, seconds: ticks / 30, hpAt, lost, stuck: false };
-      pilot = new Autopilot(opts.lag, opts.miss, seed + deaths.length * 101);
+      pilot = fresh(seed + deaths.length * 101);
       s = createDungeon({ dungeon, seed: seed + deaths.length * 101, boons: opts.boons ?? {}, save: s.story!.save });
     }
   }

@@ -64,7 +64,7 @@ export interface Foe {
   /** Na névoa do perfume; amargo por mais tantos ticks; frasquinho do peito já quebrado. */ smile?: boolean; sour?: number; broke?: boolean;
   /** Fila do soldadinho: quem manda e o lugar dele. */ line?: { lead: number; slot: number };
   /** Caixa aberta por mais tantos ticks. */ open?: number;
-  /** O banquinho do cobrador: onde está, e quanto falta para a sineta (0 = tocou, e a magia está trancada). */ stool?: { x: number; y: number; t: number };
+  /** O banquinho do cobrador: onde está, e quanto falta para a sineta (1 = à espera de uma magia, 0 = tocou, e ela está trancada). */ stool?: { x: number; y: number; t: number };
   /** O manequim acordou: ticks até o orbe sair, e para onde. */ shot?: { t: number; x: number; y: number };
   /** Mago preso na tenaz: quem, por quanto tempo, e quanto falta bater para soltar. */ hold?: { m: 0 | 1; t: number; left: number };
 }
@@ -146,7 +146,7 @@ export interface LawnState {
   /** Últimas magias usadas, a mais nova antes, e as que um cobrador trancou (`by`: id dele em `sums`). */ used: { m: 0 | 1; slot: number }[]; locks: { m: 0 | 1; slot: number; by: number }[];
   /** Roda lisa em que cada mago foi deixado quando se trocou de mago em cima dela: índice do objeto, ou -1. */ stay: [number, number];
   /** Há quantos ticks ninguém pisa numa roda lisa nesta luta: passou de `IDLE_WHEEL`, a vazia pisca. */ idle: number;
-  /** O cano que gira na Divisão das Horas: centro, ângulo, comprimento e lado (0 parado, 1 fere os inimigos, 2 fere você, 3 os dois). */ hand?: { x: number; y: number; a: number; l: number; v: number };
+  /** O cano que gira na Divisão das Horas: centro, ângulo, comprimento e lado (0 parado, 1 fere os inimigos, 2 fere você, 3 os dois). */ hand?: { x: number; y: number; a: number; l: number; v: number; /** Quem ele acabou de ferir, e até quando o poupa: -1 e -2 são os magos. */ hits: [id: number, until: number][] };
   /** O trinco da estufa já foi aberto. */ latch?: boolean;
   /** A primeira parte do Barão. O corpo dele é o inimigo `barao` em `sums`. */ baron?: BaronState;
   /** A roda da recusa. */ ring?: RingState;
@@ -158,17 +158,17 @@ export interface LawnState {
 export type BaronMode = 'espera' | 'aviso' | 'anda' | 'engata' | 'preso' | 'solta';
 export interface BaronState {
   mode: BaronMode; /** Neste modo, e quanto ele ainda dura. */ t: number; left: number;
-  /** Encaixe de agora (0 chama, 1 lágrima, 2 interrogação, 3 ampulheta, 4 lacre), ou -1. */ to: number;
+  /** Encaixe de agora (0 chama, 1 lágrima, 2 interrogação, 3 ampulheta, 4 lacre), ou -1, e o próximo ponto de `LAWN.path`. */ to: number; way: number;
   /** Metade da parte vencida: ele anda mais depressa, e os vigias entram. */ rage: boolean; /** Até os próximos dois. */ call: number;
   /** Magos que já emprestaram a magia, e a que está no primeiro botão agora: um encaixe, ou -1. */ lent: number[]; lend: number;
   /** Parado pela Nova ou pelo Beijo, e os golpes lentos da Bolha. */ daze: number; slow: boolean;
   /** Até a próxima leva de fagulhas. */ sparks: number;
 }
 /** As cinco luzes, na ordem dos encaixes. `k` de 0 a 1: quanto daquela parte ele já sente, e quanto aquele mago se apagou. `hold`: insistindo em cima dela. */
-export interface RingState { x: number; y: number; r: number; parts: { x: number; y: number; k: number; seen: boolean; near: number; hold: number }[] }
+export interface RingState { x: number; y: number; r: number; /** Há quanto tempo ele está parado. */ idle: number; parts: { x: number; y: number; k: number; seen: boolean; near: number; hold: number }[] }
 export interface DuelState {
   /** Acertos do herói e do Barão. */ score: [number, number];
-  /** Ticks que a segunda pessoa ainda tem para responder se joga com o Barão; 0 = respondido, e a luta corre. */ ask: number;
+  /** Ticks que a segunda pessoa ainda tem para responder se joga com o Barão; 0 = a luta corre, -1 = ainda não se sabe se há segunda pessoa. */ ask: number;
   /** O Barão está na mão da segunda pessoa. */ human: boolean;
   /** A máscara já rachou. */ mask: boolean; /** Quem deu o quinto acerto, ou -1. */ won: -1 | 0 | 1;
   /** Relíquias e livros apagados durante o duelo. */ kept: { relics: string[]; boons: Record<string, number> };

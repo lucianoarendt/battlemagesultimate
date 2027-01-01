@@ -1,6 +1,7 @@
 import { MAX_HP, ULT, secs } from '../../constants.ts';
 import { RIBBON_DEEP, BUBBLE_DEEP, ARMOR_DEEP, BOLT_DEEP, SPARK_DEEP, BONE_BURST, GLIDE_DEEP, NOVA_DEEP, SHARD_DEEP, EMBER_DEEP, FLAME_DEEP, METEOR_DEEP, DRAIN_DEEP, KEEL_DEEP, ORB_DEEP, ROOTS_DEEP, STORY, THORNS_DEEP } from '../../content/story/relics.ts';
 import { FOES } from '../../content/story/foes.ts';
+import { dueling } from '../ctx.ts';
 import type { Effect } from '../../content/types.ts';
 import type { MatchState, StorySave, StoryState, Summon } from '../../state.ts';
 
@@ -13,7 +14,9 @@ export const maxHp = (s: MatchState): number => MAX_HP + 10 * level(s.story, 'vi
 export const manaScale = (s: MatchState): number => 1 + 0.12 * level(s.story, 'mana');
 /** Quanto resta da recarga da magia no lugar `slot`. O 3 é a de movimento. */
 export const cooldownScale = (s: MatchState, slot: number): number => (has(s.story, 'pressa') ? 0.75 : 1) * (1 - 0.07 * level(s.story, 'sombra')) * (slot === 3 ? 1 - 0.08 * level(s.story, 'fio') : 1);
-export const paceScale = (s: MatchState): number => 1 + 0.04 * level(s.story, 'remada');
+/** De braço dado com o Tales, o passo é o dele. */
+const ARM_PACE = 110 / 160;
+export const paceScale = (s: MatchState): number => (1 + 0.04 * level(s.story, 'remada')) * (s.story?.lawn?.stage === 'volta' && (s.story.lawn.walk?.lit ?? 0) > 0.9 ? ARM_PACE : 1);
 /** Quem está nas mãos de uma pessoa agora: o mago que ela conduz, e o outro quando há duas pessoas. */
 export const handled = (s: MatchState, i: number): boolean => !s.story || i === s.story.lead || s.story.coop;
 /** Com dois magos em campo, o que cada um rende. */
@@ -21,7 +24,8 @@ const share = (s: MatchState, i: number): number => (!s.story?.duo ? 1 : s.story
 export const powerScale = (s: MatchState, i: number): number => share(s, i) * (has(s.story, 'coroa_rachada') ? 1.35 : 1) * (1 + 0.06 * level(s.story, 'poder')) * (s.story && s.mages[i as 0 | 1].hp < maxHp(s) * 0.3 ? 1 + 0.1 * level(s.story, 'cova') : 1);
 /** O que muda conforme quem apanha: inimigo ainda inteiro, chefe ou máquina grande. */
 export const preyScale = (s: MatchState, sm: Summon): number => { const f = FOES[sm.s]!; return (sm.hp >= f.hp ? 1 + 0.15 * level(s.story, 'neve') : 1) * (f.boss || f.big ? 1 + 0.05 * level(s.story, 'antena') : 1); };
-export const armorScale = (s: MatchState, i: number): number => (s.story ? STORY.taken : 1) * (handled(s, i) ? 1 : STORY.guard) * (has(s.story, 'manto_antigo') ? 0.8 : 1) * (s.story?.duo && s.story.down[i ? 0 : 1] ? 1 - 0.08 * level(s.story, 'remo') : 1);
+/** No duelo, 1 para os dois. */
+export const armorScale = (s: MatchState, i: number): number => (dueling(s) ? 1 : s.story ? STORY.taken : 1) * (handled(s, i) || dueling(s) ? 1 : STORY.guard) * (has(s.story, 'manto_antigo') ? 0.8 : 1) * (s.story?.duo && s.story.down[i ? 0 : 1] ? 1 - 0.08 * level(s.story, 'remo') : 1);
 export const chargeScale = (s: MatchState): number => (has(s.story, 'coracao_frio') ? 2 : 1) * (1 + 0.08 * level(s.story, 'fornalha'));
 export const harvests = (s: MatchState): boolean => has(s.story, 'colheita');
 export const wakes = (s: MatchState): { wait: number; hp: number } => { const early = 1.5 * level(s.story, 'travessia'); return has(s.story, 'lanterna') ? { wait: 6 - early / 2, hp: 0.7 } : { wait: 12 - early, hp: 0.4 }; };

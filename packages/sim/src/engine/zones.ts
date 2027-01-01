@@ -11,6 +11,7 @@ import { stopTime } from './halt.ts';
 import { applyStatus, hasStatus, sourceOf } from './status.ts';
 import { mark, shootProjectile } from './spawn.ts';
 import { sproutAt } from './story/duo.ts';
+import { prune } from './story/posts.ts';
 import { seize, sheltered, stoke } from './story/forge.ts';
 import { handled } from './story/gifts.ts';
 import { cut, freeze, melt } from './story/ice.ts';
@@ -84,7 +85,7 @@ function harden(c: Ctx, z: Zone, sp: ZoneSpec): void {
 
 function inside(z: Zone, sp: ZoneSpec, m: { x: number; y: number }, body = HURT_R): boolean {
   if (sp.length) {
-    const ex = z.x + Math.cos(z.a) * sp.length, ey = z.y + Math.sin(z.a) * sp.length;
+    const ex = z.x + Math.cos(z.a) * (z.l ?? sp.length), ey = z.y + Math.sin(z.a) * (z.l ?? sp.length);
     return Math.min(segDist2(m.x, m.y, z.x, z.y, ex, ey), segDist2(m.x, m.y - HURT_UP, z.x, z.y, ex, ey)) <= (sp.radius + body) ** 2;
   }
   return (m.x - z.x) ** 2 + (m.y - z.y) ** 2 <= (sp.radius + body * 0.5) ** 2;
@@ -104,6 +105,7 @@ function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
   }
   if (c.s.story?.turn && z.s.startsWith('bolt')) blare(c, z.o, (at) => inside(z, sp, at, 22));
   if (sp.cuts) cut(c, z, sp);
+  if (sp.prunes) prune(c, z, sp);
   if (sp.plants) plantRod(c, z.x, z.y);
   const lit = sp.leaps && c.s.story ? c.s.sums.filter((sm) => sm.e && sm.hp > 0 && sm.e.rise <= 0 && inside(z, sp, sm, spec(SUMMONS, sm.s).radius)) : [];
   if (sp.freezes) freeze(c, z.x, z.y, sp.radius, z.o, true);
@@ -114,9 +116,9 @@ function pulse(c: Ctx, z: Zone, sp: ZoneSpec, damage: number): void {
   if (lit.length) leapOn(c, lit, sp.leaps!, z.o, damage);
   if (damage <= 0) return;
   if (!sp.length) { hurtSurroundings(c, z.x, z.y, sp.radius, damage, z.o, damage >= 10); return; }
-  const n = Math.ceil(sp.length / 24);
+  const n = Math.ceil((z.l ?? sp.length) / 24);
   for (let k = 0; k <= n; k++) {
-    const d = (sp.length * k) / n;
+    const d = ((z.l ?? sp.length) * k) / n;
     hurtSurroundings(c, z.x + Math.cos(z.a) * d, z.y + Math.sin(z.a) * d, sp.radius, damage / 2, z.o, false);
   }
 }

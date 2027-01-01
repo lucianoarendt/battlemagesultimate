@@ -23,6 +23,9 @@ import { smother, stepForge } from './forge.ts';
 import { sink, stepIce } from './ice.ts';
 import { handled, maxHp, restful, spareCasts, rareChance, roomFrag, roomHeal, roomShield } from './gifts.ts';
 import { hush, openTurn, settleRooms, someoneIn, stepSiren } from './siren.ts';
+import { posted, settlePosts, stepPosts } from './posts.ts';
+import { stepDuel } from './duel.ts';
+import { arrive, stepLawn } from './lawn.ts';
 import { inRoom, pressPlates } from './plates.ts';
 
 /** O diretor da dungeon: abre e fecha portas, manda as ondas, entrega magias e relíquias, guarda a volta. */
@@ -56,15 +59,16 @@ const learnOn = (c: Ctx, r: RoomDef, on: NonNullable<RoomDef['learn']>['on']): v
 
 export function stepStory(c: Ctx): void {
   const st = c.s.story!, def = dungeonOf(st);
+  if (st.lawn?.stage === 'duelo') { stepDuel(c); return; }
   if (!stepDuo(c)) { if (!st.over) { st.over = 'morte'; st.save.fell = true; beat(c, 'over', 0); } return; }
   if (c.s.mages.some((m) => m.us) && ++st.spent >= ULT_REST) { for (const m of c.s.mages) { m.us = false; m.ud = 0; } st.spent = 0; }
   if (st.at < 0 && restful(c.s) > 0 && c.s.tick % secs(1) === 0) for (const i of [0, 1] as const) if (c.s.mages[i].hp < maxHp(c.s) / 2) healMage(c, i, restful(c.s));
-  if (st.at < 0) enter(c, st, def); else fight(c, st, def.rooms[st.at]!);
+  if (st.lawn && st.lawn.stage !== 'salas') stepLawn(c); else if (st.at < 0) enter(c, st, def); else fight(c, st, def.rooms[st.at]!);
   stepForge(c);
   stepIce(c);
   stepCurrent(c);
   stepSiren(c);
-  stepPerfume(c); stepSighs(c);
+  stepPerfume(c); stepSighs(c); stepPosts(c);
   setDoors(c.s, def);
   c.map.objects.forEach((o, i) => { if (reach2(c, o.x, o.y) < TOUCH ** 2) touch(c, st, def, i, o.k); else if (o.k === 'altar' && c.s.obj[i]!.v < ALTAR_FULL) c.s.obj[i]!.v = Math.max(0, c.s.obj[i]!.v - 1); });
 }
@@ -79,6 +83,7 @@ function enter(c: Ctx, st: StoryState, def: DungeonDef): void {
   const guard = roomShield(c.s, def.rooms.every((x, i) => !x.waves.length || st.rooms[i] === st.save.rooms[i])); // nenhuma luta vencida desde a queda
   st.at = at; st.rooms[at] = 1; delete st.fell; st.wave = 0; st.wait = secs(0.5); st.spare = spareCasts(c.s); openTurn(c, r);
   if (guard) for (const i of [0, 1] as const) if (!c.s.mages[i].dead) applyStatus(c, i, { k: 'shield', t: 20, v: guard });
+  if (st.lawn && at === def.rooms.length - 1) { arrive(c); return; }
   // Ninguém fica do lado de fora quando a porta fecha.
   if (st.duo) for (const i of [0, 1] as const) { const m = c.s.mages[i], o = i === 0 ? 1 : 0; if (!m.dead && !m.ghost && !inRoom(r, m.x, m.y, 4) && !c.s.mages[o].dead) beside(c, i, o); }
 }
@@ -113,7 +118,7 @@ function fight(c: Ctx, st: StoryState, r: RoomDef): void {
   const at = st.at;
   if (r.keeper && r.keeper !== 'kiss' && !passage(c, r)) return;
   if (r.relic && st.rooms[at] === 1 && !st.given.includes(at) && offer(c, st, at, r.relic)) return;
-  if (!passage(c, r)) return;
+  if (!passage(c, r) || !posted(c, r)) return;
   st.rooms[at] = 2; st.at = -1; st.frag += roomFrag(c.s, r.frag);
   if (roomHeal(c.s)) for (const i of [0, 1] as const) healMage(c, i, roomHeal(c.s));
   c.s.proj = []; c.s.zones = c.s.zones.filter((z) => z.o >= 0 && z.o < 2);
@@ -159,7 +164,7 @@ function half(c: Ctx, r: RoomDef): void {
 function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { x: number; y: number }[] {
   const m = c.s.mages[c.s.story!.lead], line = (x: number, y: number): { x: number; y: number }[] => [-1, 0, 1].map((i) => ({ x: q(x + i * SOUL_GAP), y: q(y) }));
   const reach = (p: { x: number; y: number }): boolean => { const d = Math.hypot(p.x - m.x, p.y - m.y) || 1; return !walled(c.s, c.map, m.x, m.y, (p.x - m.x) / d, (p.y - m.y) / d, d); };
-  const free = (p: { x: number; y: number }): boolean => reach(p) && inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><~fquwe'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
+  const free = (p: { x: number; y: number }): boolean => reach(p) && inRoom(r, p.x, p.y, 28) && !hitSolid(c.map, p.x, p.y, 16) && !'^-L><~fquweI'.includes(c.map.grid[Math.floor(p.y / TILE)]![Math.floor(p.x / TILE)]!)
     && c.map.objects.every((o, i) => (!SOLID_OBJ[o.k] && o.k !== 'mushroom') || c.s.obj[i]!.hp <= 0 || dist2(o.x, o.y, p.x, p.y) > 34 ** 2);
   for (const dy of [-92, -112, 92, -72, 112, 150, -150, 190, -190]) for (const dx of [0, 40, -40, 80, -80, 120, -120]) { const at = line(m.x + dx, m.y + dy); if (at.every(free)) return at; }
   return line((col + 0.5) * TILE, (row + 0.5) * TILE);
@@ -167,7 +172,7 @@ function audience(c: Ctx, r: RoomDef, [col, row]: readonly [number, number]): { 
 /** Três relíquias diferentes que ainda não se tem e que servem para o que já se sabe. */
 function offer(c: Ctx, st: StoryState, at: number, { rare = false, at: spot }: NonNullable<RoomDef['relic']>): boolean {
   st.given.push(at);
-  const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (!r.duo || st.duo) && (r.mage && r.mage !== c.s.mages[0].kind ? st.duo && r.mage === c.s.mages[1].kind && r.mage !== dungeonOf(st).escort : r.slot === undefined || st.known.includes(r.slot)));
+  const fits = Object.values(RELICS).filter((r) => !st.relics.includes(r.id) && (!r.duo || st.duo) && (!st.lawn || (!r.duo && (!r.mage || r.mage === c.s.mages[0].kind))) && (r.mage && r.mage !== c.s.mages[0].kind ? st.duo && r.mage === c.s.mages[1].kind && r.mage !== dungeonOf(st).escort : r.slot === undefined || st.known.includes(r.slot)));
   const pool = fits.filter((r) => !!r.rare === rare), out: string[] = [];
   while (out.length < 3 && pool.length) out.push(pool.splice(randInt(c.s, pool.length), 1)[0]!.id);
   if (!rare && out.length && rareChance(c.s) && rand(c.s) < rareChance(c.s)) { const gems = fits.filter((r) => r.rare); if (gems.length) out[out.length - 1] = gems[randInt(c.s, gems.length)]!.id; }
@@ -196,7 +201,7 @@ function listen(c: Ctx, st: StoryState, souls: Soul[]): void {
 function setDoors(s: MatchState, def: DungeonDef): void {
   const st = s.story!, state = (id: string): number => st.rooms[def.rooms.findIndex((r) => r.id === id)] ?? 0;
   for (const d of def.doors) {
-    const shut = (d.after !== undefined && state(d.after) !== 2) || d.seals.some((id) => state(id) === 1);
+    const home = st.lawn?.stage === 'volta' || st.lawn?.stage === 'cais', shut = !home && (!!d.last || (!!d.latch && !st.lawn?.latch) || (d.after !== undefined && state(d.after) !== 2) || d.seals.some((id) => state(id) === 1));
     for (const [c, r] of d.cells) { const i = doorAt(s, c, r); s.obj[i]!.hp = shut ? 1 : 0; }
   }
 }
@@ -218,7 +223,9 @@ function touch(c: Ctx, st: StoryState, def: DungeonDef, i: number, k: string): v
     const foe = prey(c, 0, o.x, o.y);
     shootProjectile(c, ALTAR_SOUL, 0, o.x, o.y, foe ? Math.atan2(foe.y - o.y, foe.x - o.x) : 0);
   }
-  if (k === 'letter' && ob.hp > 0) { ob.hp = 0; st.frag += 2; beat(c, 'letter', i); }
+  const paper = k === 'letter' ? def.rooms.find((r) => inRoom(r, o.x, o.y))?.paper : undefined;
+  if (paper === 'ordem' && ob.hp > 0) { ob.hp = 0; beat(c, 'order'); }
+  if (k === 'letter' && ob.hp > 0 && !paper) { ob.hp = 0; st.frag += 2; beat(c, 'letter', i); }
   if (k === 'fire' && st.at < 0 && (ob.v === 0 || st.save.frag !== st.frag)) {
     const fresh = ob.v === 0; ob.v = 1;
     if (fresh) for (const i of [0, 1] as const) { healMage(c, i, maxHp(c.s)); c.s.mages[i].mana = 200; } // cada fogueira cura uma vez só; depois, apenas guarda
@@ -243,6 +250,6 @@ export function setTheStage(s: MatchState): void {
     if (st.save.gone.includes(i)) { ob.hp = 0; ob.t = Number.MAX_SAFE_INTEGER; if (o.k === 'sprout') span({ s, map }, i); }
     if (st.save.lit.includes(i)) ob.v = o.k === 'altar' ? ALTAR_FULL : 1;
   });
-  settleRooms({ s, map, ev: [] });
+  settleRooms({ s, map, ev: [] }); settlePosts({ s, map });
   setDoors(s, dungeonOf(st));
 }
