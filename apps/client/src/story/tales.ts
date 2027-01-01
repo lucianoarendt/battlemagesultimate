@@ -11,7 +11,11 @@ import { FAIR, PARQUE, TOWN } from './parque-fim.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
 /** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. `sirene` e `cartao`: a primeira volta do dia e o escritório, no Relógio. `portao`, `fervura` e `abraco`: o balcão, o caldeirão das cartas e o último gesto do Ursão, no Parque. */
-export const MOMENTS = ['abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'assinada', 'chefe', 'metade', 'oitavo', 'abraco', 'fim'] as const;
+export const MOMENTS = [
+  'abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'assinada',
+  // O Gramado: as seis despedidas, a estufa e o trinco vêm antes do chefe; a recusa, o duelo e o fim, depois.
+  'roberson', 'ignara', 'nivea_fala', 'nivea', 'voltaire_fala', 'voltaire', 'crona_fala', 'crona', 'amora_fala', 'amora', 'estufa', 'ordem', 'entrada',
+  'chefe', 'metade', 'oitavo', 'abraco', 'recusa', 'mascara', 'mais', 'banco', 'banco_dele', 'nome', 'fim'] as const;
 export type Moment = (typeof MOMENTS)[number];
 /** Uma fala dita durante o jogo, sem pausar. */
 export type Said = readonly [who: Voice, text: string];

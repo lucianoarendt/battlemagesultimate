@@ -141,6 +141,7 @@ export type StoryBeat = 'wisp' | 'room' | 'wave' | 'clear' | 'learn' | 'offer' |
   | 'siren' | 'blinkers' | 'stamp' | 'unstamp' | 'stolen' | 'lever' | 'wound' | 'spring' | 'rebuild' | 'fallen' | 'held' | 'gear' | 'rewound' | 'present' | 'exit'
   | 'flask' | 'sour' | 'vial' | 'kiss' | 'rebuff' | 'valve' | 'keeper' | 'serious' | 'choke' | 'opened' | 'whistle' | 'pipes' | 'flash' | 'pose'
   | 'squeeze' | 'tied' | 'untied' | 'crush' | 'bend' | 'chase' | 'caught' | 'lull' | 'embrace'
+  | 'way' | 'post' | 'mate' | 'locked' | 'unlocked' | 'order' | 'latch' | 'meet' | 'socket' | 'lend' | 'vent' | 'take' | 'part' | 'refuse' | 'duel' | 'score' | 'mask' | 'fifth' | 'stay' | 'walk' | 'quay'
   | 'shock' | 'arc' | 'relay' | 'urn' | 'lift' | 'swallow' | 'overfill' | 'overload' | 'blackout' | 'eighth' | 'link' | 'hum';
 /** Um por objeto do mapa, na mesma ordem. hp 0 = ausente até o tick `t`. `v` depende do tipo. */
 export interface ObjState { hp: number; t: number; v: number }
