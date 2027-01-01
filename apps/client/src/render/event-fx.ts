@@ -118,6 +118,11 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
       if (FOES[e.s]?.boss) { play(e.a === 'urra' ? 'growl' : 'chain', e.x); if (e.a === 'urra') { ps.ring(e.x, e.y - 90, 20, 190, '#ffffff', 0.6, 4, false); cam.shake(0.45); } } else if (e.s === 'saqueador' && e.a === 'tiro') play('fuse', e.x); break;
     case 'story': {
       const m = s.mages[s.story!.lead], o = map.objects[e.v];
+      if (e.e === 'wisp') {
+        const w = s.story!.wisp ?? m, c = ['#ffffff', '#c4e4ff', '#6fb7ff'];
+        if (e.v === 1) { play('rune', m.x); ps.ring(m.x, m.y - 16, 44, 12, '#c4e4ff', 0.45, 4, false); ps.ring(m.x, m.y, 8, 60, '#6fb7ff', 0.5, 4); for (let n = 0; n < 8; n++) { const k = n / 7; ps.burst(w.x + (m.x - w.x) * k, w.y - 20 + (m.y - w.y) * k, { n: 3, c, speed: 14, up: 24, life: 0.6, glow: true, z: 6 }); } flash(m.x, m.y - 14, 130, '#6fb7ff', 0.4); }
+        else { play('memory', w.x); ps.burst(w.x, w.y - 18, { n: 26, c, speed: 50, up: 70, life: 0.8, glow: true, z: 8 }); flash(w.x, w.y - 18, 110, '#6fb7ff', 0.4); }
+      }
       if (e.e === 'altar' && o) { play('altar', o.x); ps.ring(o.x, o.y, 10, 120, '#6fffd0', 0.8, 5); ps.burst(o.x, o.y, { n: 40, c: ['#e6fff6', '#8cf0cf', '#3fbf9a'], speed: 30, up: 150, life: 1.1, glow: true, spread: 24, z: 2 }); flash(o.x, o.y, 180, '#6fffd0', 0.6); cam.shake(0.3); }
       if (e.e === 'fire' && o) { play('fire', o.x); sfx('altar'); ps.ring(o.x, o.y, 10, 130, '#6fb7ff', 0.9, 5); ps.burst(o.x, o.y, { n: 60, c: ['#ffffff', '#c4e4ff', '#6fb7ff', '#2f78d8'], speed: 50, up: 190, life: 1.3, glow: true, spread: 14, z: 6 }); flash(o.x, o.y, 260, '#5aa0ff', 0.7); }
       if (e.e === 'letter' && o) { play('love', o.x); ps.burst(o.x, o.y, { n: 24, c: ['#ffffff', '#ffd0e2', '#ff7aa8'], speed: 40, up: 90, life: 0.9, glow: true, z: 6 }); }

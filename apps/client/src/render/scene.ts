@@ -9,7 +9,7 @@ import { Camera } from './camera.ts';
 import { Strain } from '../pace.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
 import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash, swims } from './foe-view.ts';
-import { drawSoul, drawSoulRing } from './soul-view.ts';
+import { drawSoul, drawSoulRing, drawWisp } from './soul-view.ts';
 import { drawArcs, drawCountdown, drawCurrent, drawSearch, levelBeside } from './current-view.ts';
 import { CLOCK_EXTRAS, clockFutures, clockGround, clockMarks, clockObject, clockSolid, drawEcho, isClock } from './clock-view.ts';
 import { isPark, parkGround, parkMarks, parkObject, parkSolid } from './park-view.ts';
@@ -218,7 +218,7 @@ export class Scene {
   /** Ponta do cajado do dono, se o tiro nasceu junto dele (e não de um cogumelo, espelho ou miragem). */
   private muzzle(s: RenderState['s'], owner: number, x: number, y: number): [number, number] | null {
     const m = s.mages[owner as 0 | 1] as Mage | undefined;
-    if (!m) return null;
+    if (!m || (owner === 1 && s.story?.wisp)) return null; // a fagulha sai da própria Vela
     let at: { x: number; y: number } | null = null, f: Facing | null = null, near = 44; // a dona ou a cópia dela que estiver mais perto de onde o tiro nasceu
     if (!m.ghost) { near = Math.hypot(m.x - x, m.y - y); at = m; f = this.face[owner as 0 | 1]; }
     for (const sm of doublesOf(s, owner)) { const d = Math.hypot(sm.x - x, sm.y - y); if (d < near) { near = d; at = sm; f = this.pose(s, sm).face; } }
@@ -517,6 +517,7 @@ export class Scene {
     // A bordo: quem não navega vai de pé na popa, atrás do barqueiro.
     if (s.story?.duo && !s.story.away) s.mages.forEach((m, i) => { const pilot = s.mages[i === 0 ? 1 : 0]; if (m.ghost && !m.dead) list.push({ y: pilot.y - 1, draw: () => { const f = this.face[i as 0 | 1] ?? facing(m.aim); drawMage(g, assets, m.kind, chooseShot(s, i as 0 | 1, m, time, f, STILL), pilot.x - (Math.cos((pilot.aim / 512) * Math.PI) < 0 ? -15 : 15), pilot.y - 9); } }); });
     s.mages.forEach((m, i) => { if (!m.ghost) list.push({ y: m.y, draw: () => this.drawOneMage(g, rs, i as 0 | 1) }); });
+    const wisp = s.story?.wisp; if (wisp) { light.add(wisp.x, wisp.y - 34, 120 + Math.sin(this.clock * 11) * 6, '#6fb7ff', 0.9); list.push({ y: wisp.y + 1, draw: () => drawWisp(g, assets, wisp, this.clock) }); }
     const shots: (Drawable & { o: number })[] = this.shots = [], den = assets.giant('roberson');
     if (den) for (const f of this.fading) list.push({ y: f.y + 6, draw: () => drawFading(g, den, f) });
     for (const p of s.proj) {

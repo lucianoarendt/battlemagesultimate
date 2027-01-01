@@ -52,7 +52,22 @@ function soul(l: Img, who: Who, pose: number, f: number): void {
   for (const s of [-1, 1]) piece(l, (q) => { const ex = s * 11 + bow * 0.5, tx = s * 6.5 + bow * 0.3; q.limb(s * 5.5, sh + 2, ex, sh - 4, 2.4, 1.9, SOUL); q.limb(ex, sh - 4, tx, py, 1.9, 1.4, SOUL); q.ball(tx, py, 1.9, 1.7, SOUL, 0.3); }, EDGE);
 }
 const souls = (who: Who): PropSprite => ({ ax: 22, ay: 60, frames: Array.from({ length: POSES * BREATH }, (_, i) => { const l = new Img(44, 72).at(22, 60); l.dith = 0; soul(l, who, Math.floor(i / BREATH), i % BREATH); return l; }) });
-export const SOUL_PROPS: Record<string, PropSprite> = { alma_dama: souls('dama'), alma_cavaleiro: souls('cavaleiro'), alma_monge: souls('monge') };
+/** A Vela, que velou o rei: uma caveirinha com o toco de vela ainda aceso na cabeça. Quatro quadros flutuando e dois soprando. */
+const WAX = ramp('#5f6f9c', '#93a6cf', '#c9d6ee', '#eef4ff', '#ffffff');
+function vela(l: Img, f: number): void {
+  const blow = f >= 4, ph = ((f % 4) / 4) * TAU, y = -17 + Math.sin(ph) * 1.2, flick = Math.sin(ph * 2 + 1) * 1.3, top = y - 8;
+  // A fumaça em que ela termina.
+  piece(l, (q) => { for (const [i, w] of [[-1, 2.2], [1, 2.2], [0, 3.4]] as const) q.lock(i * 3.4, y + 7, i * 4 - 1 + Math.sin(ph + i) * 2, y + 12, i * 2 - 2 + Math.sin(ph + i * 1.6) * 3, y + 18 - Math.abs(i) * 3, w, DIM, 0); }, EDGE);
+  piece(l, (q) => { q.ball(0, y, 9.4, 8.6, SOUL, 0.16); q.poly([[-3.8, y + 6], [5.4, y + 6], [4.6, y + (blow ? 12.4 : 10.6)], [-2.8, y + (blow ? 12.4 : 10.6)]], SOUL[3]!); }, EDGE);
+  for (const dx of [-3, 4.6]) { l.disc(dx, y + 1.4, 2.7, EDGE); l.disc(dx + 0.6, y + 1.2, 1, SOUL[4]!); }
+  if (blow) l.disc(1, y + 9, 1.9, EDGE); else for (const dx of [-1, 1, 3]) for (const k of [8, 9]) l.disc(dx, y + k, 0.5, EDGE);
+  // O toco, com a cera escorrida só até o alto da testa.
+  piece(l, (q) => { q.poly([[-4.4, top + 2], [-3, top - 7], [3, top - 7], [4.4, top + 2]], (x) => WAX[Math.max(0, Math.min(4, Math.round(2.6 - x / 1.8)))]!); q.limb(-4, top + 1, -5, top + 2.6, 1.6, 1.2, WAX); q.limb(3.6, top + 1, 4.4, top + 3, 1.5, 1.1, WAX); }, EDGE);
+  piece(l, (q) => { q.lock(0, top - 7, blow ? 4 : flick * 0.6, top - 12, blow ? 9 : flick, top - (blow ? 14 : 18), blow ? 2.8 : 3.4, SOUL, 0.4); }, EDGE);
+  l.disc(0, top - 9, 1.5, SOUL[4]!);
+}
+const VELA: PropSprite = { ax: 18, ay: 48, frames: Array.from({ length: 6 }, (_, i) => { const l = new Img(36, 54).at(18, 48); l.dith = 0; vela(l, i); return l; }) };
+export const SOUL_PROPS: Record<string, PropSprite> = { vela: VELA,  alma_dama: souls('dama'), alma_cavaleiro: souls('cavaleiro'), alma_monge: souls('monge') };
 
 const BONE = ramp('#6a5a4a', '#a8977a', '#dfd2ae', '#fff8e2'), GOLD = ramp('#5a3a10', '#9c6a1c', '#d9a23a', '#ffe08a', '#fff6cf'), BLOOD = ramp('#3d0714', '#7d1023', '#c5203a', '#ff5a6a', '#ffc0c0'), CLOTH = ramp('#170e24', '#2e1c47', '#51327a', '#7d57ad', '#b493dc');
 const ORB = ramp('#123a7a', '#2f78d8', '#6fb7ff', '#c4e4ff', '#ffffff'), GREEN = ramp('#0d3b33', '#1f7a66', '#45c9a0', '#a8ffe0', '#ffffff'), IRON = ramp('#1b1c26', '#373a49', '#5c6072', '#8d92a6', '#c6cbdb'), WOOD = ramp('#24140b', '#472a16', '#6e4526', '#99683a'), FIRE = ramp('#7a2417', '#e8622c', '#ffb04a', '#fff0b0');

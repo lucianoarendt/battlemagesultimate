@@ -107,6 +107,8 @@ Fábricas cercam a colina, a Companhia Caldeira caça magos para queimar, e o Ne
 
 **O Parque Encantado:** a Companhia engarrafou o amor e o vende num parque onde todos sorriem. O Necromante chega sozinho, e quem respira o perfume dos frascos sorri, bate em quem estiver ao lado e fica amargo quando a névoa passa. Salva a Amora, o Beijo dela abre as portas de quem parou de sorrir. No fim, o Ursão aperta a arena com os próprios braços, e a luta não termina com um golpe.
 
+**Em dupla:** no mesmo computador, com um segundo controle, ou online. No mapa da história, escolha um capítulo, clique em **Jogar em dupla online** e mande o link. Seu amigo joga com o outro mago, mesmo sem ter começado a história, e o capítulo vencido vale para os dois. Se um cair, a IA assume o mago dele até ele voltar. Onde só há um mago em campo, que é a Cripta inteira e a Floresta e o Parque até o resgate, a segunda pessoa é a **Vela**, a alma que velou o Necromante por mil anos. Ela voa, nada a acerta, solta fagulhas fracas e, de perto, amortece um golpe de tempos em tempos.
+
 Os fragmentos de alma compram melhorias que valem só na história. Elas são livros do Santuário, uma biblioteca em que se anda com o Necromante. Cada capítulo vencido abre mais uma estante, e em cada viagem cabem três livros das estantes.
 
 ![A chegada à Cripta](docs/capturas/historia/abertura.jpg)
@@ -200,7 +202,8 @@ Para publicar uma cópia sua, na sua conta: `npx wrangler login` e depois `npm r
 - O online foi testado com navegadores no mesmo computador, inclusive contra o servidor publicado: do Brasil, a resposta levou uns 130 ms. Falta testar entre duas internets.
 - O toque, a tela cheia e o jogo sem internet foram testados num celular emulado, não num aparelho de verdade. Os testes com navegador rodaram no Edge, no Windows; no Firefox, só uma conferência curta do controle simulado.
 - Nenhum controle de verdade foi testado ainda. A ajuda de mira foi medida entre bots (`npx tsx tools/assist.ts`), com erros de mão supostos.
-- Se o servidor reiniciar no meio da luta, os dois voltam para a sala.
+- Se o servidor reiniciar no meio da luta, os dois voltam para a sala. Na história, a sala guarda a última fogueira.
+- A história em dupla online foi testada com navegadores no mesmo computador, com 70 ms de atraso simulado em cada sentido. Falta testar entre duas internets e no servidor publicado.
 - Quem tem o código entra na sala. Não há contas, placar nem ranking.
 - Cada endereço de internet abre até 20 salas por minuto. Isso segura abuso simples, não um ataque distribuído.
 

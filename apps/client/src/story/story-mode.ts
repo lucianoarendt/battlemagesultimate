@@ -1,7 +1,8 @@
-import { TILE, CHAPTERS, type DungeonId, MAGES, MAPS, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
+import { TILE, CHAPTERS, type DungeonId, MAGES, MAPS, type MageId, RELICS, type SimEvent, type StorySave, TICK_RATE, type StoryBeat, dungeonMap, dungeonOf, maxHp } from '@bm/sim';
 import { playMusic } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
-import type { InputSource } from '../game/session.ts';
+import { OnlineStorySession } from '../game/online-story.ts';
+import type { InputSource, StoryPlay } from '../game/session.ts';
 import { StorySession } from '../game/story-session.ts';
 import type { UiAct } from '../input/pads.ts';
 import type { Assets } from '../render/assets.ts';
@@ -13,7 +14,7 @@ import { h } from '../ui/dom.ts';
 import { shelfPanel } from '../ui/estante.ts';
 import { type Ticking, waiting } from '../ui/menus.ts';
 import { HALL_SHEETS, Santuario } from '../ui/santuario.ts';
-import { StoryHud } from '../ui/story-hud.ts';
+import { ELAS, StoryHud } from '../ui/story-hud.ts';
 import { chapterEnd, fallen, letterPanel } from '../ui/story-screens.ts';
 import { PLAN, packed, progress, saveProgress } from './progress.ts';
 import { MOMENTS, type Moment, type Said, TALES, type Tale, openingSheets, sheetsFor } from './tales.ts';
@@ -23,24 +24,35 @@ export interface Host {
   readonly assets: Assets; readonly solo: InputSource;
   /** Troca a tela inteira. */ show(el: HTMLElement, moving?: Ticking): void;
   /** Põe uma janela por cima da luta parada. */ over(el: HTMLElement): void;
-  arena(s: StorySession, hud: StoryHud): void;
-  /** Há dois magos em campo: vale a troca, e uma segunda pessoa pode entrar. */ crew(on: boolean): void;
+  arena(s: StoryPlay, hud: StoryHud): void;
+  /** Na dungeon, uma segunda pessoa pode entrar. */ crew(on: boolean): void;
   /** O botão de trocar de mago. */ swapLabel(): string | Node;
   /** Liga ou desliga os comandos de luta. */ control(on: boolean): void;
-  /** O nome do botão de cada magia no aparelho em uso. */ labels(): (string | Node)[];
+  /** O nome do botão de cada magia no aparelho em uso, por quem conduz o herói ou pela segunda pessoa. */ labels(seat?: 0 | 1): (string | Node)[];
   /** Como se anda, mira e ataca no aparelho em uso. */ basics(): (string | Node)[];
   /** A pessoa anda com o mago fora da luta: confirmar e voltar vão para `act`. */ roam(act: (a: UiAct) => void): void;
   /** Para onde ela empurra. */ stroll(): [number, number];
   /** O botão de confirmar no aparelho em uso. */ okLabel(): string | Node;
+  /** Abre uma sala para jogar este capítulo com um amigo. */ online(dungeon: DungeonId): void;
   leave(): void; menu(): void; pause(): void;
 }
+/** A sala de quem joga em dupla pela rede. */
+export interface Pair { /** Dono da sala: a fogueira é guardada no navegador dele. */ owner: boolean; /** Tentar de novo. */ again(): void; /** Voltar à sala. */ room(): void; /** Sair dela. */ quit(): void }
 
 /** O que cada guarda lembra quando o Beijo pega, na ordem das portas. */
 const HOMEWARD = ['A minha mãe está sozinha desde domingo. Pode passar, que eu vou para casa.', 'Eu tenho um irmão! Como é que eu fui esquecer de sentir falta dele?', 'Deixei o meu cachorro no balcão. Ele veio comigo até a porta, abanando o rabo.'] as const;
+const NAMED = (id: MageId): string => `${ELAS.has(id) ? 'a' : 'o'} ${MAGES[id].name}`;
 /** Conduz a história: mapa, cenas, tentativas na dungeon e o que cada acontecimento mostra na tela. */
 export class StoryMode {
   private readonly host: Host;
-  private session: StorySession | null = null;
+  private session: StoryPlay | null = null;
+  private pair: Pair | null = null;
+  /** Quem joga junto pela rede, e a tentativa em curso. */
+  private mate: string | null = null; private run = 0;
+  /** A última tentativa cujo fim já apareceu aqui. */ private closed = 0;
+  /** Já se explicou a Vela nesta tentativa. */ private guided = false;
+  /** O que o aviso da dupla diz agora, e há quanto tempo o jogo espera a outra pessoa. */
+  private told: string | null = null; private waited = 0;
   private hud: StoryHud | null = null;
   private cine: Cine | null = null;
   private panel: HTMLElement | null = null;
@@ -61,13 +73,55 @@ export class StoryMode {
   get watching(): boolean { return !!this.cine; }
   press(): void { this.cine?.press(); }
   /** Sai de tudo. Chamado sempre que outra parte do jogo assume a tela. */
-  stop(): void { this.ticket++; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.hall = null; this.queue = []; }
+  stop(): void { this.ticket++; this.pair = null; this.run = 0; this.mate = null; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.hall = null; this.queue = []; }
   /** A pessoa trocou de aparelho. */
   relabel(): void { this.hall?.relabel(); }
 
+  // ---- em dupla, pela rede
+  /** Numa sala online: a partida acabou aqui e a pessoa ainda está vendo o fim. A sala espera. */
+  get settling(): boolean { return !!this.pair && (!this.session || !!this.session.state.story!.over); }
+  /** Quem está na sala com esta pessoa, ou ninguém. */
+  crewmate(name: string | null): void {
+    if (name === this.mate) return; const was = this.mate; this.mate = name; if (!this.hud || !this.pair) return;
+    this.hud.mate = name ?? 'Seu amigo'; this.hud.announce(name ? `${name} entrou` : `${was} saiu`, 'lugar', 1800);
+  }
+  /** A sala começou uma tentativa, recomeçou da fogueira ou devolveu à dungeon quem tinha caído da rede. */
+  async quest(s: OnlineStorySession, dungeon: DungeonId, mate: string | null, pair: Pair): Promise<void> {
+    // Voltou depois do fim: só o vê quem jogava e caiu antes dele. Para os outros, vale a sala.
+    if (s.late && (s.run !== this.run || s.run === this.closed)) return;
+    const back = s.run === this.run, again = !!this.pair && !!this.hud && this.dungeon === dungeon, was = { banked: this.banked, earned: this.earned, falls: this.falls, spent: this.spent };
+    this.stop(); this.pair = pair; this.mate = mate; this.dungeon = dungeon; this.run = s.run;
+    if (!again && !await this.fetch()) return;
+    const { ticket } = this; while (!s.authoritative) { await new Promise((r) => setTimeout(r, 30)); if (ticket !== this.ticket) return; }
+    if (!again) void this.host.assets.ready(this.tale.later);
+    const { tick, story } = s.state, start = s.fresh && tick === 0;
+    Object.assign(this, again ? was : { earned: 0, falls: 0, spent: 0 }); if (!back) this.banked = story!.frag;
+    if (start && pair.owner) this.forget();
+    this.begin(s);
+    if (start && !again) this.play('abertura', () => this.play('portao', () => this.hold(false))); else this.hold(false);
+    if (this.dungeon === 'cripta' && s.fresh && !s.helper) this.hint(12, ...this.host.basics());
+    if (s.late) this.beat('over', story!.over === 'vitoria' ? 1 : 0);
+  }
+  /** O que a pessoa precisa saber de quem joga com ela: por que o jogo parou, ou por que ela ainda não joga. */
+  private tell(dt: number): void {
+    const s = this.session; if (!(s instanceof OnlineStorySession) || !this.hud || s.offline) { this.told = null; return; }
+    const st = s.state.story!, waits = s.paused && !s.away && !st.over; this.waited = waits ? this.waited + dt : 0; this.hud.watching = s.watching;
+    const now = this.waited > 0.7 ? `Esperando ${this.mate ?? 'a sala'}…` : !s.watching || this.busy || st.over ? null : 'Só um mago luta nesta parte. Você volta logo.';
+    if (now !== this.told) { this.told = now; this.hud.notice(now); }
+  }
+  /** Na primeira vez em que alguém pega a Vela nesta tentativa, conta o que ela faz. */
+  private guide(): void {
+    const s = this.session, { hud } = this; if (!s || !hud) return; hud.helper = s.helper;
+    const st = s.state.story!, on = !!st.wisp && (s.helper || !this.pair); if (!on || this.guided || this.busy) return; this.guided = true;
+    const [spark, guard] = this.host.labels(s.helper ? 0 : 1), key = (l: string | Node | undefined): Node => h('kbd', {}, l ?? ''), { ally } = dungeonOf(st);
+    this.hint(14, s.helper ? 'Você é a Vela: voa, e nada a acerta. ' : 'Jogador 2 é a Vela: voa, e nada a acerta. ', key(spark), ' solta uma fagulha, e ', key(guard), `, perto do Necromante, amortece o golpe que ele levar.${ally ? ` Depois do resgate, é a vez de jogar com ${NAMED(ally)}.` : ''}`);
+  }
+  /** Sair da sala, se houver uma, e seguir sozinho. */
+  private part(then: () => void): void { this.pair?.quit(); this.pair = null; then(); }
+
   map(at?: number): void {
     this.stop(); this.host.leave();
-    const m = new ChapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, scenes: (dungeon) => { this.dungeon = dungeon; void this.reel(); }, hall: () => void this.sanctuary(), replay: () => this.map(), back: () => this.host.menu(), save: (p) => saveProgress(p) }, at);
+    const m = new ChapterMap(this.host.assets, () => progress, { play: (dungeon, fresh) => { this.dungeon = dungeon; void this.enter(fresh); }, online: (dungeon) => this.host.online(dungeon), scenes: (dungeon) => { this.dungeon = dungeon; void this.reel(); }, hall: () => void this.sanctuary(), replay: () => this.map(), back: () => this.host.menu(), save: (p) => saveProgress(p) }, at);
     this.host.show(m.el, m);
   }
   /** A biblioteca. Entra-se pela porta, e dela se volta ao mapa. */
@@ -96,29 +150,36 @@ export class StoryMode {
     const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run;
     this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
     if (run) { this.start(run.save); return; }
-    const old = new Set(MOMENTS.map((id) => this.known(id))); // capítulo do começo: as cenas também
-    saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) });
+    this.forget();
     playMusic(MAPS[dungeonMap(this.dungeon)].music);
     this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => this.play('portao', () => { this.start(); }));
   }
+  /** Capítulo do começo: a fogueira se apaga, e as cenas voltam a tocar. */
+  private forget(): void { const old = new Set(MOMENTS.map((id) => this.known(id))); saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) }); }
   /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
   private async fetch(): Promise<boolean> {
     const { assets } = this.host, ticket = ++this.ticket, { tale } = this;
-    this.host.show(waiting(tale.entering, () => this.map()));
+    this.host.show(waiting(tale.entering, () => this.part(() => this.map())));
     assets.keep([...sheetsFor(this.dungeon), ...BACKDROPS]); // as do capítulo anterior saem da memória
     return await assets.ready(openingSheets(this.dungeon)) && ticket === this.ticket;
   }
 
   private start(save?: StorySave): void {
-    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = '';
-    const seed = Math.floor(Math.random() * 2 ** 31), s = new StorySession({ dungeon: this.dungeon, seed, boons: packed(progress), ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo);
-    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
-    this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(s.state.story!.duo); playMusic(MAPS[s.state.map].music);
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    this.begin(new StorySession({ dungeon: this.dungeon, seed, boons: packed(progress), ...(save ? { save } : {}) }, settings.name.trim() || 'Você', this.host.solo));
     if (this.dungeon === 'cripta' && (!save || !save.lit.length)) this.hint(12, ...this.host.basics());
+  }
+  /** Põe a tentativa na tela. */
+  private begin(s: StoryPlay): void {
+    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = ''; this.told = null; this.waited = 0; this.guided = false;
+    const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
+    if (this.pair) hud.mate = this.mate ?? 'Seu amigo';
+    this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(true); playMusic(MAPS[s.state.map].music);
   }
 
   tick(dt: number): void {
-    this.cine?.tick(dt);
+    this.cine?.tick(dt); this.tell(dt); this.guide();
+    const s = this.session; if (s instanceof OnlineStorySession && s.asked) s.hold(this.busy || s.away);
     if (this.busy || this.session?.paused) return;
     for (const q of this.queue) q.t -= dt;
     const due = this.queue.filter((q) => q.t <= 0); this.queue = this.queue.filter((q) => q.t > 0);
@@ -160,7 +221,7 @@ export class StoryMode {
     };
     this.hint(600, ...tips[step]!); if (step === 'chame') this.hud?.glow(1); if (step === 'bolha') this.hud?.glow(2);
   }
-  private hold(on: boolean): void { if (this.session) this.session.paused = on; this.host.control(!on); }
+  private hold(on: boolean): void { this.session?.hold(on); this.host.control(!on); }
 
   private known(id: Moment): string { return this.tale.cut + (this.dungeon === 'cripta' && id === 'metade' ? 'memoria' : id === 'abraco' ? 'gesto' : id); }
   /** Toca uma cena com o jogo parado e segue dali. */
@@ -218,31 +279,32 @@ export class StoryMode {
     if (b === 'lull') this.hint(60, 'O motor apagou, mas os braços dele continuam abertos. Entre no abraço.');
     if (b === 'embrace') this.hint(0.01);
     if (b === 'turn') hud.announce(v === 1 ? 'Um deles voltou para você' : `${v} voltaram para você`, 'lugar', 1600);
-    if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, `${tale.rescue} `, h('kbd', {}, this.host.swapLabel()), ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
+    if (b === 'rescue') this.play('resgate', () => { this.hold(false); this.host.crew(true); this.later(0.6, () => this.hint(12, `${tale.rescue} `, h('kbd', {}, this.host.swapLabel()), this.pair ? ' troca de mago.' : ' troca de mago. Tem outro controle? Aperte um botão nele para jogar em dupla.')); });
     if (b === 'down') hud.announce(`${MAGES[s.state.mages[v as 0 | 1].kind].name} caiu`, 'bad', 1500);
     if (b === 'bridge') { sfx('roots'); hud.announce(tale.bridge, 'lugar', 1700); }
     if (b === 'form') this.once('chefe', () => hud.announce(tale.boss.name, 'bad', 1800));
     if (b === 'blaze') { this.hint(0.01); hud.announce('A Ignara reacendeu!', 'memoria', 2200); }
     if (b === 'winter') { this.hint(0.01); hud.announce('O inverno voltou', 'memoria', 2200); }
     if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
-    if (b === 'over') { this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.triumph(); else { this.falls++; this.later(1.7, () => this.fell()); } }
+    if (b === 'over') { this.closed = this.run; this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.triumph(); else { this.falls++; this.later(1.7, () => this.fell()); } }
   }
   /** Id da sala em que o herói está, mesmo das que não têm luta. */
   private roomHere(): string { const s = this.session!.state, m = s.mages[s.story!.lead], x = m.x / TILE, y = m.y / TILE; return dungeonOf(s.story!).rooms.find(({ rect: [a, b, w, h] }) => x >= a && y >= b && x < a + w && y < b + h)?.id ?? ''; }
   private remember(slot: number): void {
-    const a = MAGES[this.session!.state.mages[0].kind].abilities[slot]!, key = this.host.labels()[slot];
+    const hero = this.session!.state.mages[0].kind, a = MAGES[hero].abilities[slot]!, key = this.host.labels()[slot];
+    if (this.pair && (this.session!.lead !== 0 || this.session!.helper)) { sfx('memory'); this.hud!.announce(`${MAGES[hero].name} se lembrou: ${a.name}`, 'memoria', 2600); return; } // a magia é de quem conduz o herói
     sfx('memory'); this.hud!.glow(slot); this.hud!.announce(`Você se lembrou: ${a.name}`, 'memoria', 2600);
     this.later(0.6, () => this.hint(10, h('kbd', {}, key ?? ''), ` ${slot === 3 ? `${a.desc} Atravessa o abismo: aponte para o outro lado.` : a.desc}`));
   }
   /** O que a fogueira guarda também vai para o navegador. Fragmento guardado não se perde. */
-  private bank(save: StorySave): void { const more = Math.max(0, save.frag - this.banked); this.banked = Math.max(this.banked, save.frag); this.earned += more; saveProgress({ frag: progress.frag + more, run: { plan: PLAN, dungeon: this.dungeon, save: structuredClone(save) } }); }
+  private bank(save: StorySave): void { const more = Math.max(0, save.frag - this.banked); this.banked = Math.max(this.banked, save.frag); this.earned += more; saveProgress({ frag: progress.frag + more, ...(this.pair && !this.pair.owner ? {} : { run: { plan: PLAN, dungeon: this.dungeon, save: structuredClone(save) } }) }); }
 
   private fell(): void {
     const s = this.session; if (!s) return;
     const st = s.state.story!, room = st.at >= 0 ? dungeonOf(st).rooms[st.at]!.name : dungeonOf(st).name;
     const more = Math.max(0, st.frag - this.banked); // o que se juntou fica, para a próxima tentativa sair mais forte
     this.earned += more; if (more) saveProgress({ frag: progress.frag + more });
-    this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => this.start(st.save), hall: () => void this.sanctuary(), map: () => this.map() }));
+    this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => { if (this.pair) this.pair.again(); else this.start(st.save); }, hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()) }));
   }
   /** A vitória respira antes do fim. No Parque, a cena do abraço só toca depois que alguém entra nele, no clarão do toque. */
   private triumph(): void {
@@ -252,12 +314,12 @@ export class StoryMode {
   private win(): void {
     const s = this.session; if (!s) return;
     const st = s.state.story!, def = dungeonOf(st), first = !progress.done.includes(def.chapter), more = Math.max(0, st.frag - this.banked), frag = this.earned + more;
-    saveProgress({ frag: progress.frag + more, done: [...new Set([...progress.done, def.chapter])], run: null });
+    saveProgress({ frag: progress.frag + more, done: [...new Set([...progress.done, def.chapter])], ...(this.pair && !this.pair.owner ? {} : { run: null }) });
     this.play('fim', () => {
       const next = CHAPTERS.find((c) => c.n === def.chapter + 1);
-      this.host.leave(); playMusic(0);
-      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { hall: () => void this.sanctuary(), map: () => this.map(), menu: () => this.host.menu() });
-      this.stop(); this.host.show(end.el, end); sfx('win');
+      const { pair } = this; this.host.leave(); playMusic(0);
+      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()), menu: () => this.part(() => this.host.menu()), ...(pair ? { room: () => pair.room() } : {}) });
+      this.stop(); this.pair = pair; this.host.show(end.el, end); sfx('win');
     });
   }
 }

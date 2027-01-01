@@ -1,4 +1,4 @@
-import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, canSwap, clamp, cooldownScale, BLINK, dialAt, dungeonOf, maxHp, secs, swapSlot, ultReady } from '@bm/sim';
+import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, canSwap, clamp, cooldownScale, BLINK, dialAt, dungeonOf, maxHp, secs, swapSlot, ultReady, WISP, WISP_KIT, wispNear } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
 import type { Tale } from '../story/tales.ts';
@@ -6,7 +6,7 @@ import { CutIns } from './cutin.ts';
 import { h } from './dom.ts';
 import { type Voice, voiceColor, voiceMark } from './voices.ts';
 import { relicIcon } from './relic-icon.ts';
-import { abilityIcon, bust } from './portrait.ts';
+import { abilityIcon, bust, wispBust, wispIcon } from './portrait.ts';
 
 function bind(apply: (v: string) => void): (v: string | number) => void { let old: string | null = null; return (v) => { const s = String(v); if (s !== old) { old = s; apply(s); } }; }
 
@@ -33,12 +33,17 @@ function seatOf(assets: Assets, kind: MageId, swap: HTMLElement | null): Seat {
 }
 
 /** Quem pede "sozinha" quando a IA conduz. */
-const ELAS: ReadonlySet<MageId> = new Set<MageId>(['ignara', 'nivea', 'cronos', 'amora']);
+export const ELAS: ReadonlySet<MageId> = new Set<MageId>(['ignara', 'nivea', 'cronos', 'amora']);
 
 /** O placar da história: um ou dois magos, a vida do chefe no alto, relíquias e o que ainda falta lembrar. */
 export class StoryHud {
   readonly el: HTMLElement;
   hushed = false;
+  /** Quem joga junto pela rede, e se esta pessoa por enquanto só assiste. */
+  mate: string | null = null; watching = false;
+  /** Esta pessoa conduz a Vela. */ helper = false;
+  private readonly wisp: { side: HTMLElement; bar: HTMLElement; caps: HTMLElement[]; on: Set; note: Set; place: Set; owner: Set; slots: { cd: Set; left: Set; cls: Set }[] };
+  private readonly keys: (readonly (string | Node)[])[] = [[], []];
   private readonly cutins: CutIns;
   private readonly say = h('div', { class: 'announce', 'aria-live': 'polite' });
   private readonly note = h('div', { class: 'note', role: 'status' });
@@ -62,19 +67,34 @@ export class StoryHud {
     const room = h('strong'), left = h('span'), frag = h('b'), relics = h('div', { class: 'reliquias' });
     this.kinds = [s.mages[0].kind, s.mages[1].kind]; this.seats = [seatOf(assets, s.mages[0].kind, this.swaps[0]), seatOf(assets, s.mages[1].kind, this.swaps[1])];
     const bfill = h('i', { class: 'fill' }), btrail = h('i', { class: 'trail' }), bname = h('strong'), btitle = h('span'), letters = h('div', { class: 'apertos', hidden: true, role: 'img', 'aria-label': 'Cartas no peito do Ursão' }, ...Array.from({ length: 4 }, () => h('i'))), boss = h('div', { class: 'chefe', hidden: true }, bname, h('div', { class: 'bar hp' }, btrail, bfill, h('i', { class: 'meio' })), btitle, letters);
-    const gift = this.gift;
+    const gift = this.gift; this.wisp = this.wispSeat();
     this.set = {
       soul: bind((v) => { const r = RELICS[v]; gift.className = `oferta ${v ? 'on' : ''} ${r?.rare ? 'rara' : ''}`; if (r) gift.replaceChildren(relicIcon(v), h('b', {}, r.name), h('span', {}, r.desc), ...(this.plea ? [h('q', {}, this.plea)] : []), h('em', {}, tale.givers.near)); else if (v) gift.replaceChildren(h('b', {}, tale.souls[Math.min(Number(v), tale.souls.length - 1)]!), h('span', {}, tale.givers.offer)); }),
       room: bind((v) => { room.textContent = v; }), left: bind((v) => { left.textContent = v; }), frag: bind((v) => { frag.textContent = v; }),
       relics: bind((v) => relics.replaceChildren(...v.split(',').filter(Boolean).map((id) => relicIcon(id)))),
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
       letters: bind((v) => { letters.hidden = v === ''; btitle.hidden = v !== ''; [...letters.children].forEach((el, i) => el.classList.toggle('on', i < Number(v))); letters.classList.toggle('acaba', Number(v) >= 3); }),
-      duo: bind((v) => { this.el.classList.toggle('dupla', v !== '0'); this.el.classList.toggle('duo', v === '2'); }),
+      duo: bind((v) => { this.el.classList.toggle('dupla', v === '1' || v === '2'); this.el.classList.toggle('duo', v === '2' || v === '3'); this.el.classList.toggle('chama', v === '4'); }),
     };
-    this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar);
+    this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, this.wisp.side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar, this.wisp.bar);
   }
   announce(text: string, cls = '', ms = 1200): void { const el = h('div', { class: cls }, text); this.say.replaceChildren(el); setTimeout(() => el.remove(), ms); }
-  labels(seat: 0 | 1, labels: readonly (string | Node)[]): void { this.seats[seat].slots.forEach(({ cap }, k) => cap.replaceChildren(labels[k] ?? '')); }
+  private wispSeat(): StoryHud['wisp'] {
+    const note = h('em'), side = h('div', { class: 'side vela', hidden: true }, wispBust(this.assets), h('div', { class: 'meters' }, h('div', { class: 'who' }, h('strong', {}, 'Vela'), note))), caps = [h('kbd'), h('kbd')]; side.style.setProperty('--c', '#6fb7ff');
+    const made = WISP_KIT.map((a, k) => { const cd = h('i', { class: 'cd' }), l = h('b'), el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, wispIcon(this.assets, k), cd, l, caps[k]!); return { el, cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { l.textContent = v; }), cls: bind((v) => { for (const c of ['cooling', 'poor']) el.classList.toggle(c, c === v); }) }; });
+    const bar = h('div', { class: 'abilities', hidden: true }, ...made.map((x) => x.el));
+    return { side, bar, caps, slots: made, on: bind((v) => { side.hidden = v !== '1'; }), note: bind((v) => { note.textContent = v; }), place: bind((v) => { bar.hidden = !v; bar.className = `abilities vela ${v}`; }), owner: bind((v) => { this.wispKeys(Number(v) as 0 | 1); }) };
+  }
+  private wispKeys(seat: 0 | 1): void { this.wisp.caps.forEach((cap, k) => { const l = this.keys[seat]![k] ?? ''; cap.replaceChildren(typeof l === 'string' ? l : l.cloneNode(true)); }); }
+  private flame(s: MatchState): void {
+    const w = s.story!.wisp, { wisp } = this, mine = this.helper; wisp.on(w ? '1' : '0'); wisp.place(!w ? '' : mine ? 'seat0' : this.mate ? '' : 'seat1'); wisp.owner(mine ? 0 : 1); if (!w) return;
+    wisp.note(mine ? this.player : this.mate ?? 'Jogador 2'); const [spark, guard] = wisp.slots; spark!.cd(Math.round((w.spark / secs(WISP.spark)) * 100)); spark!.cls(w.spark ? 'cooling' : 'ready');
+    guard!.cd(Math.round((w.guard / secs(WISP.guard)) * 100)); guard!.left(w.guard > 30 ? Math.ceil(w.guard / 30) : ''); guard!.cls(w.guard ? 'cooling' : wispNear(w, s.mages[0]) ? 'ready' : 'poor');
+  }
+  labels(seat: 0 | 1, labels: readonly (string | Node)[]): void {
+    this.keys[seat] = labels.map((l) => (typeof l === 'string' ? l : l.cloneNode(true))); this.wispKeys(this.helper ? 0 : 1);
+    this.seats[seat].slots.forEach(({ cap }, k) => cap.replaceChildren(labels[k] ?? ''));
+  }
   /** O botão de trocar de mago, no aparelho de cada pessoa. */
   swapLabel(one: string | Node): void { const other = typeof one === 'string' ? one : one.cloneNode(true); this.swaps[0].replaceChildren(one); this.swaps[1].replaceChildren(other); }
   /** Quem fala, com a cor e o símbolo das cinemáticas; sem argumento, a conversa sai da tela. */
@@ -86,8 +106,8 @@ export class StoryHud {
 
   update(s: MatchState): void {
     const st = s.story!, def = dungeonOf(st), { set } = this;
-    set.duo(!st.duo ? 0 : st.coop ? 2 : 1);
-    for (const i of [0, 1] as const) this.seat(s, i);
+    set.duo(!st.duo ? (this.helper ? 4 : st.wisp && !this.mate ? 3 : 0) : st.coop && !this.mate ? 2 : 1);
+    for (const i of [0, 1] as const) this.seat(s, i); this.flame(s);
     const m = s.mages[st.lead], r = st.at >= 0 ? def.rooms[st.at]! : null;
     if (r) { const n = s.sums.filter((x) => x.e).length; set.room(r.name); set.left(st.offer ? this.tale.givers.wait : !r.waves.length || FOES[r.waves[0]?.[0]?.foe ?? '']?.boss || st.at === def.rooms.length - 1 ? '' : n ? `${n} de pé · onda ${st.wave} de ${r.waves.length}` : st.wave < r.waves.length || st.given.includes(st.at) || st.rooms[st.at] === 2 ? '' : r.altars ? 'Acenda os altares' : r.plates ? 'Segure todas as placas' : ''); } else { set.room(def.name); set.left(''); }
     const near = st.offer?.filter((o) => o.v >= 0 && Math.hypot(o.x - m.x, o.y - m.y) < 64).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
@@ -109,10 +129,10 @@ export class StoryHud {
   private seat(s: MatchState, i: 0 | 1): void {
     if (s.mages[i].kind !== this.kinds[i]) this.recast(i, s.mages[i].kind);
     const st = s.story!, taken = !!st.away && i === (st.sunk ? 0 : 1), m = s.mages[i], me = i === st.lead, q = this.seats[i], top = maxHp(s), known = (k: number): boolean => i === 1 || st.known.includes(k);
-    q.side.hidden = i === 1 && !st.duo; q.cls(me ? 'conduz' : 'mate'); q.place(me ? 'seat0' : st.duo && st.coop ? 'seat1' : '');
+    q.side.hidden = i === 1 && !st.duo; q.cls(me ? 'conduz' : 'mate'); q.place(me ? (this.watching || this.helper ? '' : 'seat0') : st.duo && st.coop && !this.mate ? 'seat1' : '');
     if (q.side.hidden) return;
-    q.name(st.duo ? MAGES[m.kind].name : this.player);
-    q.note(taken ? this.tale.away : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? 'Jogador 2' : ELAS.has(m.kind) ? 'sozinha' : 'sozinho');
+    q.name(st.duo ? MAGES[m.kind].name : this.helper ? this.mate ?? '' : this.player);
+    q.note(taken ? this.tale.away : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? this.mate ?? 'Jogador 2' : ELAS.has(m.kind) ? 'sozinha' : 'sozinho');
     const hp = m.dead || taken ? 0 : m.hp;
     q.hp(clamp((hp / top) * 100, 0, 100)); q.num(Math.ceil(Math.max(0, hp))); q.mana(Math.round(clamp(m.mana / 2, 0, 100))); q.low(hp > 0 && hp <= top * 0.25 ? '1' : '0');
     q.ult(known(4) ? Math.floor(m.uc) : 0); q.full(known(4) && ultReady(m) ? '1' : '0');

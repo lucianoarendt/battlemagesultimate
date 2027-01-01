@@ -107,6 +107,14 @@ test('floresta: um segundo controle assume o outro mago, e a IA volta quando ele
   await pad.unplug(); await expect.poll(seat).toBe(false); expect(errors).toEqual([]);
 });
 
+test('cripta: um segundo controle vira a Vela, que some quando ele sai', async ({ page }, info) => {
+  await withPads(page); const errors = await open(page); await page.getByTestId('story-go').click(); await page.getByTestId('skip').click({ timeout: 30_000 }); await expect.poll(async () => (await state(page))?.tick ?? 0).toBeGreaterThan(20);
+  const pad = await new FakePad(page, 0, 'ps4').plug(); await page.keyboard.press('KeyD'); await pad.tap('south'); await expect(page.getByTestId('guest-in')).toBeVisible(); await expect(page.getByText('a Vela')).toBeVisible(); await page.screenshot({ path: info.outputPath('convite-vela.png') });
+  await page.waitForTimeout(600); await pad.tap('south'); await expect.poll(async () => !!(await state(page))!.story!.wisp).toBe(true); await expect(page.getByText('Jogador 2 é a Vela')).toBeVisible();
+  const a = (await state(page))!; await pad.set([], [1, 0]); await page.waitForTimeout(500); await pad.set([]); const b = (await state(page))!; expect(b.story!.wisp!.x).toBeGreaterThan(a.story!.wisp!.x + 30); expect(b.mages[0].x).toBeCloseTo(a.mages[0].x, 0);
+  await page.screenshot({ path: info.outputPath('vela-local.png') }); await pad.unplug(); await expect.poll(async () => (await state(page))!.story!.wisp).toBeUndefined(); expect(errors).toEqual([]);
+});
+
 test('floresta: o Lenhador-Mor se monta, prende o Roberson e a vitória liberta ele no x1', async ({ page }, info) => {
   const errors = await forest(page, 'patio', 57, 86); await expect(page.locator('.chefe, .maquina').first()).toBeVisible({ timeout: 30_000 });
   const cine = page.getByTestId('skip'); let caged = false, shots = 0;

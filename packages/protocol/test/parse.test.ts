@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOONS, DUNGEONS } from '@bm/sim';
 import { cleanCode, cleanName, isCode, parseClientMessage } from '../src/index.ts';
 
 const p = (o: unknown) => parseClientMessage(JSON.stringify(o));
@@ -15,12 +16,19 @@ describe('protocolo', () => {
     for (const bad of [
       null, [], 5, {}, { t: 'x' }, { t: 'hello' }, { t: 'hello', v: 1, name: 'a', token: 'x'.repeat(65) },
       { t: 'pick', mage: 'constructor', ready: true }, { t: 'pick', mage: '__proto__', ready: true }, { t: 'pick', mage: 'roberson', ready: 1 },
-      { t: 'map', map: 'toString' }, { t: 'i', n: 1, b: 512, a: 0, d: 0 }, { t: 'i', n: 1, b: 0, a: 1024, d: 0 }, { t: 'i', n: 1.5, b: 0, a: 0, d: 0 },
+      { t: 'map', map: 'toString' }, { t: 'i', n: 1, b: 1024, a: 0, d: 0 }, { t: 'i', n: 1, b: 0, a: 1024, d: 0 }, { t: 'i', n: 1.5, b: 0, a: 0, d: 0 },
       { t: 'i', n: -1, b: 0, a: 0, d: 0 }, { t: 'i', n: 1, b: 0, a: 0, d: 9999 }, { t: 'i', n: 1, b: null, a: 0, d: 0 }, { t: 'ping', c: 'x' }, { t: 'again', want: 'tudo' },
     ]) expect(p(bad), JSON.stringify(bad)).toBeNull();
     expect(parseClientMessage('{')).toBeNull();
     expect(parseClientMessage(new ArrayBuffer(4))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ t: 'hello', v: 1, name: 'x'.repeat(500) }))).toBeNull();
+  });
+  it('plano da história: limpa a fogueira e as melhorias, e recusa o que não cabe', () => {
+    const rooms = DUNGEONS.floresta.rooms.map(() => 0), save = { x: 400, y: 400, known: [0], relics: ['alma_gemea', 'nada'], rooms, lit: [2, 9999], gone: [], frag: 3, uc: 500 };
+    expect(p({ t: 'plan', dungeon: 'floresta', boons: { vida: 99, nada: 1 }, save })).toMatchObject({ boons: { vida: BOONS['vida']!.costs.length }, save: { relics: ['alma_gemea'], lit: [2], uc: 100 } });
+    expect(p({ t: 'plan', dungeon: 'vulcao', boons: null, save: null })).toEqual({ t: 'plan', dungeon: 'vulcao', boons: {}, save: null });
+    for (const bad of [{ dungeon: 'toString', save: null }, { dungeon: 'floresta' }, { dungeon: 'floresta', save: { ...save, rooms: [2] } }, { dungeon: 'floresta', save: { ...save, x: 9e5 } }]) expect(p({ t: 'plan', boons: {}, ...bad }), JSON.stringify(bad)).toBeNull();
+    expect(p({ t: 'busy', on: 1 })).toBeNull(); expect(p({ t: 'busy', on: true })).toBeTruthy();
   });
   it('não repassa campos extras', () => expect(p({ t: 'leave', hp: 999 })).toEqual({ t: 'leave' }));
   it('limpa nome e código', () => {
