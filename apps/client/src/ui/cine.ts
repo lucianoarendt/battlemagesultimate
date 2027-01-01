@@ -21,10 +21,12 @@ export interface Title { at: number; until: number; kicker?: string; name: strin
 export interface Shot {
   secs: number;
   draw(c: Cine, t: number): void;
-  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. */
-  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice])[];
+  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. Onde o texto diz `{nome}`, entra o que a pessoa escreveu em "Seu nome"; `unnamed` é a fala de quem não escreveu. */
+  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice, unnamed?: string])[];
   cues?: readonly (readonly [at: number, run: () => void])[];
   title?: Title;
+  /** Tela de outro tamanho, em pontos, inteira e sem as tarjas: é como a imagem de 2017 aparece ponto por ponto. */
+  size?: readonly [w: number, h: number];
   fadeIn?: number; fadeOut?: number;
 }
 interface Puppet { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number }
@@ -44,6 +46,8 @@ export function paced(shot: Shot): Shot {
   const k = stretch(shot); if (k === 1) return shot;
   return { ...shot, secs: shot.secs * k, draw: (c, t) => shot.draw(c, t / k), ...(shot.lines && { lines: shot.lines.map(([at, text, until, who]) => [at * k, text, until * k, who] as const) }), ...(shot.cues && { cues: shot.cues.map(([at, run]) => [at * k, run] as const) }), ...(shot.title && { title: { ...shot.title, at: shot.title.at * k, until: shot.title.until * k } }) };
 }
+/** As falas com o nome de quem joga no lugar de `{nome}`, ou na versão sem nome. */
+export function named(shot: Shot, name: string): Shot { return shot.lines?.some(([, text]) => text.includes('{nome}')) ? { ...shot, lines: shot.lines.map(([at, text, until, who, unnamed]) => [at, name.trim() || unnamed === undefined ? text.replaceAll('{nome}', () => name.trim()) : unnamed, until, who] as const) } : shot; }
 
 /**
  * Toca uma sequência de planos por cima do jogo parado. Cada plano é função do tempo, então dá para pular, repetir e gravar.
@@ -61,10 +65,11 @@ export class Cine {
   private readonly shots: readonly Shot[];
   private readonly onEnd: () => void;
   private readonly fit: () => void;
-  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private mark: HTMLElement | undefined;
+  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private sized = false; private mark: HTMLElement | undefined;
 
-  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void) {
-    this.assets = assets; this.shots = shots.map(paced); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
+  /** `name`: em dupla, é o de quem joga com o Necromante. */
+  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void, name = settings.name) {
+    this.assets = assets; this.shots = shots.map((s) => paced(named(s, name))); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
     this.el = h('section', { class: 'screen cine', onclick: () => this.press() }, this.canvas, h('i', { class: 'tarja alto' }), h('i', { class: 'tarja baixo' }), this.card, this.line, this.hint);
     this.fit = () => {
       const dpr = Math.min(3, devicePixelRatio || 1), pw = innerWidth * dpr, ph = innerHeight * dpr;
@@ -102,8 +107,14 @@ export class Cine {
     this.titled = on; this.card.className = `letreiro ${l?.place ?? 'centro'} ${on ? 'on' : ''}`;
     if (on && l) { this.card.style.setProperty('--c', l.color ?? '#b9a6ff'); this.card.replaceChildren(...(l.kicker ? [h('span', {}, l.kicker)] : []), h('strong', {}, l.name), ...(l.sub ? [h('em', {}, l.sub)] : [])); }
   }
+  /** Troca a tela quando o plano pede outro tamanho, e devolve a de sempre depois. */
+  private room(size: Shot['size']): void {
+    if (size ? this.W === size[0] && this.H === size[1] : !this.sized) return;
+    this.sized = !!size; if (size) { this.canvas.width = this.W = size[0]; this.canvas.height = this.H = size[1]; } else this.fit();
+    this.canvas.style.objectFit = size ? 'contain' : ''; this.el.classList.toggle('inteira', !!size);
+  }
   private paint(s: Shot): void {
-    const { g, W, H } = this;
+    this.room(s.size); const { g, W, H } = this;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#040309'; g.fillRect(0, 0, W, H);
     g.save(); if (this.jolt > 0 && settings.shake && !calm()) g.translate(Math.round(Math.sin(this.t * 83) * this.jolt ** 2 * 9), Math.round(Math.cos(this.t * 71) * this.jolt ** 2 * 7));
     s.draw(this, this.t); g.restore();

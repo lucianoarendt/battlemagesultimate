@@ -33,6 +33,8 @@ export interface Pose {
   /** Pose de cinemática, vista de perto: o braço do cajado também nasce embaixo da ombreira, e a mão sem cajado se solta. */ acting?: boolean;
   /** Onde a mão livre está, em pontos a partir do pé. */ hand?: readonly [x: number, y: number];
   /** Mão livre sem faísca, para segurar alguma coisa. */ still?: boolean;
+  /** O Roberson sem a barca dele: nas cenas, a barca é outra e cabe todo mundo. */ ashore?: boolean;
+  /** O Voltaire de cabeça descoberta. */ hatless?: boolean;
   /** Mira, em radianos a partir da frente e para a direita da tela; nulo segura o cajado em pé. */ aim: number | null;
 }
 

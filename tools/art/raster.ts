@@ -75,7 +75,7 @@ export class Img {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * this.s)), q = this.s === 1 ? Math.round : (v: number): number => v;
     for (let i = 0; i <= n; i++) {
       const x = q(x0 + ((x1 - x0) * i) / n), y = q(y0 + ((y1 - y0) * i) / n);
-      for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) this.set(x + a - Math.floor((w - 1) / 2), y + b - Math.floor((w - 1) / 2), c);
+      for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) this.set(x + a - Math.max(0, Math.floor((w - 1) / 2)), y + b - Math.max(0, Math.floor((w - 1) / 2)), c);
     }
   }
   /** Traço fino: um pixel de verdade na arena, dois no retrato. */
@@ -134,7 +134,7 @@ export class Img {
   }
   /** Contorno por fora da silhueta. */
   outline(c: RGBA): this {
-    for (let pass = 0; pass < (this.s === 1 ? 1 : 2); pass++) {
+    for (let pass = 0; pass < (this.s < 2 ? 1 : 2); pass++) {
       if (this.x1 < 0) return this;
       const W = this.w, src = this.d.slice(), op = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < this.h && src[(y * W + x) * 4 + 3]! > 100;
       const ax = Math.max(0, this.x0 - 1), ay = Math.max(0, this.y0 - 1), bx = Math.min(W - 1, this.x1 + 1), by = Math.min(this.h - 1, this.y1 + 1);
