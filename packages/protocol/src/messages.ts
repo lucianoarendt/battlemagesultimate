@@ -1,7 +1,7 @@
 import type { ArenaId, DungeonId, Input, MageId, MatchState, SimEvent, StorySave, Tape } from '@bm/sim';
 
 /** Suba ao mudar o formato de qualquer mensagem ou do MatchState: clientes velhos recebem pedido para recarregar. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 5;
 export const MAX_NAME = 14;

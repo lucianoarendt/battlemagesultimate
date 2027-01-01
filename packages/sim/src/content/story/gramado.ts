@@ -243,7 +243,7 @@ export const gramado: DungeonDef = {
     { id: 'cais', name: 'O cais', rect: rect('cais'), frag: 2, mate: 'roberson', post: 'roberson', steam: steam('cais', [[18, 5], [25, 3], 1], [[7, 5], [0, 9], 0]),
       waves: [wave('cais', ['vigia', [3, 7], [22, 7], [13, 2]]), wave('cais', ['vigia', [3, 2], [22, 2], [3, 10], [22, 10], [12, 2]])] },
     { id: 'calor', name: 'Divisão do Calor', rect: rect('calor'), frag: 3, mate: 'ignara', post: 'ignara', relic: shelves('calor', 10, 11), steam: steam('calor', [[6, 8], [25, 10], 1]),
-      waves: [wave('calor', ['vigia', [9, 5], [9, 13]], ['cobrador', [4, 4]]), wave('calor', ['vigia', [15, 3], [3, 12], [20, 8]], ['cobrador', [5, 3], [12, 13]])] },
+      waves: [wave('calor', ['vigia', [9, 5], [9, 13], [3, 9]], ['cobrador', [4, 4]]), wave('calor', ['vigia', [15, 3], [3, 12], [20, 8]], ['cobrador', [5, 3], [12, 13]])] },
     { id: 'lembrancas', name: 'Divisão das Lembranças', rect: rect('lembrancas'), frag: 3, mate: 'nivea', post: 'nivea', relic: shelves('lembrancas', 8, 11), steam: steam('lembrancas', [[5, 9], [0, 14], 0]),
       waves: [wave('lembrancas', ['manequim', [7, 9], [13, 9]]), wave('lembrancas', ['manequim', [11, 3], [11, 13]], ['vigia', [3, 6], [18, 3]]), wave('lembrancas', ['manequim', [9, 4], [13, 13]], ['vigia', [3, 11], [20, 14]], ['cobrador', [18, 2]])] },
     { id: 'respostas', name: 'Divisão das Respostas', rect: rect('respostas'), frag: 3, mate: 'voltaire', post: 'voltaire', paper: 'placa', relic: shelves('respostas', 12, 8), steam: steam('respostas', [[10, 11], [27, 13], 1]),
