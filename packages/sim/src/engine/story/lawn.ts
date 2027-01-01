@@ -34,8 +34,8 @@ export const baronFloor = (sm: Summon): number => (foeDef(sm).baron ? foeDef(sm)
 
 export function enterStage(l: LawnState, stage: LawnStage): void { l.stage = stage; l.t = 0; l.near = 0; }
 /** O herói entra no gramado, e o Barão apara a sebe de costas. */
-export function arrive(c: Ctx, at: number): void {
-  const st = c.s.story!, l = st.lawn!; st.at = at; st.rooms[at] = 1; enterStage(l, 'encaixes');
+export function arrive(c: Ctx): void {
+  const l = c.s.story!.lawn!; enterStage(l, 'encaixes');
   const sm = spawnFoe(c, 'barao', LAWN.trims.x, LAWN.trims.y, -Math.PI / 2); sm.e!.rise = 0; sm.e!.rest = secs(1);
   l.baron = { mode: 'espera', t: 0, left: 0, to: -1, way: 0, rage: false, call: 0, lent: [], lend: -1, daze: 0, slow: false, sparks: SPARK };
 }

@@ -3,6 +3,9 @@ import { CODE_ALPHABET, CODE_LENGTH, type ClientMessage, MAX_MESSAGE, MAX_NAME, 
 
 const int = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 
+/** Todos os botões que o aparelho pode mandar. `Here` é só do servidor. */
+const FREE = BTN_MASK | StoryBtn.Swap | StoryBtn.Play | StoryBtn.Pass;
+
 /** Tira caracteres de controle e invisíveis, junta espaços e corta. */
 export function cleanName(v: string): string {
   const s = v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -31,7 +34,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     case 'pick': return isMageId(m['mage']) && typeof m['ready'] === 'boolean' ? { t: 'pick', mage: m['mage'], ready: m['ready'] } : null;
     case 'map': return m['map'] === 'sorteio' || isMapId(m['map']) ? { t: 'map', map: m['map'] } : null;
     case 'i':
-      return int(m['n'], 0, 1e9) && int(m['b'], 0, BTN_MASK | StoryBtn.Swap) && int(m['a'], 0, AIM_STEPS - 1) && int(m['d'], 0, MAX_AIM_DIST)
+      return int(m['n'], 0, 1e9) && int(m['b'], 0, FREE) && !(Number(m['b']) & StoryBtn.Here) && int(m['a'], 0, AIM_STEPS - 1) && int(m['d'], 0, MAX_AIM_DIST)
         ? { t: 'i', n: m['n'], b: m['b'], a: m['a'], d: m['d'] } : null;
     case 'ping': return typeof m['c'] === 'number' && Number.isFinite(m['c']) ? { t: 'ping', c: m['c'] } : null;
     case 'again': return m['want'] === 'revanche' || m['want'] === 'sala' ? { t: 'again', want: m['want'] } : null;

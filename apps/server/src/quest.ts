@@ -9,7 +9,8 @@ const other = (i: Slot): Slot => (i === 0 ? 1 : 0);
 /** O capítulo que a sala vai jogar, como o anfitrião pediu. A fogueira se atualiza durante a partida. */
 export interface QuestPlan { dungeon: DungeonId; boons: Record<string, number>; save: StorySave | null }
 /** Momentos em que a tela pode abrir uma cena ou uma carta: a dungeon para até os dois responderem. */
-const CURTAINS: ReadonlySet<StoryBeat> = new Set<StoryBeat>(['room', 'letter', 'half', 'siren', 'present', 'eighth', 'rescue', 'form']);
+const CURTAINS: ReadonlySet<StoryBeat> = new Set<StoryBeat>(['room', 'letter', 'half', 'siren', 'present', 'eighth', 'rescue', 'form',
+  'way', 'post', 'order', 'latch', 'meet', 'take', 'refuse', 'mask', 'fifth', 'stay']);
 /** O turno sem as gravações, que são grandes. */
 const slim = (t: Turn): Turn => ({ ...t, play: [], rec: [{ ...t.rec[0], p: [], k: [] }, { ...t.rec[1], p: [], k: [] }] });
 /** Quem já está pronto espera o outro no máximo este tanto por parada. */

@@ -171,10 +171,10 @@ export class Room {
     if (was && (!q.frozen || curtain)) this.broadcast({ t: 'hold', on: false, ask: false });
     if (moved && (curtain || q.over || q.s.tick % SNAPSHOT_EVERY === 0)) for (const i of SLOTS) if (online[i]) this.send(i, { t: 'q', ...q.view(i) });
     if (q.frozen && (!was || curtain)) this.broadcast({ t: 'hold', on: true, ask: curtain });
-    if (q.over || events.some((e) => e.k === 'story' && e.e === 'fire')) this.keep(q);
+    if (q.over || events.some((e) => e.k === 'story' && (e.e === 'fire' || e.e === 'refuse'))) this.keep(q);
     if (q.over) { this.rec.phase = 'over'; this.io.setTicking(false); this.changed(); }
   }
-  /** A última fogueira sobrevive a um reinício do servidor. Capítulo vencido recomeça do começo. */
+  /** A última fogueira, ou o começo do último duelo, sobrevive a um reinício do servidor. Capítulo vencido recomeça do começo. */
   private keep(q: Quest): void {
     const { plan } = this.rec, st = q.s.story!; if (!plan) return;
     plan.save = st.over === 'vitoria' ? null : structuredClone(st.save); this.io.save(this.rec);
