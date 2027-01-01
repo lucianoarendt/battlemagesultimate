@@ -66,7 +66,7 @@ export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
   if (!back) part(dst, (l) => flake(l, headX + (side ? 5 : r.cx), headY - 9, dst.s > 1 ? 3.4 : 2, 0.52, hex('#ffffff')), dst.s > 1 ? ROBE[0]! : null);
   if (side) braid(headX - 2.6, -1);
   else if (back) { braid(headX - 5 + r.cx, -1); braid(headX + 5 + r.cx, 1); } else { braid(headX - (r.diag ? 7.6 : 9.5), -1); braid(headX + (r.diag ? 9 : 9.5), 1); }
-  if (!back || dir === 'up') staff();
+  if (!p.bare && (!back || dir === 'up')) staff();
   const elbow = [(side ? 1.5 : r.diag ? 3.9 : 4.6) + r.lx, r.shY + 2.5] as const, [wx, wy] = wrist(hx, hy, elbow, 4.4); arm(dst, r, 1, wx - 1.3, wy, ROBE, SKIN, 3); part(dst, (l) => l.ball(wx, wy, 2.8, 2.5, FUR), EDGE); part(dst, (l) => { l.limb(...wrist(hx, hy, elbow, 2), hx, hy, 1.5, 1.4, SKIN, -0.05); fist(l, hx, hy, r.ang - Math.PI / 2, elbow, 2.3, SKIN); });
 }
 

@@ -64,9 +64,12 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   } else part(dst, (l) => { l.ball(headX, headY, 7, 7.6, HAIR); spikes(l, r, HAIR, [[-5, 1, -5, 12, 3], [-1, 3, 1, 15, 3], [3, 3, 7, 14, 3], [5, 1, 11, 9, 2.8]], 2); }, HAT[1]!);
   // Chapéu largo e rasgado; a ponta quebra com o vento
   const w = side ? 13 : r.diag ? 14 : 15, bx = headX + (side ? 0.5 : 0), by = headY - 5.6, tx = bx + (back ? -7 : -9) + drag * 0.8, ty = headY - 23 + p.fall * 6;
+  if (p.hatless) part(dst, (l) => { l.ball(headX - (side ? 1 : 0), headY - 4, 7.4, 6, HAIR); spikes(l, r, HAIR, side ? [[-3, -7, -10, -6, 2.4], [1, -8, -4, -11, 2.4], [4, -7, 7, -1, 2]] : [[-5, -6, -8.4, 3, 2.6], [5, -6, 8, 2, 2.4], [-1, -8, -6, -2, 2.6], [2, -8, 5, -3, 2.4]], drag * 0.3); }, HAT[1]!);
+  else {
   part(dst, (l) => { l.limb(bx, by - 2, bx - 1, by - 9, 6.8, 4.4, HAT); l.limb(bx - 1, by - 9, bx + (tx - bx) * 0.45, ty + 1.4, 4.2, 2.6, HAT); l.limb(bx + (tx - bx) * 0.45, ty + 1.4, tx, ty + 3, 2.5, 0.4, HAT); l.hair(bx - 2, by - 8, bx + 1, by - 11, HAT[0]!); });
   part(dst, (l) => l.fill(bx - w - 1, by - 7, bx + w + 1, by + 4, (x, y) => { const u = (x - bx) / w, dip = by + u * u * 2.2 - Math.abs(u) ** 4 * 3.6 + Math.sin(u * 8 + 1) * 0.35, t = 2.2 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.4; return Math.abs(u) > 1 || Math.abs(y - dip) > t ? null : HAT[y < dip - t * 0.35 ? 3 : y < dip + t * 0.35 ? 2 : 0]!; }));
   part(dst, (l) => { l.limb(bx - 6, by - 3.4, bx + 6, by - 3.4, 1.1, 1.1, COPPER); if (!back) for (const s of side ? [4] : r.turned ? [-0.6, 4.4] : [-2.8, 2.8]) { l.disc(bx + s, by - 3.8, 2.3, GOLD[1]!); l.disc(bx + s, by - 3.8, 1.4, p.glow > 0.4 ? HOT : ARC); } });
+  }
   if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => { arc(l, tx, ty + 2, tx - 8, ty - 7, p.f + 1); arc(l, bx + 8, by, bx + 17, by - 8, p.f + 2); }, null);
   if (!back && !p.bare) rod();
   if (!near) strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang }); else if (!back && !p.bare) gripHand(dst, r, STEEL);
