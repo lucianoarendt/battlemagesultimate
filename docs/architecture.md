@@ -184,4 +184,6 @@ O jogo não carrega arquivo de áudio. `sfx.ts` são os efeitos. A música tem d
 
 `moldura.ts` mantém o jogo deitado desde a abertura. O navegador só trava a rotação depois de um toque, em tela cheia; até lá, e sempre no iPhone, a página de fora gira o jogo, que roda num `iframe` com medidas de tela deitada. Tela cheia, endereço e histórico são da página de fora: use `page`, não `window`. Com `?debug` não há moldura.
 
-`public/sw.js` guarda o jogo para abrir sem internet. Com internet, a rede vem sempre primeiro, então ninguém fica numa versão velha. A lista de arquivos e a versão são escritas por `vite.config.ts` na montagem; em `npm run dev` ele não existe.
+`public/sw.js` guarda o jogo para abrir sem internet. Com internet, a rede vem sempre primeiro, então ninguém fica numa versão velha. A lista de arquivos e a versão são escritas por `vite.config.ts` na montagem; em `npm run dev` ele não existe. A instalação não baixa nada: `offline.ts` pede um arquivo por vez (`guardar`), e só fora da luta, para o download não disputar com o jogo. A página inicial é a última, então só há jogo sem internet quando está tudo guardado.
+
+`pace.ts` segura em 60 quadros por segundo a tela de toque de 110 Hz ou mais, porque a simulação roda a 30 e o resto só gastaria bateria; no computador não há limite. `meter.ts` mede os quadros, e `ui/meter-view.ts` mostra as medidas quando o jogador liga o medidor em Ajustes. Nada é enviado: ele copia o texto se quiser.

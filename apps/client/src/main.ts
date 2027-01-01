@@ -22,8 +22,9 @@ async function boot(): Promise<void> {
   app.start(); // limpa o endereço: leia os parâmetros antes
   let last = performance.now();
   const loop = (now: number): void => {
-    const dt = Math.min(0.1, Math.max(0, now - last) / 1000); last = now;
-    app.pollOnline(); app.frame(performance.now(), dt);
+    if (!app.pace.due(now)) { requestAnimationFrame(loop); return; }
+    const gap = now - last, dt = Math.min(0.1, Math.max(0, gap) / 1000); last = now;
+    app.pollOnline(); const began = performance.now(); app.frame(began, dt); app.measure(gap, performance.now() - began);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
