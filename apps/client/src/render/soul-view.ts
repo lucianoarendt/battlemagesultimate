@@ -1,5 +1,6 @@
 import { type MatchState, RELICS, SOUL_FULL, SOUL_RISE, type Soul, TICK_RATE, WISP, type Wisp, secs } from '@bm/sim';
 import { type Assets, PROPS, blit } from './assets.ts';
+import { lawnShowcase } from './lawn-view.ts';
 import type { Lighting } from './lighting.ts';
 
 type G = CanvasRenderingContext2D;
@@ -23,6 +24,7 @@ function along(from: { x: number; y: number }, soul: Soul, i: number, t: number)
 /** Uma alma do cortejo: entra pelo canto `from`, prostra-se diante do herói e ergue a relíquia. */
 export function drawSoul(g: G, assets: Assets, light: Lighting, s: MatchState, soul: Soul, i: number, clock: number, from: { x: number; y: number }): void {
   const t = soul.v < 0 ? END + soul.v / TICK_RATE : END, k = Math.max(0, soul.v) / SOUL_FULL, c = relicGlow(soul.id), court = COURT[s.story!.dungeon as keyof typeof COURT] ?? COURT.cripta, sheet = PROPS[court.who[i % 3]!]!, hero = s.mages[s.story!.lead];
+  if (s.story!.dungeon === 'gramado') { lawnShowcase(g, assets, light, soul, i, clock); return; }
   if (s.story!.dungeon === 'ruinas') { keepsake(g, assets, light, soul, i, clock, t, k, court.c); return; }
   if (s.story!.dungeon === 'torre') { question(g, assets, light, soul, i, clock, t, k, court.c); return; }
   if (s.story!.dungeon === 'parque') { phial(g, assets, light, soul, i, clock, t, k, court.c); return; }
