@@ -5,7 +5,7 @@ const [, , out = 'docs/capturas', w = '915', hh = '412', url = 'http://localhost
 const b = await chromium.launch({ channel: process.env['E2E_CHANNEL'] ?? 'msedge' }), errors: string[] = [];
 const c = await b.newContext({ viewport: { width: Number(w), height: Number(hh) }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
 await c.addInitScript(() => { sessionStorage.setItem('bm:debug', '1'); localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6, 7] })); });
-const open = async () => { const p = await c.newPage(); p.on('pageerror', (e) => errors.push(e.message)); await p.goto(url); await p.getByTestId('quick').waitFor(); await p.waitForTimeout(900); return p; };
+const open = async () => { const p = await c.newPage(); p.on('pageerror', (e) => errors.push(e.message)); await p.goto(`${url}/?debug`); await p.getByTestId('quick').waitFor(); await p.waitForTimeout(900); return p; };
 let p = await open();
 const shot = (n: string): Promise<Buffer> => p.screenshot({ path: `${out}/cel-${n}.png`, scale: 'css' });
 await shot('1-menu');

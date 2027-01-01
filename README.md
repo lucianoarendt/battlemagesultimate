@@ -141,7 +141,7 @@ Cada capítulo liberta um mago para o duelo. Um mago só fica preso quando o cap
 
 ### No celular
 
-O jogo abre em tela cheia e deitado no primeiro toque (no iPhone, use Compartilhar, Adicionar à Tela de Início). O polegar esquerdo anda a partir de onde pousar; o direito mira e atira. Tocar numa magia mira sozinho; arrastar escolhe a direção, e ela sai ao soltar. Com um controle ligado, os botões somem da tela. Em Ajustes dá para instalar o jogo, e depois da primeira visita a história e o treino abrem sem internet.
+O jogo já abre deitado, e entra em tela cheia no primeiro toque (no iPhone, use Compartilhar, Adicionar à Tela de Início). O polegar esquerdo anda a partir de onde pousar. Segurar o da direita ataca quem está à vista; arrastar escolhe o lado, e a mira gruda em quem estiver por ali. As magias seguem a mesma ideia: tocar mira sozinho, arrastar aponta, e elas saem ao soltar. Em Ajustes, "Botões na tela" muda a transparência. Com um controle ligado, os botões somem da tela. Em Ajustes dá para instalar o jogo, e depois da primeira visita a história e o treino abrem sem internet.
 
 ### Com controle
 

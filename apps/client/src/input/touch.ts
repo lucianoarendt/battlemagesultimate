@@ -73,8 +73,8 @@ export class TouchPad {
     this.el = h('div', { class: 'touch' }, h('p', { class: 'turn' }, 'Vire o celular de lado'), zone, move, aim, ...spells, ...quick);
   }
 
-  /** Alguém está apontando com o dedo: vale mostrar a mira. */
-  get aiming(): boolean { return !!(this.held?.aim ?? this.shot); }
+  /** Com um dedo na mira, a tela mostra em quem ela está. */
+  get aiming(): boolean { return this.firing || !!this.held; }
   read(): TouchRead {
     let b = this.keep | this.tapped | (this.firing ? Btn.Basic : 0); this.tapped = 0;
     this.oct = this.walk ? octant(this.walk.angle, this.oct) : null;

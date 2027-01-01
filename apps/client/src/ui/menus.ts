@@ -3,7 +3,7 @@ import { MAGES, MAGE_IDS, type MageId } from '@bm/sim';
 import { sfx } from '../audio/sfx.ts';
 import { applyVolume } from '../audio/synth.ts';
 import type { Assets } from '../render/assets.ts';
-import { appleHint, canFill, canInstall, fill, installApp, unfill } from '../phone.ts';
+import { showButtons, appleHint, canFill, canInstall, fill, installApp, unfill } from '../phone.ts';
 import { hasTouch } from '../input/touch.ts';
 import { calm, saveSettings, settings } from '../settings.ts';
 import { h } from './dom.ts';
@@ -47,7 +47,7 @@ export function waiting(text: string, cancel: () => void): HTMLElement {
 }
 
 export function options(back: () => void, leave: (() => void) | null, pad: PadLinks, more: HTMLElement | null = null): HTMLElement {
-  const slider = (label: string, key: 'sound' | 'music'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'range', min: '0', max: '100', value: String(settings[key] * 100), oninput: (e) => { saveSettings({ [key]: Number((e.target as HTMLInputElement).value) / 100 }); applyVolume(); }, onchange: () => sfx('rune') }));
+  const slider = (label: string, key: 'sound' | 'music' | 'touch', min = '0'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'range', min, max: '100', value: String(settings[key] * 100), oninput: (e) => { saveSettings({ [key]: Number((e.target as HTMLInputElement).value) / 100 }); applyVolume(); showButtons(); }, onchange: () => sfx('rune') }));
   const check = (label: string, key: 'muted' | 'shake' | 'assist' | 'rumble'): HTMLElement => h('label', {}, h('span', {}, label), h('input', { type: 'checkbox', checked: settings[key], onchange: (e) => { saveSettings({ [key]: (e.target as HTMLInputElement).checked }); applyVolume(); } }));
   const touch = hasTouch(), full = touch && canFill() ? h('label', {}, h('span', {}, 'Tela cheia'), h('input', { type: 'checkbox', 'data-testid': 'full', checked: settings.full, onchange: (e) => { const on = (e.target as HTMLInputElement).checked; saveSettings({ full: on }); if (on) fill(); else unfill(); } })) : null;
   const row = (a: string, ...b: string[]): HTMLElement => h('tr', {}, h('th', {}, a), ...b.map((x) => h('td', {}, x)));
@@ -56,7 +56,7 @@ export function options(back: () => void, leave: (() => void) | null, pad: PadLi
   const close = btn(leave ? 'Continuar' : 'Voltar', 'back', back, 'main'); close.dataset['back'] = '';
   return h('section', { class: 'screen center shade options' },
     h('h1', {}, leave ? 'Pausa' : 'Ajustes'),
-    h('div', { class: 'settings' }, slider('Efeitos', 'sound'), slider('Música', 'music'), check(touch ? 'Mudo' : 'Mudo (N)', 'muted'), check('Tremor de tela', 'shake'), check(touch ? 'Ajuda de mira' : 'Ajuda de mira no controle', 'assist'), check(touch ? 'Vibração' : 'Vibração do controle', 'rumble'), full),
+    h('div', { class: 'settings' }, slider('Efeitos', 'sound'), slider('Música', 'music'), touch ? slider('Botões na tela', 'touch', '15') : null, check(touch ? 'Mudo' : 'Mudo (N)', 'muted'), check('Tremor de tela', 'shake'), check(touch ? 'Ajuda de mira' : 'Ajuda de mira no controle', 'assist'), check(touch ? 'Vibração' : 'Vibração do controle', 'rumble'), full),
     !leave && canInstall() ? btn('Instalar no celular', 'install', installApp) : null, !leave && appleHint() ? h('p', { class: 'small' }, 'Para jogar em tela cheia no iPhone: Compartilhar, Adicionar à Tela de Início.') : null,
     leave ? more : null, btn('Testar e configurar controle', 'pads', pad.open), keys, show, leave ? null : more, close, leave ? btn('Abandonar partida', 'leave', leave) : null);
 }

@@ -2,6 +2,7 @@ import './ui/style.css';
 import { App } from './app.ts';
 import { unlockAudio } from './audio/synth.ts';
 import { loadAssets } from './render/assets.ts';
+import { frame, wantsFrame } from './moldura.ts';
 import { settle } from './phone.ts';
 import { h } from './ui/dom.ts';
 import { followWipe } from './ui/wipe.ts';
@@ -27,4 +28,5 @@ async function boot(): Promise<void> {
   };
   requestAnimationFrame(loop);
 }
-boot().catch((e: unknown) => { console.error(e); ui.replaceChildren(h('section', { class: 'screen center waiting' }, h('p', { role: 'alert' }, 'O jogo não carregou. Recarregue a página.'))); });
+if (wantsFrame()) frame();
+else boot().catch((e: unknown) => { console.error(e); ui.replaceChildren(h('section', { class: 'screen center waiting' }, h('p', { role: 'alert' }, 'O jogo não carregou. Recarregue a página.'))); });

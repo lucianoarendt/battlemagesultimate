@@ -126,18 +126,20 @@ input[type=range] { width: 170px; accent-color: var(--glow); } input[type=checkb
 :root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
 .touch { position: absolute; inset: 0; } #ui:not(.toque) .touch > :not(.turn) { display: none; }
 .tzone { position: absolute; left: 0; bottom: 0; width: 44%; height: 76%; pointer-events: auto; touch-action: none; }
-.stick { position: absolute; bottom: calc(24px + var(--sb)); width: 132px; height: 132px; border-radius: 50%; background: #07060d59; border: 2px solid #ece7fb59; } .stick i { position: absolute; inset: 36px; border-radius: 50%; background: #ece7fb80; } .stick.on { background: #07060d80; border-color: #ece7fbb0; }
-.stick.move { left: calc(28px + var(--sl)); pointer-events: none; } .stick.aim { right: calc(24px + var(--sr)); pointer-events: auto; touch-action: none; } .stick.aim i { background: #b9a6ffb0; } .stick.aim::before { content: ''; position: absolute; inset: -14px -24px -24px -6px; border-radius: 50%; }
-.tbtn { position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none; z-index: 1; } .tbtn::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; } .tbtn.on { box-shadow: 0 0 0 4px #fff, 0 0 26px 8px var(--glow); }
-.tbtn.ttroca { display: none; place-items: center; width: 52px; height: 52px; right: calc(188px + var(--sr)); bottom: calc(168px + var(--sb)); font-size: 30px; background: #13101fcc; border: 2px solid #ece7fb80; } .dupla ~ .touch .ttroca { display: grid; }
-.tbtn.t1, .toque .abilities .slot:nth-child(2) { width: 62px; height: 62px; right: calc(178px + var(--sr)); bottom: calc(16px + var(--sb)); }
-.tbtn.t2, .toque .abilities .slot:nth-child(3) { width: 62px; height: 62px; right: calc(168px + var(--sr)); bottom: calc(90px + var(--sb)); }
-.tbtn.t3, .toque .abilities .slot:nth-child(4) { width: 62px; height: 62px; right: calc(112px + var(--sr)); bottom: calc(158px + var(--sb)); }
-.tbtn.t4, .toque .abilities .slot:nth-child(5) { width: 70px; height: 70px; right: calc(26px + var(--sr)); bottom: calc(178px + var(--sb)); }
+/* Por baixo do dedo a luta continua visível: parados, os botões ficam fracos; em uso ou com a suprema pronta, acendem. */
+.stick { position: absolute; bottom: calc(22px + var(--sb)); width: 112px; height: 112px; border-radius: 50%; border: 2px solid #ece7fb; background: #07060d4d; opacity: var(--ver, .4); transition: opacity .15s; } .stick i { position: absolute; inset: 32px; border-radius: 50%; background: #ece7fb99; } .stick.on { opacity: max(.6, var(--ver, .4)); }
+.stick.move { left: calc(30px + var(--sl)); pointer-events: none; } .stick.move:not(.on) { opacity: calc(var(--ver, .4) * .6); } .stick.aim { right: calc(26px + var(--sr)); pointer-events: auto; touch-action: none; } .stick.aim i { background: #b9a6ff; } .stick.aim::before { content: ''; position: absolute; inset: -18px -28px -24px -10px; border-radius: 50%; }
+.tbtn { position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none; z-index: 1; } .tbtn::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; } .tbtn.on { box-shadow: 0 0 0 3px #fff, 0 0 20px 5px var(--glow); }
+.tbtn.ttroca { display: none; place-items: center; width: 46px; height: 46px; right: calc(182px + var(--sr)); bottom: calc(150px + var(--sb)); font-size: 30px; background: #13101f; border: 2px solid #ece7fb; opacity: var(--ver, .4); } .dupla ~ .touch .ttroca { display: grid; }
+.tbtn.t1, .toque .abilities .slot:nth-child(2) { width: 52px; height: 52px; right: calc(158px + var(--sr)); bottom: calc(16px + var(--sb)); }
+.tbtn.t2, .toque .abilities .slot:nth-child(3) { width: 52px; height: 52px; right: calc(154px + var(--sr)); bottom: calc(84px + var(--sb)); }
+.tbtn.t3, .toque .abilities .slot:nth-child(4) { width: 52px; height: 52px; right: calc(106px + var(--sr)); bottom: calc(138px + var(--sb)); }
+.tbtn.t4, .toque .abilities .slot:nth-child(5) { width: 58px; height: 58px; right: calc(32px + var(--sr)); bottom: calc(150px + var(--sb)); }
+.toque .abilities .slot { opacity: var(--ver, .4); transition: opacity .15s; } .toque .abilities .slot.again, .toque .abilities .slot:nth-child(5):not(.cooling, .trancada) { opacity: max(.85, var(--ver, .4)); }
 .toque .hud .abilities { inset: 0; transform: none; display: block; zoom: calc(1 / var(--hz, 1)); } .toque .hud .abilities[hidden] { display: none; }
 .toque .abilities .slot { position: absolute; border-radius: 50%; overflow: hidden; } .toque .abilities .slot:first-child { display: none; } .toque .abilities .slot kbd { display: none; } .dica kbd .icon { width: 26px; height: 26px; } .toque .abilities .slot.again::before { display: none; } .toque .abilities .slot b { font-size: 30px; } .toque .abilities .slot:nth-child(5) b { font-size: 20px; }
 .celular * { -webkit-tap-highlight-color: transparent; } .celular { overscroll-behavior: none; }
-.encher { font-size: 24px; } :fullscreen .encher { display: none; }
+.encher { font-size: 24px; } .cheia .encher { display: none; }
 .turn { display: none; }
 
 @media (max-width: 1100px) { .select { grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); } .altar .main { min-width: 240px; font-size: 40px; } .arena canvas { width: 232px; height: 130px; } .mages { gap: 8px; } .arch span { font-size: 20px; } }

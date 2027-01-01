@@ -57,6 +57,21 @@ test('celular: o voltar do sistema abre a pausa, e ir para o fundo também', asy
 test('celular sem internet: o jogo abre e o treino funciona', async ({ page, context }) => {
   await page.goto('/?debug'); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true); await page.reload(); await fight(page);
+  await context.setOffline(true); await page.goto('/'); await expect(page.frameLocator('#moldura').getByTestId('training')).toBeVisible(); await page.goto('/?debug'); await fight(page);
   const art = await page.evaluate(async () => (await fetch('/art/mage_ignara.png')).ok); expect(art).toBe(true);
+});
+
+for (const [name, viewport] of [['em pé', { width: 412, height: 800 }], ['deitado', { width: 800, height: 412 }]] as const) test(`celular ${name}: o jogo já abre deitado, antes de qualquer toque, e o dedo acerta`, async ({ browser }, info) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, deviceScaleFactor: 2, viewport }), p = await ctx.newPage(), tall = viewport.height > viewport.width;
+  await p.addInitScript(() => sessionStorage.setItem('bm:debug', '1')); await p.goto('/');
+  const game = p.frameLocator('#moldura'), inner = (): ReturnType<Page['frames']>[number] => p.frames()[1]!; await game.getByTestId('training').waitFor();
+  expect(await inner().evaluate(() => [innerWidth, innerHeight])).toEqual([800, 412]); await p.screenshot({ path: info.outputPath('menu.png') });
+  await game.getByTestId('training').tap(); await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await game.getByTestId('action').tap(); const s = (): Promise<MatchState> => inner().evaluate(() => (window as unknown as { bm: { inspect(): { s: MatchState } } }).bm.inspect().s);
+  await expect.poll(async () => (await s()).phase).toBe('fight'); await p.screenshot({ path: info.outputPath('luta.png') });
+  // Para cima no jogo: com o aparelho em pé, é para a direita da tela de fora.
+  const box = (await game.locator('.tzone').boundingBox())!, from = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }, a = await s(), cdp = await ctx.newCDPSession(p);
+  await touch(cdp, 'touchStart', from); await touch(cdp, 'touchMove', tall ? { ...from, x: from.x + 40 } : { ...from, y: from.y - 40 }); await p.waitForTimeout(500); await touch(cdp, 'touchEnd');
+  const b = await s(); expect(b.mages[0].y).toBeLessThan(a.mages[0].y - 30); expect(Math.abs(b.mages[0].x - a.mages[0].x)).toBeLessThan(12);
+  await p.goBack(); await expect(game.locator('.options')).toBeVisible();
 });

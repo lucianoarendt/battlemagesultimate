@@ -40,6 +40,8 @@ export class Controls {
   readonly seats = new Seats();
   /** Ajuda leve de mira, só no controle. */
   assist: () => boolean = () => true;
+  /** Quanto a mira do toque se adianta a quem anda. Contra gente fica em zero: aí ela acerta tanto quanto um mouse. */
+  lead: () => number = () => 0;
   using: Using = 'keys';
   onUsing: (u: Using) => void = () => undefined;
   /** Há dois magos em campo na história: vale a troca, e um controle a mais pode ser de outra pessoa. */
@@ -123,9 +125,9 @@ export class Controls {
   private readonly keyboard: InputSource = (a) => {
     let b = this.enabled ? this.read(SOLO_KEYS) : 0;
     if (this.touch) {
-      if (!this.enabled) return this.finger({ b: 0, move: null, aim: null }, a, false);
+      if (!this.enabled) return this.finger({ b: 0, move: null, aim: null }, a, { assist: false, lead: 0 });
       const r = this.touch.read(), k = OCTANT_BITS.findIndex((bits) => bits === (b & 15)); // um teclado ligado ao celular soma
-      return this.finger({ b: r.b | b, move: r.move ?? (k < 0 ? null : (k * Math.PI) / 4), aim: r.aim }, a, this.assist());
+      return this.finger({ b: r.b | b, move: r.move ?? (k < 0 ? null : (k * Math.PI) / 4), aim: r.aim }, a, { assist: this.assist(), lead: this.lead() });
     }
     if (this.enabled && (this.mouse.down || this.mouse.tap)) b |= Btn.Basic;
     if (this.enabled && this.mouse.right) b |= Btn.Move;

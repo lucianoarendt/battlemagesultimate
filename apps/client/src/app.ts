@@ -16,6 +16,7 @@ import type { Assets } from './render/assets.ts';
 import { Scene } from './render/scene.ts';
 import { myMages } from './story/progress.ts';
 import { StoryMode } from './story/story-mode.ts';
+import { page } from './moldura.ts';
 import type { PhoneHost } from './phone.ts';
 import { saveSettings, settings } from './settings.ts';
 import { clear, h } from './ui/dom.ts';
@@ -100,7 +101,7 @@ export class App {
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
-    this.controls.assist = () => settings.assist;
+    this.controls.assist = () => settings.assist; this.controls.lead = () => (this.room ? 0 : 0.5);
     this.nav = new Nav(ui, () => !this.controls.enabled, () => !!this.raw && !this.overlay);
     this.nav.onType = (input) => { this.ui.append(keyboard(input, () => { (input.id === 'codigo' ? this.ui.querySelector<HTMLElement>('[data-testid=join]:not(:disabled)') ?? input : input).focus(); })); this.ui.querySelector<HTMLElement>('.osk [data-char]')?.focus(); };
     const { pads } = this.controls;
@@ -284,7 +285,7 @@ export class App {
   menu(message: string | null = null): void {
     this.story.stop();
     this.room?.dispose(); this.room = null; this.lobby = null; this.stopQueue?.(); this.stopQueue = null;
-    history.replaceState(null, '', location.pathname);
+    page.history.replaceState(null, '', location.pathname);
     this.leaveArena();
     const m = mainMenu(this.assets, {
       story: () => this.story.map(), quick: () => this.quick(), create: () => void this.create(), join: (c) => this.enterRoom(c),
@@ -390,7 +391,7 @@ export class App {
   private enterRoom(code: string): void {
     this.leaveArena();
     this.screen(waiting('Entrando na sala…', () => this.menu()));
-    history.replaceState(null, '', `?sala=${code}`);
+    page.history.replaceState(null, '', `?sala=${code}`);
     this.room?.dispose();
     this.room = new RoomClient(code, settings.name.trim() || 'Mago', this.controls.solo, {
       lobby: (v, slot) => this.showLobby(v, slot),
@@ -471,7 +472,7 @@ export class App {
   private basics(): (string | Node)[] {
     const p = this.controls.pads.pad(this.controls.using === 'keys' ? null : this.controls.using);
     if (p?.ready) return ['Ande com o analógico esquerdo, mire com o direito e ataque com ', h('kbd', {}, this.labelsFor(0)[0] ?? ''), '.'];
-    return [hasTouch() ? 'Ande com o polegar esquerdo; o direito mira e atira. Toque numa magia para lançar, ou arraste para mirar.' : 'Ande com WASD, mire com o mouse e ataque com o clique.'];
+    return [hasTouch() ? 'Ande com o polegar esquerdo e segure o direito para atacar. A mira procura o inimigo; arraste para escolher outro.' : 'Ande com WASD, mire com o mouse e ataque com o clique.'];
   }
   /** Magos que esta pessoa ainda não salvou. Vale para os lugares dela; o bot luta com qualquer um. */
   private lock(mine: (seat: Place) => boolean): (seat: Place, id: MageId) => string | null {
