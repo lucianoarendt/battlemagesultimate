@@ -1,7 +1,8 @@
 import { type ArenaId, MAGE_IDS, MAP_IDS, MAPS, type MageId, type MapId } from '@bm/sim';
 import atlas from './atlas.json';
+import { Sheets } from './sheets.ts';
 
-export interface SpriteMeta { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number }
+export interface SpriteMeta { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number; /** A folha em que está, quando o conjunto se divide em várias (`tools/art/pages.ts`). */ s?: string }
 export type AnimName = keyof typeof atlas.anims;
 export const ATLAS = atlas;
 export const PROPS = atlas.props as Record<string, SpriteMeta>;
@@ -21,8 +22,14 @@ export interface Assets {
   giant(id: MageId): HTMLImageElement | null;
   /** Folhas da história, baixadas no primeiro uso. Nulo enquanto não chegam. */
   extra(name: string): HTMLImageElement | null;
-  /** Espera folhas da história chegarem, para uma cinemática não começar pela metade. */
-  ready(names: readonly string[]): Promise<void>;
+  /** Espera folhas chegarem, para nada começar pela metade. Falso se a pessoa foi para outro lugar antes. */
+  ready(names: readonly string[]): Promise<boolean>;
+  /** Estas já chegaram? */
+  has(names: readonly string[]): boolean;
+  /** Solta toda folha fora desta lista: a memória de um celular não cabe a história inteira. */
+  keep(names: Iterable<string>): void;
+  /** Quem entra em campo: magos, supremas e inimigos que já chegaram. */
+  cast(): HTMLImageElement[];
   ground: Record<ArenaId, HTMLImageElement>;
   tide: Partial<Record<ArenaId, HTMLImageElement>>;
   props: HTMLImageElement; fx: HTMLImageElement; icons: HTMLImageElement; water: HTMLImageElement; lava: HTMLImageElement;
@@ -35,13 +42,8 @@ async function image(name: string): Promise<HTMLImageElement> {
   return img;
 }
 
-function sheets(prefix: string): (id: string) => HTMLImageElement | null {
-  const got = new Map<string, HTMLImageElement | null>();
-  return (id) => {
-    if (!got.has(id)) { got.set(id, null); image(prefix + id).then((i) => got.set(id, i), () => got.delete(id)); } // falhou: tenta de novo no próximo quadro que precisar
-    return got.get(id) ?? null;
-  };
-}
+/** As folhas de um mago em campo: o corpo e a suprema. */
+export const mageSheets = (ids: readonly MageId[]): string[] => ids.flatMap((id) => [`mage_${id}`, `ult_${id}`]);
 
 /** Chão pronto do mapa: o das arenas já veio na abertura; o das dungeons chega quando se entra. */
 export const groundOf = (a: Assets, id: MapId): HTMLImageElement | null => (id in a.ground ? a.ground[id as ArenaId] : a.extra(`ground_${id}`));
@@ -56,9 +58,11 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
     all(MAGE_IDS, 'big_'), all(MAP_IDS, 'ground_'), all(tides, 'tide_'), get('props'), get('fx'), get('icons'), get('water'), get('lava'),
     document.fonts.load('10px BattleMages'), document.fonts.load('10px Runa'),
   ]);
-  const extra = sheets('');
-  const ready = async (names: readonly string[]): Promise<void> => { while (names.some((n) => !extra(n))) await new Promise((r) => setTimeout(r, 40)); };
-  return { extra, ready, mage: sheets('mage_'), giant: sheets('ult_'), big, ground, tide, props, fx, icons, water, lava };
+  const sheets = new Sheets(image);
+  return {
+    extra: (n) => sheets.get(n), mage: (id) => sheets.get(`mage_${id}`), giant: (id) => sheets.get(`ult_${id}`),
+    ready: (n) => sheets.ready(n), has: (n) => sheets.has(n), keep: (n) => sheets.keep(n), cast: () => sheets.some('mage_', 'ult_', 'foes', 'ursao'), big, ground, tide, props, fx, icons, water, lava,
+  };
 }
 
 /** Desenha um quadro de props/fx com o ponto de apoio em (x, y). */

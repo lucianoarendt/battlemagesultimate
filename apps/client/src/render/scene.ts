@@ -6,6 +6,7 @@ import { muffle } from '../audio/synth.ts';
 import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
 import { Camera } from './camera.ts';
+import { Strain } from '../pace.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
 import { Bridges, Doors, drawChain, drawFoe, drawFoeBar, drawSlash, swims } from './foe-view.ts';
 import { drawSoul, drawSoulRing, drawWisp } from './soul-view.ts';
@@ -24,6 +25,8 @@ import { drawZoneBody, drawZoneGround } from './zone-view.ts';
 
 type G = CanvasRenderingContext2D;
 interface Solid { y: number; x: number; sprite: string; /** Quadro fixo, para o que não balança. */ frame?: number }
+/** Lado de um quadro das folhas de água e lava. */
+const POOL = 128;
 /** Duração da chegada na arena, em segundos. */
 const ARRIVE = 0.5;
 const TALL: ReadonlySet<string> = new Set(['necromante', 'roberson', 'voltaire']);
@@ -82,12 +85,25 @@ function solidsOf(id: MapId): Solid[] {
   return out;
 }
 
+/** Blocos do mapa com líquido à vista. O chão é vazado até uma célula além da margem. */
+function poolsOf(id: MapId, ice: ReadonlyMap<number, number>): Set<string> {
+  const { terrain, cols } = MAPS[id], out = new Set<string>();
+  terrain.forEach((t, i) => {
+    if (t !== 'water' && t !== 'deep' && t !== 'lava' && t !== 'tide' && !ice.has(i)) return;
+    const c = i % cols, r = Math.floor(i / cols);
+    for (const dc of [-1, 1]) for (const dr of [-1, 1]) out.add(`${Math.floor(((c + dc) * TILE) / POOL) * POOL},${Math.floor(((r + dr) * TILE) / POOL) * POOL}`);
+  });
+  return out;
+}
+
 /** Desenha uma partida. Não altera nada nela. */
 export class Scene {
   readonly cam = new Camera();
   readonly ps = new Particles();
-  private readonly low = document.createElement('canvas');
-  private readonly g = this.low.getContext('2d')!;
+  private readonly g: G;
+  private readonly strain = new Strain();
+  /** Pontos de CSS por ponto do mundo. */
+  private zoom = 1;
   private readonly light = new Lighting();
   private readonly gloom = new Gloom();
   private readonly canvas: HTMLCanvasElement;
@@ -107,6 +123,8 @@ export class Scene {
   private torches: [number, number][] = [];
   /** Célula do mapa para objeto de gelo, no lago. */
   private readonly ice = new Map<number, number>();
+  /** Blocos em que o líquido aparece, fora os da beira do mapa. No resto ele ficaria debaixo do chão. */
+  private pools: ReadonlySet<string> = new Set();
   private readonly doors = new Doors();
   private readonly bridges = new Bridges();
   /** Balanço da arena. Para junto com o tempo; `live` nunca para. */
@@ -121,7 +139,7 @@ export class Scene {
   readonly reticle: [boolean, boolean] = [false, false];
 
   constructor(canvas: HTMLCanvasElement, assets: Assets) {
-    this.canvas = canvas; this.assets = assets;
+    this.canvas = canvas; this.assets = assets; this.g = canvas.getContext('2d', { alpha: false })!;
     this.fx = { ps: this.ps, cam: this.cam, shots: [], flashes: [], bounce: new Map(), viewer: null, muzzle: () => null };
     const fit = (): void => this.resize();
     addEventListener('resize', fit); fit();
@@ -134,25 +152,28 @@ export class Scene {
     this.session = session; this.map = null; muffle(false); this.ps.hold(false); this.coming = null; this.ps.clear(); this.cam.reset();
     this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null; this.face[0] = this.face[1] = null; this.born.clear();
     this.cam.wide = 0; this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
-    this.resize();
+    this.resize(); this.heat();
   }
+  /** Abre, aos poucos, as folhas de quem está em campo. */
+  heat(): void { this.cold = this.session ? this.assets.cast() : []; }
+  /** Folhas que ainda não foram pintadas nesta luta. */
+  private cold: HTMLImageElement[] = [];
+  /** O navegador só abre uma imagem de verdade na primeira vez que a pinta, e isso trava um quadro. Aqui é um ponto de cada folha, uma por quadro, ainda na contagem e debaixo do chão. */
+  private warm(g: G): void { const img = this.cold.pop(); if (img) g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); }
 
+  /** A arena é pintada na resolução do pixel art. Quem amplia é o navegador, que faz isso por muito menos do que um segundo desenho em tela cheia. */
   private resize(): void {
-    const dpr = Math.min(3, devicePixelRatio || 1);
-    this.canvas.width = Math.round(innerWidth * dpr); this.canvas.height = Math.round(innerHeight * dpr);
-    this.cam.resize(this.canvas.width, this.canvas.height);
-    this.low.width = this.cam.w; this.low.height = this.cam.h;
+    const { canvas, cam } = this, dpr = Math.min(3, devicePixelRatio || 1);
+    cam.resize(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)); this.zoom = cam.scale / dpr;
+    canvas.width = Math.ceil(cam.w * cam.grain); canvas.height = Math.ceil(cam.h * cam.grain);
+    // Por transformação, e não por largura: o tamanho em CSS é arredondado e entortaria uma coluna de pontos.
+    canvas.style.width = `${canvas.width}px`; canvas.style.height = `${canvas.height}px`; canvas.style.transform = `scale(${this.zoom / cam.grain})`;
+    canvas.style.imageRendering = Number.isInteger(cam.scale) ? '' : 'auto';
   }
 
   /** Ponto da tela (CSS px) para o mundo. */
-  toWorld(x: number, y: number): { x: number; y: number } {
-    const k = this.canvas.width / innerWidth / this.cam.scale;
-    return { x: x * k + this.cam.x, y: y * k + this.cam.y };
-  }
-  toScreen(x: number, y: number): { x: number; y: number } {
-    const k = this.cam.scale / (this.canvas.width / innerWidth);
-    return { x: (x - this.cam.x) * k, y: (y - this.cam.y) * k };
-  }
+  toWorld(x: number, y: number): { x: number; y: number } { return { x: x / this.zoom + this.cam.x, y: y / this.zoom + this.cam.y }; }
+  toScreen(x: number, y: number): { x: number; y: number } { return { x: (x - this.cam.x) * this.zoom, y: (y - this.cam.y) * this.zoom }; }
 
   render(now: number, dt: number): RenderState | null {
     const rs = this.session?.frame(now);
@@ -164,6 +185,7 @@ export class Scene {
     if (this.coming !== null && ((this.coming += dt) >= ARRIVE || s.phase !== 'countdown')) { this.coming = null; s.mages.forEach((m) => this.ps.burst(m.x, m.y, { n: 16, c: ['#ffffff', mageColor(m.kind)], speed: 90, life: 0.5, z: 2, glow: true })); this.cam.shake(0.12); }
     this.fx.viewer = this.session.viewer;
     this.aimCamera(rs, dt);
+    if (this.strain.tired(!!this.cam.wide && !this.cam.soft, dt)) { this.cam.soft = true; this.resize(); }
     s.mages.forEach((m, i) => { this.face[i] = facing(m.aim, this.face[i]); });
     this.fx.muzzle = (o, x, y) => this.muzzle(s, o, x, y);
     for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
@@ -172,8 +194,9 @@ export class Scene {
     if (!s.halt) this.weather(s.map, dt, galeLevel(s)); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
 
     const g = this.g, { cam } = this;
-    g.imageSmoothingEnabled = false;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = cam.grain < 1;
+    g.setTransform(cam.grain, 0, 0, cam.grain, 0, 0);
+    this.warm(g);
     g.fillStyle = inFactory(s.map, cam.y + cam.h) ? '#1d1a20' : MAP_LOOKS[s.map].back; g.fillRect(0, 0, cam.w, cam.h);
     g.translate(-cam.ox, -cam.oy);
     this.drawGround(g, rs);
@@ -181,7 +204,7 @@ export class Scene {
     this.ps.draw(g, cam, false);
     for (const f of this.fx.flashes) this.light.add(f.x, f.y, f.r, f.c, f.t / f.life);
     this.fx.flashes = this.fx.flashes.filter((f) => (f.t -= dt) > 0);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(cam.grain, 0, 0, cam.grain, 0, 0);
     this.light.apply(g, cam, s.story?.dark ? '#1c1a34' : this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : MAP_LOOKS[s.map].ambient));
     const still = haltLevel(s, rs.time % 1); if (still) drainWorld(g, cam, still);
     g.translate(-cam.ox, -cam.oy);
@@ -189,7 +212,6 @@ export class Scene {
     this.ps.draw(g, cam, true); ultFront(this.stage(rs));
     this.drawBars(g, rs);
     this.ps.drawLabels(g);
-    this.present();
     return rs;
   }
 
@@ -224,14 +246,9 @@ export class Scene {
     drawHalt(g, s, time % 1, this.cam, this.session!.viewer);
   }
 
-  private present(): void {
-    const out = this.canvas.getContext('2d')!, { cam } = this;
-    out.imageSmoothingEnabled = !Number.isInteger(cam.scale);
-    out.drawImage(this.low, 0, 0, cam.w * cam.scale, cam.h * cam.scale);
-  }
-
   private setMap(id: MapId): void {
     this.ice.clear(); MAPS[id].objects.forEach((o, i) => { if (isIce(o.k)) this.ice.set(Math.floor(o.y / TILE) * MAPS[id].cols + Math.floor(o.x / TILE), i); });
+    this.pools = poolsOf(id, this.ice);
     this.map = id; this.solids = solidsOf(id); this.torches = []; this.doors.reset(); this.bridges.reset();
     // Numa dungeon as tochas ficam nas paredes do fundo de cada sala.
     if (id === 'masmorra_cripta') MAPS[id].grid.forEach((row, r, grid) => [...row].forEach((ch, c) => { if (ch === '#' && c % 5 === 2 && '.' === grid[r + 1]?.[c] && grid[r + 1]![c - 1] === '.' && grid[r + 1]![c + 1] === '.') this.torches.push([c * TILE + 16, (r + 1) * TILE + 4]); }));
@@ -327,7 +344,7 @@ export class Scene {
     if (wet || hot) {
       const img = hot ? assets.lava : assets.water, pool = assets.water, f = Math.floor(this.clock * (hot ? 6 : 9)) % 12;
       const S = img.height;
-      for (let y = Math.floor(cam.y / S) * S; y < cam.y + cam.h; y += S) for (let x = Math.floor(cam.x / S) * S; x < cam.x + cam.w; x += S) g.drawImage(img, f * S, 0, S, S, x, y, S, S);
+      for (let y = Math.floor(cam.oy / S) * S; y < cam.oy + cam.h; y += S) for (let x = Math.floor(cam.ox / S) * S; x < cam.ox + cam.w; x += S) if (this.pools.has(`${x},${y}`) || x < 0 || y < 0 || x + S > map.w || y + S > map.h) g.drawImage(img, f * S, 0, S, S, x, y, S, S);
       // Onde há fogo e água, a água só aparece nas próprias células.
       if (hot && wet) { const P = pool.height, q = Math.floor(this.clock * 9) % 12; map.terrain.forEach((t, i) => { if (t !== 'water') return; const x = (i % map.cols) * TILE, y = Math.floor(i / map.cols) * TILE; if (cam.sees(x, y, 40)) g.drawImage(pool, q * P + (x % P), y % P, TILE, TILE, x, y, TILE, TILE); }); }
     }
@@ -377,11 +394,13 @@ export class Scene {
   private drawIce(g: G, s: RenderState['s']): void {
     if (!this.ice.size) return;
     const sheet = this.assets.extra(`ice_${s.map}`), { cam } = this, map = MAPS[s.map]; if (!sheet) return;
+    // O gelo inteiro vai em faixas: um desenho por trecho contínuo, e não um por célula.
+    const whole = (at: number): boolean => { const i = this.ice.get(at); return i !== undefined && s.obj[i]!.hp > 0; }, c0 = Math.max(0, Math.floor(cam.ox / TILE)), c1 = Math.min(map.cols, Math.ceil((cam.ox + cam.w) / TILE)), r1 = Math.min(map.rows, Math.ceil((cam.oy + cam.h) / TILE));
+    for (let r = Math.max(0, Math.floor(cam.oy / TILE)); r < r1; r++) for (let c = c0; c < c1; c++) { if (!whole(r * map.cols + c)) continue; const from = c; while (c < c1 && whole(r * map.cols + c)) c++; const x = from * TILE, y = r * TILE, w = (c - from) * TILE; g.drawImage(sheet, x, y, w, TILE, x, y, w, TILE); }
     for (const [at, i] of this.ice) {
       const x = (at % map.cols) * TILE, y = Math.floor(at / map.cols) * TILE; if (!cam.sees(x + 16, y + 16, 30)) continue;
       const ob = s.obj[i]!, k = map.objects[i]!.k;
       if (ob.hp > 0) {
-        g.drawImage(sheet, x, y, TILE, TILE, x, y, TILE, TILE);
         const v = k === 'rotten' && ob.v ? 0.62 : ob.v / CRACK_FULL; if (v > 0.12) blit(g, this.assets.props, PROPS['trinca']!, Math.min(3, Math.floor(v * 4)), x + 16, y + 16);
         const left = k === 'water' ? (ob.t - s.tick) / 30 : 9; if (left < 2 && Math.floor(this.clock * 7) % 2) { g.globalAlpha = 0.35; g.fillStyle = '#1c4468'; g.fillRect(x, y, TILE, TILE); g.globalAlpha = 1; } // o chão emprestado avisa antes de sumir
         continue;

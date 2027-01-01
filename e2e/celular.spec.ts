@@ -57,6 +57,8 @@ test('celular: o voltar do sistema abre a pausa, e ir para o fundo também', asy
 test('celular sem internet: o jogo abre e o treino funciona', async ({ page, context }) => {
   await page.goto('/?debug'); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  // Guarda um arquivo por vez, com a página por último: quando ela está lá, está tudo.
+  await expect.poll(() => page.evaluate(async () => !!await caches.match('/')), { timeout: 60_000 }).toBe(true);
   await context.setOffline(true); await page.goto('/'); await expect(page.frameLocator('#moldura').getByTestId('training')).toBeVisible(); await page.goto('/?debug'); await fight(page);
   const art = await page.evaluate(async () => (await fetch('/art/mage_ignara.png')).ok); expect(art).toBe(true);
 });

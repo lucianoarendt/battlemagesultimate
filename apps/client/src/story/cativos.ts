@@ -62,7 +62,7 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
     },
   },
   6: { // a corda da sirene desce da torre e termina no pulso dela, na hora em que ela serve o chá
-    mage: 'cronos', color: '#d59bff', sheets: ['foes', 'posters'],
+    mage: 'cronos', color: '#d59bff', sheets: ['foes'],
     boss(s, t, k) { s.glow(48, -130, 150, '#ffdd7a', 0.45 + Math.max(0, k) * 0.5); s.chrono(k >= 0 ? croRoar(t, k) : croIdle(t, 0), 50, 5); },
     held(s, t, k) {
       const x = -92, pull = k > 0.1 ? Math.sin(Math.min(1, (k - 0.1) / 0.6) * Math.PI) : 0, y = -2 - pull * 26, { g } = s, hx = x + 9, hy = y - 21 - pull * 12;
@@ -72,7 +72,7 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
     },
   },
   7: { // ela pôs a mesa para dois e escreve de costas; o Ursão, atrás, só quer um abraço
-    mage: 'amora', color: '#ff8ab4', sheets: ['foes', 'posters', 'ursao'],
+    mage: 'amora', color: '#ff8ab4', sheets: ['ursao'],
     boss(s, t, k) { s.glow(44, -100, 150, '#ff9cc4', 0.45 + Math.max(0, k) * 0.5); s.bear(k >= 0 ? ursOpen(t, Math.min(1, k * 2)) : ursIdle(t), 50, 0, { k: 0.68 }); },
     held(s, t, k) {
       const x = -92, turn = k > 0.45; s.glow(x, -40, 90, '#ffc890', 0.7); s.sprite('props', PROPS['mesa_bolo'], 0, x, -8, { k: 1.25 }); s.mage('amora', 'idle', t * 4, x, 4 - (turn ? Math.abs(Math.sin(t * 9)) * 4 : 0), { dir: turn ? 0 : 4, k: 1.35 });

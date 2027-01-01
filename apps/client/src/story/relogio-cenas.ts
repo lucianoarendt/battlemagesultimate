@@ -302,5 +302,5 @@ const ending: Shot[] = [
 ];
 
 /** Folhas das cenas do Relógio: as da chegada, e as que podem vir baixando durante o jogo. */
-export const KITCHEN = ['relogio', 'cena_relogio_lar', 'cena_relogio_portao'] as const, TOWER = ['cena_relogio_pendulo', 'cena_relogio_escritorio', 'cena_relogio_mostrador', 'foes', 'posters'] as const;
+export const KITCHEN = ['relogio', 'relogio_gente', 'relogio_torre', 'relogio_parque', 'cena_relogio_lar', 'cena_relogio_portao'] as const, TOWER = ['cena_relogio_pendulo', 'cena_relogio_escritorio', 'cena_relogio_mostrador', 'foes', 'posters_cronometro'] as const;
 export const RELOGIO = { abertura: arrival, sirene: firstSiren, encontro: CRONA_SHOTS.meeting, resgate: CRONA_SHOTS.rescue, cartao: card, chefe: CHRONO_SHOTS.awakening, metade: CHRONO_SHOTS.breaking, fim: [...CHRONO_SHOTS.fall, ...ending] } as const satisfies Record<string, readonly Shot[]>;

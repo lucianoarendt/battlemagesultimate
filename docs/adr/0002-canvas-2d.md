@@ -8,7 +8,7 @@ A cena tem dois magos, algumas dezenas de objetos e umas centenas de partículas
 
 ## Decisão
 
-Canvas 2D puro. A cena é desenhada numa tela pequena, na resolução do pixel art, e ampliada por um número inteiro. A luz é uma segunda tela, com metade da resolução, multiplicada por cima.
+Canvas 2D puro. A cena é desenhada numa tela pequena, na resolução do pixel art, e ampliada pelo navegador, por CSS, de preferência por um número inteiro. Ampliar com um segundo desenho em tela cheia era o que mais custava por quadro. A luz é uma segunda tela, com metade da resolução, multiplicada por cima.
 
 ## Consequências
 
