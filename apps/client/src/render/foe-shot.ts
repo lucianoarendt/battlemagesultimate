@@ -22,6 +22,10 @@ export function foeShot(sm: Summon, time: number): FoeShot {
     if (lidded(sm) && !(act && e.wind > 0)) return { sprite: 'caixa_walk', frame: Math.floor(step * 6) % 23 === 0 ? 5 : 0 };
     if (!act) return { sprite: 'caixa_hit', frame: 2 };
   }
+  if (def.bills) { // o cobrador monta o banquinho, sobe, e de cima dele toca a sineta
+    const k = e.stool; if (k) return k.t > 1 ? { sprite: 'cobrador_monta', frame: clamp(Math.floor((1 - k.t / secs(def.attacks[0]!.windup)) * 3), 0, 2) } : { sprite: 'cobrador_toca', frame: k.t ? 1 : Math.floor(time / 3) % 4 };
+    return { sprite: 'cobrador_walk', frame: e.go ? Math.floor(step * 9) % 6 : 0 };
+  }
   const id = def.vial && e.broke ? 'amargo' : sm.s;
   if (stopped(sm)) return { sprite: `${sm.s}_parado`, frame: Math.floor(step * 2) % 2 }; // sem corda, com as costas abertas
   if (act) {

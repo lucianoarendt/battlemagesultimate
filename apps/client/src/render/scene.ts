@@ -1,5 +1,5 @@
 import {
-  AIM_STEPS, ALTAR_CHARGE, MAGES, liquidAt, terrainAt, canSwap, doublesOf, nextDouble, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
+  AIM_STEPS, ALTAR_CHARGE, MAGES, liquidAt, terrainAt, canSwap, doublesOf, LAWN, nextDouble, type ArenaId, FLAME_LIFE, FOES, MAPS, galeLevel, MOLTEN_WALL, STORY_ALTAR, SUMMONS, CRACK_FULL, type MapId, type Mage, type SimEvent, TILE, ZONES, clamp, getStatus, hasStatus, stilled, dungeonOf, hazardLevel, inBush, iron, maxHp, secs, spec,
 } from '@bm/sim';
 import type { RenderState, Session } from '../game/session.ts';
 import { muffle } from '../audio/synth.ts';
@@ -22,6 +22,7 @@ import { SPLIT, ageOf, dividing, drainWorld, drawChime, drawFuture, drawHalt, fr
 import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ultParticles, ultSky, ultsOn } from './ult-view.ts';
 import { type Fading, SPIRITS, drawFading, drawSpirit } from './spirits.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
+import { BEATEN, type Beaten, LAWN_EXTRAS, drawBeaten, drawLawnSolid, inDuel, isLawn, lawnAmbient, lawnCalm, lawnGround, lawnIce, lawnMage, lawnMarks, lawnObject, lawnSolid } from './lawn-view.ts';
 
 type G = CanvasRenderingContext2D;
 interface Solid { y: number; x: number; sprite: string; /** Quadro fixo, para o que não balança. */ frame?: number }
@@ -68,6 +69,7 @@ function solidsOf(id: MapId): Solid[] {
     if (id === 'masmorra_torre' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_torre' }); return; }
     if (id === 'masmorra_relogio' && (ch === 'T' || ch === 'o')) { const it = clockSolid(map.grid, ch, c, r); if (it) out.push({ x: x + it.dx, y: y + (ch === 'T' ? 10 : 12), sprite: it.sprite, frame: it.frame }); return; }
     if (id === 'masmorra_relogio' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_relogio' }); return; }
+    if (id === 'masmorra_gramado') { if ((ch === '#' && !buried(map.grid, c, r)) || ch === 'o') { const it = lawnSolid(map.grid, ch, c, r); if (it) out.push(it); } return; }
     if (id === 'masmorra_parque' && (ch === 'T' || ch === 'o')) { const it = parkSolid(map.grid, ch, c, r); if (it) out.push({ x: x + it.dx, y: y + it.dy, sprite: it.sprite, frame: it.frame }); return; }
     if (id === 'masmorra_parque' && ch === '#' && !buried(map.grid, c, r)) { out.push({ x: c * TILE, y: (r + 1) * TILE, sprite: 'border_parque' }); return; }
     const mill = id === 'masmorra_floresta', south = inFactory(id, y);
@@ -81,6 +83,7 @@ function solidsOf(id: MapId): Solid[] {
     if (ch === 'o') out.push({ x, y: y + 12, sprite: `low_${skin}` });
   }));
   if (id === 'masmorra_relogio') for (const [sprite, c, r, frame] of CLOCK_EXTRAS) out.push({ x: c * TILE, y: r * TILE, sprite, frame });
+  if (id === 'masmorra_gramado') out.push(...LAWN_EXTRAS);
   if (id === 'masmorra_gelo') for (const [sprite, c, r, frame] of LAKE) out.push({ x: c * TILE, y: r * TILE, sprite, frame });
   return out;
 }
@@ -149,7 +152,7 @@ export class Scene {
   arrive(): void { this.coming = calm() ? null : 0; }
 
   show(session: Session | null, wholeMap: MapId | null = null): void {
-    this.session = session; this.map = null; muffle(false); this.ps.hold(false); this.coming = null; this.ps.clear(); this.cam.reset();
+    this.session = session; this.map = null; muffle(false); this.ps.hold(false); this.coming = null; this.ps.clear(); this.cam.reset(); this.beaten = [];
     this.fx.shots = []; this.fx.flashes = []; this.fx.viewer = session?.viewer ?? null; this.face[0] = this.face[1] = null; this.born.clear();
     this.cam.wide = 0; this.cam.fit = wholeMap ? { w: MAPS[wholeMap].w, h: MAPS[wholeMap].h + 30 } : null;
     this.resize(); this.heat();
@@ -188,7 +191,8 @@ export class Scene {
     if (this.strain.tired(!!this.cam.wide && !this.cam.soft, dt)) { this.cam.soft = true; this.resize(); }
     s.mages.forEach((m, i) => { this.face[i] = facing(m.aim, this.face[i]); });
     this.fx.muzzle = (o, x, y) => this.muzzle(s, o, x, y);
-    for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); }
+    for (const e of this.session.drain()) { playEvent(e, s, this.fx); this.onEvent(e); if (e.k === 'foedeath' && (e.s === 'vigia' || e.s === 'cobrador')) this.beaten.push({ kind: e.s, x: e.x, y: e.y, t: 0 }); }
+    if (this.beaten.length) { for (const b of this.beaten) b.t += dt; this.beaten = this.beaten.filter((b) => b.t < BEATEN); }
     this.track(rs, dt); this.doors.step(s, dt); this.bridges.step(s, this.clock);
     this.ps.update(dt);
     if (!s.halt) this.weather(s.map, dt, galeLevel(s)); this.gloom.step(s, dt); ultParticles(s, this.ps, dt);
@@ -205,7 +209,7 @@ export class Scene {
     for (const f of this.fx.flashes) this.light.add(f.x, f.y, f.r, f.c, f.t / f.life);
     this.fx.flashes = this.fx.flashes.filter((f) => (f.t -= dt) > 0);
     g.setTransform(cam.grain, 0, 0, cam.grain, 0, 0);
-    this.light.apply(g, cam, s.story?.dark ? '#1c1a34' : this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : MAP_LOOKS[s.map].ambient));
+    this.light.apply(g, cam, s.story?.dark ? '#1c1a34' : this.gloom.ambient(inFactory(s.map, cam.y + cam.h / 2) ? '#8b7c86' : isLawn(s) ? lawnAmbient(s, cam.x + cam.w / 2, cam.y + cam.h / 2) : MAP_LOOKS[s.map].ambient));
     const still = haltLevel(s, rs.time % 1); if (still) drainWorld(g, cam, still);
     g.translate(-cam.ox, -cam.oy);
     if (still) this.drawLively(g, rs);
@@ -266,13 +270,15 @@ export class Scene {
     const foe = v === null ? null : s.mages[v === 0 ? 1 : 0]; // com uma suprema no ar, a vista se inclina para onde ela está
     if (foe && !foe.ghost && !s.story && !dividing(s, v === 0 ? 1 : 0)) { const me = s.mages[v!], k = this.gloom.level * 0.38, d = Math.hypot(foe.x - me.x, foe.y - me.y) || 1, by = Math.min(d, 270) * k / d; x += (foe.x - me.x) * by; y += (foe.y - me.y) * by; }
     const boss = s.sums.find((sm) => sm.e && FOES[sm.s]!.boss); // o chefe puxa a vista para caber na tela
-    const wide = boss?.s === 'cronometro' ? 480 : boss?.s === 'ursao' ? 600 : 0;
+    const wide = boss?.s === 'cronometro' ? 480 : boss?.s === 'ursao' ? 600 : inDuel(s) ? 480 : s.story?.lawn?.ring ? 480 : boss?.s === 'barao' ? 430 : 0;
     // No Ursão, a tela tem de mostrar o rosto e os dois braços.
     if (wide !== this.cam.wide) { const { cam } = this, w = cam.w, hh = cam.h; cam.wide = wide; this.resize(); cam.x += (w - cam.w) / 2; cam.y += (hh - cam.h) / 2; }
     const knot = s.sums.find((sm) => sm.s === 'laco' && sm.hp > 0); // o laço nasce no fundo da sala, e é nele que se bate
     if (knot && v !== null) { x += clamp(knot.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(knot.y - s.mages[v].y, 0, 300) * 0.75; }
     else if (boss && v !== null) { x += clamp(boss.x - s.mages[v].x, -260, 260) * 0.32; y += clamp(boss.y - (boss.s === 'ursao' ? 170 : 90) - s.mages[v].y, wide ? -300 : -210, 210) * (wide ? 0.6 : 0.44); y = Math.max(y, s.mages[v].y + 14 - this.cam.h * 0.29); } // mas o mago nunca desce até a barra de magias
     if (boss && v === null) { x += clamp(boss.x - x, -260, 260) * 0.3; y += clamp(boss.y - 90 - y, -210, 210) * 0.4; }
+    const ring = s.story?.lawn?.ring; if (ring) { x = ring.x; y = ring.y - 88; } // na recusa cabem o Barão em cima e as cinco luzes
+    if (inDuel(s)) { const [gx, gy, gw, gh] = LAWN.green; x = gx + gw / 2; y = gy + gh / 2 + 6; } // o duelo inteiro cabe na tela, como cabia em 2017
     const court = s.story?.offer?.[1]; if (court && court.v < 0) x += (court.x - x) * 0.4; // e durante o cortejo olha para as almas
     this.cam.follow(x, y, map.w, map.h + (s.story ? 90 : 0), dt, settings.shake, boss?.s === 'dinamo' ? 76 : wide ? 110 : 0); // eles são altos, e a arena encosta na beira do mapa
   }
@@ -365,11 +371,11 @@ export class Scene {
     });
     this.drawIce(g, s); if (s.story) drawCurrent(this.stage({ s, time }));
     this.ps.drawGround(g);
-    const tower = s.map === 'masmorra_torre', steps = isClock(s); if (steps) clockGround(this.stage({ s, time })); const park = isPark(s); if (park) parkGround(this.stage({ s, time }));
+    const tower = s.map === 'masmorra_torre', steps = isClock(s); if (steps) clockGround(this.stage({ s, time })); const park = isPark(s); if (park) parkGround(this.stage({ s, time })); const lawn = isLawn(s); if (lawn) lawnGround(this.stage({ s, time }));
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!;
       if (o.k === 'relay' || o.k === 'urn') drawCountdown(this.stage({ s, time }), i, o.x, o.y);
-      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS[steps ? 'degrau' : tower || park ? 'estrado' : 'ponte']!, tower || steps || park ? 0 : f, o.x, o.y + (tower || steps || park ? (3 - f) * 5 : 0)); this.burning(g, s, o, i); } }
+      if (o.k === 'gap') { const f = this.bridges.frame(i, this.clock); if (f >= 0 && cam.sees(o.x, o.y, 40)) { blit(g, assets.props, PROPS[steps ? 'degrau' : tower || park || lawn ? 'estrado' : 'ponte']!, tower || steps || park || lawn ? 0 : f, o.x, o.y + (tower || steps || park || lawn ? (3 - f) * 5 : 0)); this.burning(g, s, o, i); } }
       if (o.k === 'plate') { blit(g, assets.props, PROPS['placa']!, st.v ? 1 : 0, o.x, o.y); light.add(o.x, o.y, st.v ? 90 : 54, st.v ? '#c8ff9a' : '#ffb04a', 0.6); }
       if (o.k === 'rune') {
         blit(g, assets.props, PROPS['rune']!, 0, o.x, o.y + 4);
@@ -393,10 +399,10 @@ export class Scene {
   /** O gelo por cima da água, célula por célula: rachado conforme o peso, ou aberto, com a borda viva em volta do buraco. */
   private drawIce(g: G, s: RenderState['s']): void {
     if (!this.ice.size) return;
-    const sheet = this.assets.extra(`ice_${s.map}`), { cam } = this, map = MAPS[s.map]; if (!sheet) return;
+    const lawn = isLawn(s), sheet = lawn ? null : this.assets.extra(`ice_${s.map}`), { cam } = this, map = MAPS[s.map]; if (!sheet && !lawn) return;
     // O gelo inteiro vai em faixas: um desenho por trecho contínuo, e não um por célula.
     const whole = (at: number): boolean => { const i = this.ice.get(at); return i !== undefined && s.obj[i]!.hp > 0; }, c0 = Math.max(0, Math.floor(cam.ox / TILE)), c1 = Math.min(map.cols, Math.ceil((cam.ox + cam.w) / TILE)), r1 = Math.min(map.rows, Math.ceil((cam.oy + cam.h) / TILE));
-    for (let r = Math.max(0, Math.floor(cam.oy / TILE)); r < r1; r++) for (let c = c0; c < c1; c++) { if (!whole(r * map.cols + c)) continue; const from = c; while (c < c1 && whole(r * map.cols + c)) c++; const x = from * TILE, y = r * TILE, w = (c - from) * TILE; g.drawImage(sheet, x, y, w, TILE, x, y, w, TILE); }
+    for (let r = Math.max(0, Math.floor(cam.oy / TILE)); r < r1; r++) for (let c = c0; c < c1; c++) { if (!whole(r * map.cols + c)) continue; const from = c; while (c < c1 && whole(r * map.cols + c)) c++; const x = from * TILE, y = r * TILE, w = (c - from) * TILE; if (sheet) g.drawImage(sheet, x, y, w, TILE, x, y, w, TILE); else for (let q = 0; q < w; q += TILE) lawnIce(g, x + q, y, r * 31 + from + q / TILE); }
     for (const [at, i] of this.ice) {
       const x = (at % map.cols) * TILE, y = Math.floor(at / map.cols) * TILE; if (!cam.sees(x + 16, y + 16, 30)) continue;
       const ob = s.obj[i]!, k = map.objects[i]!.k;
@@ -411,6 +417,8 @@ export class Scene {
     }
   }
   private tideAlpha = 1;
+  /** Os vigias e cobradores vencidos, sentados. */
+  private beaten: Beaten[] = [];
   /** As raízes da ponte pegam fogo: quanto menos tempo, mais chamas. */
   private burning(g: G, s: RenderState['s'], o: { x: number; y: number }, i: number): void {
     const burns = burnsOf(s); if (!burns) return;
@@ -454,16 +462,18 @@ export class Scene {
   private drawSorted(g: G, rs: RenderState): void {
     const { s, time } = rs, { assets, cam, light } = this, list: Drawable[] = [], map = MAPS[s.map];
     const v = this.session!.viewer;
-    for (const o of this.solids) if (cam.sees(o.x, o.y, 100)) list.push({ y: o.y, draw: () => blit(g, assets.props, PROPS[o.sprite]!, o.frame ?? this.clock * 2.4 + o.x * 0.01, o.x, o.y) });
+    for (const o of this.solids) if (cam.sees(o.x, o.y, 100)) list.push({ y: o.y, draw: () => (o.sprite.startsWith('gr_') ? drawLawnSolid(g, assets, o, this.clock) : blit(g, assets.props, PROPS[o.sprite]!, o.frame ?? this.clock * 2.4 + o.x * 0.01, o.x, o.y)) });
     const late = (y: number, draw: () => void): void => { list.push({ y, draw }); };
     if (isClock(s)) { for (const o of this.solids) if ((o.sprite === 'tall_relogio' || (o.sprite === 'low_mesa' && o.frame)) && cam.sees(o.x, o.y, 160)) light.add(o.x, o.y - (o.frame ? 34 : 78), o.frame ? 70 : 180, '#ffc870', 0.85); clockFutures(this.stage(rs), time, late); clockMarks(this.stage(rs), late); }
     if (isPark(s)) { parkMarks(this.stage(rs), late); for (const o of this.solids) if (cam.sees(o.x, o.y, 160)) { if (o.sprite === 'tall_parque') light.add(o.x, o.y - 84, 150, '#ffb0c8', 0.8); if (o.sprite === 'casinha_parque') light.add(o.x, o.y - 30, 230, '#ffc890', 0.9); } }
+    if (isLawn(s)) { lawnMarks(this.stage(rs), late); for (const o of this.solids) if (cam.sees(o.x, o.y, 160)) { if (o.sprite === 'gr_parede' && (o.frame === 4 || o.frame === 5)) light.add(o.x + 16, o.y - 16, o.frame === 4 ? 104 : 60, '#ffc070', o.frame === 4 ? 0.85 : 0.5); if (o.sprite === 'gr_caldeira') light.add(o.x, o.y - 30, 190 + Math.sin(this.clock * 7) * 8, '#ff8a3a', 0.95); if (o.sprite === 'gr_poste') light.add(o.x + 12, o.y - 50, 120, '#ffc070', 0.85); } for (const b of this.beaten) list.push({ y: b.y, draw: () => drawBeaten(g, assets, b) }); }
     for (const [x, y] of this.torches) { light.add(x, y - 24, 92 + Math.sin(this.clock * 11 + x) * 5, '#ff9a4a', 0.85); if (cam.sees(x, y)) list.push({ y: y + 1, draw: () => blit(g, assets.props, PROPS['torch']!, this.clock * 10 + x, x, y) }); }
     map.objects.forEach((o, i) => {
       const st = s.obj[i]!, up = st.hp > 0;
       if (!cam.sees(o.x, o.y, 80)) return;
       const put = (name: string, frame: number, dy = 0, alpha = 1): void => { list.push({ y: o.y + dy, draw: () => { g.globalAlpha = alpha; blit(g, assets.props, PROPS[name]!, frame, o.x, o.y + dy); g.globalAlpha = 1; } }); };
       if (isClock(s) && clockObject(this.stage(rs), o, i, this.doors.frame(i), put, late)) return;
+      if (isLawn(s) && lawnObject(this.stage(rs), o, i, this.doors.frame(i), late)) return;
       if (isPark(s) && parkObject(this.stage(rs), o, i, this.doors.frame(i), put, late)) return;
       if (o.k === 'bush') {
         const inside = v !== null && Math.hypot(s.mages[v].x - o.x, s.mages[v].y - o.y) < 40;
@@ -561,7 +571,7 @@ export class Scene {
   private drawSummon(g: G, rs: RenderState, sm: RenderState['s']['sums'][number]): void {
     if (sm.tp !== undefined) { this.shadow(g, sm.x, sm.y, 10); drawEcho(this.stage(rs), sm, rs.time); return; }
     if (sm.s === 'reaper') { this.shadow(g, sm.x, sm.y, 22); drawReaper(this.stage(rs), sm); return; }
-    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
+    if (sm.e) { const boss = FOES[sm.s]!.boss, wet = FOES[sm.s]!.ship || swims(rs.s, sm); if (!wet) this.shadow(g, sm.x, sm.y, sm.s === 'barao' ? 32 : boss ? 74 : FOES[sm.s]!.radius + (FOES[sm.s]!.big ? 16 : 2), boss ? 0.5 : 0.35); drawFoe(g, this.assets, sm, rs.s, stilled(rs.s, sm.o) ? rs.s.halt!.at : rs.time); if (boss) this.light.add(sm.x, sm.y - 80, 150, sm.s === 'dinamo' ? (rs.s.story?.dark ? '#3a4a7a' : '#8fd8ff') : sm.s === 'quebra_gelo' ? '#ffb070' : sm.e.phase > 1 || sm.s !== 'carcereiro' ? '#ff6a3a' : '#4fd6c8', 0.7); else if (FOES[sm.s]!.big) this.light.add(sm.x, sm.y - 34, 96, '#ff9a4a', 0.6); if (iron(sm) === 'hot') this.light.add(sm.x, sm.y - 20, boss ? 190 : 70, '#ff7a2a', 0.8); return; }
     if (spec(SUMMONS, sm.s).ai === 'double') { this.drawDouble(g, rs, sm); return; }
     this.shadow(g, sm.x, sm.y, 10);
     if (spec(SUMMONS, sm.s).ai === 'decoy') {
@@ -603,6 +613,7 @@ export class Scene {
     const { s } = rs, m = s.mages[i], held = stilled(s, i), time = held ? s.halt!.at : rs.mageTime[i], v = this.session!.viewer, { light } = this;
     const air = getStatus(m, 'air'), lift = air ? Math.sin((1 - air.t / secs(0.55)) * Math.PI) * 34 : 0;
     const shot = chooseShot(s, i, m, time, this.face[i] ?? facing(m.aim), held ? STILL : this.motion(m, i)); if (s.story?.sunk) shot.mad = true;
+    if (isLawn(s) && i === 1) { if (again) return; const st = this.stage(rs), go = Math.hypot(this.vel[1][0], this.vel[1][1]); if (s.story!.lawn && ['duelo', 'mais', 'volta', 'cais'].includes(s.story!.lawn.stage)) { this.shadow(g, m.x, m.y, 15); if (lawnMage(st, 1, m.x, m.y, go)) { this.shieldOf(g, m, m.x, m.y); return; } } }
     const hidden = hasStatus(m, 'invis') || (v !== null && i === v && inBush(s, i));
     if (this.coming !== null) {
       const k = 1 - (1 - this.coming / ARRIVE) ** 3, side = i === 0 ? -1 : 1, x = m.x + side * 230 * (1 - k), run = { anim: 'dash', frame: Math.floor(this.clock * 14) % 4, dir: 2, off: 0, flip: side > 0 } as const;
@@ -630,7 +641,7 @@ export class Scene {
       if (m.ghost || m.dead || s.phase === 'matchEnd') return;
       const v = this.session!.viewer;
       if (v !== null && i !== v && !s.story && hasStatus(m, 'invis')) return;
-      this.drawBar(g, s, i, m.x, m.y);
+      if (i === 1 && lawnCalm(s)) return; this.drawBar(g, s, i, m.x, m.y);
     });
     // As cópias do rival mostram a vida, a mana e o nome dela. As próprias ficam sem, para a dona se achar.
     for (const sm of s.sums) {

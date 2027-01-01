@@ -1,5 +1,6 @@
 import { type MageId } from '@bm/sim';
-import { FOES, PROPS } from '../render/assets.ts';
+import { ATLAS, FOES, PROPS, type SpriteMeta } from '../render/assets.ts';
+import { LIGHTS, barIdle, barRoar, putBarao } from '../render/barao.ts';
 import { anvilIdle, toll } from '../render/bigorna.ts';
 import { croIdle, croRoar } from '../render/cronometro.ts';
 import { dynIdle, dynRoar } from '../render/dinamo.ts';
@@ -19,6 +20,7 @@ import { perch } from './torre-palco.ts';
  */
 export interface Captive { mage: MageId; color: string; sheets: readonly string[]; boss(s: Cine, t: number, k: number): void; /** O lugar em que o mago está, com ele dentro. */ held(s: Cine, t: number, k: number): void }
 
+const LAWN = ATLAS.gramado_jogo as Record<string, SpriteMeta>;
 /** Corrente esticada entre dois pontos, com um pouco de barriga. */
 function chain(s: Cine, x0: number, y0: number, x1: number, y1: number, sag = 0): void { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 0; i <= n; i++) { const q = i / n; s.sprite('foes', FOES['mor_elo'], i, mixn(x0, x1, q), mixn(y0, y1, q) + Math.sin(q * 3.14) * sag); } }
 /** O tranco de quem força a prisão por dentro, de tempos em tempos. */
@@ -78,5 +80,13 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
       const x = -92, turn = k > 0.45; s.glow(x, -40, 90, '#ffc890', 0.7); s.sprite('props', PROPS['mesa_bolo'], 0, x, -8, { k: 1.25 }); s.mage('amora', 'idle', t * 4, x, 4 - (turn ? Math.abs(Math.sin(t * 9)) * 4 : 0), { dir: turn ? 0 : 4, k: 1.35 });
       for (let i = 0; i < 4; i++) { const q = (t * 0.22 + i / 4) % 1; s.sprite('props', PROPS['letter'], Math.floor(t * 4 + i), x - 40 + i * 24 + Math.sin(q * 7 + i) * 8, -30 - q * 110, { alpha: 1 - q }); }
     },
+  },
+  8: { // os cinco símbolos já estão com ele; na frente, sozinho na roda em que ninguém pensou
+    mage: 'necromante', color: '#98d064', sheets: ['barao_perto', 'gramado_jogo'],
+    boss(s, t, k) {
+      const { g } = s, x = 48, cry = Math.max(0, k); s.glow(x, -92, 150, '#ff9a3a', 0.45 + cry * 0.5); putBarao(g, s.assets, k >= 0 ? barRoar(t, Math.min(1, k * 2), -1) : barIdle(t, -1), x, 0, 3, 0.66);
+      for (let i = 0; i < 5; i++) { const a = t * 0.5 + i * 1.257, r = 92 + cry * 12, px = x + Math.cos(a) * r, py = -112 + Math.sin(a) * r * 0.5; if (Math.sin(a) < -0.3) g.globalAlpha = 0.55; s.glow(px, py, 26, LIGHTS[i]!, 0.7); s.sprite('gramado_jogo', LAWN['gr_sinal'], i, px, py, { k: 1.2 }); g.globalAlpha = 1; }
+    },
+    held(s, t, k) { const x = -92; s.glow(x, -30, 90, '#c0e48c', 0.5); s.sprite('gramado_jogo', LAWN['gr_posto'], 11, x, -2, { k: 1.3 }); s.mage('necromante', 'idle', t * 4, x, 2, { dir: k > 0.3 ? 1 : 0, k: 1.35 }); },
   },
 };
