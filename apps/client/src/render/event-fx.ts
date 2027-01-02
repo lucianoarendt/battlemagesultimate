@@ -300,7 +300,7 @@ function zoneFx(e: Extract<SimEvent, { k: 'zone' }>, s: MatchState, w: FxWorld, 
     ps.scorch(e.x, e.y, r * 0.6, '#160c0a', 7); cam.shake(0.4);
   }
   if (e.s === 'dragon_fire') { ps.burst(e.x, e.y, { n: 16, c: l.c, speed: 170, up: 120, g: 200, life: 0.7, glow: true, size: 4, z: 4 }); ps.scorch(e.x, e.y, r * 0.55, '#160c0a', 6); flash(e.x, e.y, r * 2, l.light, 0.4); cam.shake(0.14); return; }
-  if (!sp.every) { ps.ring(e.x, e.y, 6, r * 1.05, l.c[1]!, 0.4, 5); ps.ring(e.x, e.y, 2, r * 0.7, '#ffffff', 0.3, 3); ps.burst(e.x, e.y, { n: Math.round(r / 4), c: l.c, speed: r * 2.4, up: 40, life: 0.5, glow: true, z: 6 }); flash(e.x, e.y, r * 2.2, l.light, 0.32); }
+  if (!sp.every) { const nova = e.s.startsWith('frost_nova'); ps.ring(e.x, e.y, 6, r * (nova ? 1 : 1.05), l.c[1]!, 0.4, 5, !nova); ps.ring(e.x, e.y, 2, r * 0.7, '#ffffff', 0.3, 3, !nova); ps.burst(e.x, e.y, { n: Math.round(r / 4), c: l.c, speed: r * 2.4, up: 40, life: 0.5, glow: true, z: 6 }); flash(e.x, e.y, r * 2.2, l.light, 0.32); }
   if (e.s === 'heart_rain') cam.shake(0.1);
   if (e.s === 'giant_hand') cam.shake(0.25);
   if (e.s === 'scythe') { const a = Math.random() * 6; for (let i = 0; i < 9; i++) { const q = a + i * 0.32; ps.burst(e.x + Math.cos(q) * r * 0.8, e.y + Math.sin(q) * r * 0.7, { n: 3, c: l.c, speed: 60, life: 0.4, glow: true, z: 14, size: 3 }); } cam.shake(0.2); }

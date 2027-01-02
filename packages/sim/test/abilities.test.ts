@@ -59,6 +59,9 @@ describe('nivea', () => {
     expect(frozen).toBe(true);
   });
   it('nova congela em volta', () => { const r = use('nivea', Btn.Skill1, 15, near); expect(r.foe.hp).toBe(87); expect(hasStatus(r.foe, 'stun')).toBe(true); });
+  it('nova alcança 130 em qualquer direção, e não mais que isso', () => {
+    for (const [x, y] of [[1, 0], [0, 1], [0, -1]] as const) { const hit = (d: number): number => use('nivea', Btn.Skill1, 15, [430, 400, 430 + x * d, 400 + y * d]).foe.hp; expect(hit(130)).toBe(87); expect(hit(140)).toBe(100); }
+  });
   it('couraça absorve dano', () => {
     const s = fight('nivea', 'roberson'); run(s, 6, tap(Btn.Skill2));
     run(s, 40, (t) => [{ ...NO_INPUT }, press(t === 0 ? Btn.Basic : 0, 512)]);
