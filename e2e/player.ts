@@ -13,6 +13,8 @@ export class Player {
   private readonly wire: string[] = [];
   private sockets: WebSocketRoute[] = [];
   private refuse = false;
+  /** Atraso de rede por sentido, em ms, com variação e sem trocar a ordem. */
+  private ms = 0;
   private held = 0;
 
   private constructor(page: Page, seed: number) { this.page = page; this.bot = createBot(seed, 'dificil'); }
@@ -23,8 +25,10 @@ export class Player {
     await page.routeWebSocket(/\/api\/room\//, (ws) => {
       if (p.refuse) { void ws.close({ code: 1011 }); return; }
       p.sockets.push(ws); const server = ws.connectToServer();
-      ws.onMessage((m) => { p.note('→', m); server.send(m); });
-      server.onMessage((m) => { p.note('←', m); ws.send(m); });
+      const lines: [(() => void)[], (() => void)[]] = [[], []]; // cada aviso solta o primeiro da fila: a ordem nunca muda
+      const late = (way: 0 | 1, run: () => void): void => { if (!p.ms) { run(); return; } lines[way].push(run); setTimeout(() => { const next = lines[way].shift(); if (p.sockets.includes(ws)) next?.(); }, p.ms * (0.7 + Math.random() * 0.6)); };
+      ws.onMessage((m) => late(0, () => { p.note('→', m); server.send(m); }));
+      server.onMessage((m) => late(1, () => { p.note('←', m); ws.send(m); }));
     });
     await page.addInitScript(() => sessionStorage.setItem('bm:debug', '1'));
     await page.addInitScript((d) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: d })); }, done);
@@ -55,6 +59,7 @@ export class Player {
   private note(dir: string, raw: string | Buffer): void {
     if (!String(raw).startsWith('{')) return; // sinal de vida, não é mensagem
     const m = JSON.parse(String(raw)) as { t: string; s?: MatchState; lead?: number };
+    if (m.t === 'q') return;
     if (m.t === 's') { this.last = m.s!; return; }
     if (m.t === 'ping' || m.t === 'pong') return;
     this.wire.push(`${Date.now() % 1e6} ${dir} ${JSON.stringify(m)}`); if (this.wire.length > 60) this.wire.shift();
@@ -71,6 +76,8 @@ export class Player {
 
   /** A rede deste jogador some até `up`. O servidor não recebe aviso: tem de notar pelo silêncio. */
   async cut(): Promise<void> { this.refuse = true; for (const ws of this.sockets.splice(0)) await ws.close({ code: 1011 }); }
+  /** Põe a rede deste jogador a tantos ms do servidor, em cada sentido. */
+  lag(ms: number): void { this.ms = ms; }
   up(): void { this.refuse = false; }
 
   /** Joga com o teclado, com o mesmo cérebro do bot, até `done`. */

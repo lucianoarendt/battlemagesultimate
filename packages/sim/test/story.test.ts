@@ -149,7 +149,7 @@ describe('relíquias, melhorias e desbloqueio', () => {
     expect(hurtMage(c, 0, 5, hit)).toBeGreaterThan(0); expect(hurtMage(c, 0, 5, hit)).toBe(0); const hp = m.hp;
     s.tick += 0.6 * 30 + 1; expect(hurtMage(c, 0, 5, hit)).toBeGreaterThan(0); expect(m.hp).toBeLessThan(hp);
   });
-  it('a dungeon não aparece entre as arenas nem passa pela rede', () => {
+  it('a dungeon não aparece entre as arenas do x1', () => {
     expect(MAP_IDS).not.toContain('masmorra_cripta'); for (const id of ['masmorra_cripta', 'masmorra_floresta', 'masmorra_vulcao', 'masmorra_gelo', 'masmorra_torre', 'masmorra_relogio', 'masmorra_parque']) expect(isMapId(id)).toBe(false);
   });
   it('um mago só fica preso quando o capítulo dele existe', () => {

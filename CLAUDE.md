@@ -31,7 +31,7 @@ Ramo próprio a partir da `develop`, com nome `feat/...` (novidade) ou `fix/...`
 |---|---|
 | `packages/sim` | As regras, puras e determinísticas. `content/` são os dados de magos e mapas; `engine/` é o motor |
 | `packages/protocol` | Mensagens cliente-servidor e a validação delas |
-| `apps/server` | `room.ts` tem as regras da sala, sem Cloudflare; `room-object.ts` é a casca do Durable Object |
+| `apps/server` | `room.ts` tem as regras da sala, sem Cloudflare; `quest.ts` é a história em dupla; `room-object.ts` é a casca do Durable Object |
 | `apps/client` | `game/` sessões local e online, `net/` conexão, `input/` teclado, mouse, toque e controle, `render/` canvas, `ui/` telas em DOM, `story/` modo história (cenas, progresso), `audio/` som sintetizado |
 | `tools/art` | Todo o desenho do jogo, em código |
 | `e2e` | Testes com navegadores |

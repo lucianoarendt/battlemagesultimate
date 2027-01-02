@@ -1,5 +1,5 @@
 import type { MageId } from '@bm/sim';
-import { ATLAS, type Assets } from '../render/assets.ts';
+import { ATLAS, type Assets, FX, PROPS } from '../render/assets.ts';
 import { calm } from '../settings.ts';
 import { h } from './dom.ts';
 import { drawEntrance, entranceLength } from './entrance.ts';
@@ -70,6 +70,19 @@ export class Portrait {
   }
 }
 
+/** O rosto da Vela, no tamanho do recorte de um mago. */
+export function wispBust(assets: Assets): HTMLCanvasElement {
+  const c = h('canvas', { width: '126', height: '150', class: 'bust', 'aria-hidden': 'true' }), g = c.getContext('2d')!, m = PROPS['vela']!; g.imageSmoothingEnabled = false;
+  g.drawImage(assets.props, m.x, m.y, m.w, m.h, 9, -4, m.w * 3, m.h * 3); return c;
+}
+/** 0: a fagulha; 1: o amparo. */
+export function wispIcon(assets: Assets, k: number): HTMLCanvasElement {
+  const S = 44, c = h('canvas', { width: String(S), height: String(S), class: 'icon', 'aria-hidden': 'true' }), g = c.getContext('2d')!; g.imageSmoothingEnabled = false;
+  g.fillStyle = '#101c3c'; g.fillRect(0, 0, S, S);
+  if (k === 0) { const m = FX['wisp_spark']!; g.translate(S / 2, S / 2); g.rotate(-Math.PI / 4); g.drawImage(assets.fx, m.x, m.y, m.w, m.h, -m.w * 0.85, -m.h * 0.85, m.w * 1.7, m.h * 1.7); return c; }
+  g.strokeStyle = '#6fb7ff'; g.lineWidth = 3; g.beginPath(); g.arc(S / 2, S / 2, 18, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#c4e4ff'; g.lineWidth = 1; g.beginPath(); g.arc(S / 2, S / 2, 15, 0, Math.PI * 2); g.stroke();
+  const m = PROPS['vela']!; g.drawImage(assets.props, m.x, m.y, m.w, m.h, S / 2 - m.w * 0.38, S / 2 - m.h * 0.42, m.w * 0.76, m.h * 0.76); return c;
+}
 export function abilityIcon(assets: Assets, row: number, slot: number): HTMLCanvasElement {
   const S = ATLAS.icon, c = h('canvas', { width: String(S), height: String(S), class: 'icon', 'aria-hidden': 'true' });
   c.getContext('2d')!.drawImage(assets.icons, slot * S, row * S, S, S, 0, 0, S, S);

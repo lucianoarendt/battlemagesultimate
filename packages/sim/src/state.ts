@@ -101,6 +101,7 @@ export interface StoryState {
   /** Já levantou uma vez com a Segunda Morte. */ rose: boolean;
   /** Névoa de perfume no chão, até o tick `t`, e se o guarda da porta já apareceu. */ mist?: { x: number; y: number; r: number; t: number }[]; door?: boolean;
   /** O abraço do Ursão. */ hug?: HugState;
+  /** A Vela, que a segunda pessoa conduz enquanto há um mago só: mira, e ticks até a próxima fagulha e o próximo amparo. */ wisp?: Wisp;
   /** Ticks desde que a suprema foi usada. */ spent: number;
   save: StorySave;
   over: '' | 'morte' | 'vitoria';
@@ -134,7 +135,8 @@ export interface HugState {
 }
 /** Uma alma com uma relíquia nas mãos. `v` sobe enquanto o herói fica ao lado dela. */
 export interface Soul { id: string; x: number; y: number; v: number }
-export type StoryBeat = 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free'
+export interface Wisp { x: number; y: number; vx: number; vy: number; a: number; spark: number; guard: number }
+export type StoryBeat = 'wisp' | 'room' | 'wave' | 'clear' | 'learn' | 'offer' | 'bow' | 'relic' | 'altar' | 'fire' | 'letter' | 'half' | 'rose' | 'turn' | 'over' | 'rescue' | 'swap' | 'down' | 'back' | 'bridge' | 'plate' | 'board' | 'land' | 'form' | 'bare' | 'crack' | 'splash' | 'burnt' | 'smother' | 'flame' | 'gutter' | 'fed' | 'blaze' | 'grab' | 'free'
   | 'creak' | 'plunge' | 'dunk' | 'freeze' | 'thaw' | 'column' | 'statue' | 'shatter' | 'aground' | 'grip' | 'sink' | 'winter' | 'dive' | 'gale'
   | 'siren' | 'blinkers' | 'stamp' | 'unstamp' | 'stolen' | 'lever' | 'wound' | 'spring' | 'rebuild' | 'fallen' | 'held' | 'gear' | 'rewound' | 'present' | 'exit'
   | 'flask' | 'sour' | 'vial' | 'kiss' | 'rebuff' | 'valve' | 'keeper' | 'serious' | 'choke' | 'opened' | 'whistle' | 'pipes' | 'flash' | 'pose'

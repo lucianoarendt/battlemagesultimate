@@ -44,7 +44,7 @@ export class Controls {
   lead: () => number = () => 0;
   using: Using = 'keys';
   onUsing: (u: Using) => void = () => undefined;
-  /** Há dois magos em campo na história: vale a troca, e um controle a mais pode ser de outra pessoa. */
+  /** Numa dungeon da história: vale a troca de mago, e um controle a mais pode ser de outra pessoa. */
   crew = false;
   /** O controle da segunda pessoa, na história. */
   guest: number | null = null;

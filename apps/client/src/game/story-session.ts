@@ -1,10 +1,10 @@
 import { type DungeonConfig, FOES, type Input, type MatchState, StoryBtn, createDungeon } from '@bm/sim';
 import { LocalSession } from './local-session.ts';
-import type { Aimer, InputSource } from './session.ts';
+import { type Aimer, type InputSource, type StoryPlay, fromWisp } from './session.ts';
 
 const IDLE: Input = { b: 0, a: 0, d: 0 };
 /** Uma tentativa na dungeon. Roda como uma partida local: a primeira pessoa conduz um mago, e o outro é da IA ou da segunda pessoa. */
-export class StorySession extends LocalSession {
+export class StorySession extends LocalSession implements StoryPlay {
   readonly story = true;
   private readonly hero: InputSource;
   /** Quem joga com o outro mago, se houver uma segunda pessoa. */
@@ -14,18 +14,20 @@ export class StorySession extends LocalSession {
     super({ map: s.map, mages: [s.mages[0].kind, s.mages[1].kind], seed: cfg.seed, names: [name, 'Jogador 2'], viewer: null, sources: [hero, hero] }, s);
     this.hero = hero;
   }
+  readonly helper = false;
+  hold(on: boolean): void { this.paused = on; }
   get lead(): 0 | 1 { return this.state.story!.lead; }
-  /** Com duas pessoas na mesma tela, a vista é dos dois. */
-  override get viewer(): 0 | 1 | null { const st = this.state?.story; return st?.coop && !st.away ? null : st?.lead ?? 0; }
+  /** Com duas pessoas na mesma tela, a vista é dos dois. A Vela não a divide: ela é que acompanha o herói. */
+  override get viewer(): 0 | 1 | null { const st = this.state?.story; return st?.coop && st.duo && !st.away ? null : st?.lead ?? 0; }
   protected override inputs(): [Input, Input] {
-    const s = this.state, { lead } = this, mate = lead === 0 ? 1 : 0, st = s.story!, two = st.duo ? this.guest : null;
-    const ask = (who: InputSource, i: 0 | 1): Input => who(nearest(s, { me: s.mages[i], foe: s.mages[i === 0 ? 1 : 0] }));
+    const s = this.state, { lead } = this, mate = lead === 0 ? 1 : 0, st = s.story!, two = this.guest;
+    const ask = (who: InputSource, i: 0 | 1): Input => who(nearest(s, { me: !st.duo && i === mate ? fromWisp(s.mages[lead], st.wisp) : s.mages[i], foe: s.mages[i === 0 ? 1 : 0] }));
     const second = two ? ask(two, mate) : IDLE;
     return [ask(this.hero, lead), two ? { ...second, b: second.b | StoryBtn.Here } : IDLE];
   }
 }
 /** A ajuda de mira olha para o inimigo de pé mais à frente e mais perto. */
-function nearest(s: MatchState, { me, foe }: Aimer): Aimer {
+export function nearest(s: MatchState, { me, foe }: Aimer): Aimer {
   const facing = (me.aim / 1024) * Math.PI * 2; let best = { ...foe, dead: false, ghost: true }, bd = Infinity; const crowd: { x: number; y: number }[] = [];
   for (const sm of s.sums) {
     if (!sm.e || sm.hp <= 0 || sm.e.rise > 0) continue;
