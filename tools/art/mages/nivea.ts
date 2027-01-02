@@ -27,7 +27,7 @@ export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
     part(dst, (l) => { for (const [d, n] of [[-1.05, 6], [1.05, 6], [-0.5, 8], [0.5, 8], [0, 14 + p.glow * 3]] as const) { const [x, y] = along(tip, 0, 1); shard(l, x, y, tip.ang + d, n, 2.1, ICE); } }, EDGE);
     if (dst.s > 1 || p.glow > 0.6) part(dst, (l) => flake(l, cx, cy - 1, 6 + p.glow * 4, p.f * 0.2, [255, 255, 255, 176]), null);
   };
-  const free = (): void => { arm(dst, r, -1, fx, fy, ROBE, SKIN, 3); part(dst, (l) => l.ball(fx + 0.5, fy, 3, 2.2, FUR), EDGE); part(dst, (l) => l.ball(fx - 1.8, fy - 0.4, 1.8, 1.8, SKIN)); };
+  const free = (): void => { if (p.bare === 'uma') return; arm(dst, r, -1, fx, fy, ROBE, SKIN, 3); part(dst, (l) => l.ball(fx + 0.5, fy, 3, 2.2, FUR), EDGE); part(dst, (l) => l.ball(fx - 1.8, fy - 0.4, 1.8, 1.8, SKIN)); };
   // Tranças grossas, com floco na ponta
   const braid = (x: number, s: number): void => part(dst, (l) => {
     for (let i = 0; i < 5; i++) { const t = i / 4, bx = x + s * Math.sin(t * 2) * 2 + drag * t * t, y = headY + 6 + i * 3.6 * k; l.ball(bx, y, 2.7 - i * 0.2, 2.4, HAIR, i % 2 ? -0.14 : 0.06); }
@@ -44,6 +44,7 @@ export function drawNivea(dst: Img, dir: Dir, p: Pose): void {
     for (let x = -w; x <= w; x += 2.6) l.ball(x + p.sway - (side ? 1.5 : 0), -3 - Math.abs(x / w) ** 3 * 2.4 + Math.min(0, r.by) * 0.5, 2.1, 1.9, FUR);
     if (!back) for (let y = r.shY + 4; y < -4; y += 2.4) l.ball(r.cx * 1.3 + r.lx * (y / r.shY), y, 1.5, 1.5, FUR);
   }, EDGE);
+  p.lap?.(dst);
   if (!side && !back) free();
   part(dst, (l) => { for (let i = -3; i <= 3; i++) l.ball(r.lx + i * 2.3, r.shY + 1.5 - Math.abs(i) * 0.2, 2.6, 2.3, FUR); }, EDGE);
 

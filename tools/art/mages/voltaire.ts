@@ -32,7 +32,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
     part(dst, (l) => { l.disc(cx, cy + 0.4, 3.2, SPARK); l.disc(cx, cy + 0.4, 1.9, HOT); }, hex('#a06a0c'));
     part(dst, (l) => { arc(l, cx, cy, cx + 9 * Math.cos(p.f * 2.1), cy - 9 * Math.abs(Math.sin(p.f * 1.7 + 0.5)), p.f); if (p.glow > 0.4) { arc(l, cx, cy, cx - 10, cy + 6 * Math.cos(p.f), p.f + 3); arc(l, cx, cy, cx + 7, cy + 10, p.f + 5); } }, null);
   };
-  const free = (): void => { strongArm(dst, r, -1, fx, fy, COAT, STEEL, { claw: true }); if (p.still) return; part(dst, (l) => { arc(l, fx - 2, fy, fx - 7 - p.free * 0.4, fy + 7 - p.free * 1.4, p.f + 1, 4); arc(l, fx - 3, fy, fx - 10, fy - 3 - p.free * 0.6, p.f + 4, 4); }, null); };
+  const free = (): void => { strongArm(dst, r, -1, ...(p.fingers && p.hand ? p.hand : [fx, fy] as const), COAT, STEEL, { claw: true, out: !!(p.fingers && p.hand), ...(p.fingers && { fingers: p.fingers[1] }) }); if (p.still) return; part(dst, (l) => { arc(l, fx - 2, fy, fx - 7 - p.free * 0.4, fy + 7 - p.free * 1.4, p.f + 1, 4); arc(l, fx - 3, fy, fx - 10, fy - 3 - p.free * 0.6, p.f + 4, 4); }, null); };
 
   if (p.anim === 'select' && p.f > 3) storm(dst, p, headX, headY);
   if (back) { if (!p.bare) rod(); } else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: -7, w1: 16 }));
@@ -50,6 +50,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
     if (!side) l.poly([[r.lx, r.shY + 9], [r.lx + 2.4, r.shY + 9], [r.lx + 0.6, r.shY + 12], [r.lx + 2.4, r.shY + 12], [r.lx - 1.4, r.shY + 17], [r.lx - 0.2, r.shY + 13.4], [r.lx - 1.8, r.shY + 13.4]], SPARK);
   });
   if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 4, wind: -5, w1: 16 }));
+  p.lap?.(dst);
   if (!side && !back) free();
   if (near) actingArm(dst, r, p, COAT, STEEL);
   for (const s of side ? [] : [-1, 1]) pauldron(dst, r, s, STEEL, GOLD, 1.1);
@@ -72,7 +73,7 @@ export function drawVoltaire(dst: Img, dir: Dir, p: Pose): void {
   }
   if (p.glow > 0.6 && p.anim !== 'select') part(dst, (l) => { arc(l, tx, ty + 2, tx - 8, ty - 7, p.f + 1); arc(l, bx + 8, by, bx + 17, by - 8, p.f + 2); }, null);
   if (!back && !p.bare) rod();
-  if (!near) strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang }); else if (!back && !p.bare) gripHand(dst, r, STEEL);
+  if (!near && p.fingers) actingArm(dst, r, p, COAT, STEEL); else if (!near) strongArm(dst, r, 1, hx - 1.3, hy, COAT, STEEL, { grip: r.ang }); else if (!back && !p.bare) gripHand(dst, r, STEEL);
   if (side) pauldron(dst, r, 1, STEEL, GOLD, 1.1, p.acting);
 }
 

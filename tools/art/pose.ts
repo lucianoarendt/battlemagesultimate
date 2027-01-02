@@ -1,3 +1,5 @@
+import type { Img } from './raster.ts';
+
 /** Poses compartilhadas: cada mago traduz estes números para as próprias partes. */
 /** Os cinco corpos desenhados: frente, 3/4 de frente, lado, 3/4 de costas e costas. Espelhados, dão as oito direções. */
 export const DIRS = ['down', 'front', 'side', 'rear', 'up'] as const;
@@ -13,6 +15,7 @@ export const AIMED_ANIMS = ['idle', 'walk', 'strafe', 'cast', 'skill', 'dash'] a
 export const TURNED_ANIMS = ['ult', 'hurt', 'death'] as const satisfies readonly Anim[];
 export const BIG_ANIMS = ['idle', 'select', 'victory', 'enter'] as const satisfies readonly Anim[];
 
+export type Fingers = 'solta' | 'aberta' | 'aponta' | 'polegar' | 'punho';
 export interface Pose {
   anim: Anim; f: number; n: number;
   /** Fase cíclica em radianos. */ ph: number;
@@ -33,6 +36,8 @@ export interface Pose {
   /** Pose de cinemática, vista de perto: o braço do cajado também nasce embaixo da ombreira, e a mão sem cajado se solta. */ acting?: boolean;
   /** Onde a mão livre está, em pontos a partir do pé. */ hand?: readonly [x: number, y: number];
   /** Mão livre sem faísca, para segurar alguma coisa. */ still?: boolean;
+  /** Os dedos, com o polegar do lado de cima: a mão do cajado, sem ele, e a mão livre. Sem isto a mão é a garra da arena. */ fingers?: readonly [near: Fingers, far: Fingers];
+  /** Sentado ou de joelhos: quem desenha a cena cobre o colo, e os braços ainda passam por cima. */ lap?: (l: Img) => void;
   /** O Roberson sem a barca dele: nas cenas, a barca é outra e cabe todo mundo. */ ashore?: boolean;
   /** O Voltaire de cabeça descoberta. */ hatless?: boolean;
   /** Mira, em radianos a partir da frente e para a direita da tela; nulo segura o cajado em pé. */ aim: number | null;

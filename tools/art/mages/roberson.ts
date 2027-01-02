@@ -74,7 +74,7 @@ export function drawRoberson(dst: Img, dir: Dir, p: Pose): void {
   const elbow = [(side ? 2 : 8) + lx, r.shY + 4] as const, cuff = wrist(hx, hy, elbow, 4), grasp = (): void => part(dst, (l) => { l.limb(...wrist(hx, hy, elbow, 2.6), hx, hy, 1.2, 1.2, BONE); fist(l, hx, hy, tilt - Math.PI / 2, elbow, 2.7, BONE); });
   /** Manga em farrapos que pende do pulso. */
   const sleeve = (s: number, x: number, y: number): void => part(dst, (l) => { const sx = (side ? 2 : 8 * s) + lx, sy = r.shY + 4, mx = (sx + x) / 2 + (side ? -1 : s * 2), my = (sy + y) / 2 + 2; l.limb(sx, sy, mx, my, 3.8, 3.6, ROBE, 0.14); l.limb(mx, my, x, y, 3.5, 3.3, ROBE, 0.14); for (const d of [-2, 0.4, 2.6]) l.limb(x + d - s, y + 1, x + d - s * 2.4 + p.sway * 0.4, y + 7 + d * 0.5, 1.4, 0.3, ROBE, 0.05); });
-  const free = (): void => { const s = side ? 1 : back ? 1 : -1, ex = side ? 9 + lx - p.free * 0.2 : (15 + p.free * 0.2) * s, ey = r.fy; sleeve(s, ex, ey); hand(ex + s * 2, ey + 1, s); };
+  const free = (): void => { const s = side ? 1 : back ? 1 : -1, ex = side ? 9 + lx - p.free * 0.2 : (15 + p.free * 0.2) * s, ey = r.fy; if (p.hand) { sleeve(s, ...p.hand); hand(p.hand[0] + s * 2, p.hand[1] + 1, s); return; } sleeve(s, ex, ey); hand(ex + s * 2, ey + 1, s); };
 
   if (!p.ashore) barge(dst, dir, p, false);
   if (back) { staff(); free(); } else part(dst, (l) => cape(l, { ...r, shY: r.shY - 1 }, p, ROBE, { ragged: side ? 6 : 3, wind: side ? -7 : -2, w0: 9, w1: side ? 13 : 12, bottom: side ? -13 : -8 }));

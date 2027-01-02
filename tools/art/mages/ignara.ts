@@ -20,6 +20,7 @@ function flame(l: Img, x: number, y: number, w: number, h: number, ph: number, d
 export function drawIgnara(dst: Img, dir: Dir, p: Pose): void {
   const r = rig(dir, p), { side, back, headX, headY, hx, hy, fx, fy } = r, life = 1 - p.fall * 0.8, drag = p.sway * 1.2 - (side ? p.lean * 0.9 : 0);
   const hammer = (): void => {
+    if (p.bare) return;
     let tip = { x: 0, y: 0, ang: 0 };
     part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (16) * r.len, Math.min(r.butt, Math.max(3, -hy)), IRON); });
     const [cx, cy] = along(tip, 0, 5);
@@ -34,7 +35,7 @@ export function drawIgnara(dst: Img, dir: Dir, p: Pose): void {
     part(dst, (l) => { flame(l, ex, ey + 3, 3.2, 10 * life + 1, p.ph + s, drag * 0.4 + s * 2); l.lock(x, y, x + s * 9, y - 3, ex, ey + 4, 4, HAIR, 0.3); l.lock(x + s, y, x + s * 6, y + 2, ex - s * 4, ey + 1, 3, HAIR, 0); }, EDGE);
     part(dst, (l) => l.ball(x, y, 2.2, 2.2, GOLD));
   };
-  const free = (): void => arm(dst, r, -1, fx, fy, CREAM, SKIN, 3, GOLD[2]);
+  const free = (): void => p.bare === 'uma' ? undefined : arm(dst, r, -1, fx, fy, CREAM, SKIN, 3, GOLD[2]);
 
   if (p.anim === 'select' && p.f > 3) ring(dst, p);
   if (back && dir !== 'up') hammer();
@@ -43,6 +44,7 @@ export function drawIgnara(dst: Img, dir: Dir, p: Pose): void {
   legs(dst, r, p, SKIN, DRESS);
   part(dst, (l) => dress(l, r, p, { ramp: CREAM, w0: 3, w1: 10, bottom: -4.5, folds: 6 }));
   part(dst, (l) => { dress(l, r, p, { ramp: DRESS, w0: 4.4, w1: 10.5, bottom: -6.5, folds: 5, ragged: 2, hem: GOLD[2]! }); l.line(-3.6 + r.lx * 0.6, r.hipY, 3.6 + r.lx * 0.6, r.hipY, GOLD[2]!, 2); });
+  p.lap?.(dst);
   if (!side && !back) free();
   if (!back) part(dst, (l) => { const x = r.lx + r.cx, y = r.shY + 3; l.limb(r.lx - 4.4, y - 1.6, r.lx + 4.4, y - 1.6, 1.5, 1.5, GOLD); l.disc(x, y, 1.7, GOLD[1]!); l.disc(x, y, 1.1, FIRE[p.glow > 0.4 ? 4 : 2]!); });
 
@@ -57,7 +59,7 @@ export function drawIgnara(dst: Img, dir: Dir, p: Pose): void {
   if (back) { tail(-1); tail(1); }
   if (p.free > 6) { aura(dst, fx - 1, fy - 4, 9, FIRE[2]!, 1); part(dst, (l) => flame(l, fx - 1.5, fy - 1, 2.8, 9, p.ph + p.f * 1.3), EDGE); }
   if (!back || dir === 'up') hammer();
-  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 3, GOLD[2], r.ang);
+  arm(dst, r, 1, hx - 1.3, hy, CREAM, SKIN, 3, GOLD[2], p.bare ? undefined : r.ang);
 }
 
 /** Seleção: um anel de fogo nasce no chão e sobe em volta dela. */

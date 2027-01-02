@@ -20,4 +20,4 @@ const AT = new Map(Object.entries(PAGES).flatMap(([page, names]) => names.map((n
 export const posterPage = (name: string): string => AT.get(name) ?? BODIES[name.split('_')[0]!] ?? 'posters_reserva';
 export const clockPage = (name: string): string => AT.get(name) ?? (/^(crona|necro|volt|dalva|pulso|punho)_/.test(name) ? 'relogio' : 'relogio_gente');
 /** O Gramado: os detalhes de perto, as coisas soltas e a gente. */
-export const lawnPage = (name: string): string => (/_perto$|^(pinca|palma|mao_tales|pes_sapatos)/.test(name) ? 'gramado_perto' : /^(gn|gi)_/.test(name) ? 'gramado_dupla' : 'gramado');
+export const lawnPage = (name: string): string => (/_perto$|^(pinca|palma|mao_)/.test(name) ? 'gramado_perto' : /^(gn|gi)_/.test(name) ? 'gramado_dupla' : 'gramado');

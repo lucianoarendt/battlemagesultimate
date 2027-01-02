@@ -35,7 +35,7 @@ function perched(l: Img, swing: number, hands: boolean): void {
   piece(l, (q) => { q.poly([[-7, -17], [7, -17], [12, -11], [11, -7], [6, -5.6], [0, -6.6], [-6, -5.6], [-11, -7], [-12, -11]], shaded(LACE, 0, -11, 13, 10)); }, PLUMB); piece(l, (q) => { q.poly([[-6.4, -18], [6.4, -18], [11, -11.6], [9, -8.6], [3, -7.8], [0, -8.8], [-4, -7.8], [-9.6, -8.8], [-11, -11.6]], shaded(PINK, 0, -13, 12, 10)); q.line(-4, -16, -6, -9, PINK[1]!); q.line(3.6, -16, 5, -9, PINK[1]!); }, PLUMB); if (hands) { hers(l, [-6, -20], [-3.4, -13], 1.6); hers(l, [6.4, -20], [3.6, -13], 1.6); }
 }
 /** O Necromante sentado de frente: o casaco cai pelos lados, os joelhos vêm para a frente e as botas ficam no chão. */
-function seated(l: Img): void {
+export function seated(l: Img): void {
   cutLegs(l, -15.6); piece(l, (q) => q.poly([[-9, -20], [9, -20], [14, -2], [-14, -2]], shaded(FUR, 0, -10, 14, 18)));
   for (const s of [-1, 1]) { piece(l, (q) => { q.limb(s * 4.8, -11, s * 5.2, -4, 3.2, 2.8, SLATE); q.poly([[s * 5 - 3.2, -4.6], [s * 5 + 3.4, -4.6], [s * 5.4 + 3.8, 0.4], [s * 5.4 - 3.4, 0.4]], ramp('#1a1418', '#43343a', '#6d5653', '#a18776')[1]!); q.rect(s * 5.4 - 3, -1.4, 6.4, 1.8, IRON[2]!); }); }
   piece(l, (q) => { q.poly([[-7, -20], [7, -20], [11.6, -13], [10, -7], [2.4, -8], [0, -13], [-2.4, -8], [-10, -7], [-11.6, -13]], shaded(COAT, 0, -14, 12, 12)); q.line(-2.4, -8, -10, -7, hex('#c2302f')); q.line(2.4, -8, 10, -7, hex('#c2302f')); });
