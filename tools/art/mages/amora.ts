@@ -39,7 +39,6 @@ export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
   if (back && dir !== 'up') wand();
   if (!back) { curl(-1); if (!side) curl(1); }
   if (side || back) free();
-  if (p.acting && !back) part(dst, (l) => l.limb(headX - (side ? 1 : 0), headY + 6, r.lx + r.cx * 0.5, r.shY + 2, 2.2, 2.5, SKIN), EDGE); // nas cenas o corpo se afasta da cabeça; o pescoço liga os dois
   legs(dst, r, p, CREAM, DRESS);
   part(dst, (l) => dress(l, r, p, { ramp: CREAM, w0: 3, w1: 12, bottom: -4, folds: 7, ragged: 1.5 }), EDGE);
   part(dst, (l) => dress(l, r, p, { ramp: DRESS, w0: 4.2, w1: 12, bottom: -7, curve: 1.6, folds: 5, hem: CREAM[2]! }), EDGE);
