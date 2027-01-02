@@ -26,7 +26,7 @@ export interface Rider { id: string; f: number; /** Lugar na barca, de 0 a 5, ou
 /** Os seis lugares, a partir do meio da barca. O do barqueiro é -1. */
 export const seat = (i: number): number => (i < 0 ? -186 : -126 + i * 57);
 /** Quanto o fundo da barca fica acima da água: é o que deixa o colo de quem está sentado por cima da borda. */
-export const DECK = 30;
+export const DECK = 27;
 const mixTone = (c: string, dark: number): string => (dark > 0.5 ? '#1c2034' : c);
 interface Boat { riders?: readonly Rider[]; /** O que vai no fundo, antes da borda. */ cargo?: (x: number, y: number) => void; /** Um lampião na proa. */ bow?: number; dark?: number; rot?: number; flip?: boolean; k?: number; /** Sem o banco, quando todos estão de pé. */ bench?: boolean; wake?: number; oars?: readonly { at: number; a: number }[] }
 /** A barca de seis lugares: o fundo, quem está nela e a borda, que esconde as pernas. O `y` é a linha da água. */
@@ -34,8 +34,8 @@ export function boat(s: Cine, t: number, x: number, y: number, o: Boat = {}): vo
   const { g } = s, { riders = [], dark = 0, k = 1 } = o, ink = (d: number): object => (d > 0 ? { tint: NIGHT, tk: 0.82 * d } : {}), b = Math.sin(t * 1.3) * 1.6;
   g.save(); g.translate(x, y + b); g.rotate((o.rot ?? 0) + Math.sin(t * 0.9) * 0.006); g.scale(o.flip ? -k : k, k);
   put(s, 'barca_dentro', 0, 0, 0, ink(dark)); if (o.bench !== false) for (const [v, y0, h] of [['#1a1412', -58, 18], ['#8d7d70', -62, 9], ['#c4b5a2', -62, 3]] as const) { g.fillStyle = mixTone(v, dark); g.fillRect(-158, y0, 348, h); } o.cargo?.(0, -4);
-  for (const r of riders) put(s, r.id, r.f, seat(r.at) + (r.dx ?? 0), -DECK - (r.up ?? 0), { k: r.k ?? 0.74, ...(r.flip && { flip: true }), ...(r.gray ? { tint: '#8a8a90', tk: 0.1, gray: r.gray } : ink(r.dark ?? dark)) });
-  put(s, 'barca_borda', 0, 0, 0, ink(dark)); for (const q of o.oars ?? []) { const a = Math.sin(q.a); g.save(); g.beginPath(); g.rect(-400, -300, 800, 316); g.clip(); put(s, 'remo', 0, seat(q.at) + 33 + a * 6, -88, { k: 0.5, rot: 1.16 + a * 0.14 }); g.restore(); }
+  for (const r of riders) put(s, r.id, r.f, seat(r.at) + (r.dx ?? 0), -DECK - (r.up ?? 0), { k: r.k ?? 0.68, ...(r.flip && { flip: true }), ...(r.gray ? { tint: '#8a8a90', tk: 0.1, gray: r.gray } : ink(r.dark ?? dark)) });
+  put(s, 'barca_borda', 0, 0, 0, ink(dark)); for (const q of o.oars ?? []) { const a = Math.sin(q.a); g.save(); g.beginPath(); g.rect(-400, -300, 800, 316); g.clip(); put(s, 'remo', 0, seat(q.at) + (q.at < 0 ? 16 : 33) + a * 6, -88, { k: 0.5, rot: 1.16 + a * 0.14 }); g.restore(); }
   if (o.bow !== undefined) { const lx = 196, ly = -84; g.fillStyle = '#2b2523'; g.fillRect(lx - 2, ly - 2, 4, 42); put(s, 'lampiao', 0, lx, ly, { k: 0.8 }); s.glow(lx, ly + 14, 60 + Math.sin(t * 4) * 3, GREEN, o.bow); }
   g.restore();
   g.save(); g.globalAlpha = 0.5; g.fillStyle = '#17324a'; g.beginPath(); g.ellipse(x, y + 20, 210 * k, 8, 0, 0, 7); g.fill(); g.restore(); for (const [dx, w] of [[-150, 0.3], [40, 0], [170, 0.6]] as const) ripple(s, x + dx * k, y + 16, (t * 0.35 + w) % 1, 70); if (o.wake) for (let i = 0; i < 12; i++) s.dot(x - 230 * k - ((t * 60 + i * 17) % 150) * o.wake, y + 10 + rnd(i) * 14, 3, '#cfe8f0', 0.5 * o.wake);

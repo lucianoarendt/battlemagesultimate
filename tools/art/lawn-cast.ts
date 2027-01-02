@@ -8,7 +8,7 @@ import { Img, type Ramp, type RGBA, hex, ramp } from './raster.ts';
 
 /** O elenco das cenas do Gramado: os seis companheiros na barca e nas rodas, e o Necromante em tudo o que ele ainda não tinha feito. */
 const GLOVE = ramp('#121118', '#24232e', '#3b3a48', '#5a5a6c'), COAT = ramp('#1c0509', '#3f0c13', '#6b151c', '#96262a'), FUR = ramp('#07060b', '#100e17', '#1c1926', '#2c2839'), BOOT = ramp('#1a1418', '#43343a', '#6d5653', '#a18776');
-const TWINE = ramp('#5a4020', '#8a6636', '#b89058', '#e0c08c'), ROBE = ramp('#1f3a78', '#3562b0', '#5b93dc', '#9cc8f6'), FLUFF = ramp('#8fa6cc', '#cfdcf2', '#f6faff', '#ffffff'), SKIN = ramp('#a06a72', '#efb9ae', '#ffe6da', '#ffffff'), LACE = ramp('#c88fb0', '#f6d6e4', '#fff6f8', '#ffffff'), PLUMB = hex('#5a1840'), EDGE = hex('#1c2c5a'), VIOLET = ramp('#26164a', '#432874', '#6844a8', '#9a74dc'), FIRE = ramp('#5a120f', '#94231a', '#cf3d24', '#f2683a'), STORM = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4'), SLATE = ramp('#12131a', '#22242f', '#363a49', '#525869'), GILT = hex('#f0c552'), METAL = ramp('#1c1e2a', '#343848', '#525868', '#7c8494'), SHROUD = ramp('#08090c', '#14161c', '#22252e', '#343844'), NIGHTY = ramp('#120d26', '#221a42', '#382c66'), TAN = ramp('#8a4a34', '#d08d66', '#f3bd93', '#ffe2c4'), LINEN = ramp('#b9824a', '#f0c98e', '#fff0cf', '#ffffff');
+const TWINE = ramp('#5a4020', '#8a6636', '#b89058', '#e0c08c'), ROBE = ramp('#1f3a78', '#3562b0', '#5b93dc', '#9cc8f6'), FLUFF = ramp('#8fa6cc', '#cfdcf2', '#f6faff', '#ffffff'), SKIN = ramp('#a06a72', '#efb9ae', '#ffe6da', '#ffffff'), LACE = ramp('#c88fb0', '#f6d6e4', '#fff6f8', '#ffffff'), PLUMB = hex('#5a1840'), EDGE = hex('#1c2c5a'), STORM = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4'), SLATE = ramp('#12131a', '#22242f', '#363a49', '#525869'), GILT = hex('#f0c552'), METAL = ramp('#1c1e2a', '#343848', '#525868', '#7c8494'), SHROUD = ramp('#08090c', '#14161c', '#22252e', '#343844');
 const HAT = ramp('#0b102a', '#1a2657', '#2b3f86', '#4f6fc4'), COPPER = ramp('#5a2c10', '#a85c24', '#e0944a', '#ffd090'), BONE = ramp('#5f544f', '#a39686', '#dccfb8', '#fff6e2'), ORB = [hex('#6fb7ff', 70), hex('#6fb7ff', 120), hex('#bfe2ff'), hex('#ffffff')] as const, TIN = ramp('#4a5058', '#7c848c', '#b4bcc0', '#e8eef0');
 type Dir = Parameters<typeof mage>[1];
 /** Uma lista de poses, com o tipo conferido em cada uma. */
@@ -47,7 +47,7 @@ const GRASS = ramp('#2e6826', '#3f8630', '#5aa23c', '#86c452');
 const blades = (l: Img, pts: readonly V[]): void => { for (const [i, [x, y]] of pts.entries()) { l.line(x, y, x + (i % 2 ? 2 : -2), y - 3, GRASS[2]!); l.set(x, y, GRASS[3]!); } };
 
 // ---- os outros
-/** O manto azul da Nívea na Ignara: a capa desce atrás do corpo, a pala cobre os ombros, e a pele da gola e da barra é a dela. `slip`: escorregou do ombro direito da tela até o cotovelo. */
+/** O manto azul da Nívea na Ignara: a capa desce atrás do corpo, duas abas descem dos ombros pela frente, e a pele da gola e da barra é a dela. `slip`: a aba da direita da tela escorregou para trás, e o ombro ficou de fora. */
 function mantle(l: Img, a: Act & { slip?: boolean }, side: boolean): void {
   const lean = (a.lean ?? 0) * (side ? 0.9 : 0.6), y0 = -21 + (a.bob ?? 0), walk = a.from === 'walk' ? Math.sin(((a.f ?? 0) / 8) * Math.PI * 2) * 1.6 : 0, slip = !!a.slip, hem = Math.min(-2.6, -2.6 + (a.bob ?? 0) * 0.5);
   const fur = (pts: readonly V[], r: number): void => piece(l, (q) => { for (const [x, y] of pts) q.ball(x, y, r, r * 0.9, FLUFF); }, EDGE), row = (from: V, to: V, n: number, sag = 0): V[] => Array.from({ length: n }, (_, i) => { const k = i / (n - 1); return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k + Math.sin(k * Math.PI) * sag] as const; });
@@ -56,11 +56,17 @@ function mantle(l: Img, a: Act & { slip?: boolean }, side: boolean): void {
     fur(row([-14.6 + sway, hem], [-0.8 + sway * 0.4, hem], 7, 0.8), 1.7); fur(row([lean - 6, y0 + 0.6], [lean + 3.4, y0 + 1.4], 5, 0.6), 2); return;
   }
   const body = new Img(l.w / l.s, l.h / l.s, l.s).at(l.ox, l.oy); body.blit(l); l.d.fill(0);
-  const L0 = lean - 7, R0 = lean + (slip ? 10 : 7), yR = slip ? y0 + 9 : y0 + 1; piece(l, (q) => { q.poly([[L0, y0 + 1], [R0, yR], [14.4 + walk + (slip ? 2.6 : 0), hem], [5 + walk, hem + 1], [-5 + walk, hem + 1], [-14.4 + walk, hem]], shaded(ROBE, 0, -9, 15, 13)); for (const x of [-9, -3, 3, 9]) q.line(lean + x * 0.5, y0 + 6, x + walk, hem, ROBE[0]!); }, EDGE);
-  fur(row([-13.8 + walk, hem], [13.8 + walk + (slip ? 2.6 : 0), hem], 12, 0.8), 1.8); l.blit(body);
-  const cape = (s: number, x: number, y: number): void => piece(l, (q) => q.poly([[x - s * 3.4, y - 0.6], [x + s * 1.4, y + 0.4], [x + s * 4, y + 5], [x + s * 3.4, y + 8.4], [x - s * 1, y + 7.4], [x - s * 2.6, y + 3.4]], shaded(ROBE, x, y + 3, 7, 7)), EDGE);
-  cape(-1, lean - 5.4, y0 + 0.6); if (slip) { cape(1, lean + 9.4, y0 + 8); fur(row([lean - 7, y0 + 1], [lean + 1, y0 + 4.4], 4, 0.6), 2); fur(row([lean + 2.6, y0 + 6], [lean + 11, y0 + 8.6], 4, 0.8), 2); } else { cape(1, lean + 5.4, y0 + 0.6); fur(row([lean - 7, y0 + 1], [lean + 7, y0 + 1], 6, 1.4), 2); }
-  const [bx, by] = slip ? [lean + 1.8, y0 + 5.2] : [lean + 1.2, y0 + 3.6]; l.disc(bx, by, 2.1, EDGE); for (let i = 0; i < 3; i++) { const q = i * 1.0472 + 0.5; l.hair(bx - Math.cos(q) * 1.9, by - Math.sin(q) * 1.9, bx + Math.cos(q) * 1.9, by + Math.sin(q) * 1.9, hex('#ffffff')); }
+  const back = slip ? 2.4 : 0; piece(l, (q) => { q.poly([[lean - 7, y0 + 1], [lean + 7, y0 + (slip ? 4 : 1)], [14.4 + walk + back, hem], [5 + walk, hem + 1], [-5 + walk, hem + 1], [-14.4 + walk, hem]], shaded(ROBE, 4, -9, 17, 13)); for (const x of [-9, -3, 3, 9]) q.line(lean + x * 0.5, y0 + 6, x + walk, hem, ROBE[0]!); }, EDGE);
+  fur(row([-13.8 + walk, hem], [13.8 + walk + back, hem], 12, 0.8), 1.8); l.blit(body);
+  // as duas abas da frente descem dos ombros até a barra, por cima dos braços, e deixam ver o vestido no meio
+  const flap = (s: number): void => {
+    const out = walk * 0.6 + lean * 0.3, foot = s * 13.4 + out, inner = s * 6.2 + out;
+    piece(l, (q) => { q.poly([[lean + s * 0.6, y0 + 0.4], [lean + s * 5.6, y0 - 0.2], [lean + s * 8.4, y0 + 2.6], [lean * 0.6 + s * 10.4, y0 + 8], [foot, hem], [inner, hem + 0.6], [lean * 0.6 + s * 4.6, y0 + 9.6], [lean + s * 2.6, y0 + 4.4]], shaded(ROBE, lean - 4, -14, 15, 15)); q.line(lean + s * 6, y0 + 4, s * 9.8 + out, hem - 1.4, ROBE[0]!); }, EDGE);
+    fur(row([inner, hem + 0.4], [foot, hem], 4, 0.3), 1.8);
+  };
+  flap(-1); if (!slip) flap(1);
+  fur(slip ? row([lean - 6.4, y0 + 1], [lean + 3.4, y0 + 2.6], 5, 1.2) : row([lean - 6.4, y0 + 0.8], [lean + 6.4, y0 + 0.8], 6, 1.8), 2);
+  const bx = lean + (slip ? 1.8 : 0.6), by = y0 + (slip ? 4 : 3.2); l.disc(bx, by, 2.1, EDGE); for (let i = 0; i < 3; i++) { const q = i * 1.0472 + 0.5; l.hair(bx - Math.cos(q) * 1.9, by - Math.sin(q) * 1.9, bx + Math.cos(q) * 1.9, by + Math.sin(q) * 1.9, hex('#ffffff')); }
 }
 const ignara = (dir: Dir, list: readonly (Act & { slip?: boolean })[], over?: (l: Img, f: number) => void): PropSprite => mage('ignara', dir, list.map((a) => ({ reach: dir === 'front' ? 6 : 3, ...a })), (l, f) => { mantle(l, list[f]!, dir === 'side'); over?.(l, f); });
 /** A cadeira de costas altas das Ruínas de Gelo, de frente. */
@@ -70,11 +76,6 @@ function seatedRobe(l: Img, c: Ramp, hem: Ramp, ink = EDGE): void {
   cutLegs(l, -12.4); for (const s of [-1, 1]) piece(l, (q) => q.ball(s * 3.6, -0.6, 2.8, 1.8, c), ink);
   piece(l, (q) => { q.poly([[-10.4, -9.4], [10.4, -9.4], [9.4, -2], [-9.4, -2]], (x) => c[Math.abs(x) < 1.2 ? 0 : x < 3 ? 2 : 1]!); q.poly([[-6, -14], [6, -14], [10.8, -10], [9.8, -7.6], [3, -6.8], [0, -8], [-3, -6.8], [-9.8, -7.6], [-10.8, -10]], shaded(c, -3, -11, 13, 9)); }, ink);
   piece(l, (q) => { for (let x = -9; x <= 9; x += 2.25) q.ball(x, -2, 1.8, 1.6, hem); }, ink);
-}
-/** Sentada de saia curta: o colo, as canelas e os sapatos. */
-function seatedSkirt(l: Img, c: Ramp, leg: Ramp, shoe: Ramp, trim: RGBA, ink: RGBA): void {
-  cutLegs(l, -12.4); for (const s of [-1, 1]) { piece(l, (q) => q.limb(s * 3.8, -7, s * 3.8, -2.4, 2, 1.9, leg), ink); piece(l, (q) => q.ball(s * 3.9, -1, 2.8, 2, shoe), ink); }
-  piece(l, (q) => { q.poly([[-6, -14], [6, -14], [11, -9.6], [10, -5.6], [3, -4.8], [0, -6], [-3, -4.8], [-10, -5.6], [-11, -9.6]], shaded(c, -2, -10, 13, 10)); q.line(-9.6, -6.6, -3, -5.8, trim); q.line(3, -5.8, 9.6, -6.6, trim); q.line(0, -12, 0, -6.4, c[0]!); }, ink);
 }
 /** De joelhos à japonesa, de lado: o manto cobre as pernas dobradas, e o tronco continua à vista. */
 function seizaRobe(l: Img, c: Ramp, hem: Ramp, ink = EDGE): void { cutLegs(l, -5.6); piece(l, (q) => { q.limb(-9, -2.6, 11, -2.4, 3.2, 2.8, c, -0.2); q.limb(-3, -6, 10, -4.6, 3.4, 3, c, 0.12); q.line(-8, -3, 11, -2.4, c[0]!); }, ink); piece(l, (q) => { for (let x = -11; x <= 13; x += 2.4) q.ball(x, 0.4, 1.7, 1.3, hem); }, ink); }
@@ -86,6 +87,8 @@ const book = (l: Img, x: number, y: number, open: boolean): void => piece(l, (q)
 /** Um remo entre dois pontos; a pá fica no segundo. */
 export function oar(l: Img, a: V, b: V): void { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d; piece(l, (q) => { q.limb(...a, ...b, 1.4, 1.5, WOOD, 0.3); q.limb(b[0] - ux * 10, b[1] - uy * 10, b[0] + ux * 3, b[1] + uy * 3, 2.4, 3.4, WOOD, 0.3); }); }
 const rober = (dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void, room = 0): PropSprite => mage('roberson', dir, list.map((a) => ({ ashore: true, bare: true, ...a })), (l, f) => { over?.(l, f); l.d.fill(0, Math.round((l.oy - 4) * l.s) * l.w * 4); }, room);
+/** Junta as poses de dois lados do corpo num cartaz só, na ordem pedida. */
+const join = (a: PropSprite, b: PropSprite, order: readonly number[]): PropSprite => { const all = [...a.frames, ...b.frames]; return { ...a, frames: order.map((i) => all[i]!) }; };
 const button = (q: Img, x: number, y: number, r: number, c: Ramp): void => { q.ball(x, y, r, r, c); q.disc(x - r * 0.3, y, r * 0.18 + 0.3, c[0]!); q.disc(x + r * 0.3, y, r * 0.18 + 0.3, c[0]!); };
 
 export const LAWN_CAST: Record<string, PropSprite> = {
@@ -96,7 +99,7 @@ export const LAWN_CAST: Record<string, PropSprite> = {
   gn_cais: mage('necromante', 'side', ([{}, { bob: 1, f: 2 }, { hand: [27, -36], fingers: ['punho', 'aponta'], nod: -1 }, { nod: 3 }, { hand: [27, -27], fingers: ['punho', 'aberta'], nod: 1.6, lean: 2 }] as Act[]).map((a) => ({ reach: 6, ...a })), undefined, 16),
   /** Sem o cajado: anda. */ gn_anda: necro('side', [...steps(), {}]),
   /** Com o cajado na mão, a outra tira o envelope: 0 do casaco, 1 mostra, 2 guarda. */ gn_convite: mage('necromante', 'side', poses({ hand: [8, -28], nod: 2 }, { hand: [28, -34] }, { hand: [7, -21], nod: 1 }).map((a) => ({ ...a, reach: 6, fingers: ['punho', 'solta'] as const })), (l, f) => { if (f > 1) return; const [x, y] = [[13, -29], [33, -35]][f]!; piece(l, (q) => envelope(q, x!, y!, f ? 14 : 9, f ? 9 : 7, { front: false })); thumb(l, [x! - 7, y! - 1], [x! - 2.6, y! - 2.4], GLOVE); }, 20),
-  /** Sentado de frente na barca, com o cajado em pé na mão: 0 e 1 respira, 2 olha para baixo, 3 olha para longe. */ gn_senta: mage('necromante', 'front', [{}, { bob: 3.6, f: 2 }, { nod: 3 }, { nod: -1.6 }].map((a) => ({ bob: 3, up: 0, reach: -2, hand: [-10, -16] as const, fingers: ['punho', 'solta'] as const, lap: (l: Img) => benched(l, COAT, FUR, hex('#c2302f')), ...a }))),
+  /** Na barca, de lado, com o cajado em pé na mão: 0 e 1 respira, 2 olha para baixo, 3 olha para longe. */ gn_senta: mage('necromante', 'side', ([{}, { bob: 0.6, f: 2 }, { nod: 3 }, { nod: -1.6 }] as Act[]).map((a) => ({ staff: 0, reach: -4, fingers: ['punho', 'solta'] as const, ...a })), undefined, 16),
   /** No banco, com o maço: 0 estende a mão para o lado, 1 o maço no colo, 2 no peito. */
   gn_colo: necro('front', ([{ hand: [-20, -22], fingers: ['solta', 'aberta'], nod: 2 }, { hand: [-8, -17], fingers: ['solta', 'punho'], nod: 3 }, { hand: [-7, -25], fingers: ['solta', 'punho'], nod: 2 }] as Act[]).map((a) => ({ bob: 3, up: 1, reach: -4, ...a })), (l, f) => { seated(l); if (!f) return; const y = f > 1 ? -25 : -17; bundle(l, -1, y, 0.66); thumb(l, [-8, y + 1], [-4, y - 2], GLOVE, 1.3); }),
   /** Mostra o envelope: 0 tira do casaco, 1 mostra, 2 dobra, 3 guarda no bolso de fora. */ gn_envelope: necro('side', [{ up: 6, reach: -5, nod: 2 }, { up: 9, reach: 3 }, { up: 6, reach: -3, nod: 2.6, hand: [15, -25] }, { up: 1, reach: -9, nod: 1 }], (l, f) => { if (f === 3) return; const [x, y] = [[17, -30], [26, -33], [17, -29]][f]!; piece(l, (q) => envelope(q, x!, y!, f === 1 ? 14 : 9, f === 1 ? 9 : 7, { front: f !== 1 })); thumb(l, [x! - (f === 1 ? 7 : 5), y! - 0.4], [x! - (f === 1 ? 2.4 : 1), y! - 2], GLOVE); }),
@@ -118,8 +121,8 @@ export const LAWN_CAST: Record<string, PropSprite> = {
   /** De frente: 0 e 1 respira, 2 acena com os dois braços, 3 os braços abertos, 4 a resposta que não vem, 5 olha para as mãos, 6 fecha o rosto no calor, 7 canta. */
   gi_frente: ignara('front', [{}, { bob: 1, f: 2 }, { up: 16, free: 5.9, bob: -2, nod: -2, slip: true }, { up: 10, reach: 4, free: 5.9, slip: true }, { nod: 1, sad: true, slip: true }, { nod: 2.8, up: 4, reach: 2, slip: true }, { nod: 2, f: 4, bob: 1 }, { nod: -3, bob: -1, up: 8, free: 5, glow: 0.9 }]),
   /** De lado: 0 e 1 respira, 2 empurra, 3 freia, 4 olha para trás. */ gi_lado: ignara('side', [{}, { bob: 1, f: 2 }, { up: 6, reach: 4, lean: 4 }, { lean: -6, up: 8, free: 5, foot: 0.9 }, { nod: 2.6, sad: true }]), gi_corre: ignara('side', steps({ lean: 5, up: 5 })),
-  /** Dormindo sentada, com a cabeça no ombro de quem está à direita da tela: 0 e 1. De pé, de susto: 2 os braços no alto, 3 os braços abertos. Sentada e acordada: 4. */
-  gi_dorme: ignara('front', [{ lean: 7, nod: 4.4, f: 4 }, { lean: 7, nod: 5.2, f: 4 }, { up: 16, free: 5.9, bob: -6, nod: -2, glow: 0.9 }, { up: 9, reach: 5, free: 5.9, bob: -1, nod: -1 }, {}].map((a, f) => ({ bare: true, ...a, ...((f < 2 || f > 3) && { bare: 'uma' as const, up: 0, reach: -18, lap: (l: Img) => seatedSkirt(l, FIRE, TAN, FIRE, GILT, hex('#6e140c')) }) })), (l, f) => { if (f < 2 || f > 3) arm(l, LINEN, [(f < 2 ? 4.2 : 0) - 5, -18], [-1.4, -11.6], 2, hex('#6e140c'), TAN); }),
+  /** Na barca, de lado: 0 e 1 dorme, com a cabeça caída para a frente, e 4 acordada. De pé, de susto, de frente: 2 os braços no alto, 3 os braços abertos. */
+  gi_dorme: join(ignara('side', [{ lean: 4, nod: 3.4, f: 4 }, { lean: 4, nod: 4.2, f: 4 }, { lean: 1, nod: -0.6 }].map((a) => ({ bare: true, up: -6, reach: -8, ...a }))), ignara('front', [{ up: 16, free: 5.9, bob: -6, nod: -2, glow: 0.9 }, { up: 9, reach: 5, free: 5.9, bob: -1, nod: -1 }].map((a) => ({ bare: true, ...a }))), [0, 1, 3, 4, 2]),
   /** Pula e torce: 0 encolhe, 1 no alto. */ gi_pula: ignara('front', [{ bob: 3, up: 4 }, { bob: -7, up: 16, free: 5.9, nod: -2 }]),
   // ---- a Nívea
   /** De lado, sem o cajado: 0 e 1 respira, 2 lê a etiqueta, 3 passa a mão na prateleira, 4 estende a mão, 5 olha para cima. */ gv_lado: nivea('side', [{}, { bob: 1, f: 2 }, { nod: 2 }, { up: 20, reach: 4, nod: -1 }, { up: 7, reach: 2 }, { nod: -2.4 }]), gv_anda: nivea('side', steps()),
@@ -133,7 +136,7 @@ export const LAWN_CAST: Record<string, PropSprite> = {
   /** Sentado, dormindo embaixo do chapéu: 0 e 1. */ gl_dorme: volt('front', [{ nod: 4 }, { nod: 4.8, f: 2 }].map((a) => ({ bob: 3, hatless: true, up: -3, reach: -17, hand: [-8, -14] as const, lap: (l: Img) => benched(l, STORM, STORM, GILT), ...a })), (l, f) => hat(l, 1.4, -37.6 + f * 0.6, 0.94)),
   /** Anota no caderno do placar: 0 escreve, 1 levanta a cabeça. */ gl_anota: volt('front', [{ up: 7, reach: -12, nod: 3, hand: [-7, -24] }, { up: 7, reach: -12, hand: [-7, -24], nod: -1 }], (l) => { book(l, 0, -26, true); l.line(4, -25, 8, -31, WOOD[3]!, 1); }),
   // ---- a Crona
-  /** Sentada, conta com o dedo: 0 ao longe, 1 mais perto, 2 as mãos no colo. */ gc_conta: crona('front', [{ up: 9, reach: 6 }, { up: 4, reach: 4, nod: 1 }, { up: -0.4, reach: -18, nod: 1 }].map((a) => ({ bare: 'uma' as const, ...a, lap: (l: Img) => seatedSkirt(l, VIOLET, NIGHTY, NIGHTY, GILT, INK) })), (l, f) => { arm(l, VIOLET, [-4.6, -18.4], [-3, -12], 2, INK); if (f < 2) { const [x, y] = f ? [17.4, -15.4] : [18.4, -20]; piece(l, (q) => { q.limb(x!, y!, x! + 4.4, y! + (f ? 0.6 : -0.6), 0.9, 0.7, SKIN, 0.2); q.ball(x!, y!, 1.9, 1.8, SKIN); }, INK); } }),
+  /** Na barca, de lado, conta com o dedo: 0 ao longe, 1 mais perto, 2 recolhe a mão. */ gc_conta: crona('side', [{ up: 9, reach: -3 }, { up: 5, reach: -4, nod: 1.4 }, { up: -4, reach: -8, nod: 0.6 }], (l, f) => { if (f > 1) return; const x = f ? 13 : 14, y = f ? -16.4 : -20.4; piece(l, (q) => { q.limb(x, y - 0.6, x + 5, y - (f ? 0.4 : 1.8), 1, 0.8, SKIN, 0.2); q.ball(x, y, 2, 1.9, SKIN); }, INK); }),
   /** Com o bule e a xícara: 0 e 1 segura, 2 serve, 3 o bule para no ar, 4 olha para quem falou. */ gc_cha: crona('front', [{ up: 6, reach: -6, free: 7 }, { up: 6, reach: -6, free: 7, bob: 1, f: 2 }, { up: 7, reach: -8, free: 2, nod: 2.4 }, { up: 7, reach: -8, free: 2 }, { up: 6, reach: -6, free: 7, nod: -1 }], (l, f) => { const up = f === 2 || f === 3; mug(l, -11, up ? -13 : -18); pot(l, up ? 1.4 : 11, up ? -19 : -19, up ? 0.5 : 0, up ? -1 : 1); piece(l, (q) => { q.ball(up ? 8.6 : 3.8, -19.4, 2.2, 2.4, SKIN); q.ball(-6.6, up ? -10 : -15, 2, 1.8, SKIN); }); }),
   /** Põe a xícara no chão: 0 abaixa, 1 larga. De lado, olha para onde ficavam as miragens: 2. */ gc_poe: crona('side', [{ bob: 5, lean: 6, nod: 3, up: -6, reach: 0 }, { bob: 4, lean: 4, nod: 3, up: -4, reach: -2 }, { nod: -2, lean: -2 }], (l, f) => { if (!f) mug(l, 17, -4); }),
   // ---- a Amora
