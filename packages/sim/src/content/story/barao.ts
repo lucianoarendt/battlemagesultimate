@@ -38,7 +38,7 @@ export const STEAM_THEIRS: ZoneSpec = area('vapor_deles', { radius: 40, length: 
 
 /** O orbe de 2017, com a velocidade de lá: dá tempo de ver e de sair. O Barão ergue a mão antes de lançar. */
 const orb = (id: string): ProjectileSpec => ({ type: 'projectile', id, speed: 250, radius: 9, damage: 20, life: 3, knockback: 60 });
-const only = (id: string, windup: number): AbilityDef => ({ name: 'Orbe da Alma', desc: 'Só o orbe. Cinco acertos.', mana: 20, cooldown: 0.5, windup, ai: { use: 'poke', range: 900 }, effects: [orb(id)] });
+const only = (id: string, windup: number): AbilityDef => ({ name: 'Orbe da Alma', desc: 'Só vale o orbe, e cinco acertos derrubam.', mana: 20, cooldown: 0.5, windup, ai: { use: 'poke', range: 900 }, effects: [orb(id)] });
 export const DUEL = { mana: 300, regen: 5, hits: 5, /** A salvo depois de um acerto. */ touch: 1, kit: [only('orbe_duelo', 0.1), only('orbe_barao', 0.3)] } as const;
 
 export const LAWN_SPECS: readonly Effect[] = [...LENT, STEAM_MINE, STEAM_THEIRS, ...DUEL.kit.flatMap((a) => a.effects)];

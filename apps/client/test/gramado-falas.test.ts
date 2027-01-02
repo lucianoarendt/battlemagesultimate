@@ -15,13 +15,13 @@ it('sem nome escrito, as três falas mudam e não sobra marca nenhuma', () => {
 });
 it('o Barão diz o placar certo, e cala quando a cena fala por ele', () => {
   expect(says(onHit(1, 0))).toBe('Um a zero.'); expect(says(onHit(1, 2))).toBe('Um a dois.'); expect(onHit(3, 0)).toBeNull(); expect(onHit(5, 4)).toBeNull();
-  expect(says(onScore(12, 22))).toBe('Dois. Você ainda começa pela esquerda.'); expect(says(onScore(40, 41))).toBe('Eu avisei. Brisou, morre.'); expect(onScore(22, 22)).toBeNull(); expect(onScore(0, 0)).toBeNull();
+  expect(says(onScore(12, 22))).toBe('Dois, e você ainda começa pela esquerda.'); expect(says(onScore(40, 41))).toBe('Eu avisei. Brisou, morre.'); expect(onScore(22, 22)).toBeNull(); expect(onScore(0, 0)).toBeNull();
   expect([1, 2, 3, 4, 5].map((n) => !!onTaken(n))).toEqual([true, true, true, false, false]);
-  expect([1, 2, 3, 9].map((n) => says(onFall(true, n)))).toEqual(['Você deixou. De novo.', 'Você deixou. De novo.', 'Eu também perdi duzentas e oito. Mais uma.', 'Eu também perdi duzentas e oito. Mais uma.']); expect(says(onFall(false, 7))).toContain('Levanta.');
+  expect([1, 2, 3, 9].map((n) => says(onFall(true, n)))).toEqual(['Você me deixou ganhar de novo.', 'Você me deixou ganhar de novo.', 'Eu também já perdi duzentas e oito vezes, então levanta e joga mais uma.', 'Eu também já perdi duzentas e oito vezes, então levanta e joga mais uma.']); expect(says(onFall(false, 7))).toContain('Levanta,');
 });
 it('cada encaixe tem as suas falas, na voz de quem é dono dele', () => {
   expect([TAKES.length, LENDS.length, PARTS.length]).toEqual([5, 5, 5]); expect(WALK).toHaveLength(7); expect(says(WALK[6]!)).toBe('Todo mundo brisou, todo mundo morreu.');
-  SOCKETS.forEach((m, i) => { const who = m === 'cronos' ? 'crona' : m; expect(LENDS[i]![0]).toBe(who); expect(PARTS[i]!.fades[0]).toBe(who); }); expect(stayed('cronos')).toBe('Crona ficou no posto. A porta continua aberta.');
+  SOCKETS.forEach((m, i) => { const who = m === 'cronos' ? 'crona' : m; expect(LENDS[i]![0]).toBe(who); expect(PARTS[i]!.fades[0]).toBe(who); }); expect(stayed('cronos')).toBe('Crona ficou no posto, e por isso a porta continua aberta.');
 });
 it('a última luta antes do gramado ouve a última frase da vitrine, por qualquer caminho', () => {
   for (const p of TALES.gramado.pleas!) { expect(p).toHaveLength(7); expect(p[6]).toBe(p[5]); expect(new Set(p).size).toBe(6); }

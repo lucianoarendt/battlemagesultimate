@@ -298,19 +298,19 @@ export const TALES: Record<DungeonId, Tale> = {
     // Uma frase por sala. A galeria e a sala de ensaio são a mesma parada, e por isso a última se repete.
     pleas: [
       [ // o banco
-        '“O meu amigo veio correndo me mostrar uma luz que ele aprendeu a fazer com a mão.”', '“Ele disse que sozinho não tinha graça e me ensinou. Eu queimei a barra da calça.”',
+        '“O meu amigo veio correndo me mostrar uma luz que ele aprendeu a fazer com a mão.”', '“Ele disse que sozinho não tinha graça e me ensinou, e eu queimei a barra da calça.”',
         '“Quem perde senta primeiro, e por isso o meu lado do banco já está gasto.”', '“Hoje eu ganhei, e sentei no lado dele para saber como era.”',
-        '“Hoje ele perdeu e não reclamou, e ele reclama até do vento.”', EVE.banco, EVE.banco,
+        '“Hoje ele perdeu e não reclamou, logo ele, que reclama até do vento.”', EVE.banco, EVE.banco,
       ],
       [ // a tesoura de poda
-        '“O mato era mais alto que nós dois, então cortei um quadrado para ele treinar sem incendiar nada.”', '“Ele errou e abriu um buraco na sebe. Aparei em volta a tarde inteira, e ficou melhor do que era.”',
+        '“O mato era mais alto que nós dois, então cortei um quadrado para ele treinar sem incendiar nada.”', '“Ele errou e abriu um buraco na sebe, mas eu aparei em volta a tarde inteira, e ela ficou até melhor.”',
         '“Quando ele conta como ganhou, eu aparo a sebe, para ele pensar que eu não estou ouvindo.”', '“Achei um botão do casaco dele na grama e fiquei com ele, porque achado não é roubado.”',
         '“Hoje aparei a sebe duas vezes, e na segunda ela já estava reta.”', EVE.tesoura, EVE.tesoura,
       ],
       [ // o caderno do placar
-        '“Comprei um caderno para o placar. A letra dele é horrível, então quem anota sou eu.”', '“Só vale o orbe, cinco acertos derrubam, quem cair pode pedir mais uma, e brisou, morre.”',
-        '“Ele tem duzentas e seis, e eu tenho duas. Pedi mais uma, e agora ele tem duzentas e sete.”', '“Ganhei a terceira! Escrevi tão grande que não sobrou lugar na página.”',
-        '“Ele mirou na sebe de propósito. Risquei a de hoje, e agora não sei se as outras duas são minhas.”', EVE.caderno, EVE.caderno,
+        '“Comprei um caderno para o placar, e quem anota sou eu, porque a letra dele é horrível.”', '“Só vale o orbe, cinco acertos derrubam, quem cair pode pedir mais uma, e brisou, morre.”',
+        '“Ele tinha duzentas e seis vitórias, e eu, duas. Mas eu pedi mais uma, e agora ele tem duzentas e sete.”', '“Ganhei a terceira! Escrevi tão grande que não sobrou lugar na página.”',
+        '“Ele mirou na sebe de propósito, então risquei a vitória de hoje, e já não sei se as outras duas valeram.”', EVE.caderno, EVE.caderno,
       ],
     ],
     // Aqui não chega carta: o que se lê é o que a Companhia deixou na parede.
@@ -331,21 +331,21 @@ export const TALES: Record<DungeonId, Tale> = {
       horas: 'As duas rodas ligam o mesmo cano. Tire um vigia da roda, e o cano para.',
     },
     posts: {
-      cais: 'O portão só fica aberto com alguém na roda. Troque para o Roberson e reme até a boia.',
-      calor: 'O gelo fecha o caminho da roda. Com a Ignara, derreta-o com a Bola de Fogo e pise na roda.',
-      lembrancas: 'Com a Nívea, atire a Lasca na água. Ela vira chão até a roda.',
-      respostas: 'Com o Voltaire, acerte a Faísca no sino. A ponte desce, e a roda está do outro lado.',
+      cais: 'O portão só fica aberto com alguém na roda, então troque para o Roberson e reme até a boia.',
+      calor: 'O gelo fecha o caminho da roda. Troque para a Ignara, derreta-o com a Bola de Fogo e pise na roda.',
+      lembrancas: 'Com a Nívea, atire a Lasca na água, que congela e vira chão até a roda.',
+      respostas: 'Com o Voltaire, acerte a Faísca no sino para baixar a ponte, e pise na roda do outro lado.',
       horas: 'Com a Crona, fique ao lado da ponte caída e use o Retrocesso. Depois, pise na roda.',
-      afetos: 'Use o Beijo da Amora no guarda da cabine. Ele solta a tampa, e ela pode pisar na roda.',
+      afetos: 'Use o Beijo da Amora no guarda da cabine, para ele soltar a tampa e ela poder pisar na roda.',
     },
-    clear: { afetos: 'À esquerda, a galeria. À direita, a sala de ensaio, mais dura e com uma relíquia rara.' },
+    clear: { afetos: 'À esquerda fica a galeria, e à direita, a sala de ensaio, que é mais dura e tem uma relíquia rara.' },
     talks: {
       enter: {
-        calor: [['voltaire', 'Cada porta pede um de nós, e de cada roda sai um cano. Isto é uma armadilha.'], ['necromante', 'Eu sei. Mas quem escreveu a carta me conhece, e eu quero saber de onde.'], ['ignara', 'Uma roda para cada um? Que educado!']],
-        respostas: [['amora', 'Ainda dá para ouvir a Ignara.'], ['crona', 'É a mesma estrofe há quatro minutos.'], ['voltaire', 'Ela só sabe essa, e eu não vou contar.']],
-        horas: [['amora', 'Crona, você sabe como isto acaba?'], ['crona', 'Não.'], ['amora', 'Nem um pedacinho?'], ['crona', 'Ontem eu apostei comigo que ia chover, e perdi. Gostei muito.']],
-        fogueira: [['amora', 'Quer bolo?'], ['necromante', 'Tem tinta?'], ['amora', 'Deste lado, não!'], ['crona', 'Eu aceito o outro lado. A tinta é de que ano?']],
-        afetos: [['necromante', 'Estes frascos são os mesmos do balcão.'], ['amora', 'São, mas estão vazios. Olha, neste alguém pôs uma florzinha!']],
+        calor: [['voltaire', 'Cada porta pede um de nós, e de cada roda sai um cano, então isto é uma armadilha.'], ['necromante', 'Eu sei. Mas quem escreveu a carta me conhece, e eu quero saber de onde.'], ['ignara', 'Uma roda para cada um? Que educado!']],
+        respostas: [['amora', 'Ainda dá para ouvir a Ignara.'], ['crona', 'Ela canta a mesma estrofe há quatro minutos.'], ['voltaire', 'Ela só sabe essa, mas não serei eu a reclamar.']],
+        horas: [['amora', 'Crona, você sabe como isto acaba?'], ['crona', 'Não, porque eu não vejo mais o futuro.'], ['amora', 'Nem um pedacinho?'], ['crona', 'Ontem eu apostei comigo que ia chover, mas perdi, e gostei muito de perder.']],
+        fogueira: [['amora', 'Quer bolo?'], ['necromante', 'Tem tinta?'], ['amora', 'Deste lado, não!'], ['crona', 'Eu aceito o outro lado, se a tinta for de um bom ano.']],
+        afetos: [['necromante', 'Estes frascos são os mesmos do balcão do parque.'], ['amora', 'São, mas agora estão vazios. Olha, alguém pôs uma florzinha neste!']],
       },
       clear: {},
     },
