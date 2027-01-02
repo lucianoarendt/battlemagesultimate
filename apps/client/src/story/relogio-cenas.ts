@@ -163,7 +163,7 @@ const card: Shot[] = [
   },
   { // a conta dela estava certa
     secs: 6.2, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.6, () => sfx('block')]], lines: [say(1.2, 'Todo dia sumia um minuto, e eu achava que tinha contado errado.', 'crona')],
-    draw(s, t) { const lay = ease(span(t, 0.2, 0.8)); stage(s, camera(t, [0, [476, 282, 2.5]], [2.6, [480, 276, 2.4]], [3.4, [506, 252, 2.8]], [6.2, [508, 252, 2.9]]), () => office(s, 17.167, () => { ladder(s, 440, 300, 352); folder(s, 432, 294); person(s, 'crona_lado', act(t, [0, 4], [1, 2], [2.4, 0], [3.8, 2]), 530, FLOOR, { flip: true }); const x = mixn(474, 468, lay), y = mixn(286, 292, lay); poly(s, [[x - 14, y - 6], [x + 14, y - 8], [x + 17, y + 3], [x - 12, y + 6]], '#1c1038'); poly(s, [[x - 11, y - 6], [x + 13, y - 8], [x + 15, y], [x - 10, y + 3]], '#f6ecd2'); })); },
+    draw(s, t) { const lay = ease(span(t, 0.2, 0.8)); stage(s, camera(t, [0, [476, 282, 2.5]], [2.6, [480, 276, 2.4]], [3.4, [506, 252, 2.8]], [6.2, [508, 252, 2.9]]), () => office(s, 17.167, () => { ladder(s, 440, 300, 352); folder(s, 432, 294); person(s, 'crona_lado', act(t, [0, 4], [1, 2], [2.4, 0], [3.8, 2]), 514, FLOOR, { flip: true }); const x = mixn(458, 440, lay), y = mixn(286, 289, lay); poly(s, [[x - 14, y - 6], [x + 14, y - 8], [x + 17, y + 3], [x - 12, y + 6]], '#1c1038'); poly(s, [[x - 11, y - 6], [x + 13, y - 8], [x + 15, y], [x - 10, y + 3]], '#f6ecd2'); })); },
   },
   { // embaixo dos papéis, o nome dela
     secs: 9.4, fadeIn: 0.08, fadeOut: 0.06, cues: [[0.5, () => sfx('swing')], [0.9, () => sfx('swing')], [3.6, () => sfx('tick')], [6.2, () => { sfx('thud'); sfx('block'); }]],
