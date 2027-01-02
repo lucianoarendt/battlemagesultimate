@@ -60,7 +60,7 @@ const arrival: Shot[] = [
       const nx = track(t, [2.6, 700], [4.8, 556]), walk = t > 2.6 && t < 4.8, got = t > 5.6; stage(s, camera(t, [0, [410, 310, 2.3]], [2.4, [420, 310, 2.3]], [4.6, [470, 282, 1.75]], [8.6, [480, 276, 1.9]]), () => street(s, t, 0.7, { behind: () => crowd(s, t, [{ id: 'povo_1', from: 60, to: 700, at: -1, secs: 10, y: 338 }]), front: () => {
         spill(s, 9, 420, FLOOR + 2, t < 1 ? [0, 2, 3, 5] : t < 1.9 ? [0, 2, 3] : t < 5.6 ? [2] : []); person(s, 'velho_cai', act(t, [0, 5], [2.2, 3], [6, 4]), 356, FLOOR); if (t < 7) put(s, 'saco', 0, 392, FLOOR + 6);
         person(s, 'dalva_cata', act(t, [0, [0, 1], 2], [2.4, 2]), t < 2.4 ? 434 : 440, FLOOR + 6, { flip: true, up: hop(t, 2.4, 0.3) * 4 }); if (t > 2.4) for (const [dx, dy] of [[-18, -78], [-30, -76], [-24, -88]] as const) put(s, 'laranja', 0, 440 + dx, FLOOR + 6 + dy);
-        if (t > 2.6) { const f = act(t, [4.8, 4], [5.2, 5], [6, 4], [6.5, 3], [7.4, 2]); person(s, walk ? 'necro_passo' : 'necro_livre', walk ? act(t, [0, steps(), 9]) : f, nx, FLOOR + 4, { flip: true }); if (got) { const h = f === 5 ? [84, 30] : f === 4 ? [76, 62] : f === 3 ? [72, 82] : [36, 66]; put(s, 'laranja', 0, nx - h[0]!, FLOOR + 10 - h[1]!); } }
+        if (t > 2.6) { const f = act(t, [4.8, 4], [5.2, 5], [6, 4], [6.5, 3]); person(s, walk ? 'necro_passo' : 'necro_livre', walk ? act(t, [0, steps(), 9]) : f, nx, FLOOR + 4, { flip: true }); if (got) { const h = f === 5 ? [84, 30] : f === 4 ? [76, 62] : f === 3 ? [72, 82] : [36, 66]; put(s, 'laranja', 0, nx - h[0]!, FLOOR + 10 - h[1]!); } }
       } }));
     },
   },
