@@ -107,7 +107,7 @@ const dawnless: Shot[] = [
         s.g.fillStyle = '#080a20'; s.g.fillRect(-60, -60, s.W + 120, s.H + 120); stars(s, t, 0.8, s.H); s.glow(x, y, 180, '#ffe95e', 0.45); // ele traz a linha no punho; ela fecha a mão na sobra; só então ele solta
         const grip = t < 3.5 ? 2 : t < 3.75 ? 1 : 0, vx = x - 50 - (1 - give) * 60 - ease(span(t, 3.9, 5.4)) * 90, vy = y - 40, mx = x + 46 + (1 - give) * 120, my = y + 34 + hum, gx = x + 35, gy = my, slip = ease(span(t, 3.75, 4.1)), far = [x + 150, -30] as const, hx = mixn(vx + 22, gx, slip), hy = mixn(vy + 3, gy, slip);
         held(s, 'mao_voltaire', grip, vx, vy, { k: 0.92 }, () => { if (slip < 1) string(s, [...far], [hx, hy], 14 * (1 - slip)); });
-        held(s, 'mao_menina', closed ? 1 : 0, mx, my, { k: 0.92 }, () => { if (slip < 1) string(s, [hx, hy], [gx, gy], 22 * (1 - slip)); else string(s, [...far], [gx, gy], 14 + hum * 3); string(s, [gx, gy], [gx - 8, gy + 84], 8); });
+        held(s, 'mao_menina', closed ? 1 : 0, mx, my, { k: 0.92 }, () => { if (slip < 1) dangle(s, [hx, hy], [gx, gy]); else { string(s, [...far], [gx, gy], 14 + hum * 3); string(s, [gx, gy], [gx - 8, gy + 84], 8); } });
         if (slip < 1) prop(s, 'mao_voltaire_dedos', grip, vx, vy, { k: 0.92 });
         if (t > 4.1) for (let i = 0; i < 3; i++) { const n = Math.floor(t * 9) + i * 7, q = (t * 0.6 + i / 3) % 1; s.dot(mixn(x + 35, x + 150, q), mixn(y + 34, -30, q), 4, '#ffe95e', Math.sin(q * 3.14)); if (rnd(n) > 0.6) bolt(s, [x + 35, y + 20], [x + 35 + (rnd(n + 1) - 0.5) * 60, y + 10 - rnd(n + 2) * 40], 0.8, n, 0.8); }
       });
@@ -141,4 +141,10 @@ const dawnless: Shot[] = [
     draw(s, t) { skyline(s, 60 + t * 4); shade(s, 0.3); const x = mixn(-120, s.W * 0.28, ease(span(t, 0, 0.8))); s.glow(x, s.H * 0.5, 190, '#ffe95e', 0.5); if (t > 0.8) { const n = Math.floor(t * 8); bolt(s, [x + 60 + rnd(n) * 60, -20], [x + 70, s.H * 0.7], rnd(n) > 0.5 ? 0.9 : 0, n, 3); } s.poster('voltaire', t * 5, x, s.H + 26, { k: 1.25 }); rain(s, t, 70); },
   },
 ];
+/** A ponta solta da linha: pende numa curva só, de `a` até embaixo, passando por `by`, onde a menina a pega. */
+function dangle(s: Cine, a: readonly [number, number], by: readonly [number, number]): void {
+  const { g } = s, end = [by[0] - 8, by[1] + 84] as const; g.save();
+  for (const [c, w] of [['#1a1630', 3], ['#f4f0e0', 1.4]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(2 * by[0] - (a[0] + end[0]) / 2, 2 * by[1] - (a[1] + end[1]) / 2, ...end); g.stroke(); }
+  g.restore();
+}
 export const VOLTAIRE_SHOTS = { meeting, rescue, dawnless } as const satisfies Record<string, readonly Shot[]>;
