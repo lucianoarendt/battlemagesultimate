@@ -7,12 +7,12 @@ import { BARE } from './ult-view.ts';
 
 type G = CanvasRenderingContext2D;
 /** Elipse achatada: áreas no chão vistas de cima com leve inclinação. */
-function oval(g: G, x: number, y: number, r: number): void { g.beginPath(); g.ellipse(Math.round(x), Math.round(y), Math.max(0, r), Math.max(0, r * 0.88), 0, 0, Math.PI * 2); }
+function oval(g: G, x: number, y: number, r: number, squash = 0.88): void { g.beginPath(); g.ellipse(Math.round(x), Math.round(y), Math.max(0, r), Math.max(0, r * squash), 0, 0, Math.PI * 2); }
 
 /** Borda de um aviso: escura por fora, para se ler no gelo, na lava e na neve, e tracejada por dentro. */
-function rim(g: G, x: number, y: number, r: number, warn: string, t: number): void {
-  g.globalAlpha = 0.45; g.strokeStyle = '#0a0610'; g.lineWidth = 4; oval(g, x, y, r); g.stroke();
-  g.globalAlpha = 0.95; g.strokeStyle = warn; g.lineWidth = 2; g.setLineDash([7, 4]); g.lineDashOffset = -t * 1.5; oval(g, x, y, r); g.stroke(); g.setLineDash([]);
+function rim(g: G, x: number, y: number, r: number, warn: string, t: number, squash?: number): void {
+  g.globalAlpha = 0.45; g.strokeStyle = '#0a0610'; g.lineWidth = 4; oval(g, x, y, r, squash); g.stroke();
+  g.globalAlpha = 0.95; g.strokeStyle = warn; g.lineWidth = 2; g.setLineDash([7, 4]); g.lineDashOffset = -t * 1.5; oval(g, x, y, r, squash); g.stroke(); g.setLineDash([]);
 }
 /** As bordas pequenas vêm às dezenas numa suprema. O tracejado se repete a cada 11 pontos, então 22 desenhos prontos bastam para cada tamanho. */
 const STEPS = 22, rings = new Map<string, HTMLCanvasElement>();
@@ -60,11 +60,11 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
     return;
   }
   if (t < delay) {
-    const k = t / delay;
-    g.globalAlpha = 0.16 + k * 0.16; g.fillStyle = warn; oval(g, z.x, z.y, sp.radius * k); g.fill();
+    const k = t / delay, squash = z.s.startsWith('frost_nova') ? 1 : undefined; // a Nova mostra o alcance exato, sem achatar
+    g.globalAlpha = 0.16 + k * 0.16; g.fillStyle = warn; oval(g, z.x, z.y, sp.radius * k, squash); g.fill();
     const r = sp.radius, ring = r <= 80 ? ringOf(r, warn, t) : null;
     if (ring) { g.globalAlpha = 1; g.drawImage(ring, Math.round(z.x) - ring.width / 2, Math.round(z.y) - ring.height / 2); return; }
-    rim(g, z.x, z.y, r, warn, t); g.globalAlpha = 1;
+    rim(g, z.x, z.y, r, warn, t, squash); g.globalAlpha = 1;
     return;
   }
   const left = Math.min(1, (total - t) / 8), pulse = 0.5 + 0.5 * Math.sin(t * 0.35);

@@ -12,8 +12,8 @@ export const nivea: MageDef = {
     },
     {
       name: 'Nova Glacial', desc: 'Onda de frio ao redor que congela por um momento.',
-      mana: 42, cooldown: 9, windup: 0.25, ai: { use: 'burst', range: 95 },
-      effects: [{ type: 'zone', id: 'frost_nova', at: 'self', radius: 104, delay: 0.1, duration: 0, damage: 13, freezes: true, status: [{ k: 'stun', t: 0.8 }, { k: 'slow', t: 2, v: 0.35 }] }],
+      mana: 42, cooldown: 9, windup: 0.25, ai: { use: 'burst', range: 120 },
+      effects: [{ type: 'zone', id: 'frost_nova', at: 'self', radius: 130, delay: 0.1, duration: 0, damage: 13, freezes: true, status: [{ k: 'stun', t: 0.8 }, { k: 'slow', t: 2, v: 0.35 }] }],
     },
     {
       name: 'Couraça de Gelo', desc: 'Escudo de 30 pontos por 5 segundos, com lascas que saltam em volta.',
