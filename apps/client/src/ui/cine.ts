@@ -157,10 +157,15 @@ export class Cine {
     const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.imageSmoothingEnabled = false; t.clearRect(0, 0, tmp.width, tmp.height); on(t);
     t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, tmp.width, tmp.height); g.drawImage(tmp, 0, 0, this.W, this.H, 0, 0, this.W, this.H);
   }
-  /** Mago em tamanho de jogo, de lado (`dir` 2) ou de costas. */
-  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number; mad?: boolean } = {}): void {
-    const img = (o.mad && kind === 'nivea' && this.assets.mage('nivea_brava')) || this.assets.mage(kind), F = ATLAS.frame; if (!img) return;
-    const a = ATLAS.anims[anim], aimed = ATLAS.aimed.includes(anim), dir = o.dir ?? 2, i = (anim === 'victory' ? ATLAS.victoryAt : aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + (Math.floor(f) % a.n);
+  /** Mago, de lado (`dir` 2), de frente (0) ou de costas (4). Sai da folha das cenas, com o cajado em pé na mão. `arena` pede o desenho da luta, com o cajado na mira; é também o que aparece nas poses que a folha das cenas não tem. */
+  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number; mad?: boolean; arena?: boolean } = {}): void {
+    const F = ATLAS.frame, a = ATLAS.anims[anim], dir = o.dir ?? 2, n = Math.floor(f) % a.n, { cols, of } = ATLAS.actors, act = o.arena ? undefined : (of as Record<string, { s: string; n: Record<string, number>; small: number }>)[o.mad && kind === 'nivea' ? 'nivea_brava' : kind], at = act?.n[`${anim}${dir}`], own = act && at !== undefined ? this.assets.extra(act.s) : null;
+    if (act && at !== undefined && own) {
+      const q = at + n, k = o.k ?? 1, s = k > 1.3 ? 2 : 1, c = cols * (2 / s); // de longe, o tamanho do jogo; de perto, o dobro dos pontos
+      this.stamp(own, (q % c) * F * s, Math.floor(q / c) * F * s + (s > 1 ? 0 : act.small), F * s, F * s, ATLAS.footX * s, ATLAS.footY * s, x, y, { ...o, k: k / s }); return;
+    }
+    const img = (o.mad && kind === 'nivea' && this.assets.mage('nivea_brava')) || this.assets.mage(kind); if (!img) return;
+    const aimed = ATLAS.aimed.includes(anim), i = (anim === 'victory' ? ATLAS.victoryAt : aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + n;
     this.stamp(img, (i % ATLAS.cols) * F, Math.floor(i / ATLAS.cols) * F, F, F, ATLAS.footX, ATLAS.footY, x, y, o);
   }
   /** Cartaz, pela cintura para cima ou inteiro. Parado (`idle`), ou no quadro `f` de outro gesto do cartaz. */

@@ -9774,6 +9774,70 @@
    "n": 2
   }
  },
+ "actors": {
+  "cols": 10,
+  "of": {
+   "necromante": {
+    "s": "atua_necromante",
+    "n": {
+     "idle0": 0,
+     "idle1": 6,
+     "idle2": 12,
+     "idle3": 18,
+     "idle4": 24,
+     "walk2": 30,
+     "walk4": 38,
+     "cast2": 46,
+     "dash2": 51,
+     "hurt2": 55
+    },
+    "small": 1152
+   },
+   "roberson": {
+    "s": "atua_roberson",
+    "n": {
+     "idle0": 0,
+     "idle1": 6,
+     "idle2": 12,
+     "walk2": 18
+    },
+    "small": 576
+   },
+   "ignara": {
+    "s": "atua_ignara",
+    "n": {
+     "idle0": 0,
+     "idle2": 6,
+     "walk2": 12,
+     "victory0": 20,
+     "cast2": 28,
+     "dash2": 33,
+     "hurt0": 37
+    },
+    "small": 768
+   },
+   "nivea": {
+    "s": "atua_nivea",
+    "n": {
+     "idle0": 0,
+     "idle2": 6,
+     "idle4": 12,
+     "walk2": 18,
+     "cast2": 26,
+     "dash2": 31
+    },
+    "small": 768
+   },
+   "nivea_brava": {
+    "s": "atua_nivea_brava",
+    "n": {
+     "idle2": 0,
+     "ult2": 6
+    },
+    "small": 384
+   }
+  }
+ },
  "windows": [
   [
    30,

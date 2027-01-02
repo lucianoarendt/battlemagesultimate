@@ -30,6 +30,7 @@ import { GIANTS } from './giants.ts';
 import { bakeGround, liquidSheet } from './ground.ts';
 import { ICON, buildAppIcon, buildFavicon, buildIcons } from './icons.ts';
 import { MAGE_ART } from './mages/index.ts';
+import { ACTORS, ACT_COLS, acting } from './actors.ts';
 import { AIM_OFFSETS, AIM_STEP, YAW } from './aim.ts';
 import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
 import { clockPage, lawnPage, posterPage } from './pages.ts';
@@ -78,6 +79,14 @@ for (const [id, name, mad] of [...MAGE_IDS.map((m) => [m, m, 0] as const), ...MO
   big.save(`${OUT}/big_${id}.png`);
 }
 
+/** Os magos das cinemáticas: o cajado fica em pé na mão, e não esticado para a mira, e cada quadro sai também no dobro da resolução, para os planos de perto. */
+const actors: Record<string, { s: string; n: Record<string, number>; /** Onde começam os quadros do tamanho do jogo; os do dobro vêm antes. */ small: number }> = {};
+for (const [name, { id, mad = 0, list }] of Object.entries(ACTORS)) {
+  const all = list.flatMap(([a, d]) => Array.from({ length: ANIMS[a] }, (_, f) => [a, d, f] as const)), n: Record<string, number> = {}, fine = Math.ceil(all.length / ACT_COLS) * 2, sheet = new Img(ACT_COLS * 2 * FRAME, (fine + Math.ceil(all.length / (ACT_COLS * 2))) * FRAME);
+  all.forEach(([a, d, f], i) => { n[`${a}${DIRS.indexOf(d)}`] ??= i; for (const s of [1, 2]) { const fr = layer(s); MAGE_ART[id](fr, d, { ...acting(id, a, d, f), mad }); if (s > 1) sheet.blit(fr, (i % ACT_COLS) * FRAME * 2, Math.floor(i / ACT_COLS) * FRAME * 2); else sheet.blit(fr, (i % (ACT_COLS * 2)) * FRAME, (fine + Math.floor(i / (ACT_COLS * 2))) * FRAME); } });
+  sheet.save(`${OUT}/atua_${name}.png`); actors[name] = { s: `atua_${name}`, n, small: fine * FRAME };
+}
+
 /** Lado máximo de uma folha: todo celular aceita. */
 const TALLEST = 4096;
 type Meta = Record<string, { x: number; y: number; w: number; h: number; ax: number; ay: number; n: number; /** A folha, quando o conjunto se divide em várias. */ s?: string }>;
@@ -121,5 +130,5 @@ relicSheet().save(`${OUT}/relics.png`);
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png'); for (const s of [192, 512]) buildAppIcon(`apps/client/public/icone-${s}.png`, s);
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, gramado, ursao, gramado_jogo, barao_duelo, barao, barao_perto, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, gramado, ursao, gramado_jogo, barao_duelo, barao, barao_perto, actors: { cols: ACT_COLS, of: actors }, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
 console.log('arte pronta');
