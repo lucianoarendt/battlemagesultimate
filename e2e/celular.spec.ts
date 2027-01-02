@@ -1,5 +1,5 @@
 import { type CDPSession, type Page, expect, test } from '@playwright/test';
-import type { MatchState } from '@bm/sim';
+import { type MatchState, RELICS, TILE, dungeonOf } from '@bm/sim';
 import { FakePad, withPads } from './fake-pads.ts';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 915, height: 412 }, deviceScaleFactor: 2 });
@@ -76,4 +76,22 @@ for (const [name, viewport] of [['em pé', { width: 412, height: 800 }], ['deita
   await touch(cdp, 'touchStart', from); await touch(cdp, 'touchMove', tall ? { ...from, x: from.x + 40 } : { ...from, y: from.y - 40 }); await p.waitForTimeout(500); await touch(cdp, 'touchEnd');
   const b = await s(); expect(b.mages[0].y).toBeLessThan(a.mages[0].y - 30); expect(Math.abs(b.mages[0].x - a.mages[0].x)).toBeLessThan(12);
   await p.goBack(); await expect(game.locator('.options')).toBeVisible();
+});
+
+test('celular: a descrição de uma relíquia não cobre o mago nem os botões', async ({ page }, info) => {
+  await page.goto('/?debug'); await page.getByTestId('story').tap(); await page.getByTestId('story-go').tap();
+  const hud = page.locator('.hud.historia'), cine = page.locator('.cine');
+  await expect(async () => { if (await cine.count()) await page.getByTestId('skip').tap({ timeout: 500 }); await expect(hud).toBeVisible({ timeout: 500 }); await expect(cine).toHaveCount(0, { timeout: 500 }); }).toPass({ timeout: 45_000 });
+  // As três relíquias de texto mais longo, na primeira sala que oferece alguma, com o mago na beira de baixo: o pior caso.
+  const def = dungeonOf((await state(page)).story!), at = def.rooms.findIndex((r) => r.relic), r = def.rooms[at]!, x = (r.relic!.at[0] + 0.5) * TILE, y = (r.rect[1] + r.rect[3] - 2) * TILE;
+  const ids = Object.values(RELICS).sort((a, b) => b.desc.length - a.desc.length).slice(0, 3).map((q) => q.id);
+  await page.evaluate(({ at, x, y, ids, wave }) => {
+    const s = (window as unknown as { bm: { story: { session: { state: MatchState } } } }).bm.story.session.state, st = s.story!;
+    Object.assign(st, { at, wave, wait: 0, given: [at] }); st.rooms[at] = 1; s.sums = []; Object.assign(s.mages[0], { x, y });
+    st.offer = ids.map((id, i) => ({ id, x: x + (i - 1) * 72, y: y - 50, v: 0 }));
+  }, { at, x, y, ids, wave: r.waves.length });
+  const card = page.locator('.oferta.on'); await expect(card.locator('.relic')).toBeVisible(); await page.waitForTimeout(700); await page.screenshot({ path: info.outputPath('reliquia.png') });
+  const box = (await card.boundingBox())!, feet = await page.evaluate(() => { const { bm } = window as unknown as { bm: { inspect(): { s: MatchState }; scene: { toScreen(x: number, y: number): { x: number; y: number } } } }, m = bm.inspect().s.mages[0]; return bm.scene.toScreen(m.x, m.y).y; });
+  expect(box.y).toBeGreaterThan(feet + 20); expect(box.y + box.height).toBeLessThanOrEqual(412);
+  for (const sel of ['.stick.move', '.tbtn.t1', '.stick.aim']) { const b = (await page.locator(sel).boundingBox())!; expect(b.x >= box.x + box.width || b.x + b.width <= box.x).toBe(true); }
 });
