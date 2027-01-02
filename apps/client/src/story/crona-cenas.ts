@@ -205,6 +205,13 @@ const rescue: Shot[] = [
     },
   },
 ];
+/** A luva escura de quem leva o pêndulo, vinda da direita, com o polegar em cima. `shut`: os dedos fechados na haste. */
+function gloved(s: Cine, x: number, y: number, shut: boolean): void {
+  const { g } = s, line = (pts: readonly Pt[], w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]!); for (const p of pts.slice(1)) g.lineTo(...p); g.stroke(); }, finger = (pts: readonly Pt[], w: number): void => { line(pts, w + 3, '#0c0a14'); line(pts, w, '#3a3448'); line(pts.map(([a, b]): Pt => [a, b - w * 0.22]), w * 0.3, '#6a6080'); };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; finger([[x + 2, y + 1], [x - 9, y + 1]], 23);
+  for (let i = 0; i < 4; i++) { const v = y - 7 + i * 6.4, far = [-30, -34, -33, -27][i]!; finger(shut ? [[x - 12, v], [x - 20, v], [x - 15, v + 1.6]] : [[x - 12, v], [x + far * 0.7, v - 1], [x + far, v + 1]], 5.4); }
+  finger(shut ? [[x - 3, y - 11], [x - 12, y - 14], [x - 19, y - 9]] : [[x - 3, y - 11], [x - 12, y - 19], [x - 22, y - 21]], 6.2); g.restore();
+}
 /** A entrada da torre no primeiro dia. `reach`: a mão que vem buscar o pêndulo. `gone`: ele já foi levado. */
 function hooks(s: Cine, t: number, o: { reach: number; gone: boolean; eye: readonly [number, number, number]; sway?: number }): void {
   stage(s, o.eye, () => {
@@ -213,7 +220,7 @@ function hooks(s: Cine, t: number, o: { reach: number; gone: boolean; eye: reado
     for (const d of [-1, 1]) { poly(s, [[350 + d * 14, 154], [350 + d * 32, 168], [350 + d * 58, 238], [350 + d * 36, 244]], '#120a26'); poly(s, [[350 + d * 16, 158], [350 + d * 31, 172], [350 + d * 54, 234], [350 + d * 38, 240]], d < 0 ? '#5a3e94' : '#3c2668'); poly(s, [[350 + d * 55, 230], [350 + d * 57, 238], [350 + d * 36, 244], [350 + d * 35, 236]], '#f0c552'); }
     poly(s, [[336, 152], [364, 152], [384, 172], [392, 262], [308, 262], [316, 172]], '#120a26'); poly(s, [[338, 155], [362, 155], [380, 174], [388, 258], [312, 258], [320, 174]], '#4a3080'); poly(s, [[338, 155], [350, 158], [348, 258], [312, 258], [320, 174]], '#6a4aa8'); poly(s, [[310, 252], [390, 252], [391, 260], [309, 260]], '#f0c552'); s.dot(350, 180, 6, '#f0c552'); s.dot(349, 204, 6, '#f0c552');
     const k = o.reach, out = mixn(330, 0, k), held = o.gone && k > 0, a = Math.sin(t * 2.6) * (o.gone ? 0 : 0.14), px = held ? 480 + out : 480, py = 158; if (!o.gone || held) { g.save(); g.translate(px, py); g.rotate(a); for (const [c, w] of [['#3a2608', 6], ['#ffe08a', 3]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 62); g.stroke(); } for (const [c, r] of [['#3a2608', 24], ['#f0c552', 21], ['#bd8c2c', 15], ['#ffe08a', 13]] as const) { g.fillStyle = c; g.beginPath(); g.arc(0, 78, r, 0, 7); g.fill(); } poly(s, [[-7, 69], [7, 69], [-7, 87], [7, 87]], '#4a3080'); g.fillStyle = '#3a2608'; g.fillRect(-9, 20, 18, 5); g.fillStyle = '#ffe08a'; g.fillRect(-8, 21, 16, 2); g.restore(); s.glow(px, py + 78, 44, HOUR, 0.22); } else if (o.sway) s.dot(484, 160, 3, '#fff3b0', o.sway);
-    if (k > 0) { const x = 486 + out, y = 176; poly(s, [[x + 8, y - 15], [x + 340, y - 40], [x + 340, y + 34], [x + 8, y + 17]], '#0c1410'); poly(s, [[x + 10, y - 12], [x + 340, y - 36], [x + 340, y + 4], [x + 10, y + 4]], '#2e4a38'); poly(s, [[x - 2, y - 14], [x + 14, y - 15], [x + 14, y + 17], [x - 2, y + 16]], '#d8c69a'); g.fillStyle = '#1a1220'; for (let i = 0; i < 4; i++) g.fillRect(x - 20, y - 12 + i * 7, 22, 6); g.fillStyle = '#5a5268'; for (let i = 0; i < 4; i++) g.fillRect(x - 18, y - 11 + i * 7, 18, 2); }
+    if (k > 0) { const x = 486 + out, y = 176; poly(s, [[x + 8, y - 15], [x + 340, y - 40], [x + 340, y + 34], [x + 8, y + 17]], '#0c1410'); poly(s, [[x + 10, y - 12], [x + 340, y - 36], [x + 340, y + 4], [x + 10, y + 4]], '#2e4a38'); poly(s, [[x - 2, y - 14], [x + 14, y - 15], [x + 14, y + 17], [x - 2, y + 16]], '#d8c69a'); gloved(s, x, y, held); }
   });
 }
 export const CRONA_SHOTS = { meeting, rescue } as const satisfies Record<string, readonly Shot[]>;
