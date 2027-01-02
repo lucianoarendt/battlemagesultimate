@@ -5,6 +5,7 @@ import type { RenderState, Session } from '../game/session.ts';
 import { muffle } from '../audio/synth.ts';
 import { calm, settings } from '../settings.ts';
 import { type Assets, FX, PROPS, blit, groundOf } from './assets.ts';
+import { groundPieces } from './ground-pieces.ts';
 import { Camera } from './camera.ts';
 import { Strain } from '../pace.ts';
 import { type FxWorld, playEvent } from './event-fx.ts';
@@ -22,7 +23,7 @@ import { SPLIT, ageOf, dividing, drainWorld, drawChime, drawFuture, drawHalt, fr
 import { BARE, Gloom, type Stage, drawReaper, ultBodies, ultFront, ultGround, ultParticles, ultSky, ultsOn } from './ult-view.ts';
 import { type Fading, SPIRITS, drawFading, drawSpirit } from './spirits.ts';
 import { drawZoneBody, drawZoneGround } from './zone-view.ts';
-import { BEATEN, type Beaten, LAWN_EXTRAS, drawBeaten, drawLawnSolid, inDuel, isLawn, lawnAmbient, lawnCalm, lawnGround, lawnIce, lawnMage, lawnMarks, lawnObject, lawnSolid } from './lawn-view.ts';
+import { BEATEN, type Beaten, LAWN_EXTRAS, drawBeaten, drawLawnSolid, inDuel, isLawn, lawnAmbient, lawnBase, lawnCalm, lawnGround, lawnIce, lawnMage, lawnMarks, lawnObject, lawnSolid } from './lawn-view.ts';
 
 type G = CanvasRenderingContext2D;
 interface Solid { y: number; x: number; sprite: string; /** Quadro fixo, para o que não balança. */ frame?: number }
@@ -360,7 +361,9 @@ export class Scene {
       this.tideAlpha += (now - this.tideAlpha) * 0.12;
       if (this.tideAlpha > 0.02) { g.globalAlpha = this.tideAlpha; g.drawImage(tideImg, 0, 0); g.globalAlpha = 1; }
     }
-    const ground = groundOf(assets, s.map); if (ground) g.drawImage(ground, 0, 0);
+    const pieces = groundPieces(s.map), ground = pieces ? null : groundOf(assets, s.map); if (ground) g.drawImage(ground, 0, 0);
+    if (isLawn(s)) lawnBase(g);
+    if (pieces) for (const p of pieces) if (p.x < cam.ox + cam.w && p.y < cam.oy + cam.h && p.x + p.w > cam.ox && p.y + p.h > cam.oy) { const img = assets.extra(p.name); if (img) g.drawImage(img, p.x, p.y); }
     if (hot) map.terrain.forEach((t, i) => { if ((t === 'lava' || t === 'deep' || (t === 'tide' && lvl === 2)) && (i % map.cols + Math.floor(i / map.cols)) % 2 === 0) light.add((i % map.cols) * TILE + 16, Math.floor(i / map.cols) * TILE + 16, 62, '#ff6a1a', 0.42 + 0.08 * Math.sin(this.clock * 3 + i)); });
     const spikes = hazardLevel(map, 'spikes', s.ft);
     const press = s.map === 'masmorra_vulcao';

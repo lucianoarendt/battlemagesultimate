@@ -100,7 +100,7 @@ export class Cine {
     if (this.t >= shot.secs) { this.turn(this.i + 1); if (this.i >= this.shots.length) this.end(); }
   }
   private speak(s: Shot): void {
-    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), who = now?.[3], text = (now?.[1] ?? '').replace(who ? /^— / : /^$/, ''); // o símbolo faz o papel do travessão
+    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), who = now?.[3], text = (now?.[1] ?? '').replace(who ? /^— / : /^$/, '').replaceAll(' --', '\u00a0-\u2060-'); // o símbolo faz o papel do travessão, e a fala cortada não se parte entre duas linhas
     if (text !== this.shown) { this.shown = text; this.said = 0; this.line.textContent = ''; this.line.className = who ? 'fala dita' : 'fala'; this.line.style.setProperty('--voz', who ? voiceColor(who) : ''); this.mark = who && voiceMark(who); }
     if (!now) return;
     const n = calm() ? text.length : Math.min(text.length, Math.floor((this.t - now[0]) * TYPE));

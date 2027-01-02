@@ -19,7 +19,7 @@ import { askPanel, chapterEnd, fallen, lastScreen, letterPanel, whatNext } from 
 import { PLAN, packed, progress, saveProgress } from './progress.ts';
 import { ONCE_MORE } from './gramado-falas.ts';
 import { ANSWER, type Desk, LawnScript, paired } from './gramado-modo.ts';
-import { INSTEAD, MOMENTS, type Moment, type Said, TALES, type Tale, openingSheets, sheetsFor } from './tales.ts';
+import { INSTEAD, MOMENTS, type Moment, type Said, TALES, type Tale, idleSheets, openingSheets, sheetsFor } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -98,7 +98,7 @@ export class StoryMode {
     this.stop(); this.pair = pair; this.mate = mate; this.dungeon = dungeon; this.run = s.run;
     if (!again && !await this.fetch()) return;
     const { ticket } = this; while (!s.authoritative) { await new Promise((r) => setTimeout(r, 30)); if (ticket !== this.ticket) return; }
-    if (!again) void this.host.assets.ready(this.tale.later);
+    if (!again && !this.tale.parts) void this.host.assets.ready(this.tale.later);
     const { tick, story } = s.state, start = s.fresh && tick === 0;
     if (!again) this.lawn = null; Object.assign(this, again ? was : { earned: 0, falls: 0, spent: 0 }); if (!back) this.banked = story!.frag;
     if (start && pair.owner) this.forget();
@@ -144,15 +144,14 @@ export class StoryMode {
   /** Todas as cenas do capítulo em sequência, para quem já o terminou. */
   private async reel(): Promise<void> {
     if (!await this.fetch()) return;
-    if (!await this.host.assets.ready(this.tale.later)) return;
+    if (!this.tale.need && !await this.host.assets.ready(this.tale.later)) return;
     this.host.show(h('section', { class: 'screen' })); playMusic(MAPS[dungeonMap(this.dungeon)].music);
     const next = (left: readonly Moment[]): void => { const [id, ...rest] = left; if (id) this.play(id, () => next(rest)); else { playMusic(0); this.map(); } };
     next(MOMENTS);
   }
   private async enter(fresh: boolean): Promise<void> {
-    if (!await this.fetch()) return;
-    void this.host.assets.ready(this.tale.later);
-    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run;
+    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run; if (!await this.fetch(run?.save)) return;
+    if (!this.tale.parts) void this.host.assets.ready(this.tale.later);
     this.lawn = null; this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
     if (run) { this.start(run.save); return; }
     this.forget();
@@ -162,11 +161,12 @@ export class StoryMode {
   /** Capítulo do começo: a fogueira se apaga, e as cenas voltam a tocar. */
   private forget(): void { const old = new Set([...MOMENTS, ...INSTEAD].map((id) => this.known(id))); saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) }); }
   /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
-  private async fetch(): Promise<boolean> {
+  private async fetch(save?: StorySave): Promise<boolean> {
     const { assets } = this.host, ticket = ++this.ticket, { tale } = this;
     this.host.show(waiting(tale.entering, () => this.part(() => this.map())));
     assets.keep([...sheetsFor(this.dungeon), ...BACKDROPS]); // as do capítulo anterior saem da memória
-    return await assets.ready(openingSheets(this.dungeon)) && ticket === this.ticket;
+    const need = tale.parts?.(save?.rooms ?? [], save?.duel ? 'duelo' : 'salas'), idle = need ? idleSheets(this.dungeon, save ? need : [...need, ...tale.first]) : []; assets.drop(idle); this.settled = '';
+    return await assets.ready(openingSheets(this.dungeon).filter((n) => !idle.includes(n))) && ticket === this.ticket;
   }
 
   private start(save?: StorySave): void {
@@ -191,8 +191,16 @@ export class StoryMode {
     for (const q of this.queue) q.t -= dt;
     const due = this.queue.filter((q) => q.t <= 0); this.queue = this.queue.filter((q) => q.t > 0);
     for (const q of due) q.run();
-    this.warn(); this.gears(); if (this.session) this.lawn?.tick();
+    this.warn(); this.gears(); this.tidy(); if (this.session) this.lawn?.tick();
     if (this.hintFor > 0 && (this.hintFor -= dt) <= 0) this.hud?.hint();
+  }
+  /** Em que parte do capítulo a memória está arrumada. */
+  private settled = '';
+  /** Mudou de parte: solta as folhas que ela não usa e traz as que usa. */
+  private tidy(): void {
+    const st = this.session?.state.story, { parts } = this.tale; if (!st || !parts) return;
+    const key = `${st.rooms.join('')}${st.lawn?.stage}`; if (key === this.settled) return; this.settled = key;
+    const need = parts(st.rooms, st.lawn?.stage), { assets } = this.host; assets.drop(idleSheets(this.dungeon, need)); void assets.ready(need);
   }
   private later(t: number, run: () => void): void { this.queue.push({ t, run }); }
   private hint(secs: number, ...what: (Node | string)[]): void { this.hintFor = secs; this.hud?.hint(...what); }
@@ -255,6 +263,9 @@ export class StoryMode {
   private play(id: Moment, then: () => void): void {
     const shots = this.tale.scenes[id]; if (!shots) { then(); return; }
     if (this.session) this.hold(true);
+    const need = this.tale.need?.(id), { assets } = this.host, { ticket } = this;
+    if (need && !this.session) assets.drop(idleSheets(this.dungeon, need)); // de cena em cena, fora do jogo
+    if (need && !assets.has(need)) { void assets.ready(need).then((ok) => { if (ok && ticket === this.ticket) this.play(id, then); }); return; }
     const key = this.known(id), mate = this.pair && !this.pair.owner ? this.mate : null; // o nome da história é o de quem joga com o Necromante
     this.cine = new Cine(this.host.assets, shots, () => { if (!this.cine) return; this.cine = null; if (!progress.seen.includes(key)) saveProgress({ seen: [...progress.seen, key] }); then(); }, mate ?? undefined);
     this.host.over(this.cine.el);

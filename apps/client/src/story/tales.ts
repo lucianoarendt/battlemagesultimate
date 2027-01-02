@@ -1,5 +1,6 @@
-import { DUNGEONS, type DungeonDef, type DungeonId, MAPS, dungeonMap } from '@bm/sim';
+import { DUNGEONS, type DungeonDef, type DungeonId, type LawnStage, MAPS, type RoomState, dungeonMap } from '@bm/sim';
 import { mageSheets } from '../render/assets.ts';
+import { groundPieces } from '../render/ground-pieces.ts';
 import type { Shot } from '../ui/cine.ts';
 import type { Voice } from '../ui/voices.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
@@ -8,6 +9,7 @@ import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
 import { KITCHEN, RELOGIO, TOWER } from './relogio-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
 import { GRAMADO, LAWN_FIRST, LAWN_LATER } from './gramado-cenas.ts';
+import { lawnSheets, sceneSheets } from './gramado-folhas.ts';
 import { FAIR, PARQUE, TOWN } from './parque-fim.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
@@ -26,6 +28,7 @@ export type Said = readonly [who: Voice, text: string];
 export interface Tale {
   /** Prefixo com que as cenas vistas são lembradas. Troque quando refizer uma cena, para quem já viu a antiga ver a nova. */ cut: string;
   entering: string;
+  /** As folhas de cada parte, num capítulo que não cabe inteiro na memória de um celular. */ parts?: (rooms: readonly RoomState[], stage?: LawnStage) => readonly string[]; /** E as de uma cena sozinha. */ need?: (id: string) => readonly string[];
   /** Folhas de imagem para começar, e as que podem vir baixando durante o jogo. */ first: readonly string[]; later: readonly string[];
   scenes: Partial<Record<Moment, readonly Shot[]>>;
   boss: { name: string; music: number };
@@ -291,7 +294,7 @@ export const TALES: Record<DungeonId, Tale> = {
   // O que é dito jogando, e não cabe aqui, está em gramado-falas.ts.
   gramado: {
     cut: 'gramado1:',
-    entering: 'Subindo o canal da Companhia…', first: LAWN_FIRST, later: LAWN_LATER, scenes: GRAMADO, boss: { name: 'O Barão Caldeira', music: 6 },
+    entering: 'Subindo o canal da Companhia…', first: LAWN_FIRST, later: LAWN_LATER, parts: lawnSheets, need: sceneSheets, scenes: GRAMADO, boss: { name: 'O Barão Caldeira', music: 6 },
     givers: { offer: 'Três vitrines se abrem, e de cada uma sai uma voz. Chegue perto para ouvir; você leva só uma.', near: 'Fique ao lado da vitrine para levar', wait: 'As vitrines esperam' },
     rescue: '', half: '', bridge: '', away: '',
     souls: ['A placa diz “Não tocar”, na letra do envelope.'],
@@ -356,8 +359,10 @@ export const TALES: Record<DungeonId, Tale> = {
 
 /** Os magos que entram em campo ou em cena no capítulo. */
 const castOf = (id: DungeonId): string[] => { const { hero, ally, escort, rooms }: DungeonDef = DUNGEONS[id]; return [...mageSheets([...new Set([hero, ...rooms.flatMap((r) => r.mate ?? [])]), ...(ally ? [ally] : []), ...(escort ? [escort] : [])]), ...(ally === 'nivea' ? ['mage_nivea_brava'] : [])]; };
-const groundSheets = (id: DungeonId): string[] => { const map = dungeonMap(id); return [`ground_${map}`, ...(MAPS[map].mechanics.some((m) => m.type === 'tide') ? [`tide_${map}`] : []), ...(id === 'ruinas' || id === 'torre' ? [`ice_${map}`] : [])]; };
+const groundSheets = (id: DungeonId): string[] => { const map = dungeonMap(id); return [...(groundPieces(map)?.map((p) => p.name) ?? [`ground_${map}`]), ...(MAPS[map].mechanics.some((m) => m.type === 'tide') ? [`tide_${map}`] : []), ...(id === 'ruinas' || id === 'torre' ? [`ice_${map}`] : [])]; };
 /** O que precisa estar pronto antes de o capítulo começar. */
 export const openingSheets = (id: DungeonId): string[] => [...new Set([...castOf(id), ...groundSheets(id), 'foes', 'relics', ...TALES[id].first])];
+/** As cenas e os magos que esta parte do capítulo não usa. O chão, os inimigos e as supremas ficam sempre. */
+export const idleSheets = (id: DungeonId, need: readonly string[]): string[] => [...new Set([...castOf(id).filter((n) => n.startsWith('mage_')), ...TALES[id].first, ...TALES[id].later])].filter((n) => !need.includes(n));
 /** Tudo o que o capítulo usa. O resto pode sair da memória. */
 export const sheetsFor = (id: DungeonId): string[] => [...new Set([...openingSheets(id), ...TALES[id].later])];

@@ -52,6 +52,8 @@ export function drawLawnSolid(g: G, assets: Assets, o: { x: number; y: number; s
 const ring = (g: G, x: number, y: number, r: number, c: string, w = 2, a = 1): void => { g.globalAlpha = a * 0.6; g.strokeStyle = '#0a0610'; g.lineWidth = w + 2; g.beginPath(); g.ellipse(x, y, r, r * 0.62, 0, 0, TAU); g.stroke(); g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; };
 /** Uma seta que diz "aqui". */
 function arrow(g: G, x: number, y: number, c: string): void { for (const [k, q] of [[3, '#0a0610'], [0, c]] as const) { g.fillStyle = q; g.beginPath(); g.moveTo(x - 9 - k, y - k); g.lineTo(x + 9 + k, y - k); g.lineTo(x, y + 12 + k * 1.4); g.fill(); } }
+/** Grama lisa por baixo do chão desenhado: se um pedaço dele não abrir no aparelho, a luta ainda tem campo. */
+export function lawnBase(g: G): void { const [a, b, w, h] = OPEN; g.fillStyle = '#2f6a26'; g.fillRect(a * TILE, b * TILE, w * TILE, h * TILE); }
 /** Por baixo de todos: o que está deitado no chão. */
 export function lawnGround(stage: Stage): void {
   const { g, s, assets, clock, light, cam } = stage, l = s.story?.lawn; if (!l) return; const map = MAPS[s.map], wait = l.idle > secs(20) && Math.floor(clock * 4) % 2 === 0;

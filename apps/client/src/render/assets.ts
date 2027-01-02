@@ -28,6 +28,8 @@ export interface Assets {
   has(names: readonly string[]): boolean;
   /** Solta toda folha fora desta lista: a memória de um celular não cabe a história inteira. */
   keep(names: Iterable<string>): void;
+  /** Solta só estas, no meio de um capítulo. */
+  drop(names: Iterable<string>): void;
   /** Quem entra em campo: magos, supremas e inimigos que já chegaram. */
   cast(): HTMLImageElement[];
   ground: Record<ArenaId, HTMLImageElement>;
@@ -61,7 +63,7 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
   const sheets = new Sheets(image);
   return {
     extra: (n) => sheets.get(n), mage: (id) => sheets.get(`mage_${id}`), giant: (id) => sheets.get(`ult_${id}`),
-    ready: (n) => sheets.ready(n), has: (n) => sheets.has(n), keep: (n) => sheets.keep(n), cast: () => sheets.some('mage_', 'ult_', 'foes', 'ursao', 'gramado_jogo', 'barao'), big, ground, tide, props, fx, icons, water, lava,
+    ready: (n) => sheets.ready(n), has: (n) => sheets.has(n), keep: (n) => sheets.keep(n), drop: (n) => sheets.drop(n), cast: () => sheets.some('mage_', 'ult_', 'foes', 'ursao', 'gramado_jogo', 'barao'), big, ground, tide, props, fx, icons, water, lava,
   };
 }
 
