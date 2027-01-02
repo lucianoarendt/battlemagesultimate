@@ -35,7 +35,7 @@ function perched(l: Img, swing: number, hands: boolean): void {
   piece(l, (q) => { q.poly([[-7, -17], [7, -17], [12, -11], [11, -7], [6, -5.6], [0, -6.6], [-6, -5.6], [-11, -7], [-12, -11]], shaded(LACE, 0, -11, 13, 10)); }, PLUMB); piece(l, (q) => { q.poly([[-6.4, -18], [6.4, -18], [11, -11.6], [9, -8.6], [3, -7.8], [0, -8.8], [-4, -7.8], [-9.6, -8.8], [-11, -11.6]], shaded(PINK, 0, -13, 12, 10)); q.line(-4, -16, -6, -9, PINK[1]!); q.line(3.6, -16, 5, -9, PINK[1]!); }, PLUMB); if (hands) { hers(l, [-6, -20], [-3.4, -13], 1.6); hers(l, [6.4, -20], [3.6, -13], 1.6); }
 }
 /** O Necromante sentado de frente: o casaco cai pelos lados, os joelhos vêm para a frente e as botas ficam no chão. */
-function seated(l: Img): void {
+export function seated(l: Img): void {
   cutLegs(l, -15.6); piece(l, (q) => q.poly([[-9, -20], [9, -20], [14, -2], [-14, -2]], shaded(FUR, 0, -10, 14, 18)));
   for (const s of [-1, 1]) { piece(l, (q) => { q.limb(s * 4.8, -11, s * 5.2, -4, 3.2, 2.8, SLATE); q.poly([[s * 5 - 3.2, -4.6], [s * 5 + 3.4, -4.6], [s * 5.4 + 3.8, 0.4], [s * 5.4 - 3.4, 0.4]], ramp('#1a1418', '#43343a', '#6d5653', '#a18776')[1]!); q.rect(s * 5.4 - 3, -1.4, 6.4, 1.8, IRON[2]!); }); }
   piece(l, (q) => { q.poly([[-7, -20], [7, -20], [11.6, -13], [10, -7], [2.4, -8], [0, -13], [-2.4, -8], [-10, -7], [-11.6, -13]], shaded(COAT, 0, -14, 12, 12)); q.line(-2.4, -8, -10, -7, hex('#c2302f')); q.line(2.4, -8, 10, -7, hex('#c2302f')); });
@@ -50,19 +50,21 @@ function napping(l: Img, f: number): void {
 }
 
 // ---- mãos de perto
-/** A luva do Necromante vinda da esquerda. 0: a mão aberta empurra de lado. 1: o indicador esticado. 2: fecha-se numa maçaneta. 3: pinça, com o polegar na folha `_dedos`. */
+/** A luva do Necromante vinda da esquerda. 0: a mão aberta empurra de lado. 1: o indicador esticado. 2: fecha-se numa maçaneta. 3: segura um papel, com a palma para nós: os dedos vão atrás dele, e o polegar, em cima, está na folha `_dedos`. */
 function glove(l: Img, f: number, front: boolean): void {
   const dedo = (pts: readonly V[], r: number): void => piece(l, (q) => { for (let i = 1; i < pts.length; i++) q.limb(...pts[i - 1]!, ...pts[i]!, r * (1 - (i - 1) * 0.1), r * (1 - i * 0.12), GLOVE); });
-  if (front) { dedo([[-22, 10], [-8, 12], [6, 5]], 6); return; }
+  if (front) { dedo([[-37, -3], [-21, -12], [-2, -9.5]], 6.4); return; }
+  const sleeve = (): void => piece(l, (q) => { q.poly([[-124, -12], [-62, -15], [-58, 24], [-124, 34]], shaded(COAT, -88, 6, 60, 26)); q.poly([[-64, -16], [-57, -15], [-54, 24], [-61, 26]], hex('#c2302f')); q.line(-120, 6, -70, 4, COAT[0]!); });
+  if (f === 3) { for (const p of [[[-26, 11], [-8, 15], [5, 13]], [[-24, 5], [-3, 7], [12, 6]], [[-24, -2], [-1, -2], [14, -2]], [[-26, -8], [-3, -10], [11, -9]]] as const) dedo(p, 5.6); piece(l, (q) => { q.limb(-110, 12, -52, 4, 15, 11, GLOVE); q.ball(-34, 3, 19, 14, GLOVE); }); l.line(-44, 9, -28, 11, GLOVE[0]!); l.line(-24, -3, -21, 8, GLOVE[0]!); sleeve(); return; }
   piece(l, (q) => { q.limb(-110, 14, -52, 6, 15, 12, GLOVE); q.ball(-32, 2, 22, 17, GLOVE); });
-  const long: readonly (readonly V[])[] = f === 0 ? [[[-26, 12], [-6, 15], [8, 14]], [[-24, 5], [0, 7], [16, 6]], [[-24, -2], [2, -2], [19, -2]], [[-26, -9], [-2, -11], [13, -11]]] : f === 1 ? [[[-26, 12], [-12, 17], [-20, 21]], [[-22, 6], [-6, 11], [-14, 17]], [[-22, -1], [-2, 4], [-10, 11]], [[-24, -9], [2, -10], [24, -7]]] : f === 2 ? [[[-26, 12], [-8, 17], [2, 12]], [[-24, 5], [-3, 10], [8, 5]], [[-24, -2], [0, 1], [11, -3]], [[-26, -9], [0, -9], [10, -12]]] : [[[-26, 10], [-8, 14], [4, 12]], [[-24, 3], [-4, 6], [10, 4]], [[-24, -4], [-2, -3], [13, -3]], [[-26, -10], [-4, -12], [10, -9]]];
-  for (const p of long) dedo(p, 5.6); if (f < 3) dedo([[-40, -12], [-26, -22], [f === 2 ? -6 : -12, f === 2 ? -21 : -25]], 5.8);
+  const long: readonly (readonly V[])[] = f === 0 ? [[[-26, 12], [-6, 15], [8, 14]], [[-24, 5], [0, 7], [16, 6]], [[-24, -2], [2, -2], [19, -2]], [[-26, -9], [-2, -11], [13, -11]]] : f === 1 ? [[[-26, 12], [-12, 17], [-20, 21]], [[-22, 6], [-6, 11], [-14, 17]], [[-22, -1], [-2, 4], [-10, 11]], [[-24, -9], [2, -10], [24, -7]]] : [[[-26, 12], [-8, 17], [2, 12]], [[-24, 5], [-3, 10], [8, 5]], [[-24, -2], [0, 1], [11, -3]], [[-26, -9], [0, -9], [10, -12]]];
+  for (const p of long) dedo(p, 5.6); dedo([[-40, -12], [-26, -22], [f === 2 ? -6 : -12, f === 2 ? -21 : -25]], 5.8);
   for (const [x, y] of [[-20, 12], [-17, 5], [-17, -2], [-19, -9]] as const) { piece(l, (q) => q.ball(x, y, 5, 4, IRON)); l.rect(x - 2, y - 2, 2, 1, IRON[4]!); } piece(l, (q) => { q.poly([[-54, -8], [-29, -11], [-26, 2], [-30, 13], [-54, 15]], (_x, y) => IRON[y < -4 ? 3 : y < 7 ? 2 : 1]!); q.disc(-48, -3, 1.6, BRASS[3]!); q.disc(-48, 9, 1.6, BRASS[2]!); });
-  piece(l, (q) => { q.poly([[-124, -12], [-62, -15], [-58, 24], [-124, 34]], shaded(COAT, -88, 6, 60, 26)); q.poly([[-64, -16], [-57, -15], [-54, 24], [-61, 26]], hex('#c2302f')); q.line(-120, 6, -70, 4, COAT[0]!); });
+  sleeve();
 }
 /** A mão da Amora vinda da direita, com o punho de renda. 0: pinça a beirada de um papel (o polegar está na folha `_dedos`). 1: a palma para cima, com alguma coisa em cima. */
 function dainty(l: Img, f: number, front: boolean): void {
-  if (front) { plump(l, [[22, 4, 8], [12, 0, 6], [2, -2, 4.6], [-6, -1, 4]], true); return; }
+  if (front) { plump(l, [[24, -2, 8], [13, -8, 6], [2, -9.6, 4.6], [-6, -8, 4]], true); return; }
   plump(l, [[110, 10, 10], [52, 6, 7.4], [40, 5, 7]]); if (f) { for (const [y, x] of [[-3, -20], [2, -24], [7, -21], [12, -14]] as const) dedinho(l, [[16, y * 0.8 + 3], [0, y + 3], [x, y]], 4); plump(l, [[42, 5, 6.8], [28, 7, 10.4], [12, 7, 10]]); dedinho(l, [[24, -1], [10, -8], [0, -11]], 4.2); } else { for (const [y, x] of [[-9, -16], [-2, -20], [5, -19], [12, -13]] as const) dedinho(l, [[20, y * 0.7 + 4], [2, y], [x, y + 1]], 4); plump(l, [[42, 5, 6.8], [30, 5, 11], [20, 4, 12]]); }
   piece(l, (q) => { q.poly([[56, -13], [130, -20], [130, 34], [54, 21]], shaded(LACE, 84, 4, 50, 30)); for (let i = 0; i < 6; i++) q.disc(55 - (i % 2), -11 + i * 6, 4, LACE[i % 2 ? 2 : 3]!); q.poly([[62, -13], [67, -13.6], [65, 21], [60, 20]], BOW[1]!); }, PLUMB);
 }
@@ -73,7 +75,7 @@ export const PARK_POSTERS: Record<string, PropSprite> = {
   /** 0 tropeça, 1 cai de joelhos, 2 e 3 sentado no chão, 4 estende a mão, 5 baixa a mão. */
   velho_cai: set(64, 64, 26, 56, 6, (l, f) => adult(l, ELDER, ([{ lean: 9, step: 1, near: [17, 4], far: [15, 1], bow: 0.6 }, { down: 'ajoelha', lean: 9, near: [14, 14], far: [12, 14], bow: 0.8 }, { down: 'senta', near: [-6, 13], far: [6, 12], bow: 0.5 }, { down: 'senta', near: [-6, 13], far: [6, 11], bow: 0.1 }, { down: 'senta', near: [-6, 13], far: [16, 0], lean: 2, bow: -0.2 }, { down: 'senta', near: [-6, 13], far: [8, 9], bow: 0.9 }] as Do[])[f]!), 3),
   laranja: set(12, 12, 6, 9, 1, (l) => piece(l, (q) => orange(q, 0, -3, 3.4)), 3), saco: set(24, 20, 12, 16, 1, (l) => piece(l, (q) => { q.poly([[-8, 0], [-9, -6], [2, -8], [8, -4], [9, 0]], CREAM[1]!); q.poly([[-8, 0], [-9, -6], [-2, -7], [-2, 0]], CREAM[2]!); }), 3),
-  nonato_sorri: set(56, 64, 24, 56, 6, (l, f) => adult(l, CLEAN, { ...stroll(f, 0.8), grin: true }), 3), nonato_corre: set(56, 64, 24, 56, 6, (l, f) => adult(l, CLEAN, { ...stroll(f, 1.5), lean: 7, near: [8, 7], far: [7, 6], bow: 0.2 }, ([x, y]) => piece(l, (q) => shoes(q, x + 6, y + 6))), 3),
+  nonato_corre: set(56, 64, 24, 56, 6, (l, f) => adult(l, CLEAN, { ...stroll(f, 1.5), lean: 7, near: [8, 7], far: [7, 6], bow: 0.2 }, ([x, y]) => piece(l, (q) => shoes(q, x + 6, y + 6))), 3),
   /** 0 e 1 procura, 2 pega os sapatinhos, 3 os segura numa mão só, sorrindo, 4 o sorriso cai, 5 aperta os dois no peito. */
   nonato_acha: set(56, 64, 24, 56, 6, (l, f) => adult(l, CLEAN, ([{ squat: 0.8, lean: 5, bow: 0.6, near: [14, 17], far: [12, 14], grin: true }, { squat: 0.8, lean: 6, bow: 0.6, near: [10, 18], far: [15, 15], grin: true }, { squat: 0.7, lean: 4, bow: 0.6, near: [13, 15], far: [6, 13], grin: true }, { near: [13, 5], bow: 0.4, grin: true }, { near: [13, 5], bow: 0.6 }, { near: [8, 5], far: [8, 4], bow: 0.9, shut: true, bob: 1 }] as Do[])[f]!, ([x, y]) => { if (f > 1) piece(l, (q) => shoes(q, x + [0, 0, 10, 12, 12, 5][f]!, y + [0, 0, 16, 5, 5, 5][f]!)); }), 3),
   /** De joelhos diante da menina: 0 olha, 1 com lágrimas, 2 a abraça. */
@@ -83,8 +85,7 @@ export const PARK_POSTERS: Record<string, PropSprite> = {
   /** Gente procurando no monte, de costas para a rua: 0 e 1. */ procura_0: set(56, 64, 24, 56, 2, (l, f) => adult(l, FOLK[3]!, { squat: 0.8, lean: 6, bow: 0.7, near: [13 + f * 3, 16 - f * 2], far: [15 - f * 3, 14] }), 3), procura_1: set(56, 64, 24, 56, 2, (l, f) => adult(l, FOLK[1]!, { squat: 0.6, lean: 5, bow: 0.6, near: [14 - f * 3, 15], far: [12 + f * 4, 13 - f] }), 3),
   ...guardSheet(3),
   /** 0 e 1 parado, 2 a reverência, 3 oferece o frasco, 4 abre o braço, 5 leva o apito à boca, 6 com o braço esticado, 7 bate palmas curtas. */
-  guarda_cena: set(64, 64, 24, 56, 8, (l, f) => guard(l, ([{ near: [2, 15] }, { near: [2, 14.4], bob: 0.6 }, { bow: 1, lean: 5, near: [6, 6], far: [-8, 10] }, { near: [15, 6], holds: 'frasco', lean: 1 }, { near: [15, 1], lean: -1 }, { near: [9, -3], far: [4, 13], holds: 'apito', bow: -0.1 }, { near: [18, 3], lean: 3, bow: 0.2 }, { near: [9, 3], far: [8, 2] }] as GuardPose[])[f]!), 3),
-  guarda_carta: set(64, 64, 24, 56, 2, (l, f) => guard(l, { near: [f ? 14 : 8, 6], holds: 'carta' }), 3),
+  guarda_cena: set(64, 64, 24, 56, 9, (l, f) => guard(l, ([{ near: [2, 15] }, { near: [2, 14.4], bob: 0.6 }, { bow: 1, lean: 5, near: [6, 6], far: [-8, 10] }, { near: [15, 6], holds: 'frasco', lean: 1 }, { near: [15, 1], lean: -1 }, { near: [9, -3], far: [4, 13], holds: 'apito', bow: -0.1 }, { near: [18, 3], lean: 3, bow: 0.2 }, { near: [9, 3], far: [8, 2] }, { near: [17, -9], lean: 3 }] as GuardPose[])[f]!), 3),
   ...Object.fromEntries(([['anda', 6], ['reta', 1], ['cima', 1], ['estende', 2], ['junta', 1], ['alcanca', 2], ['poe', 3]] as readonly (readonly [Girl, number])[]).map(([a, n]) => [`dalva_nova_${a}`, set(68, 64, 26, 58, n, (l, f) => girl(l, 3, a === 'poe' ? 'reta' : a, f, undefined, undefined, SNEAK), 3)])),
   /** Agachada, catando do chão: 0 e 1; 2 se levanta com as laranjas nos braços. */
   dalva_cata: set(68, 64, 26, 58, 3, (l, f) => { if (f === 2) { girl(l, 3, 'junta', 0, undefined, undefined, SNEAK); return; } const m = new Img(68, 64, 3).at(26, 58); m.dith = 0; girl(m, 3, 'estende', 1, undefined, undefined, SNEAK); cutLegs(m, -13); const { ox, oy } = l; l.at(0, 0); l.blit(m, 0, 30); l.at(ox, oy); piece(l, (q) => { q.poly([[-7, -6], [7, -6], [11, 0], [-9, 0]], shaded(ramp('#5a1c22', '#94323a', '#cc5a54', '#f08a74'), 0, -3, 9, 8)); q.line(-9, -0.6, 11, -0.6, CREAM[1]!); }); for (const x of [5, 9]) l.rect(x, -1.6, 5, 2.4, SNEAK[1]!); void f; }, 3),
@@ -112,7 +113,7 @@ export const PARK_POSTERS: Record<string, PropSprite> = {
   /** Procura nos bolsos: 0 apalpa o peito, 1 o lado, 2 abre as mãos vazias, 3 põe a mão em cima do peito e guarda. */
   necro_bolso: necro('front', [{ up: 8, reach: -22, free: 1, nod: 2 }, { up: -1, reach: -4, free: 7, nod: 2.6 }, { up: 4, reach: 3, free: 12, nod: 1 }, { up: 9, reach: -24, nod: 0.6 }]),
   /** De lado, sem o cajado: 0 e 1 respira, 2 olha para baixo, 3 estende a mão, 4 abaixado, 5 abaixado com a mão no chão, 6 olha para cima, 7 as mãos soltas, sem saber onde pôr. */
-  necro_livre: necro('side', [{}, { bob: 1, f: 2 }, { nod: 3 }, { up: 6, reach: 8, lean: 2 }, { bob: 4, lean: 5, nod: 3, up: -4, reach: 6 }, { bob: 8, lean: 8, nod: 3, up: -16, reach: 9 }, { nod: -2.4 }, { up: 5, reach: 3, nod: 1, hand: [12, -24] }]),
+  necro_livre: necro('side', [{}, { bob: 1, f: 2 }, { nod: 3 }, ...[{ up: 6, reach: 8, lean: 2 }, { bob: 4, lean: 5, nod: 3, up: -4, reach: 6 }, { bob: 8, lean: 8, nod: 3, up: -16, reach: 9 }].map((a) => ({ ...a, fingers: ['aberta', 'solta'] as const })), { nod: -2.4 }, { up: 5, reach: 3, nod: 1, hand: [12, -24] }]),
   necro_passo: necro('side', steps()), /** De frente e sem o cajado: 0 e 1 respira, 2 olha para baixo, 3 mostra a mão, 4 inclina a cabeça. */ necro_so: necro('front', [{}, { bob: 1, f: 2 }, { nod: 3 }, { free: 13, nod: 1 }, { nod: 1.4, lean: -1 }]),
   /** De costas, sem o cajado: 0 e 1. */ necro_costas: necro('up', [{}, { bob: 1, f: 2 }]), necro_vai: necro('up', steps()),
   /** No banco: 0 e 1 respira, 2 olha para baixo, 3 olha para longe, 4 estende a mão para a fita, 5 a mão mexe na fita, 6 recolhe. */
@@ -121,7 +122,7 @@ export const PARK_POSTERS: Record<string, PropSprite> = {
   /** Depois do balcão: 0 e 1 com o rosto leve e vazio, 2 olha para a própria mão, 3 de cabeça inclinada. */
   crona_vazia: crona('front', [{}, { bob: 1, f: 2 }, { free: 9, nod: 2 }, { nod: -1, lean: 1 }]),
   /** Com a xícara lascada nas duas mãos: 0 olha, 1 aperta no peito. */
-  crona_xicara: crona('front', [{ up: 6, reach: -8, free: 6, nod: 2.4 }, { up: 8, reach: -12, free: 8, nod: 1.4 }], (l, f) => { const [x, y] = f ? [2, -22] : [4, -20]; mug(l, x, y); l.fill(x + 1, y - 4, x + 4, y - 1.6, () => hex('#2e1c5a')); }),
+  crona_xicara: crona('front', [{ up: 6, reach: -8, free: 6, nod: 2.4 }, { up: 8, reach: -12, free: 8, nod: 1.4 }], (l, f) => { const [x, y] = f ? [2, -22] : [4, -20]; mug(l, x, y); l.fill(x, y - 3.9, x + 4, y - 1.2, (px, py) => { const d = 2 - Math.abs(px - x - 1.8) * 1.15 - (py - y + 3.4); return d > 0.7 ? hex('#4a3080') : d > 0 ? INK : null; }); }),
   // ---- objetos
   carta: set(24, 18, 12, 14, 1, (l) => piece(l, (q) => letter(q, 0, -5)), 3), maco: set(28, 26, 14, 20, 1, (l) => bundle(l, 0, -5), 3), papel: set(20, 12, 10, 8, 2, (l, f) => piece(l, (q) => { q.poly(f ? [[-7, -3], [2, -5], [8, 0], [-2, 2]] : [[-7, -4], [7, -5], [8, 1], [-6, 2]], PAPER[2]!); for (const y of [-2.6, -0.8]) q.line(-4, y, 4, y - 0.4, PAPER[0]!); }), 3),
   cadeira: set(32, 44, 16, 40, 2, (l, f) => { if (f) { piece(l, (q) => { q.rect(-14, -5, 26, 3, WOOD[3]!); q.rect(-14, -2, 3, 2, WOOD[1]!); q.rect(9, -2, 3, 2, WOOD[1]!); for (const x of [-10, -4, 2]) q.rect(x, -11, 2, 7, WOOD[2]!); q.rect(-13, -13, 18, 3, WOOD[3]!); }); return; } piece(l, (q) => { for (const s of [-1, 1]) { q.rect(s * 9 - 1, -34, 3, 34, WOOD[2]!); } q.poly([[-9, -34], [0, -39], [11, -34], [11, -29], [-9, -29]], WOOD[3]!); heart(q, 0.6, -32.6, 2.4, WAX); for (const x of [-4, 0, 4]) q.rect(x, -29, 2, 13, WOOD[2]!); q.rect(-10, -17, 22, 4, WOOD[3]!); }); }, 3),
@@ -144,10 +145,10 @@ function pile(l: Img): void {
 function feet(l: Img): void {
   for (const x of [-15, 15]) { plump(l, [[x - 4, -78, 8], [x - 4, -40, 7.6], [x - 3, -18, 7]]); piece(l, (q) => { q.poly([[x - 13, -34], [x + 6, -34], [x + 6, -17], [x - 12, -17]], CREAM[2]!); q.rect(x - 13, -34, 19, 3, CREAM[3]!); }); piece(l, (q) => { q.poly([[x - 13, 4], [x - 13, -15], [x + 2, -19], [x + 7, -10], [x + 17, -5], [x + 18, 4]], shaded(SNEAK, x, -7, 16, 14)); q.rect(x - 14, 3, 33, 4, INK); q.rect(x - 12, -12, 17, 3.4, SNEAK[1]!); q.disc(x + 3, -10.4, 2, BRASS[3]!); }); l.line(x + 6, -7, x + 13, -3.6, hex('#ffffff'), 2); }
 }
-/** Os sapatinhos numa mão só: a mão grossa do pai atrás, os dois sapatos, e o polegar na frente. */
+/** Os sapatinhos numa mão só: a mão grossa do pai atrás, os dois sapatos, e o polegar por cima, no cano do primeiro. */
 function tiny(l: Img): void {
   piece(l, (q) => { q.limb(-70, 24, -34, 16, 12, 10, SKIN); q.ball(-14, 14, 24, 14, SKIN); for (const [i, x] of [2, 12, 20, 25].entries()) q.limb(0, 14 - i * 2, x + 10, 8 - i * 4, 6, 4.8, SKIN); }); for (const [x, y] of [[-14, 2], [6, 5]] as const) piece(l, (q) => { q.poly([[x - 10, y + 4], [x - 10, y - 12], [x + 1, y - 13], [x + 3, y - 6], [x + 14, y - 3], [x + 15, y + 4]], shaded(LEATHER, x, y - 4, 12, 12)); q.rect(x - 11, y + 3, 27, 2.4, LEATHER[0]!); q.line(x + 2, y - 8, x + 7, y - 4.6, WAX[3]!, 1); q.ball(x - 4.4, y - 12, 5, 1.6, LEATHER, -0.6); });
-  piece(l, (q) => { q.limb(-32, 20, -16, 18, 6.6, 6, SKIN); q.limb(-16, 18, 2, 11, 6, 5, SKIN); q.ball(3, 10, 3, 2.4, ramp('#c88a6a', '#e8b898', '#fbdcc2')); }); piece(l, (q) => q.poly([[-70, 6], [-44, 6], [-42, 32], [-70, 36]], shaded(BLUE, -56, 20, 16, 18)));
+  piece(l, (q) => { q.limb(-38, 12, -31, -4, 6.8, 6, SKIN); q.limb(-31, -4, -15, -9, 5.8, 4.8, SKIN); q.ball(-13, -10, 3, 2.4, ramp('#c88a6a', '#e8b898', '#fbdcc2')); }); piece(l, (q) => q.poly([[-70, 6], [-44, 6], [-42, 32], [-70, 36]], shaded(BLUE, -56, 20, 16, 18)));
 }
 
 // ---- os lugares

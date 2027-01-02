@@ -1,6 +1,7 @@
 import { FOES, MAGES, MAPS, type MatchState, type SimEvent, TANK_R, ZONES, iron as ironOf, stilled } from '@bm/sim';
 import { type SfxName, sfx } from '../audio/sfx.ts';
 import type { Camera } from './camera.ts';
+import { lawnEvent } from './lawn-fx.ts';
 import { MAP_LOOKS, look } from './looks.ts';
 import type { Particles } from './particles.ts';
 
@@ -22,6 +23,7 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
   const pan = (x: number): number => ((x - cam.x) / cam.w - 0.5) * 1.4;
   const play = (n: SfxName | undefined, x: number): void => { if (n && cam.sees(x, cam.y + 10, 200)) sfx(n, pan(x)); };
   const flash = (x: number, y: number, r: number, c: string, life = 0.25): void => { if (r >= 90) { const now = performance.now(); if (now - lastFlash < FLASH_GAP) return; lastFlash = now; } w.flashes.push({ x, y, r, c, t: life, life }); };
+  if (s.map === 'masmorra_gramado' && lawnEvent(e, s, w, flash, play)) return;
   switch (e.k) {
     case 'shoot': {
       const l = look(e.s), [x, y] = w.muzzle(e.o, e.x, e.y) ?? [e.x, e.y - 18];
@@ -69,6 +71,7 @@ export function playEvent(e: SimEvent, s: MatchState, w: FxWorld): void {
     case 'break': {
       const o = map.objects[e.i]!;
       if (o.k === 'crystal') { play('crystal', o.x); ps.burst(o.x, o.y, { n: 26, c: ['#eaf7ff', '#8cc6ff', '#2c55bd'], speed: 140, up: 120, g: 420, life: 0.7, size: 3 }); flash(o.x, o.y - 12, 90, '#6aa8ff', 0.35); }
+      if (o.k === 'hedge') { play('leaves', o.x); ps.burst(o.x, o.y, { n: 22, c: ['#989aa4', '#50505a', '#34343a', '#1c1c20'], speed: 110, up: 90, g: 180, life: 0.9, size: 3 }); }
       if (o.k === 'bush') { play('leaves', o.x); ps.burst(o.x, o.y, { n: 26, c: ml.leaf, speed: 110, up: 90, g: 180, life: 0.9, size: 3 }); }
       if (o.k === 'pillar') { play('thud', o.x); ps.burst(o.x, o.y, { n: 60, c: ['#c6bfdc', '#6b6389', '#453e60'], speed: 200, up: 200, g: 420, life: 1, size: 5, z: 30 }); }
       if (o.k === 'sheet' || o.k === 'rotten' || o.k === 'water' || o.k === 'column') { const many = s.sums.some((x) => FOES[x.s]?.ship); play('ice', o.x); if (!many) play('splash', o.x); ps.burst(o.x, o.y, { n: o.k === 'column' ? 40 : many ? 5 : 14, c: ['#ffffff', '#c4ecfa', '#7cc0e0', '#3f86b8'], speed: 120, up: 110, g: 420, life: 0.6, size: o.k === 'column' ? 5 : 4, z: 2 }); if (o.k === 'column') cam.shake(0.2); }

@@ -42,6 +42,7 @@ export function drawAmora(dst: Img, dir: Dir, p: Pose): void {
   legs(dst, r, p, CREAM, DRESS);
   part(dst, (l) => dress(l, r, p, { ramp: CREAM, w0: 3, w1: 12, bottom: -4, folds: 7, ragged: 1.5 }), EDGE);
   part(dst, (l) => dress(l, r, p, { ramp: DRESS, w0: 4.2, w1: 12, bottom: -7, curve: 1.6, folds: 5, hem: CREAM[2]! }), EDGE);
+  p.lap?.(dst);
   if (!side && !back) free();
   if (back) part(dst, (l) => { // laço grande nas costas
     const x = r.lx + r.cx, y = r.hipY - 1;

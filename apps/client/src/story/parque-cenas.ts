@@ -60,7 +60,7 @@ const arrival: Shot[] = [
       const nx = track(t, [2.6, 700], [4.8, 556]), walk = t > 2.6 && t < 4.8, got = t > 5.6; stage(s, camera(t, [0, [410, 310, 2.3]], [2.4, [420, 310, 2.3]], [4.6, [470, 282, 1.75]], [8.6, [480, 276, 1.9]]), () => street(s, t, 0.7, { behind: () => crowd(s, t, [{ id: 'povo_1', from: 60, to: 700, at: -1, secs: 10, y: 338 }]), front: () => {
         spill(s, 9, 420, FLOOR + 2, t < 1 ? [0, 2, 3, 5] : t < 1.9 ? [0, 2, 3] : t < 5.6 ? [2] : []); person(s, 'velho_cai', act(t, [0, 5], [2.2, 3], [6, 4]), 356, FLOOR); if (t < 7) put(s, 'saco', 0, 392, FLOOR + 6);
         person(s, 'dalva_cata', act(t, [0, [0, 1], 2], [2.4, 2]), t < 2.4 ? 434 : 440, FLOOR + 6, { flip: true, up: hop(t, 2.4, 0.3) * 4 }); if (t > 2.4) for (const [dx, dy] of [[-18, -78], [-30, -76], [-24, -88]] as const) put(s, 'laranja', 0, 440 + dx, FLOOR + 6 + dy);
-        if (t > 2.6) { const f = act(t, [4.8, 4], [5.2, 5], [6, 4], [6.5, 3], [7.4, 2]); person(s, walk ? 'necro_passo' : 'necro_livre', walk ? act(t, [0, steps(), 9]) : f, nx, FLOOR + 4, { flip: true }); if (got) { const h = f === 5 ? [84, 30] : f === 4 ? [76, 62] : f === 3 ? [72, 82] : [36, 66]; put(s, 'laranja', 0, nx - h[0]!, FLOOR + 10 - h[1]!); } }
+        if (t > 2.6) { const f = act(t, [4.8, 4], [5.2, 5], [6, 4], [6.5, 3]); person(s, walk ? 'necro_passo' : 'necro_livre', walk ? act(t, [0, steps(), 9]) : f, nx, FLOOR + 4, { flip: true }); if (got) { const h = f === 5 ? [84, 30] : f === 4 ? [76, 62] : f === 3 ? [72, 82] : [36, 66]; put(s, 'laranja', 0, nx - h[0]!, FLOOR + 10 - h[1]!); } }
       } }));
     },
   },
@@ -113,7 +113,7 @@ const gate: Shot[] = [
     secs: 7.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => sfx('drain')], [2, () => sfx('blunder')], [2.6, () => sfx('splash')], [4.9, () => sfx('grab')]],
     draw(s, t) {
       const cough = t > 1.9 && t < 2.6 ? Math.sin(t * 60) * 1.6 : 0, fly = span(t, 2.6, 3.1), px = mixn(TAP[0] + 16, 318, fly), py = mixn(230, 262, fly * fly) - Math.sin(fly * 3.14) * 16; if (t < 4.7) stage(s, camera(t, [0, [272, 224, 2.7]], [1.9, [272, 224, 2.7]], [3.2, [300, 240, 3.1]], [4.7, [306, 244, 3.2]]), () => { s.g.translate(cough, 0); parkGate(s, { t, full: 0.7, shoes: false, clerk: () => clerk(s, act(t, [0, 3], [2, 1], [3, 0]), 226), front: () => { if (t < 1.9 || (t > 3.3 && t < 4)) { s.g.fillStyle = MIST; s.g.fillRect(TAP[0] + 12, 232, 4, 18); } if (t > 2.55) { s.g.save(); s.g.translate(px, py); s.g.rotate(fly * 5.6); scrap(s, 0.17); s.g.restore(); } } }); });
-      else close(s, [330, 250, 2.8], () => parkGate(s, { t, full: 0.7, shoes: false }), 0.6, () => { const up = 60 * (1 - spring(t, 4.7, 0.5)); s.g.translate(0, up); put(s, 'luva', 3, -26, 12, { k: 1.1 }); s.g.save(); s.g.translate(40, 2); s.g.rotate(-0.08); scrap(s, 1.7, t); s.g.restore(); put(s, 'luva_dedos', 0, -26, 12, { k: 1.1 }); }, '#200c20');
+      else close(s, [330, 250, 2.8], () => parkGate(s, { t, full: 0.7, shoes: false }), 0.6, () => { const up = 60 * (1 - spring(t, 4.7, 0.5)); s.g.translate(0, up); put(s, 'luva', 3, -12, 12, { k: 1.1 }); s.g.save(); s.g.translate(40, 2); s.g.rotate(-0.08); scrap(s, 1.7, t); s.g.restore(); put(s, 'luva_dedos', 0, -12, 12, { k: 1.1 }); }, '#200c20');
     },
   },
   { // uma amostra. Só ele ouve
@@ -135,10 +135,12 @@ const gate: Shot[] = [
   { // a Crona põe a xícara no balcão, e o lacre sobe
     secs: 9.8, fadeIn: 0.06, fadeOut: 0.06, cues: [[2.6, () => sfx('block')], [5.2, () => sfx('block')], [6.4, () => sfx('drain')], [6.9, () => sfx('love')]], lines: [say(0.4, 'Eu tenho.', 'crona')],
     draw(s, t) {
-      const x = track(t, [0, 596], [1.8, 486]), walk = t > 0.2 && t < 1.8, put1 = ease(span(t, 2.2, 2.8)), lift = ease(span(t, 4, 5.2)), at: readonly [number, number] = lift > 0 ? [mixn(392, SPOT[0] + 14, lift), mixn(262, SPOT[1] - 2, lift) - Math.sin(lift * 3.14) * 24] : [mixn(x - 32, 392, put1), mixn(FLOOR - 60, 262, put1)];
+      const x = track(t, [0, 596], [1.8, 486]), walk = t > 0.2 && t < 1.8, put1 = ease(span(t, 2.2, 2.8)), turn = t > 4.3, high = t > 4.9, done = t > 5.3, gx = mixn(330, SPOT[0] + 54, ease(span(t, 4.3, 4.9)));
+      // no balcão, depois na mão do guarda, depois na prateleira
+      const at: readonly [number, number] = high ? [SPOT[0], SPOT[1] - 5] : turn ? [gx - 59, 236] : t > 4 ? [390, mixn(262, 236, ease(span(t, 4, 4.3)))] : [mixn(x - 32, 392, put1), mixn(FLOOR - 60, 262, put1)];
       stage(s, camera(t, [0, [540, 226, 1.9]], [2, [440, 236, 2]], [3, [400, 244, 2.6]], [4, [390, 240, 2.4]], [5.4, [270, 214, 2]], [6.2, [364, 240, 4.6]], [9.8, [364, 240, 5]]), () => parkGate(s, {
-        t, full: mixn(0.7, 0.82, spring(t, 6.6, 0.8)), shoes: false, cup: lift >= 1, clerk: () => { const busy = lift > 0 && lift < 1; put(s, 'guarda_cena', busy ? 6 : act(t, [0, 1], [3.2, 6], [5.2, 7], [6, 0]), mixn(330, 246, lift), 330, { flip: busy }); if (lift > 0 && lift < 1) put(s, 'xicarinha', 0, ...at); },
-        front: () => { trio(s, t, { nx: 560, gx: 620, girl: ['dalva_nova_junta', 0], necro: ['necro_so', act(t, [0, 0], [1.4, 4], [4.4, 2])], cx: x, crona: walk ? ['crona_anda', act(t, [0, steps(), 9])] : t < 2.2 ? ['crona_cha', act(t, [0, 0], [1.8, 4])] : ['crona_vazia', act(t, [2.2, 2], [4.2, 0])] }); if (walk) put(s, 'xicarinha', 0, x - 34, FLOOR - 54); else if (t >= 2.2 && lift <= 0) put(s, 'xicarinha', 0, ...at); },
+        t, full: mixn(0.7, 0.82, spring(t, 6.6, 0.8)), shoes: false, cup: done, clerk: () => { if (t > 4 && !done) put(s, 'xicarinha', 0, ...at, { k: turn ? 0.8 : 1 }); put(s, 'guarda_cena', high && !done ? 8 : act(t, [0, 1], [3.2, 6], [5.3, 7], [6, 0]), gx, 330, { flip: turn && !done }); },
+        front: () => { trio(s, t, { nx: 560, gx: 620, girl: ['dalva_nova_junta', 0], necro: ['necro_so', act(t, [0, 0], [1.4, 4], [4.4, 2])], cx: x, crona: walk ? ['crona_anda', act(t, [0, steps(), 9])] : t < 2.2 ? ['crona_cha', act(t, [0, 0], [1.8, 4])] : ['crona_vazia', act(t, [2.2, 2], [4.2, 0])] }); if (walk) put(s, 'xicarinha', 0, x - 34, FLOOR - 54); else if (t >= 2.2 && t <= 4) put(s, 'xicarinha', 0, ...at); },
       }));
     },
   },

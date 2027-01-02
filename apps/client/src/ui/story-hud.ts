@@ -1,6 +1,7 @@
 import { FOES, MAGES, MAGE_IDS, type MageId, type MatchState, RELICS, SOUL_BOW, TICK_RATE, canSwap, clamp, cooldownScale, BLINK, dialAt, dungeonOf, maxHp, secs, swapSlot, ultReady, WISP, WISP_KIT, wispNear } from '@bm/sim';
 import { sfx, ultSound } from '../audio/sfx.ts';
 import type { Assets } from '../render/assets.ts';
+import { paired } from '../story/gramado-modo.ts';
 import type { Tale } from '../story/tales.ts';
 import { CutIns } from './cutin.ts';
 import { h } from './dom.ts';
@@ -37,6 +38,7 @@ export const ELAS: ReadonlySet<MageId> = new Set<MageId>(['ignara', 'nivea', 'cr
 
 /** O placar da história: um ou dois magos, a vida do chefe no alto, relíquias e o que ainda falta lembrar. */
 export class StoryHud {
+  /** O placar do duelo, na letra do caderno. */ private readonly tally = h('div', { class: 'placar', hidden: true, role: 'status' });
   readonly el: HTMLElement;
   hushed = false;
   /** Quem joga junto pela rede, e se esta pessoa por enquanto só assiste. */
@@ -58,7 +60,7 @@ export class StoryHud {
   private readonly kinds: [MageId, MageId];
   private readonly swaps: [HTMLElement, HTMLElement] = [h('kbd'), h('kbd')];
   private readonly player: string;
-  private readonly set: Record<'room' | 'frag' | 'relics' | 'soul' | 'boss' | 'bosshp' | 'half' | 'left' | 'duo' | 'letters', Set>;
+  private readonly set: Record<'room' | 'frag' | 'relics' | 'soul' | 'boss' | 'bosshp' | 'half' | 'score' | 'left' | 'duo' | 'letters', Set>;
 
   /** Dona da relíquia mais próxima, e a súplica dela. */ private plea = '';
 
@@ -74,11 +76,12 @@ export class StoryHud {
       relics: bind((v) => relics.replaceChildren(...v.split(',').filter(Boolean).map((id) => relicIcon(id)))),
       boss: bind((v) => { boss.hidden = !v; const f = FOES[v]; if (f) { bname.textContent = f.name; btitle.textContent = f.title ?? ''; boss.classList.toggle('maquina', !f.boss); } }), bosshp: bind((v) => { bfill.style.width = btrail.style.width = `${v}%`; }), half: bind((v) => boss.classList.toggle('furia', v === '1')),
       letters: bind((v) => { letters.hidden = v === ''; btitle.hidden = v !== ''; [...letters.children].forEach((el, i) => el.classList.toggle('on', i < Number(v))); letters.classList.toggle('acaba', Number(v) >= 3); }),
+      score: bind((v) => { this.tally.hidden = !v; if (!v) return; const [mine, his] = v.split(',').map(Number), side = (who: string, n: number): HTMLElement => h('p', {}, h('b', {}, who), h('span', { 'aria-label': String(n) }, ...Array.from({ length: 5 }, (_, i) => h('i', { class: i < n ? 'on' : '' })))); this.tally.replaceChildren(side('Necromante', mine!), side('Barão', his!)); }),
       duo: bind((v) => { this.el.classList.toggle('dupla', v === '1' || v === '2'); this.el.classList.toggle('duo', v === '2' || v === '3'); this.el.classList.toggle('chama', v === '4'); }),
     };
-    this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, this.wisp.side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar, this.wisp.bar);
+    this.el = h('div', { class: 'hud historia' }, h('div', { class: 'top' }, h('div', { class: 'magos' }, this.seats[0].side, this.seats[1].side, this.wisp.side, relics), h('div', { class: 'lugar' }, room, left, h('p', { class: 'frag', title: 'Fragmentos de alma' }, frag), this.dial)), h('button', { class: 'gear', 'aria-label': 'Menu', onclick: onMenu }, h('i'), h('i')), this.cutins.el, boss, this.tally, this.say, this.note, this.gift, this.chat, this.tip, this.seats[0].bar, this.seats[1].bar, this.wisp.bar);
   }
-  announce(text: string, cls = '', ms = 1200): void { const el = h('div', { class: cls }, text); this.say.replaceChildren(el); setTimeout(() => el.remove(), ms); }
+  announce(text: string, cls = '', ms = 1200, sub?: string): void { const el = h('div', { class: cls }, text, sub ? h('small', {}, sub) : null); this.say.replaceChildren(el); setTimeout(() => el.remove(), ms); }
   private wispSeat(): StoryHud['wisp'] {
     const note = h('em'), side = h('div', { class: 'side vela', hidden: true }, wispBust(this.assets), h('div', { class: 'meters' }, h('div', { class: 'who' }, h('strong', {}, 'Vela'), note))), caps = [h('kbd'), h('kbd')]; side.style.setProperty('--c', '#6fb7ff');
     const made = WISP_KIT.map((a, k) => { const cd = h('i', { class: 'cd' }), l = h('b'), el = h('div', { class: 'slot', title: `${a.name}: ${a.desc}` }, wispIcon(this.assets, k), cd, l, caps[k]!); return { el, cd: bind((v) => { cd.style.height = `${v}%`; }), left: bind((v) => { l.textContent = v; }), cls: bind((v) => { for (const c of ['cooling', 'poor']) el.classList.toggle(c, c === v); }) }; });
@@ -99,6 +102,8 @@ export class StoryHud {
   swapLabel(one: string | Node): void { const other = typeof one === 'string' ? one : one.cloneNode(true); this.swaps[0].replaceChildren(one); this.swaps[1].replaceChildren(other); }
   /** Quem fala, com a cor e o símbolo das cinemáticas; sem argumento, a conversa sai da tela. */
   talk(who?: Voice, text = ''): void { this.chat.classList.toggle('on', !!who); if (!who) return; this.chat.style.setProperty('--voz', voiceColor(who)); this.chat.replaceChildren(voiceMark(who), text); }
+  /** O narrador, sem voz nem símbolo; sem texto, sai da tela. */
+  narrate(text = ''): void { this.chat.classList.toggle('on', !!text); if (!text) return; this.chat.style.setProperty('--voz', '#2a2440'); this.chat.replaceChildren(text); }
   notice(text: string | null): void { this.note.textContent = text ?? ''; this.note.classList.toggle('on', !!text); }
   /** Uma dica curta, embaixo, perto dos botões. */
   hint(...what: (Node | string)[]): void { this.tip.replaceChildren(...what); this.tip.classList.toggle('on', what.length > 0); }
@@ -116,7 +121,8 @@ export class StoryHud {
     const at = dialAt(s), { dial } = this; dial.hidden = at === null;
     if (at !== null) { this.hand.style.rotate = `${at * 360}deg`; dial.classList.toggle('acaba', st.turn!.len - st.turn!.t <= BLINK); }
     set.frag(st.frag); set.relics(st.relics.join(','));
-    const all = s.sums.filter((x) => x.e && (FOES[x.s]!.boss || FOES[x.s]!.big)), boss = all.find((x) => FOES[x.s]!.boss) ?? all[0]; set.boss(boss?.s ?? '');
+    const l = st.lawn, duel = l?.stage === 'duelo' ? l.duel : undefined; set.score(duel && !duel.ask ? duel.score.join(',') : '');
+    const all = l && (l.stage === 'roda' || l.stage === 'metade' || l.baron?.mode === 'espera') ? [] : s.sums.filter((x) => x.e && (FOES[x.s]!.boss || FOES[x.s]!.big)), boss = all.find((x) => FOES[x.s]!.boss) ?? all[0]; set.boss(boss?.s ?? '');
     if (boss?.e) { set.bosshp(clamp((boss.hp / FOES[boss.s]!.hp) * 100, 0, 100)); set.half(boss.e.phase > 1 ? '1' : '0'); }
     const hug = st.hug; set.letters(hug && hug.part < 3 ? Math.floor(hug.to + 0.01) : '');
     for (const kind of this.cutins.update(s)) ultSound(kind);
@@ -128,10 +134,10 @@ export class StoryHud {
   }
   private seat(s: MatchState, i: 0 | 1): void {
     if (s.mages[i].kind !== this.kinds[i]) this.recast(i, s.mages[i].kind);
-    const st = s.story!, taken = !!st.away && i === (st.sunk ? 0 : 1), m = s.mages[i], me = i === st.lead, q = this.seats[i], top = maxHp(s), known = (k: number): boolean => i === 1 || st.known.includes(k);
-    q.side.hidden = i === 1 && !st.duo; q.cls(me ? 'conduz' : 'mate'); q.place(me ? (this.watching || this.helper ? '' : 'seat0') : st.duo && st.coop && !this.mate ? 'seat1' : '');
+    const st = s.story!, taken = !!st.away && i === (st.sunk ? 0 : 1), m = s.mages[i], me = i === st.lead, q = this.seats[i], top = maxHp(s), alone = paired(s), known = (k: number): boolean => (alone ? k === 0 : i === 1 || st.known.includes(k));
+    q.side.hidden = alone ? !me : i === 1 && !st.duo; q.cls(me ? 'conduz' : 'mate'); q.place(me ? (this.watching || this.helper ? '' : 'seat0') : st.duo && st.coop && !this.mate ? 'seat1' : '');
     if (q.side.hidden) return;
-    q.name(st.duo ? MAGES[m.kind].name : this.helper ? this.mate ?? '' : this.player);
+    q.name(alone && me && i === 1 ? this.player : st.duo ? MAGES[m.kind].name : this.helper ? this.mate ?? '' : this.player);
     q.note(taken ? this.tale.away : m.dead ? !st.duo ? '' : `levanta em ${Math.ceil(st.down[i] / TICK_RATE)} s` : m.ghost ? 'a bordo' : !st.duo ? '' : me ? (st.coop ? this.player : '') : st.coop ? this.mate ?? 'Jogador 2' : ELAS.has(m.kind) ? 'sozinha' : 'sozinho');
     const hp = m.dead || taken ? 0 : m.hp;
     q.hp(clamp((hp / top) * 100, 0, 100)); q.num(Math.ceil(Math.max(0, hp))); q.mana(Math.round(clamp(m.mana / 2, 0, 100))); q.low(hp > 0 && hp <= top * 0.25 ? '1' : '0');

@@ -116,7 +116,7 @@ const eighth: Shot[] = [
     },
   },
   { // a resposta está dentro. Ele fecha os dedos
-    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele es—', 3.4, 'raio'], [4.5, '— Você não quer saber?', 5.8, 'necromante'], [6, '— Eu quis. E ainda quero.', 7.5, 'voltaire']],
+    secs: 7.6, fadeIn: 0.12, fadeOut: 0.05, cues: [[0.3, () => sfx('memory')], [3.4, () => sfx('grab')], [4.1, () => { sfx('zap'); sfx('thunder'); }]], lines: [[0.8, '— Ele está --', 3.4, 'raio'], [4.5, '— Você não quer saber?', 5.8, 'necromante'], [6, '— Eu quis. E ainda quero.', 7.5, 'voltaire']],
     draw(s, t) {
       if (t > 4.4) { refused(s, t); return; }
       const x = s.W * 0.5, y = s.H * 0.55, f = t < 3.3 ? 0 : t < 3.7 ? 1 : 2, closed = f === 2; look(s, x, y, mixn(1.02, 1.24, ease(t / 7.6)), () => {

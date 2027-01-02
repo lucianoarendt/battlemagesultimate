@@ -7,7 +7,7 @@ import { priced, valley, vigil } from './vale-cenas.ts';
 
 /** Folhas que as cenas da Cripta usam, além das que o jogo já abriu. */
 export const NIGHT = ['cena_noite_ceu', 'cena_noite_longe', 'cena_noite_perto', 'cena_noite_frente', 'foes', 'posters_cripta'] as const;
-export const DAWN = ['cena_aurora_ceu', 'cena_aurora_longe', 'cena_aurora_mata', 'cena_aurora_penhasco'] as const;
+export const DAWN = ['cena_aurora_ceu', 'cena_aurora_longe', 'cena_aurora_mata', 'cena_aurora_penhasco', 'atua_necromante'] as const;
 
 /** Panorama com paralaxe: `k` é o quanto a câmera já andou. */
 function night(s: Cine, x: number): void { s.layer('noite_ceu', x * 0.25); s.layer('noite_longe', x * 0.55); s.layer('noite_perto', x); s.layer('noite_frente', x * 1.3); }

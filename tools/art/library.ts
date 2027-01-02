@@ -64,6 +64,12 @@ interface Look { frame: Ramp; inside: string; books: readonly string[]; crown(q:
 const HW = CASE.w / 2, TOP = -150;
 const SHELVES = [-118, -84, -50, -16] as const;
 const LOOKS: Record<string, Look> = {
+  // Madeira de banco de jardim, gasta de um lado só. Em cima, a cartola com a máscara dentro.
+  tales: {
+    frame: ramp('#1a120a', '#3a2a18', '#5f4729', '#8c6c40', '#c09a60'), inside: '#0c0a06', books: ['#5a4a2c', '#3d5c3a', '#8a6a34', '#2c2430', '#6e8a4a', '#d8c8a4'],
+    crown: (q) => { const hat = ramp('#0c0a12', '#1e1a28', '#38324a', '#5c5474'), b = ramp('#4a2c10', '#8a5a24', '#c98a3a', '#f4c878'); q.ball(0, TOP - 5, 31, 5, hat); q.fill(-17, TOP - 34, 17, TOP - 6, (x, y) => tone(hat, 0.62 - x / 46 - (y > TOP - 13 ? 0.3 : 0), x, y, 0.3)); q.rect(-17, TOP - 13, 35, 4, b[1]!); q.rect(-17, TOP - 13, 35, 1, b[2]!); q.ball(21, TOP - 17, 10, 13, b, 0.1); for (const s of [-1, 1]) q.rect(21 + s * 4 - 2, TOP - 19, 4, 1, b[0]!); q.rect(20, TOP - 16, 2, 4, b[1]!); q.rect(18, TOP - 10, 6, 1, b[0]!); q.line(17, TOP - 29, 20, TOP - 21, b[0]!); q.disc(20, TOP - 7, 1.5, b[1]!); },
+    extra: (q) => { q.fill(-HW, TOP + 2, -HW + 8, -8, (x, y) => { const d = Math.sin(y / 9) * 1.5 + 5 - (x + HW); return d < 0 ? null : tone(ramp('#8c6c40', '#b8935c', '#dcc08c', '#f2e0b4'), 0.5 + d / 14, x, y, 0.5); }); for (const s of SHELVES) q.fill(-HW + 10, s, -6, s + 1, (x, y) => tone(ramp('#b8935c', '#dcc08c', '#f2e0b4'), 0.9 - (x + HW) / 60, x, y, 0.5)); const g = ramp('#1e4020', '#3d7034', '#6aa04c', '#a8d078'); q.fill(27, -30, 45, -16, (x, y) => tone(g, 0.78 - (y + 30) / 26 - (x - 27) / 60 + (((x * 7 + y * 5) % 4) - 1.5) * 0.08, x, y, 0.6)); q.poly([[30, -16], [43, -16], [41, -8], [32, -8]], hex('#a05a34')); q.rect(29, -17, 15, 3, hex('#c87a48')); },
+  },
   necromante: {
     frame: ramp('#140f22', '#2c2342', '#4c3f69', '#7a6b9a', '#b3a5cc'), inside: '#0b0713', books: ['#6e1626', '#8f1f30', '#3a2350', '#54306e', '#241a34', '#b9a98c'],
     crown: (q) => { const b = ramp('#5a4d5c', '#93869a', '#cbbfc6', '#f4ecea'); for (const s of [-1, 1]) { q.lock(s * 12, TOP - 6, s * 34, TOP - 8, s * 48, TOP - 24, 4, b, 0.4); q.lock(s * 10, TOP - 2, s * 26, TOP + 2, s * 40, TOP - 8, 3, b, 0.4); } q.ball(0, TOP - 10, 12, 11, b, 0.1); q.rect(-6, TOP - 3, 13, 6, b[2]!); for (const k of [-4, 0, 4]) q.line(k, TOP - 1, k, TOP + 3, b[0]!); for (const s of [-1, 1]) { q.disc(s * 5, TOP - 10, 3, hex('#1a0a12')); q.set(s * 5, TOP - 10, hex('#ff4a5a')); } q.poly([[-1, TOP - 5], [2, TOP - 5], [0.5, TOP - 8]], b[0]!); },
@@ -170,9 +176,12 @@ const MARKS: Record<(typeof BOOK_IDS)[number], readonly string[]> = {
   vizinhanca: ['...........', '...###.....', '..#ooo#....', '.#ooooo#...', '....#..###.', '....#.#ooo#', '..#.##ooooo', '...#...#...', '....#..#...', '.....##....'],
   cafune: ['..##...##..', '.####.####.', '.#########.', '.#o#####o#.', '.####o####.', '..##ooo##..', '...#####...', '.#.......#.', '..#..#..#..', '...........'],
   postal: ['...........', '###########', '#......ooo#', '#.##...ooo#', '#.....ooo.#', '#.####....#', '#.........#', '#.###..##.#', '###########', '...........'],
+  poda: ['.#.......#.', '.##.....##.', '..##...##..', '...##.##...', '....###....', '.....o.....', '....###....', '..###.###..', '.#..#.#..#.', '..##...##..'],
+  regras: ['.#####.....', '.#ooo#.....', '.#####.....', '...........', '.########..', '.#oooooo#..', '.########..', '...........', '.#########.', '.#########.'],
+  remo: ['..o.....o..', '..#.....#..', '..#.....#..', '..#.....#..', '..#.....#..', '.###...###.', '.###...###.', '.#o#...#o#.', '.###...###.', '..#.....#..'],
   reserva: ['.##.....##.', '#..#...#..#', '#..#...#..#', '.####.####.', '....###....', '.....#.....', '....ooo....', '...o.o.o...', '....ooo....', '...........'],
 };
-const COVER: readonly Ramp[] = [ramp('#1c2050', '#2f3a86', '#4c5cba', '#8494e4'), ramp('#3a0c18', '#6e1626', '#a02a3a', '#d8606a'), ramp('#143020', '#24563a', '#3c8454', '#7cc088'), ramp('#5a1c0c', '#a43c14', '#e0702a', '#ffb468'), ramp('#1c4468', '#347aa8', '#64b0d8', '#b8e8fc'), ramp('#2c2464', '#4a40a0', '#7a70d4', '#b8b0f8'), ramp('#38204a', '#64387a', '#9a5ea8', '#d8a0dc'), ramp('#5a1840', '#9c3468', '#d8608c', '#ffb0c8')];
+const COVER: readonly Ramp[] = [ramp('#1c2050', '#2f3a86', '#4c5cba', '#8494e4'), ramp('#3a0c18', '#6e1626', '#a02a3a', '#d8606a'), ramp('#143020', '#24563a', '#3c8454', '#7cc088'), ramp('#5a1c0c', '#a43c14', '#e0702a', '#ffb468'), ramp('#1c4468', '#347aa8', '#64b0d8', '#b8e8fc'), ramp('#2c2464', '#4a40a0', '#7a70d4', '#b8b0f8'), ramp('#38204a', '#64387a', '#9a5ea8', '#d8a0dc'), ramp('#5a1840', '#9c3468', '#d8608c', '#ffb0c8'), ramp('#2a2410', '#54501e', '#867e34', '#c4bc68')];
 export function covers(): Img {
   const l = new Img(BOOK.w * BOOK_IDS.length, BOOK.h);
   BOOK_IDS.forEach((id, i) => {

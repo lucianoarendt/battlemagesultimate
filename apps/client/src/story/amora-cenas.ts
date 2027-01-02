@@ -68,7 +68,7 @@ const meeting: Shot[] = [
         const fix = t > 1.5, k = spring(t, 1.5, 0.4), come = spring(t, 0.3, 0.6); his(s, t, fix ? 1 : 0, act(t, [0, 0], [0.6, 1], [2.2, 2], [2.32, 1], [2.9, 0]), fix ? 3 * Math.exp(-(t - 1.5) * 5) : 0);
         pinch(s, fix ? mixn(250, 222, k) : mixn(520, 250, come), fix ? mixn(40, -92, k) : 40);
       }); return; }
-      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 4.2, 5.4)), x = mixn(190, 40, q), hand = t > 5.8 ? mixn(0, 260, ease(span(t, 5.8, 6.8))) : 0; s.g.save(); s.g.translate(x, 74); s.g.rotate(0.05); s.g.scale(0.62, 0.62); envelope(s, 78, 50, false); write(s, 'Amora', 0, 4, 34, '#7a2048', 0.12); s.g.restore(); put(s, 'bolo', 1, -20, 60, { k: 2.3 }); if (t > 3.6) put(s, 'mao_amora', 0, mixn(400, x + 78, ease(span(t, 3.6, 4.2))) + hand, 78, { k: 0.9 }); s.glow(-230, -60, 170, WARM, 0.5); });
+      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 4.2, 5.4)), x = mixn(190, 40, q), hand = t > 5.8 ? mixn(0, 260, ease(span(t, 5.8, 6.8))) : 0; s.g.save(); s.g.translate(x, 74); s.g.rotate(0.05); s.g.scale(0.62, 0.62); envelope(s, 78, 50, false); write(s, 'Amora', 0, 4, 34, '#7a2048', 0.12); s.g.restore(); put(s, 'bolo', 1, -20, 60, { k: 2.3 }); if (t > 3.6) for (const part of ['mao_amora', 'mao_amora_dedos']) put(s, part, 0, mixn(400, x + 78, ease(span(t, 3.6, 4.2))) + hand, 78, { k: 0.9 }); s.glow(-230, -60, 170, WARM, 0.5); });
     },
   },
   { // duas xícaras
@@ -87,7 +87,7 @@ const meeting: Shot[] = [
 const rescue: Shot[] = [
   { // ela recolhe os papéis depressa, para não pensar
     secs: 8.8, fadeIn: 0.6, fadeOut: 0.06, cues: [[0.6, () => sfx('leaves')], [2.4, () => sfx('leaves')], [4.2, () => sfx('leaves')]], lines: [say(0.6, 'Eles nunca foram assim! São eles que levam as minhas cartas todo dia.', 'amora'), say(5.8, 'Levam para quem?', 'necromante')],
-    draw(s, t) { const x = track(t, [0, 250], [1.4, 250], [2.1, 330], [3.4, 330], [4.1, 400]), moving = (t > 1.4 && t < 2.1) || (t > 3.4 && t < 4.1); stage(s, camera(t, [0, [360, 262, 1.7]], [5, [400, 258, 1.75]], [5.8, [480, 246, 1.8]], [8.8, [480, 246, 1.9]]), () => cottage(s, t, { ink: true, front: () => { put(s, 'cadeira', 1, 208, FLOOR + 14); pair(s, t, { ax: x, a: moving ? ['amora_anda', act(t, [0, steps(), 13])] : ['amora_lado', act(t, [0, [2, 4], 4], [5.8, 2], [7, 0])], n: ['necro_livre', act(t, [0, 0], [3, 2], [5.6, 0])] }); if (t < 5.6) put(s, 'papel', Math.floor(t * 4) % 2, x + 54, Y - 50); } })); },
+    draw(s, t) { const x = track(t, [0, 250], [1.4, 250], [2.1, 330], [3.4, 330], [4.1, 400]), moving = (t > 1.4 && t < 2.1) || (t > 3.4 && t < 4.1), reads = t < 1.4 || (t > 2.7 && t < 3.4) ? 4 : 6; stage(s, camera(t, [0, [360, 262, 1.7]], [5, [400, 258, 1.75]], [5.8, [480, 246, 1.8]], [8.8, [480, 246, 1.9]]), () => cottage(s, t, { ink: true, front: () => { put(s, 'cadeira', 1, 208, FLOOR + 14); pair(s, t, { ax: x, a: moving ? ['amora_anda', act(t, [0, steps(), 13])] : ['amora_lado', t < 5.6 ? reads : act(t, [5.6, 2], [7, 0])], n: ['necro_livre', act(t, [0, 0], [3, 2], [5.6, 0])] }); if (t < 5.6) put(s, 'papel', Math.floor(t * 4) % 2, x + (moving ? 40 : reads === 4 ? 66 : 58), Y - (moving ? 36 : reads === 4 ? 56 : 64)); } })); },
   },
   { // ele repete a frase que o frasco falou
     secs: 11.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[5.2, () => sfx('memory')], [9.8, () => sfx('leaves')]], lines: [say(0.4, 'Para um amigo. Ele não responde, mas é porque é ocupado.', 'amora'), say(4.9, '“Hoje eu pus duas xícaras na mesa, porque achei que era hoje.”', 'necromante')],
@@ -97,7 +97,7 @@ const rescue: Shot[] = [
     secs: 9.6, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.3, () => sfx('omen')], [7.2, () => sfx('block')]], lines: [say(0.4, 'Onde você leu isso?', 'amora'), say(2.7, 'Saiu de um frasco. Eles fervem as suas cartas e vendem o cheiro na cidade.', 'necromante')],
     draw(s, t) {
       if (t < 6.8) { stage(s, camera(t, [0, [404, 262, 2.4]], [2.4, [410, 258, 2.3]], [2.8, [490, 242, 1.9]], [6.8, [486, 242, 2.05]]), () => cottage(s, t, { ink: true, front: () => pair(s, t, { ax: 404, a: ['amora_lado', act(t, [0, 3], [4.6, 7])], n: ['necro_livre', act(t, [0, 0], [3.4, 2], [5.4, 3])] }) })); return; }
-      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 6.9, 7.4)), out = ease(span(t, 7.9, 8.7)) * 330; s.g.save(); s.g.translate(20, mixn(-120, 50, q)); s.g.rotate(-0.1); scrap(s, 1.3); s.g.restore(); put(s, 'luva', 3, -44 - out, mixn(-110, 62, q), { k: 0.95 }); if (out < 40) put(s, 'luva_dedos', 0, -44 - out, mixn(-110, 62, q), { k: 0.95 }); put(s, 'xicarinha', 0, 220, 60, { k: 2.2 }); });
+      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 6.9, 7.4)), out = ease(span(t, 7.9, 8.7)) * 330; put(s, 'luva', 3, -40 - out, mixn(-110, 62, q), { k: 0.95 }); s.g.save(); s.g.translate(20, mixn(-120, 50, q)); s.g.rotate(-0.1); scrap(s, 1.3); s.g.restore(); put(s, 'luva_dedos', 0, -40 - out, mixn(-110, 62, q), { k: 0.95 }); put(s, 'xicarinha', 0, 220, 60, { k: 2.2 }); });
     },
   },
   { // uma hora
@@ -106,7 +106,7 @@ const rescue: Shot[] = [
   },
   { // o maço, entre as duas xícaras
     secs: 8, fadeIn: 0.06, fadeOut: 0.06, cues: [[1.6, () => sfx('block')]], lines: [say(2.4, 'Estas você deixou para mim. Depois delas, não chegou mais nenhuma.', 'necromante')],
-    draw(s, t) { close(s, [376, 280, 3], () => room(s), 0.5, () => { const k = track(t, [0, 0.9], [2, 0.92], [8, 1.1]); s.g.scale(k, k); tabletop(s); const q = ease(span(t, 0.4, 1.6)), out = ease(span(t, 2.2, 3.2)) * 380, y = mixn(-190, 36, q); put(s, 'xicarinha', 0, -210, 76, { k: 2.4 }); put(s, 'xicarinha', 0, 210, 76, { k: 2.4 }); put(s, 'luva', 0, -26 - out, y + 20, { k: 1 }); put(s, 'maco_perto', 0, 10, y + 14, { k: 0.72 }); if (out < 60) put(s, 'luva_dedos', 0, -40 - out, y + 34, { k: 1 }); s.glow(0, 20, 220 * span(t, 1.6, 3), WARM, 0.35); }); },
+    draw(s, t) { close(s, [376, 280, 3], () => room(s), 0.5, () => { const k = track(t, [0, 0.9], [2, 0.92], [8, 1.1]); s.g.scale(k, k); tabletop(s); const q = ease(span(t, 0.4, 1.6)), out = ease(span(t, 2.2, 3.2)) * 380, y = mixn(-190, 36, q); put(s, 'xicarinha', 0, -210, 76, { k: 2.4 }); put(s, 'xicarinha', 0, 210, 76, { k: 2.4 }); put(s, 'luva', 3, -76 - out, y + 20, { k: 1 }); put(s, 'maco_perto', 0, 10, y + 14, { k: 0.72 }); put(s, 'luva_dedos', 0, -76 - out, y + 20, { k: 1 }); s.glow(0, 20, 220 * span(t, 1.6, 3), WARM, 0.35); }); },
   },
   { // você guardou
     secs: 9, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => sfx('love')]], lines: [say(1.4, 'Você guardou.', 'amora'), say(4.6, 'Eu não sei quem é você, mas conheço esta letra.', 'necromante')],
@@ -165,7 +165,7 @@ const caldron: Shot[] = [
   },
   { // e enche a bolsa, pulando para alcançar
     secs: 6, fadeIn: 0.06, fadeOut: 0.5, cues: [[0.5, () => sfx('boing')], [1.7, () => sfx('boing')], [2.9, () => sfx('boing')], [4.2, () => sfx('leaves')]],
-    draw(s, t) { const j = Math.floor(t / 1.2), q = t % 1.2, up = j < 3 ? hop(q, 0.3, 0.6) * 64 : 0, x = 560 + j * 14; stage(s, camera(t, [0, [570, 230, 1.7]], [3.4, [580, 236, 1.8]], [6, [610, 256, 2]]), () => boiler(s, t, { front: () => { person(s, 'necro_livre', act(t, [0, 6], [3.8, 2]), 706, 376, { flip: true }); person(s, j < 3 ? 'amora_joga' : 'amora_lado', j < 3 ? (up > 10 ? 1 : 0) : act(t, [3.6, 0], [4.2, 7], [5, 3]), x, 380, { up }); if (j < 3 && q > 0.6) put(s, 'carta', 0, x + (q < 0.9 ? 76 : mixn(76, 0, span(q, 0.9, 1.15))), 292 - up, { k: 0.62 }); put(s, 'bolsa', 1, x - 12, 322 - up); } })); },
+    draw(s, t) { const j = Math.floor(t / 1.2), q = t % 1.2, up = j < 3 ? hop(q, 0.3, 0.6) * 64 : 0, x = 560 + j * 14; stage(s, camera(t, [0, [570, 230, 1.7]], [3.4, [580, 236, 1.8]], [6, [610, 256, 2]]), () => boiler(s, t, { front: () => { person(s, 'necro_livre', act(t, [0, 6], [3.8, 2]), 706, 376, { flip: true }); person(s, j < 3 ? 'amora_joga' : 'amora_lado', j < 3 ? (up > 10 ? 1 : 0) : act(t, [3.6, 0], [4.2, 7], [5, 3]), x, 380, { up }); if (j < 3 && q > 0.6) put(s, 'carta', 0, x + (q < 0.9 ? 76 : mixn(50, 4, span(q, 0.9, 1.15))), (q < 0.9 ? 292 : mixn(318, 332, span(q, 0.9, 1.15))) - up, { k: 0.62 }); put(s, 'bolsa', 1, x - 12, 322 - up); } })); },
   },
 ];
 /** Na saída da sala: a que tem nome no verso. */

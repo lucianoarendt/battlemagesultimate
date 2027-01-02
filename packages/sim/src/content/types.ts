@@ -68,6 +68,8 @@ export interface ZoneSpec {
   leaps?: number;
   /** Carimba quem atinge. */
   stamps?: boolean;
+  /** Corta as sebes que alcança. */
+  prunes?: boolean;
   /** Som: não fere quem tem uma parede ou um pilar no caminho. */
   echo?: boolean;
   /** Com `length`: ao acabar, vira esta muralha ao longo da faixa. */
@@ -148,7 +150,9 @@ export type ObjectKind = 'barrel' | 'crystal' | 'bush' | 'portal' | 'rune' | 'mu
   /** Corneta da sirene, alavanca, grade que ela abre, ponte quebrada, roldana da ponte da saída e engrenagem que fecha a passagem. */
   | 'horn' | 'lever' | 'grate' | 'stump' | 'pulley' | 'gear'
   /** Frasco de perfume no pedestal, torneira que o corta e guarda que segura a porta. */
-  | 'flask' | 'valve' | 'keeper';
+  | 'flask' | 'valve' | 'keeper'
+  /** O Gramado: roda lisa e a boca do cano que ela liga, roda com desenho (o posto de um mago), sebe que se corta e a cabine do guarda. */
+  | 'wheel' | 'jet' | 'post' | 'hedge' | 'booth';
 export interface MapObject { k: ObjectKind; x: number; y: number; /** Par do portal. */ link?: number }
 
 export type Mechanic =

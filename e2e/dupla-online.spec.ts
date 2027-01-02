@@ -155,3 +155,20 @@ test('dupla online no celular: entra pelo link, é a Vela na Cripta, e sair da t
   await expect(game.locator('.options')).toBeVisible(); await expect(a.page.getByText('Esperando Mago…')).toBeVisible(); expect(await inner().evaluate(() => { const r = document.querySelector('.tbtn.t1')!.getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.touch'); })).toBe(false); const t = (await a.state()).tick; await p.goBack(); await expect.poll(async () => (await a.state()).tick).toBeGreaterThan(t + 10);
   expect([...a.errors, ...errors]).toEqual([]);
 });
+
+test('dupla online: no último duelo, o Beto escolhe jogar com o Barão, e os dois contam os mesmos acertos', async ({ browser }, info) => {
+  const save = { x: 2200, y: 900, known: [0, 1, 2, 3, 4], relics: ['manto_antigo'], rooms: [...DUNGEONS.gramado.rooms.map((_, i, all) => (i < all.length - 1 ? 2 : 0))], lit: [], gone: [], frag: 0, uc: 0, duel: true };
+  const [a, b, code] = await room(browser, 8, [1, 2, 3, 4, 5, 6, 7], { done: [1, 2, 3, 4, 5, 6, 7], run: { plan: 2, dungeon: 'gramado', save } });
+  await b.page.goto(`/?sala=${code}`); await expect(a.page.getByText('Beto está na sala.')).toBeVisible(); await a.page.getByTestId('room-begin').click();
+  const yes = b.page.getByTestId('ask-yes'); await expect(yes).toBeVisible({ timeout: 40_000 }); await expect(a.page.getByText('A outra pessoa está escolhendo…')).toBeVisible(); await expect(a.page.getByTestId('ask-yes')).toHaveCount(0);
+  await b.page.screenshot({ path: info.outputPath('pergunta.png') }); await a.page.screenshot({ path: info.outputPath('espera.png') }); await yes.click(); await expect(yes).toHaveCount(0);
+  await expect(a.page.locator('.placar')).toBeVisible(); await expect.poll(async () => (await story(b))!.viewer).toBe(1); expect((await story(a))!.viewer).toBe(0); expect((await story(a))!.lawn!.duel!.human).toBe(true);
+  // O Beto anda com o Barão, e a Ana o vê andar.
+  const was = (await story(a))!.mages[1]; await b.page.keyboard.down('KeyA'); await expect.poll(async () => was.x - (await story(a))!.mages[1].x).toBeGreaterThan(40); await b.page.keyboard.up('KeyA');
+  // Ana para e leva cinco: com uma pessoa no lugar do Barão, a história segue.
+  const box = (await b.page.locator('canvas').first().boundingBox())!, aim = async (): Promise<void> => { const at = await b.page.evaluate(() => { const w = window as unknown as { bm: { scene: { toScreen(x: number, y: number): { x: number; y: number } }; inspect(): { s: MatchState } } }, m = w.bm.inspect().s.mages[0]; return w.bm.scene.toScreen(m.x, m.y - 10); }); await b.page.mouse.move(box.x + at.x, box.y + at.y); };
+  await aim(); await b.page.mouse.down(); await expect.poll(async () => { await aim(); return (await story(a))?.lawn?.stage; }, { timeout: 60_000 }).not.toBe('duelo'); await b.page.mouse.up();
+  await expect(a.page.locator('.cine')).toBeVisible({ timeout: 15_000 }); await b.page.screenshot({ path: info.outputPath('mais-beto.png') }); expect((await story(a))!.over).toBe('');
+  await rolling(a, b); expect((await story(a))!.lawn!.stage).toBe('mais'); await a.page.screenshot({ path: info.outputPath('mais-ana.png') });
+  expect([...a.errors, ...b.errors]).toEqual([]);
+});

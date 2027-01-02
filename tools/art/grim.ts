@@ -1,7 +1,7 @@
 import { fist, wrist } from './grip.ts';
 import { hold, stride } from './aim.ts';
 import { type Rig, view } from './chibi.ts';
-import type { Dir, Pose } from './pose.ts';
+import type { Dir, Fingers, Pose } from './pose.ts';
 import { type Img, type RGBA, type Ramp, hex, mix } from './raster.ts';
 import { INK, bell, part } from './parts.ts';
 
@@ -36,18 +36,29 @@ export function longLegs(dst: Img, r: Rig, p: Pose, leg: Ramp, boot: Ramp): void
     l.limb(s * 2.6 + r.lx * 0.3, r.hipY + 2, kx, r.hipY * 0.52 - up, 2.6, 2.1, leg); l.limb(kx, r.hipY * 0.52 - up, x, -3 - up, 2.2, 1.9, boot); l.limb(x, -1.8 - up, x + (r.side ? 3.4 : r.diag ? 2.4 : s * 0.8), -1 - up, 2.1, 1.5, boot);
   });
 }
+/** Mão com quatro dedos e polegar, na direção `a` do braço. O polegar fica do lado de cima; com o braço caído, do lado de `front`. */
+export function openHand(l: Img, x: number, y: number, a: number, front: number, glove: Ramp, kind: Fingers, k0 = 1): void {
+  const ux = Math.cos(a), uy = Math.sin(a), up = Math.abs(ux) < 0.45 ? (-uy * front > 0 ? 1 : -1) : ux > 0 ? 1 : -1, at = (u: number, v: number): [number, number] => [x + (ux * u + uy * up * v) * k0, y + (uy * u - ux * up * v) * k0];
+  const finger = (v0: number, u1: number, v1: number, w: number, light: number): void => l.limb(...at(1.4, v0), ...at(u1, v1), w * k0, w * 0.72 * k0, glove, light);
+  l.limb(...at(-0.4, 0), ...at(1.5, 0), 2 * k0, 2.2 * k0, glove, 0.04);
+  if (kind === 'punho' || kind === 'polegar') { l.ball(...at(2, 0), 2.5, 2.4, glove, 0.1); for (const v of [-0.9, 0.5]) l.hair(...at(2.2, v), ...at(4.2, v), glove[0]!); if (kind === 'polegar') l.limb(...at(1.2, 1.6), ...at(1.6, 5.4), 1, 0.8, glove, 0.24); else l.limb(...at(1, 1.5), ...at(3.2, 1.3), 0.9, 0.7, glove, 0.24); return; }
+  if (kind === 'aponta') { l.ball(...at(2.3, -0.7), 2, 1.9, glove, 0.06); for (const v of [-1.6, -0.3]) l.hair(...at(2, v), ...at(4, v), glove[0]!); finger(1.1, 7.6, 1.2, 0.95, 0.2); l.limb(...at(0.8, 1.6), ...at(2.8, 2.8), 0.85, 0.65, glove, 0.24); return; }
+  const k = kind === 'aberta' ? 1.55 : 1; for (const [i, v] of [-1.7, -0.6, 0.6, 1.6].entries()) finger(v, [4.4, 5.4, 5.6, 5][i]! - (kind === 'solta' ? 0.9 : 0), v * k - (kind === 'solta' ? 0.5 : 0), 0.82, [-0.05, 0.1, 0.1, 0.22][i]!);
+  if (kind === 'solta') for (const v of [-1.1, 0, 1.1]) l.hair(...at(2.4, v), ...at(4, v - 0.3), glove[0]!);
+  l.limb(...at(0.2, 1.5), ...at(kind === 'aberta' ? 2 : 2.8, kind === 'aberta' ? 4.4 : 2.9), 0.95 * k0, 0.75 * k0, glove, 0.24);
+}
 /** Braço com cotovelo e punho armado. `s`: -1 mão livre, 1 cajado. */
-export function strongArm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, glove: Ramp, o: { cuff?: number; claw?: boolean; /** Ângulo do cajado: a mão se fecha nele. */ grip?: number; /** Nasce na ponta do ombro, embaixo da ombreira. */ out?: boolean } = {}): void {
+export function strongArm(dst: Img, r: Rig, s: number, x: number, y: number, sleeve: Ramp, glove: Ramp, o: { cuff?: number; claw?: boolean; /** Ângulo do cajado: a mão se fecha nele. */ grip?: number; /** Nasce na ponta do ombro, embaixo da ombreira. */ out?: boolean; fingers?: Fingers } = {}): void {
   const x0 = s * (r.side ? (o.out ? 1.2 : 2.5) : (r.diag ? 6.8 : 8) + (o.out ? 1.2 : 0)) + r.lx, y0 = r.shY + 3, ex = (x0 + x) / 2 + (r.side ? -2 : s * 2.4), ey = (y0 + y) / 2 + 2.5;
   const gx = x + s * 1.3, gy = y, grip = o.grip; if (grip !== undefined) [x, y] = wrist(gx, gy, [ex, ey], 3.2);
   part(dst, (l) => { l.limb(x0, y0, ex, ey, 3.2, 2.7, sleeve); l.limb(ex, ey, x, y, 2.6, o.cuff ?? 2.9, sleeve, 0.05); });
-  part(dst, (l) => { l.limb(ex + (x - ex) * 0.6, ey + (y - ey) * 0.6, x, y, 2.3, 2, glove); if (grip !== undefined) { l.limb(x, y, gx, gy, 1.8, 1.6, glove); fist(l, gx, gy, grip - Math.PI / 2, [ex, ey], 2.5, glove); return; } if (o.out && (x - ex) * s < 0) s = -s; l.ball(x + s * 0.8, y - 0.2, 2.1, 2, glove); if (o.claw) for (const d of [-1.6, 0, 1.6]) l.limb(x + s, y + d * 0.6, x + s * 3.4, y + d * 1.5 + (r.back ? -0.5 : 1), 0.7, 0.3, glove, 0.2); });
+  part(dst, (l) => { l.limb(ex + (x - ex) * 0.6, ey + (y - ey) * 0.6, x, y, 2.3, 2, glove); if (grip !== undefined) { l.limb(x, y, gx, gy, 1.8, 1.6, glove); fist(l, gx, gy, grip - Math.PI / 2, [ex, ey], 2.5, glove); return; } if (o.fingers) { openHand(l, x, y, Math.atan2(y - ey, x - ex), r.side ? 1 : -s, glove, o.fingers); return; } if (o.out && (x - ex) * s < 0) s = -s; l.ball(x + s * 0.8, y - 0.2, 2.1, 2, glove); if (o.claw) for (const d of [-1.6, 0, 1.6]) l.limb(x + s, y + d * 0.6, x + s * 3.4, y + d * 1.5 + (r.back ? -0.5 : 1), 0.7, 0.3, glove, 0.2); });
 }
 /** O braço do cajado nas cinemáticas. Quem o chama o desenha antes das ombreiras, para ele nascer no ombro. Sem o cajado e sem gesto, pende ao lado do corpo e balança com o passo. */
 export function actingArm(dst: Img, r: Rig, p: Pose, sleeve: Ramp, glove: Ramp): void {
   if (!p.bare) { strongArm(dst, r, 1, r.hx - 1.3, r.hy, sleeve, glove, { grip: r.ang, out: true }); return; }
   const rest = p.up <= 0 && (p.reach === 0 || (r.side && p.reach === -7)), swing = r.side ? p.foot * -5 : 0;
-  strongArm(dst, r, 1, rest ? (r.side ? 2.4 : r.diag ? 12.6 : 14) + r.lx * 0.6 + swing : r.hx - 1.3, rest ? Math.min(-3, r.shY + 17.4 * r.k - Math.abs(swing) * 0.3) : r.hy, sleeve, glove, { claw: true, out: true });
+  strongArm(dst, r, 1, rest ? (r.side ? 2.4 : r.diag ? 12.6 : 14) + r.lx * 0.6 + swing : r.hx - 1.3, rest ? Math.min(-3, r.shY + 17.4 * r.k - Math.abs(swing) * 0.3) : r.hy, sleeve, glove, { claw: true, out: true, ...(p.fingers && { fingers: p.fingers[0] }) });
 }
 /** A mão de novo, por cima do cajado, que passa na frente do cabelo e do chapéu. */
 export function gripHand(dst: Img, r: Rig, glove: Ramp): void { part(dst, (l) => fist(l, r.hx, r.hy, r.ang - Math.PI / 2, [r.hx - 6, r.hy - 3], 2.5, glove)); }

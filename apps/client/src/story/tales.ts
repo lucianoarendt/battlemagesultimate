@@ -1,5 +1,6 @@
-import { DUNGEONS, type DungeonId, MAPS, dungeonMap } from '@bm/sim';
+import { DUNGEONS, type DungeonDef, type DungeonId, type LawnStage, MAPS, type RoomState, dungeonMap } from '@bm/sim';
 import { mageSheets } from '../render/assets.ts';
+import { groundPieces } from '../render/ground-pieces.ts';
 import type { Shot } from '../ui/cine.ts';
 import type { Voice } from '../ui/voices.ts';
 import { CENAS as CRIPTA, DAWN, NIGHT } from './cripta-cenas.ts';
@@ -7,25 +8,34 @@ import { ASH, FORGE, CENAS as VULCAO } from './vulcao-cenas.ts';
 import { FROST, CENAS as RUINAS, SHORE } from './gelo-cenas.ts';
 import { KITCHEN, RELOGIO, TOWER } from './relogio-cenas.ts';
 import { RAINFALL, STORM, CENAS as TORRE } from './torre-cenas.ts';
+import { GRAMADO, LAWN_FIRST, LAWN_LATER } from './gramado-cenas.ts';
+import { lawnSheets, sceneSheets } from './gramado-folhas.ts';
 import { FAIR, PARQUE, TOWN } from './parque-fim.ts';
 import { DUSK, CENAS as FLORESTA, MILL } from './floresta-cenas.ts';
 
 /** Momentos que podem ter cena. `encontro`: a primeira vez que se vê o mago preso. `forma`: o chefe se monta. `metade`: o chefe chega à metade. `oitavo`: o raio que chega antes do fim, na Torre. `sirene` e `cartao`: a primeira volta do dia e o escritório, no Relógio. `portao`, `fervura` e `abraco`: o balcão, o caldeirão das cartas e o último gesto do Ursão, no Parque. */
-export const MOMENTS = ['abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'assinada', 'chefe', 'metade', 'oitavo', 'abraco', 'fim'] as const;
-export type Moment = (typeof MOMENTS)[number];
+export const MOMENTS = [
+  'abertura', 'sirene', 'portao', 'encontro', 'resgate', 'cartao', 'fervura', 'assinada',
+  // O Gramado: as seis despedidas, a estufa e o trinco vêm antes do chefe; a recusa, o duelo e o fim, depois.
+  'roberson', 'ignara', 'nivea_fala', 'nivea', 'voltaire_fala', 'voltaire', 'crona_fala', 'crona', 'amora_fala', 'amora', 'estufa', 'ordem', 'entrada',
+  'chefe', 'metade', 'oitavo', 'abraco', 'recusa', 'mascara', 'mais', 'banco', 'nome', 'fim'] as const;
+/** O que toca no lugar de `mais` e `banco` quando a segunda pessoa ganha com o Barão. Ficam fora da sessão de cinemáticas do mapa. */
+export const INSTEAD = ['mais_dele', 'mais_dele_inteira', 'banco_dele'] as const;
+export type Moment = (typeof MOMENTS)[number] | (typeof INSTEAD)[number];
 /** Uma fala dita durante o jogo, sem pausar. */
 export type Said = readonly [who: Voice, text: string];
 /** Tudo o que muda na tela de uma dungeon para outra: cenas, falas, dicas e música. As regras ficam na simulação. */
 export interface Tale {
   /** Prefixo com que as cenas vistas são lembradas. Troque quando refizer uma cena, para quem já viu a antiga ver a nova. */ cut: string;
   entering: string;
+  /** As folhas de cada parte, num capítulo que não cabe inteiro na memória de um celular. */ parts?: (rooms: readonly RoomState[], stage?: LawnStage) => readonly string[]; /** E as de uma cena sozinha. */ need?: (id: string) => readonly string[];
   /** Folhas de imagem para começar, e as que podem vir baixando durante o jogo. */ first: readonly string[]; later: readonly string[];
   scenes: Partial<Record<Moment, readonly Shot[]>>;
   boss: { name: string; music: number };
   /** Quem oferece as relíquias, como a tela os chama. */ givers: { offer: string; near: string; wait: string };
   /** O que se lê quando as almas se ajoelham, uma frase por oferta. */ souls: readonly string[];
   /** A última súplica de cada alma do cortejo, na ordem de `COURT` em `soul-view.ts`: uma por oferta. */ pleas?: readonly (readonly string[])[];
-  letter: { title: string; lines: readonly string[]; sign: string; /** A borda do papel chegou queimada. */ burnt?: boolean };
+  letter: { /** Quem assina o papel, em cima do título. */ head?: string; title: string; lines: readonly string[]; sign: string; /** A borda do papel chegou queimada. */ burnt?: boolean };
   /** Outro papel, em salas que têm o seu. */ notes?: Record<string, Tale['letter']>;
   /** Dicas por sala: ao entrar, ou quando ela é vencida. */
   enter: Record<string, string>; clear: Record<string, string>;
@@ -34,12 +44,16 @@ export interface Tale {
   /** Dicas dos momentos próprios da dungeon: depois do resgate e da metade do chefe, a ponte que cresce, e onde está quem o chefe tirou da luta. */
   rescue: string; half: string; bridge: string; away: string;
   /** Quem cai antes da fogueira levanta aqui. */ bed: string;
-  fallen: string;
+  fallen: string; /** O que se lê ao cair nestas salas, em vez de `fallen`. */ falls?: Record<string, string>;
+  /** O passo que leva o mago até o posto dele, dito quando fica possível. */ posts?: Record<string, string>;
+  /** A placa na porta de cada sala. */ signs?: Record<string, string>;
 }
 const SOULS = { offer: 'As almas oferecem uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da alma para aceitar', wait: 'As almas esperam' };
+/** A véspera, nas três vitrines do Gramado. */
+const EVE = { banco: '“Pedi a ele uma partida de verdade para amanhã, e hoje ninguém se sentou.”', tesoura: '“Deixei a grama bem baixa para amanhã, para ninguém dizer depois que escorregou.”', caderno: '“Já escrevi a data de amanhã, e deixei o resto da página em branco.”' } as const;
 export const TALES: Record<DungeonId, Tale> = {
   cripta: {
-    cut: 'cripta4:',
+    cut: 'cripta5:',
     entering: 'Descendo à cripta…', first: NIGHT, later: DAWN, scenes: CRIPTA, boss: { name: 'O Carcereiro', music: 6 },
     givers: SOULS, rescue: '', half: '', bridge: '', away: '',
     souls: ['“Esse passo... nós conhecemos esse passo.”', '“É ele. O rei acordou.”', '“Guardamos isto desde o seu enterro, majestade, porque sempre foi seu.”', '“Leve, meu rei, e abra o portão que não se abre para nós.”'],
@@ -49,7 +63,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar no caixão', fallen: 'A morte já tentou isso antes.',
   },
   floresta: {
-    cut: 'floresta4:',
+    cut: 'floresta5:',
     entering: 'Entrando na mata…', first: DUSK, later: MILL, scenes: FLORESTA, boss: { name: 'O Lenhador-Mor', music: 6 },
     givers: SOULS, rescue: 'Agora são dois.', half: 'A couraça segura tudo. Prenda as pernas dele com as raízes do Roberson, e a caldeira se abre.', bridge: 'A mata abriu passagem', away: 'na caldeira',
     souls: ['Elas não sabem ir embora sem que alguém escute.', 'Roberson pergunta: “O que ficou por fazer?”'],
@@ -73,7 +87,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na clareira', fallen: 'O rio viu você chegar e o devolveu à margem.',
   },
   vulcao: {
-    cut: 'vulcao4:',
+    cut: 'vulcao5:',
     entering: 'Subindo o vulcão…', first: ASH, later: FORGE, scenes: VULCAO, boss: { name: 'A Bigorna', music: 6 },
     givers: { offer: 'Cada chama forja uma relíquia. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado da chama para aceitar', wait: 'As chamas esperam' },
     rescue: 'A Ignara põe o ferro em brasa. Estoure um tonel perto dele, e ele racha.',
@@ -108,7 +122,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na vila', fallen: 'Mãos frias ele sempre teve, mas isso nunca provou nada.',
   },
   ruinas: {
-    cut: 'gelo4:',
+    cut: 'gelo5:',
     entering: 'Atravessando a neve…', first: SHORE, later: FROST, scenes: RUINAS, boss: { name: 'O Quebra-Gelo', music: 6 },
     givers: { offer: 'O lago ergue três lembranças. Chegue perto para ver; você leva só uma.', near: 'Fique ao lado do bloco para levar emprestado', wait: 'As lembranças esperam' },
     rescue: 'A Nívea faz chão onde só há água.',
@@ -143,7 +157,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na margem', fallen: 'O frio reconheceu você, mas ainda não quis guardá-lo.',
   },
   torre: {
-    cut: 'torre5:',
+    cut: 'torre6:',
     entering: 'Subindo a torre…', first: RAINFALL, later: STORM, scenes: TORRE, boss: { name: 'O Dínamo', music: 6 },
     givers: { offer: 'Três lâmpadas descem do teto. Chegue perto para ver; você leva só uma.', near: 'Fique embaixo da lâmpada para desenroscar', wait: 'As perguntas esperam' },
     rescue: 'O Voltaire liga o que está desligado.', half: 'No escuro, ele só vê o que brilha. Lance uma magia e saia do lugar.', bridge: 'A ponte desceu', away: 'na torre',
@@ -177,7 +191,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na praça', fallen: 'O vidro disse que você não voltaria.',
   },
   relogio: {
-    cut: 'relogio3:',
+    cut: 'relogio4:',
     entering: 'Atravessando a rua das mesas…', first: KITCHEN, later: TOWER, scenes: RELOGIO, boss: { name: 'O Cronômetro', music: 6 },
     givers: { offer: 'A gaveta se abre, e três relógios saem dela. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do relógio para levá-lo', wait: 'Os relógios esperam' },
     rescue: 'A Crona reergue o que caiu e freia o que não para.', half: 'Ela não vê mais o futuro. Desviem por conta própria.', bridge: 'A ponte ficou', away: '',
@@ -229,7 +243,7 @@ export const TALES: Record<DungeonId, Tale> = {
     bed: 'Levantar na rua das mesas', fallen: 'A sirene tocou, e a rua põe a mesa de novo.',
   },
   parque: {
-    cut: 'parque2:',
+    cut: 'parque3:',
     entering: 'Atravessando a rua dos sorrisos…', first: ['ursao', ...TOWN], later: FAIR.filter((n) => n.startsWith('cena_')), scenes: PARQUE, boss: { name: 'O Ursão', music: 6 },
     givers: { offer: 'Três frascos se abrem, e cada um guarda uma voz. Chegue perto para ouvir; você leva só um.', near: 'Fique ao lado do frasco para levá-lo', wait: 'Os frascos esperam' },
     rescue: 'O Beijo da Amora faz o guarda abrir a porta, mas só pega em quem parou de sorrir.', half: 'Ele parou de sorrir. Quando ele se curvar, use o Beijo da Amora no peito dele.', bridge: 'A pontezinha desceu', away: '',
@@ -277,12 +291,78 @@ export const TALES: Record<DungeonId, Tale> = {
     cries: { low: ['amora', 'Fica atrás de mim, que eu cuido disso!'], late: ['amora', 'Não precisa ficar bravo com ele, só não deixa ele pegar você!'] },
     bed: 'Levantar no portão do Parque', fallen: 'Alguém sorriu para você e passou por cima.',
   },
+  // O que é dito jogando, e não cabe aqui, está em gramado-falas.ts.
+  gramado: {
+    cut: 'gramado2:',
+    entering: 'Subindo o canal da Companhia…', first: LAWN_FIRST, later: LAWN_LATER, parts: lawnSheets, need: sceneSheets, scenes: GRAMADO, boss: { name: 'O Barão Caldeira', music: 6 },
+    givers: { offer: 'Três vitrines se abrem, e de cada uma sai uma voz. Chegue perto para ouvir; você leva só uma.', near: 'Fique ao lado da vitrine para levar', wait: 'As vitrines esperam' },
+    rescue: '', half: '', bridge: '', away: '',
+    souls: ['A placa diz “Não tocar”, na letra do envelope.'],
+    // Uma frase por sala. A galeria e a sala de ensaio são a mesma parada, e por isso a última se repete.
+    pleas: [
+      [ // o banco
+        '“O meu amigo veio correndo me mostrar uma luz que ele aprendeu a fazer com a mão.”', '“Ele disse que sozinho não tinha graça e me ensinou, e eu queimei a barra da calça.”',
+        '“Quem perde senta primeiro, e por isso o meu lado do banco já está gasto.”', '“Hoje eu ganhei, e sentei no lado dele para saber como era.”',
+        '“Hoje ele perdeu e não reclamou, logo ele, que reclama até do vento.”', EVE.banco, EVE.banco,
+      ],
+      [ // a tesoura de poda
+        '“O mato era mais alto que nós dois, então cortei um quadrado para ele treinar sem incendiar nada.”', '“Ele errou e abriu um buraco na sebe, mas eu aparei em volta a tarde inteira, e ela ficou até melhor.”',
+        '“Quando ele conta como ganhou, eu aparo a sebe, para ele pensar que eu não estou ouvindo.”', '“Achei um botão do casaco dele na grama e fiquei com ele, porque achado não é roubado.”',
+        '“Hoje aparei a sebe duas vezes, e na segunda ela já estava reta.”', EVE.tesoura, EVE.tesoura,
+      ],
+      [ // o caderno do placar
+        '“Comprei um caderno para o placar, e quem anota sou eu, porque a letra dele é horrível.”', '“Só vale o orbe, cinco acertos derrubam, quem cair pode pedir mais uma, e brisou, morre.”',
+        '“Ele tinha duzentas e seis vitórias, e eu, duas. Mas eu pedi mais uma, e agora ele tem duzentas e sete.”', '“Ganhei a terceira! Escrevi tão grande que não sobrou lugar na página.”',
+        '“Ele mirou na sebe de propósito, então risquei a vitória de hoje, e já não sei se as outras duas valeram.”', EVE.caderno, EVE.caderno,
+      ],
+    ],
+    // Aqui não chega carta: o que se lê é o que a Companhia deixou na parede.
+    letter: {
+      head: 'Companhia Caldeira', title: 'Ordem de serviço nº 1',
+      lines: ['Serviço: pôr um guarda na porta da cripta, no alto da colina.', 'Instruções: ninguém entra, e o morador não sai.', 'Motivo: se ele acordar e sair sozinho, a gente pode se desencontrar.', 'Prazo: até eu ficar pronto.'],
+      sign: 'Prazo vencido há seiscentos anos. Ninguém soube informar quem é o morador. Colina liberada para extração.',
+    },
+    notes: { respostas: { head: 'Companhia Caldeira', title: 'Divisão das Respostas', lines: ['Máquinas de poda em treino.', 'No gramado, elas não entram.'], sign: '' } },
+    signs: {
+      calor: 'Feche a porta. O calor é do cliente.', lembrancas: 'Itens não reclamados em um ano passam a ser nossos.', respostas: 'Dúvidas? Não.',
+      horas: 'Entrada às seis. Saída a combinar.', afetos: 'Sorria. Você está no estoque.', estufa: 'Limpe os pés.',
+    },
+    enter: {
+      cais: 'O vigia corre para a roda vazia e liga o vapor. Chegue antes dele, ou derrube-o.',
+      lembrancas: 'Qualquer ataque ou invocação sua acorda o manequim. Ele atira onde você estava, então saia do lugar.',
+      respostas: 'A sebe segura os tiros e o vapor, até o jardineiro cortá-la.',
+      horas: 'As duas rodas ligam o mesmo cano. Tire um vigia da roda, e o cano para.',
+    },
+    posts: {
+      cais: 'O portão só fica aberto com alguém na roda, então troque para o Roberson e reme até a boia.',
+      calor: 'O gelo fecha o caminho da roda. Troque para a Ignara, derreta-o com a Bola de Fogo e pise na roda.',
+      lembrancas: 'Com a Nívea, atire a Lasca na água, que congela e vira chão até a roda.',
+      respostas: 'Com o Voltaire, acerte a Faísca no sino para baixar a ponte, e pise na roda do outro lado.',
+      horas: 'Com a Crona, fique ao lado da ponte caída e use o Retrocesso. Depois, pise na roda.',
+      afetos: 'Use o Beijo da Amora no guarda da cabine, para ele soltar a tampa e ela poder pisar na roda.',
+    },
+    clear: { afetos: 'À esquerda fica a galeria, e à direita, a sala de ensaio, que é mais dura e tem uma relíquia rara.' },
+    talks: {
+      enter: {
+        calor: [['voltaire', 'Cada porta pede um de nós, e de cada roda sai um cano, então isto é uma armadilha.'], ['necromante', 'Eu sei. Mas quem escreveu a carta me conhece, e eu quero saber de onde.'], ['ignara', 'Uma roda para cada um? Que educado!']],
+        respostas: [['amora', 'Ainda dá para ouvir a Ignara.'], ['crona', 'Ela canta a mesma estrofe há quatro minutos.'], ['voltaire', 'Ela só sabe essa, mas não serei eu a reclamar.']],
+        horas: [['amora', 'Crona, você sabe como isto acaba?'], ['crona', 'Não, porque eu não vejo mais o futuro.'], ['amora', 'Nem um pedacinho?'], ['crona', 'Ontem eu apostei comigo que ia chover, mas perdi, e gostei muito de perder.']],
+        fogueira: [['amora', 'Quer bolo?'], ['necromante', 'Tem tinta?'], ['amora', 'Deste lado, não!'], ['crona', 'Eu aceito o outro lado, se a tinta for de um bom ano.']],
+        afetos: [['necromante', 'Estes frascos são os mesmos do balcão do parque.'], ['amora', 'São, mas agora estão vazios. Olha, alguém pôs uma florzinha neste!']],
+      },
+      clear: {},
+    },
+    bed: 'Levantar no cais', fallen: 'Alguém ficou segurando a porta até você levantar.',
+    falls: { galeria: 'Aqui não tinha ninguém para ver você cair.', ensaio: 'Aqui não tinha ninguém para ver você cair.', gramado: 'A grama é baixa, e a queda foi macia.' },
+  },
 };
 
 /** Os magos que entram em campo ou em cena no capítulo. */
-const castOf = (id: DungeonId): string[] => { const { hero, ally, escort } = DUNGEONS[id]; return [...mageSheets([hero, ...(ally ? [ally] : []), ...(escort ? [escort] : [])]), ...(ally === 'nivea' ? ['mage_nivea_brava'] : [])]; };
-const groundSheets = (id: DungeonId): string[] => { const map = dungeonMap(id); return [`ground_${map}`, ...(MAPS[map].mechanics.some((m) => m.type === 'tide') ? [`tide_${map}`] : []), ...(id === 'ruinas' || id === 'torre' ? [`ice_${map}`] : [])]; };
+const castOf = (id: DungeonId): string[] => { const { hero, ally, escort, rooms }: DungeonDef = DUNGEONS[id]; return [...mageSheets([...new Set([hero, ...rooms.flatMap((r) => r.mate ?? [])]), ...(ally ? [ally] : []), ...(escort ? [escort] : [])]), ...(ally === 'nivea' ? ['mage_nivea_brava'] : [])]; };
+const groundSheets = (id: DungeonId): string[] => { const map = dungeonMap(id); return [...(groundPieces(map)?.map((p) => p.name) ?? [`ground_${map}`]), ...(MAPS[map].mechanics.some((m) => m.type === 'tide') ? [`tide_${map}`] : []), ...(id === 'ruinas' || id === 'torre' ? [`ice_${map}`] : [])]; };
 /** O que precisa estar pronto antes de o capítulo começar. */
 export const openingSheets = (id: DungeonId): string[] => [...new Set([...castOf(id), ...groundSheets(id), 'foes', 'relics', ...TALES[id].first])];
+/** As cenas e os magos que esta parte do capítulo não usa. O chão, os inimigos e as supremas ficam sempre. */
+export const idleSheets = (id: DungeonId, need: readonly string[]): string[] => [...new Set([...castOf(id).filter((n) => n.startsWith('mage_')), ...TALES[id].first, ...TALES[id].later])].filter((n) => !need.includes(n));
 /** Tudo o que o capítulo usa. O resto pode sair da memória. */
 export const sheetsFor = (id: DungeonId): string[] => [...new Set([...openingSheets(id), ...TALES[id].later])];

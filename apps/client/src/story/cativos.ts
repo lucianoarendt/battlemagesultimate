@@ -1,5 +1,6 @@
 import { type MageId } from '@bm/sim';
-import { FOES, PROPS } from '../render/assets.ts';
+import { ATLAS, FOES, PROPS, type SpriteMeta } from '../render/assets.ts';
+import { LIGHTS, barIdle, barRoar, putBarao } from '../render/barao.ts';
 import { anvilIdle, toll } from '../render/bigorna.ts';
 import { croIdle, croRoar } from '../render/cronometro.ts';
 import { dynIdle, dynRoar } from '../render/dinamo.ts';
@@ -19,6 +20,7 @@ import { perch } from './torre-palco.ts';
  */
 export interface Captive { mage: MageId; color: string; sheets: readonly string[]; boss(s: Cine, t: number, k: number): void; /** O lugar em que o mago está, com ele dentro. */ held(s: Cine, t: number, k: number): void }
 
+const LAWN = ATLAS.gramado_jogo as Record<string, SpriteMeta>;
 /** Corrente esticada entre dois pontos, com um pouco de barriga. */
 function chain(s: Cine, x0: number, y0: number, x1: number, y1: number, sag = 0): void { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 0; i <= n; i++) { const q = i / n; s.sprite('foes', FOES['mor_elo'], i, mixn(x0, x1, q), mixn(y0, y1, q) + Math.sin(q * 3.14) * sag); } }
 /** O tranco de quem força a prisão por dentro, de tempos em tempos. */
@@ -27,7 +29,7 @@ const tug = (t: number, every: number): number => { const q = t % every; return 
 /** Pelo número do capítulo. Capítulo novo sem entrada aqui mostra só o mago, como os vencidos. */
 export const CAPTIVES: Readonly<Record<number, Captive>> = {
   1: { // o caixão acorrentado, e o Carcereiro que não deixa ninguém sair
-    mage: 'necromante', color: '#4fd6c8', sheets: ['foes'],
+    mage: 'necromante', color: '#4fd6c8', sheets: ['foes', 'atua_necromante'],
     boss(s, t, k) { s.glow(50, -120, 130, '#4fd6c8', 0.5 + Math.max(0, k) * 0.5); s.foe(k >= 0 ? 'carcereiro_urra' : 'carcereiro_idle', k >= 0 ? Math.min(2, k * 5) : t * 4, 48, 0, { flip: true }); },
     held(s, t) {
       const x = -88 + tug(t, 3.1), b = 0.5 + 0.2 * Math.sin(t * 2.4); s.glow(x, -44, 80, '#3f7fe0', b + 0.3); s.sprite('props', PROPS['coffin'], 1, x, -12, { k: 2 });
@@ -36,7 +38,7 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
     },
   },
   2: { // a jaula da serraria, pendurada na corrente do guincho
-    mage: 'roberson', color: '#ff8a2a', sheets: ['foes'],
+    mage: 'roberson', color: '#ff8a2a', sheets: ['foes', 'atua_roberson'],
     boss(s, t, k) { s.glow(45, -90, 140, '#ff6a1a', 0.5 + Math.max(0, k) * 0.6); s.mor(k >= 0 ? roar(t, k) : idle(t, 0), 48, 0); if (k > 0.3) steam(s, 48, -150, (k - 0.3) * 1.8, 14); },
     held(s, t) {
       const x = -92, sway = Math.sin(t * 1.5) * 0.035 + tug(t, 3.7) * 0.02, { g } = s; g.save(); g.translate(x, -230); g.rotate(sway); g.translate(-x, 230);
@@ -44,12 +46,12 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
     },
   },
   3: { // a porta está aberta, mas ela não sai: as chamas da vila dependem dela
-    mage: 'ignara', color: '#ff7a2a', sheets: ['foes'],
+    mage: 'ignara', color: '#ff7a2a', sheets: ['foes', 'atua_ignara'],
     boss(s, t, k) { s.glow(50, -100, 140, '#ff7a2a', 0.5 + Math.max(0, k) * 0.5); s.anvil(k >= 0 ? toll(t, k) : anvilIdle(t, 0), 50, 0); },
     held(s, t) { const x = -86; hearth(s, x, 4, t, 0.92, Math.abs(Math.sin(t * 4)) * 2); for (let i = 0; i < 5; i++) { const a = t * 0.7 + i * 1.257; flameAt(s, t + i, x + Math.cos(a) * 68, -88 + Math.sin(a) * 16, 0.42); } },
   },
   4: { // ela se congelou para segurar o que restava do lago
-    mage: 'nivea', color: '#7fdcff', sheets: ['foes', 'posters'],
+    mage: 'nivea', color: '#7fdcff', sheets: ['foes', 'posters', 'atua_nivea'],
     boss(s, t, k) { s.glow(40, -60, 150, '#ff8a2a', 0.4 + Math.max(0, k) * 0.5); s.ship(k >= 0 ? shipRoar(t, k) : shipIdle(t, 0), 66, -4, { flip: true }); },
     held(s, t) { cased(s, t, -88, 2, 0.6, 0.3 + 0.08 * Math.sin(t * 2)); },
   },
@@ -78,5 +80,13 @@ export const CAPTIVES: Readonly<Record<number, Captive>> = {
       const x = -92, turn = k > 0.45; s.glow(x, -40, 90, '#ffc890', 0.7); s.sprite('props', PROPS['mesa_bolo'], 0, x, -8, { k: 1.25 }); s.mage('amora', 'idle', t * 4, x, 4 - (turn ? Math.abs(Math.sin(t * 9)) * 4 : 0), { dir: turn ? 0 : 4, k: 1.35 });
       for (let i = 0; i < 4; i++) { const q = (t * 0.22 + i / 4) % 1; s.sprite('props', PROPS['letter'], Math.floor(t * 4 + i), x - 40 + i * 24 + Math.sin(q * 7 + i) * 8, -30 - q * 110, { alpha: 1 - q }); }
     },
+  },
+  8: { // os cinco símbolos já estão com ele; na frente, sozinho na roda em que ninguém pensou
+    mage: 'necromante', color: '#98d064', sheets: ['barao_perto', 'gramado_jogo', 'atua_necromante'],
+    boss(s, t, k) {
+      const { g } = s, x = 48, cry = Math.max(0, k); s.glow(x, -92, 150, '#ff9a3a', 0.45 + cry * 0.5); putBarao(g, s.assets, k >= 0 ? barRoar(t, Math.min(1, k * 2), -1) : barIdle(t, -1), x, 0, 3, 0.66);
+      for (let i = 0; i < 5; i++) { const a = t * 0.5 + i * 1.257, r = 92 + cry * 12, px = x + Math.cos(a) * r, py = -112 + Math.sin(a) * r * 0.5; if (Math.sin(a) < -0.3) g.globalAlpha = 0.55; s.glow(px, py, 26, LIGHTS[i]!, 0.7); s.sprite('gramado_jogo', LAWN['gr_sinal'], i, px, py, { k: 1.2 }); g.globalAlpha = 1; }
+    },
+    held(s, t, k) { const x = -92; s.glow(x, -30, 90, '#c0e48c', 0.5); s.sprite('gramado_jogo', LAWN['gr_posto'], 11, x, -2, { k: 1.3 }); s.mage('necromante', 'idle', t * 4, x, 2, { dir: k > 0.3 ? 1 : 0, k: 1.35 }); },
   },
 };

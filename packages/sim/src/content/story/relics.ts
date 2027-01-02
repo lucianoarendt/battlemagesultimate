@@ -84,6 +84,10 @@ export const BOONS: Record<string, BoonDef> = Object.fromEntries(([
   { id: 'vizinhanca', shelf: 7, name: 'Boa Vizinhança', desc: 'Na troca de magos, quem entra ganha um escudo de 5 por nível.', at: (n) => `escudo de ${n * 5} na troca`, costs: [36, 56, 78] },
   { id: 'cafune', shelf: 7, name: 'Cafuné', desc: 'De toda cura que um mago recebe, 15% por nível vai também para o outro.', at: (n) => `${n * 15}% da cura para o outro`, costs: [36, 56, 78] },
   { id: 'postal', shelf: 7, name: 'Cartão-Postal', desc: 'A sala vencida sem ninguém cair rende 20% mais fragmentos por nível.', at: (n) => `+${n * 20}% sem quedas`, costs: [36, 56, 78] },
+
+  { id: 'poda', shelf: 8, name: 'Manual de Poda', desc: 'Quando você volta de uma queda, a primeira luta começa com um escudo de 10 por nível.', at: (n) => `escudo de ${n * 10}`, costs: [40, 62, 86] },
+  { id: 'regras', shelf: 8, name: 'As Três Regras', desc: 'O terceiro golpe básico seguido no mesmo inimigo fere 15% mais por nível.', at: (n) => `+${n * 15}% no terceiro golpe`, costs: [40, 62, 86] },
+  { id: 'remo', shelf: 8, name: 'Remar em Dupla', desc: 'Com o outro mago caído, você sofre 8% menos dano por nível.', at: (n) => `-${n * 8}% de dano sofrido`, costs: [40, 62, 86] },
 ] satisfies BoonDef[]).map((b) => [b.id, b]));
 /** Quantos livros das estantes vão numa viagem. O limite é o que mantém a história difícil: melhoria nova é escolha, não soma. */
 export const CARRY = 3;

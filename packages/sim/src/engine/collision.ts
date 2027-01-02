@@ -10,7 +10,7 @@ import { hostile } from './ctx.ts';
 import { steamed } from './story/perfume.ts';
 
 /** Objetos do mapa que ocupam espaço enquanto inteiros, com o raio. */
-export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17, flask: 13, valve: 14, keeper: 16 };
+export const SOLID_OBJ: Partial<Record<string, number>> = { barrel: 12, crystal: 13, mirror: 15, altar: 0, door: 17, pillar: 17, gap: 17, cage: 20, hearth: 15, tank: 14, rime: 17, column: 15, source: 15, relay: 14, urn: 14, grate: 17, gear: 17, flask: 13, valve: 14, keeper: 16, hedge: 17, booth: 16 };
 
 const ices = new WeakMap<MapDef, Int32Array>();
 /** O objeto de gelo ou água nesta célula, ou -1. */
@@ -65,7 +65,7 @@ export function hitSolid(map: MapDef, x: number, y: number, r: number, flying = 
 }
 
 /** Este mago pode entrar na água funda agora? Só com uma pessoa no leme, e nunca no meio de uma luta de sala. */
-const sailing = (s: MatchState, owner: number): boolean => { const st = s.story, m = s.mages[owner as 0 | 1] as Mage | undefined; return !!st?.duo && !!m && st.at < 0 && !st.away && !!MAGES[m.kind].sails && (st.lead === owner || st.coop); };
+const sailing = (s: MatchState, owner: number): boolean => { const st = s.story, m = s.mages[owner as 0 | 1] as Mage | undefined; return !!st?.duo && !!m && (st.at < 0 || !!st.lawn?.up) && !st.away && !!MAGES[m.kind].sails && (st.lead === owner || st.coop); };
 
 /** Move um corpo e o empurra para fora de cenário, objetos e muralhas. */
 export function moveBody(s: MatchState, map: MapDef, b: { x: number; y: number }, dx: number, dy: number, r: number, owner: number): void {

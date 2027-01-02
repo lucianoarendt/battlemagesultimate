@@ -43,9 +43,9 @@ export const scenery = (s: Cine, name: string): void => s.layer(name, 0, PAN_H -
 
 interface Put { k?: number; flip?: boolean; alpha?: number; tint?: string; tk?: number; gray?: number; /** Estica (acima de 1) ou achata, sem mudar o volume. */ sq?: number; /** Gira em volta do pé. */ rot?: number }
 /** O elenco de cada capítulo tem a sua folha: o nome do quadro diz em qual ele está. */
-const CLOCK: Readonly<Record<string, SpriteMeta>> = ATLAS.relogio, PARK: Readonly<Record<string, SpriteMeta>> = ATLAS.parque, TOWER: Readonly<Record<string, SpriteMeta>> = ATLAS.tempestade;
+const CLOCK: Readonly<Record<string, SpriteMeta>> = ATLAS.relogio, PARK: Readonly<Record<string, SpriteMeta>> = ATLAS.parque, TOWER: Readonly<Record<string, SpriteMeta>> = ATLAS.tempestade, LAWN: Readonly<Record<string, SpriteMeta>> = ATLAS.gramado;
 export function put(s: Cine, id: string, f: number, x: number, y: number, o: Put = {}): void {
-  const { sq = 1, rot = 0, ...rest } = o, sheet = id in PARK ? 'parque' : id in TOWER ? 'tempestade' : 'relogio', m = PARK[id] ?? TOWER[id] ?? CLOCK[id]; if (sq === 1 && !rot) { s.sprite(sheet, m, f, x, y, rest); return; }
+  const { sq = 1, rot = 0, ...rest } = o, sheet = id in LAWN ? 'gramado' : id in PARK ? 'parque' : id in TOWER ? 'tempestade' : 'relogio', m = LAWN[id] ?? PARK[id] ?? TOWER[id] ?? CLOCK[id]; if (sq === 1 && !rot) { s.sprite(sheet, m, f, x, y, rest); return; }
   const { g } = s; g.save(); g.translate(x, y); g.rotate(rot); g.scale(1 / sq, sq); s.sprite(sheet, m, f, 0, 0, rest); g.restore();
 }
 /** Alguém em pé: a sombra fica no chão, mesmo quando o corpo sai dele (`up`). */

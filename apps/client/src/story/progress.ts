@@ -1,4 +1,4 @@
-import { BOONS, CARRY, CHAPTERS, type DungeonId, MAGE_IDS, type MageId, type StorySave, freeMages, isDungeonId, saneBoons, saneSave } from '@bm/sim';
+import { type ArenaId, DRAWN_MAPS, MAP_IDS, BOONS, CARRY, CHAPTERS, type DungeonId, MAGE_IDS, type MageId, type StorySave, freeMages, isDungeonId, saneBoons, saneSave } from '@bm/sim';
 
 /** O que a pessoa já fez na história. Fica só neste navegador; o código leva para outro. */
 export interface Progress { /** Capítulos terminados. */ done: number[]; /** Fragmentos de alma guardados. */ frag: number; boons: Record<string, number>; /** Livros das estantes que vão na próxima viagem. */ carry: string[]; /** Cenas já vistas: da segunda vez, um toque pula. */ seen: string[]; /** Última fogueira. */ run: { dungeon: DungeonId; save: StorySave; /** Planta da dungeon em que foi guardada: `lit` e `gone` são índices dela. */ plan: number } | null }
@@ -14,7 +14,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 /** Aceita qualquer coisa e devolve um progresso que o jogo entende. O código vem de fora: nada nele é confiável. */
 export function sane(raw: unknown): Progress {
   const r = obj(raw), run = obj(r['run']), id = run['dungeon'];
-  const out: Progress = { ...blank(), boons: saneBoons(r['boons']), done: ints(r['done'], CHAPTERS.length).filter((n) => CHAPTERS.some((c) => c.n === n && c.dungeon)), frag: num(r['frag'], 9999), seen: Array.isArray(r['seen']) ? r['seen'].filter((x): x is string => typeof x === 'string').slice(0, 100) : [] };
+  const out: Progress = { ...blank(), boons: saneBoons(r['boons']), done: ints(r['done'], CHAPTERS.length).filter((n) => CHAPTERS.some((c) => c.n === n && c.dungeon)), frag: num(r['frag'], 9999), seen: Array.isArray(r['seen']) ? r['seen'].filter((x): x is string => typeof x === 'string').slice(0, 200) : [] };
   if (Array.isArray(r['carry'])) out.carry = [...new Set(r['carry'].filter((x): x is string => typeof x === 'string' && !!out.boons[x] && BOONS[x]!.shelf > 0))].slice(0, CARRY);
   if (isDungeonId(id) && run['plan'] === PLAN) { const save = saneSave(id, run['save']); if (save) out.run = { plan: PLAN, dungeon: id, save }; }
   return out;
@@ -28,6 +28,8 @@ export function saveProgress(patch: Partial<Progress>): void {
 }
 /** Magos que esta pessoa pode usar no x1. */
 export const myMages = (): MageId[] => freeMages(MAGE_IDS, progress.done);
+/** Arenas que esta pessoa pode escolher: o gramado só depois do último capítulo. */
+export const myMaps = (): ArenaId[] => (progress.done.includes(CHAPTERS.length) ? [...MAP_IDS] : [...DRAWN_MAPS]);
 
 const HEAD = 'BM1-';
 const check = (s: string): string => { let k = 7; for (let i = 0; i < s.length; i++) k = (k * 31 + s.charCodeAt(i)) >>> 0; return (k % 46656).toString(36).padStart(3, '0'); };
@@ -40,6 +42,8 @@ export function fromCode(text: string): Progress | null {
 }
 /** A mesa está sempre aberta; a estante de um mago abre com o capítulo dele vencido. */
 export const shelfOpen = (p: Progress, shelf: number): boolean => shelf === 0 || p.done.includes(shelf);
+/** Esta estante já se vê no Santuário? A do Tales só aparece depois do final. */
+export const shelfThere = (p: Progress, shelf: number): boolean => shelf < 8 || shelfOpen(p, shelf);
 /** Sobe um livro de nível. Quem estreia já vai na viagem, se houver lugar. */
 export function buyBoon(p: Progress, id: string): Progress | null {
   const def = BOONS[id], n = p.boons[id] ?? 0, cost = def?.costs[n];

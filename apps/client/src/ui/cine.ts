@@ -21,11 +21,14 @@ export interface Title { at: number; until: number; kicker?: string; name: strin
 export interface Shot {
   secs: number;
   draw(c: Cine, t: number): void;
-  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. */
-  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice])[];
+  /** Falas: segundo em que entra, texto, segundo em que sai e quem fala. Sem ninguém, é o narrador. Onde o texto diz `{nome}`, entra o que a pessoa escreveu em "Seu nome"; `unnamed` é a fala de quem não escreveu. */
+  lines?: readonly (readonly [at: number, text: string, until: number, who?: Voice, unnamed?: string])[];
   cues?: readonly (readonly [at: number, run: () => void])[];
   title?: Title;
+  /** Tela de outro tamanho, em pontos, inteira e sem as tarjas: é como a imagem de 2017 aparece ponto por ponto. */
+  size?: readonly [w: number, h: number];
   fadeIn?: number; fadeOut?: number;
+  /** Começa outra parte de uma cena comprida: pular leva até aqui, e não ao fim. */ part?: true;
 }
 interface Puppet { k?: 1 | 2; flip?: boolean; tint?: string; tk?: number }
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -44,6 +47,8 @@ export function paced(shot: Shot): Shot {
   const k = stretch(shot); if (k === 1) return shot;
   return { ...shot, secs: shot.secs * k, draw: (c, t) => shot.draw(c, t / k), ...(shot.lines && { lines: shot.lines.map(([at, text, until, who]) => [at * k, text, until * k, who] as const) }), ...(shot.cues && { cues: shot.cues.map(([at, run]) => [at * k, run] as const) }), ...(shot.title && { title: { ...shot.title, at: shot.title.at * k, until: shot.title.until * k } }) };
 }
+/** As falas com o nome de quem joga no lugar de `{nome}`, ou na versão sem nome. */
+export function named(shot: Shot, name: string): Shot { return shot.lines?.some(([, text]) => text.includes('{nome}')) ? { ...shot, lines: shot.lines.map(([at, text, until, who, unnamed]) => [at, name.trim() || unnamed === undefined ? text.replaceAll('{nome}', () => name.trim()) : unnamed, until, who] as const) } : shot; }
 
 /**
  * Toca uma sequência de planos por cima do jogo parado. Cada plano é função do tempo, então dá para pular, repetir e gravar.
@@ -57,14 +62,15 @@ export class Cine {
   private readonly canvas = h('canvas', { 'aria-hidden': 'true' });
   private readonly line = h('p', { class: 'fala', role: 'status' });
   private readonly card = h('div', { class: 'letreiro' });
-  private readonly hint = h('button', { class: 'link pular', 'data-testid': 'skip', onclick: (e: Event) => { e.stopPropagation(); this.end(); } }, 'Pular');
+  private readonly hint = h('button', { class: 'link pular', 'data-testid': 'skip', onclick: (e: Event) => { e.stopPropagation(); this.skip(); } }, 'Pular');
   private readonly shots: readonly Shot[];
   private readonly onEnd: () => void;
   private readonly fit: () => void;
-  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private mark: HTMLElement | undefined;
+  private i = 0; private t = 0; private jolt = 0; private asked = 0; private done = false; private shown = ''; private said = 0; private titled = false; private sized = false; private mark: HTMLElement | undefined;
 
-  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void) {
-    this.assets = assets; this.shots = shots.map(paced); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
+  /** `name`: em dupla, é o de quem joga com o Necromante. */
+  constructor(assets: Assets, shots: readonly Shot[], onEnd: () => void, name = settings.name) {
+    this.assets = assets; this.shots = shots.map((s) => paced(named(s, name))); this.onEnd = onEnd; this.g = this.canvas.getContext('2d')!;
     this.el = h('section', { class: 'screen cine', onclick: () => this.press() }, this.canvas, h('i', { class: 'tarja alto' }), h('i', { class: 'tarja baixo' }), this.card, this.line, this.hint);
     this.fit = () => {
       const dpr = Math.min(3, devicePixelRatio || 1), pw = innerWidth * dpr, ph = innerHeight * dpr;
@@ -75,9 +81,12 @@ export class Cine {
   }
   get over(): boolean { return this.done; }
   /** Um toque avisa; o segundo pula. */
-  press(): void { if (this.asked > 0) { this.end(); return; } this.asked = AGAIN; this.hint.textContent = 'De novo para pular'; this.hint.classList.add('sim'); }
+  press(): void { if (this.asked > 0) { this.skip(); return; } this.asked = AGAIN; this.hint.textContent = 'De novo para pular'; this.hint.classList.add('sim'); }
   /** Some sem avisar: outra tela assumiu. */
   drop(): void { this.done = true; removeEventListener('resize', this.fit); this.el.remove(); }
+  /** Pula até a próxima parte, ou até o fim. */
+  private skip(): void { const next = this.shots.findIndex((s, i) => i > this.i && s.part); if (next < 0) { this.end(); return; } this.turn(next); this.asked = 0; this.hint.textContent = 'Pular'; this.hint.classList.remove('sim'); }
+  private turn(i: number): void { this.t = 0; this.i = i; this.shown = ''; this.said = 0; this.titled = false; this.line.textContent = ''; this.card.replaceChildren(); }
   end(): void { if (this.done) return; this.done = true; removeEventListener('resize', this.fit); this.el.remove(); this.onEnd(); }
 
   tick(dt: number): void {
@@ -88,10 +97,10 @@ export class Cine {
     if (this.asked > 0 && (this.asked -= dt) <= 0) { this.hint.textContent = 'Pular'; this.hint.classList.remove('sim'); }
     this.jolt = Math.max(0, this.jolt - dt * 1.7);
     this.speak(shot); this.letter(shot); this.paint(shot);
-    if (this.t >= shot.secs) { this.t = 0; this.i++; this.shown = ''; this.said = 0; this.titled = false; this.line.textContent = ''; this.card.replaceChildren(); if (this.i >= this.shots.length) this.end(); }
+    if (this.t >= shot.secs) { this.turn(this.i + 1); if (this.i >= this.shots.length) this.end(); }
   }
   private speak(s: Shot): void {
-    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), who = now?.[3], text = (now?.[1] ?? '').replace(who ? /^— / : /^$/, ''); // o símbolo faz o papel do travessão
+    const now = s.lines?.find(([at, , until]) => this.t >= at && this.t < until), who = now?.[3], text = (now?.[1] ?? '').replace(who ? /^— / : /^$/, '').replaceAll(' --', '\u00a0-\u2060-'); // o símbolo faz o papel do travessão, e a fala cortada não se parte entre duas linhas
     if (text !== this.shown) { this.shown = text; this.said = 0; this.line.textContent = ''; this.line.className = who ? 'fala dita' : 'fala'; this.line.style.setProperty('--voz', who ? voiceColor(who) : ''); this.mark = who && voiceMark(who); }
     if (!now) return;
     const n = calm() ? text.length : Math.min(text.length, Math.floor((this.t - now[0]) * TYPE));
@@ -102,8 +111,14 @@ export class Cine {
     this.titled = on; this.card.className = `letreiro ${l?.place ?? 'centro'} ${on ? 'on' : ''}`;
     if (on && l) { this.card.style.setProperty('--c', l.color ?? '#b9a6ff'); this.card.replaceChildren(...(l.kicker ? [h('span', {}, l.kicker)] : []), h('strong', {}, l.name), ...(l.sub ? [h('em', {}, l.sub)] : [])); }
   }
+  /** Troca a tela quando o plano pede outro tamanho, e devolve a de sempre depois. */
+  private room(size: Shot['size']): void {
+    if (size ? this.W === size[0] && this.H === size[1] : !this.sized) return;
+    this.sized = !!size; if (size) { this.canvas.width = this.W = size[0]; this.canvas.height = this.H = size[1]; } else this.fit();
+    this.canvas.style.objectFit = size ? 'contain' : ''; this.el.classList.toggle('inteira', !!size);
+  }
   private paint(s: Shot): void {
-    const { g, W, H } = this;
+    this.room(s.size); const { g, W, H } = this;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#040309'; g.fillRect(0, 0, W, H);
     g.save(); if (this.jolt > 0 && settings.shake && !calm()) g.translate(Math.round(Math.sin(this.t * 83) * this.jolt ** 2 * 9), Math.round(Math.cos(this.t * 71) * this.jolt ** 2 * 7));
     s.draw(this, this.t); g.restore();
@@ -142,10 +157,15 @@ export class Cine {
     const t = tmp.getContext('2d')!; t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.imageSmoothingEnabled = false; t.clearRect(0, 0, tmp.width, tmp.height); on(t);
     t.globalCompositeOperation = 'source-atop'; t.globalAlpha = o.tk ?? 1; t.fillStyle = o.tint; t.fillRect(0, 0, tmp.width, tmp.height); g.drawImage(tmp, 0, 0, this.W, this.H, 0, 0, this.W, this.H);
   }
-  /** Mago em tamanho de jogo, de lado (`dir` 2) ou de costas. */
-  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number; mad?: boolean } = {}): void {
-    const img = (o.mad && kind === 'nivea' && this.assets.mage('nivea_brava')) || this.assets.mage(kind), F = ATLAS.frame; if (!img) return;
-    const a = ATLAS.anims[anim], aimed = ATLAS.aimed.includes(anim), dir = o.dir ?? 2, i = (anim === 'victory' ? ATLAS.victoryAt : aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + (Math.floor(f) % a.n);
+  /** Mago, de lado (`dir` 2), de frente (0) ou de costas (4). Sai da folha das cenas, com o cajado em pé na mão. `arena` pede o desenho da luta, com o cajado na mira; é também o que aparece nas poses que a folha das cenas não tem. */
+  mage(kind: MageId, anim: keyof typeof ATLAS.anims, f: number, x: number, y: number, o: Parameters<Cine['sprite']>[5] & { dir?: number; mad?: boolean; arena?: boolean } = {}): void {
+    const F = ATLAS.frame, a = ATLAS.anims[anim], dir = o.dir ?? 2, n = Math.floor(f) % a.n, { cols, of } = ATLAS.actors, act = o.arena ? undefined : (of as Record<string, { s: string; n: Record<string, number>; small: number }>)[o.mad && kind === 'nivea' ? 'nivea_brava' : kind], at = act?.n[`${anim}${dir}`], own = act && at !== undefined ? this.assets.extra(act.s) : null;
+    if (act && at !== undefined && own) {
+      const q = at + n, k = o.k ?? 1, s = k > 1.3 ? 2 : 1, c = cols * (2 / s); // de longe, o tamanho do jogo; de perto, o dobro dos pontos
+      this.stamp(own, (q % c) * F * s, Math.floor(q / c) * F * s + (s > 1 ? 0 : act.small), F * s, F * s, ATLAS.footX * s, ATLAS.footY * s, x, y, { ...o, k: k / s }); return;
+    }
+    const img = (o.mad && kind === 'nivea' && this.assets.mage('nivea_brava')) || this.assets.mage(kind); if (!img) return;
+    const aimed = ATLAS.aimed.includes(anim), i = (anim === 'victory' ? ATLAS.victoryAt : aimed ? (dir * 3 + 1) * ATLAS.perAim : ATLAS.turnedAt + dir * ATLAS.perDir) + a.at + n;
     this.stamp(img, (i % ATLAS.cols) * F, Math.floor(i / ATLAS.cols) * F, F, F, ATLAS.footX, ATLAS.footY, x, y, o);
   }
   /** Cartaz, pela cintura para cima ou inteiro. Parado (`idle`), ou no quadro `f` de outro gesto do cartaz. */

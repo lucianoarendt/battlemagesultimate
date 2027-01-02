@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, type StorySave, TILE, SOUL_FULL, SOUL_RISE, STORY, createDungeon, createMatch, freeMages, isMapId, maxHp, step } from '../src/index.ts';
+import { BOONS, Btn, CHAPTERS, DUNGEONS, FOES, MAGE_IDS, MAPS, MAP_IDS, type MatchState, RELICS, type StorySave, type Summon, TILE, SOUL_FULL, SOUL_RISE, STORY, createDungeon, createMatch, freeMages, isMapId, maxHp, saneSave, step } from '../src/index.ts';
 import { hurtMage } from '../src/engine/damage.ts';
+import { spawnFoe, strikeFoe } from '../src/engine/story/foes.ts';
+import { armorScale } from '../src/engine/story/gifts.ts';
 import { idle, run, tap } from './helpers.ts';
 import { playThrough } from './autopilot.ts';
 
@@ -117,8 +119,8 @@ describe('inimigos', () => {
     expect(boss.e!.phase).toBe(2); expect(boss.e!.inv).toBeGreaterThan(0);
     expect(s.story!.known).toContain(4); expect(s.mages[0].uc).toBe(100);
   });
-  it('todo golpe avisa pelo menos 0,3 s antes', () => {
-    for (const f of Object.values(FOES)) for (const a of f.attacks) for (const e of a.effects) expect(a.windup + (e.type === 'zone' ? e.delay : 0), `${f.id}: ${a.anim}`).toBeGreaterThanOrEqual(0.44);
+  it('todo golpe avisa pelo menos 0,3 s antes', () => { // menos o manequim, que só responde a uma magia
+    for (const f of Object.values(FOES)) for (const a of f.mirrors ? [] : f.attacks) for (const e of a.effects) expect(a.windup + (e.type === 'zone' ? e.delay : 0), `${f.id}: ${a.anim}`).toBeGreaterThanOrEqual(0.44);
   });
 });
 
@@ -142,12 +144,32 @@ describe('relíquias, melhorias e desbloqueio', () => {
     const uc = (n: number): number => fresh({ boons: { sono: n } }).mages[0].uc; expect(uc(3) / uc(1)).toBeCloseTo(3);
     const walk = (boons: Record<string, number>): number => { const s = fresh({ boons }), x = s.mages[0].x; run(s, 20, () => [{ ...idle[0], b: Btn.Right }, idle[1]]); return s.mages[0].x - x; };
     expect(walk({ remada: 3 }) / walk({})).toBeCloseTo(1.12, 1);
-    const books = Object.values(BOONS).filter((b) => b.shelf > 0); expect(books).toHaveLength(21); for (const b of books) for (const n of [1, 2, 3]) expect(b.at(n)).toMatch(/\d/);
+    const books = Object.values(BOONS).filter((b) => b.shelf > 0); expect(books).toHaveLength(24); for (const b of books) for (const n of [1, 2, 3]) expect(b.at(n)).toMatch(/\d/);
   });
   it('Passo Seguro protege só depois do golpe, e por pouco tempo', () => {
     const s = fresh({ boons: { passo: 3 } }), m = s.mages[0], c = { s, ev: [] } as unknown as Parameters<typeof hurtMage>[0], hit = { x: 0, y: 0, src: -1 };
     expect(hurtMage(c, 0, 5, hit)).toBeGreaterThan(0); expect(hurtMage(c, 0, 5, hit)).toBe(0); const hp = m.hp;
     s.tick += 0.6 * 30 + 1; expect(hurtMage(c, 0, 5, hit)).toBeGreaterThan(0); expect(m.hp).toBeLessThan(hp);
+  });
+  it('Manual de Poda: o escudo vem só na primeira luta depois de uma queda', () => {
+    const guard = (s: MatchState): number => s.mages[0].st.find((x) => x.k === 'shield')?.v ?? 0, boons = { poda: 2 };
+    const start = (save?: StorySave): MatchState => { const s = fresh({ boons, ...(save ? { save } : {}) }); s.story!.known = [0, 1, 2, 3]; const [c, r, w, h] = def.rooms[room('corredor')]!.rect; s.story!.rooms = s.story!.rooms.map((_, i) => (i < room('corredor') ? 2 : 0)); s.story!.save.rooms = [...s.story!.rooms]; put(s, Math.floor(c + w / 2), Math.floor(r + h / 2)); run(s, 3); return s; };
+    const s = start(); expect(guard(s)).toBe(0); s.mages[0].hp = 1; s.mages[0].st = [{ k: 'burn', t: 60, v: 9 }]; run(s, 20); expect(s.story!.over).toBe('morte'); expect(s.story!.save.fell).toBe(true);
+    const again = start(saneSave('cripta', JSON.parse(JSON.stringify(s.story!.save)))!); expect(guard(again)).toBe(20);
+    // Vencida a primeira, a seguinte começa sem ele.
+    const at = again.story!.at, next = def.rooms.findIndex((r, i) => i > at && r.waves.length > 0), [c, r, w, h] = def.rooms[next]!.rect;
+    again.sums = []; again.mages[0].st = []; again.story!.at = -1; again.story!.rooms = again.story!.rooms.map((_, i) => (i < next ? 2 : 0)); put(again, Math.floor(c + w / 2), Math.floor(r + h / 2)); run(again, 3); expect(again.story!.at).toBe(next); expect(guard(again)).toBe(0);
+  });
+  it('As Três Regras: fere mais o terceiro básico seguido no mesmo inimigo, e a conta recomeça', () => {
+    const s = fresh({ boons: { regras: 2 } }), c = { s, ev: [] } as unknown as Parameters<typeof strikeFoe>[0], foe = (): Summon => { const f = spawnFoe(c, 'guardiao', 0, 0); f.e!.rise = 0; f.hp = 9000; return f; }, a = foe(), b = foe();
+    const hit = (f: Summon, basic = true): number => { const was = f.hp; strikeFoe(c, f, { dmg: 10, src: 0, x: 0, y: 0, ...(basic ? { basic } : {}) }); return Math.round((was - f.hp) * 10) / 10; };
+    const one = hit(a); expect(one).toBeGreaterThan(0); expect([hit(a), hit(a), hit(a), hit(a), hit(a)].map((v) => v / one)).toEqual([1, 1.3, 1, 1, 1.3]);
+    expect([hit(a), hit(a), hit(b), hit(a), hit(a), hit(a, false), hit(a)].map((v) => v / one)).toEqual([1, 1, 1, 1, 1, 1, 1.3]);
+    const shot = fresh({ boons: { regras: 1 } }), d = spawnFoe({ s: shot, ev: [] } as unknown as typeof c, 'guardiao', shot.mages[0].x + 60, shot.mages[0].y); d.e!.rise = 0; run(shot, 12, tap(Btn.Basic)); expect(shot.story!.streak![0]).toEqual([d.id, 1]); // o orbe de verdade entra na conta
+  });
+  it('Remar em Dupla protege só enquanto o outro está caído', () => {
+    const s = createDungeon({ dungeon: 'parque', seed: 5, boons: { remo: 3 } }), full = armorScale(s, 0); s.story!.duo = true; expect(armorScale(s, 0)).toBe(full);
+    s.story!.down[1] = 90; expect(armorScale(s, 0) / full).toBeCloseTo(0.76); s.story!.duo = false; expect(armorScale(s, 0)).toBe(full);
   });
   it('a dungeon não aparece entre as arenas do x1', () => {
     expect(MAP_IDS).not.toContain('masmorra_cripta'); for (const id of ['masmorra_cripta', 'masmorra_floresta', 'masmorra_vulcao', 'masmorra_gelo', 'masmorra_torre', 'masmorra_relogio', 'masmorra_parque']) expect(isMapId(id)).toBe(false);

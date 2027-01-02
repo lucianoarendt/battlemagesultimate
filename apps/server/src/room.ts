@@ -1,6 +1,6 @@
 import { type ClientMessage, type LobbyPlayer, type MapChoice, PROTOCOL_VERSION, type RoomPhase, type ServerMessage } from '@bm/protocol';
 import {
-  type ArenaId, type LastSeen, MAP_IDS, type MageId, type MapId, type MatchState, type SimEvent, TICK_RATE,
+  type ArenaId, DRAWN_MAPS, type LastSeen, type MageId, type MapId, type MatchState, type SimEvent, TICK_RATE,
   createMatch, eventVisible, forfeit, freshLastSeen, isHidden, step, viewFor,
 } from '@bm/sim';
 import { InputQueue } from './input-queue.ts';
@@ -171,10 +171,10 @@ export class Room {
     if (was && (!q.frozen || curtain)) this.broadcast({ t: 'hold', on: false, ask: false });
     if (moved && (curtain || q.over || q.s.tick % SNAPSHOT_EVERY === 0)) for (const i of SLOTS) if (online[i]) this.send(i, { t: 'q', ...q.view(i) });
     if (q.frozen && (!was || curtain)) this.broadcast({ t: 'hold', on: true, ask: curtain });
-    if (q.over || events.some((e) => e.k === 'story' && e.e === 'fire')) this.keep(q);
+    if (q.over || events.some((e) => e.k === 'story' && (e.e === 'fire' || e.e === 'refuse'))) this.keep(q);
     if (q.over) { this.rec.phase = 'over'; this.io.setTicking(false); this.changed(); }
   }
-  /** A última fogueira sobrevive a um reinício do servidor. Capítulo vencido recomeça do começo. */
+  /** A última fogueira, ou o começo do último duelo, sobrevive a um reinício do servidor. Capítulo vencido recomeça do começo. */
   private keep(q: Quest): void {
     const { plan } = this.rec, st = q.s.story!; if (!plan) return;
     plan.save = st.over === 'vitoria' ? null : structuredClone(st.save); this.io.save(this.rec);
@@ -183,7 +183,7 @@ export class Room {
   private start(): void {
     const [a, b] = this.rec.players;
     if (!a || !b) return;
-    const map: MapId = this.rec.map === 'sorteio' ? MAP_IDS[this.io.randomInt(MAP_IDS.length)]! : this.rec.map;
+    const map: MapId = this.rec.map === 'sorteio' ? DRAWN_MAPS[this.io.randomInt(DRAWN_MAPS.length)]! : this.rec.map;
     this.match = createMatch({ map, mages: [a.mage, b.mage], seed: this.io.randomInt(2 ** 31) });
     this.seen = freshLastSeen(this.match);
     this.queues = [new InputQueue(), new InputQueue()];

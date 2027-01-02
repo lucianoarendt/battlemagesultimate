@@ -1,0 +1,18 @@
+import { Img, hex, noise, ramp, seeded, tone } from './raster.ts';
+
+/** O gramado dos dois no mapa dos capítulos: as chaminés apagadas ao longe, a sebe cortada, o passeio de cascalho e o banco, no fim da tarde. O céu é `tocos_ceu`. */
+const W = 760, H = 400, INK = hex('#120c16');
+export function garden(): Img {
+  const l = new Img(W, H), n = noise(811), r = seeded(812), far = ramp('#3c2630', '#57363a', '#7c4c42'), near = ramp('#1e1420', '#33202a', '#50323a'), top = 262;
+  for (const [c, base, k] of [[far, 232, 0.8], [near, 246, 1]] as const) for (let i = 0; i < 10; i++) { const x = Math.round(i * 82 - 30 + r() * 26), w = Math.round((52 + r() * 34) * k), h = Math.round((26 + r() * 34) * k); l.fill(x, base - h, x + w, top, (px, py) => tone(c, 0.72 - ((px - x) / w) * 0.5 - (py % 9 === 0 ? 0.1 : 0), px, py, 0.35)); for (let q = 0; q < 2; q++) if (r() > 0.35) { const cx = Math.round(x + 8 + r() * (w - 18)), ch = Math.round((46 + r() * 52) * k); l.fill(cx, base - h - ch, cx + 9, base - h, (px, py) => tone(c, 0.9 - (px - cx) / 11, px, py, 0.3)); l.rect(cx - 2, base - h - ch, 13, 4, c[2]!); } for (let q = 0; q < 5; q++) if (r() > 0.62) l.rect(Math.round(x + 5 + r() * (w - 12)), Math.round(base - h + 8 + r() * 12), 3, 4, hex('#ffc870')); }
+  const hedge = ramp('#0f2414', '#1c3c1c', '#305a26', '#4f8434', '#8ab04c'), leaf = (x0: number, x1: number, y0: number, y1: number, lip: number): void => { l.rect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4, INK); l.fill(x0, y0, x1, y1, (x, y) => tone(hedge, (y < y0 + lip ? 0.86 : 0.5 - (y - y0) / (y1 - y0) * 0.3) + (n(x / 4, y / 4) - 0.5) * 0.5 + (x / W) * 0.12, x, y, 0.5)); };
+  leaf(-4, 318, 224, 286, 9); leaf(442, W + 4, 224, 286, 9); const lawn = ramp('#16321a', '#24501f', '#3a702a', '#5c9638', '#96b850'), gravel = ramp('#54402e', '#7c6244', '#a8885c', '#d4b47c');
+  l.fill(0, 284, W - 1, H - 1, (x, y) => { const d = y - 284, half = 46 + d * 1.15, u = (x - 380 - Math.sin(d / 26) * 10) / half, e = Math.abs(u) + (n(x / 6, y / 3) - 0.5) * 0.16; if (e < 1) return tone(gravel, 0.62 + (n(x / 2.4, y / 1.8) - 0.5) * 0.7 - Math.abs(u) * 0.2, x, y, 0.5); if (e < 1.08) return lawn[0]!; return tone(lawn, 0.52 + (n(x / (10 + d * 0.4), y / 3) - 0.5) * 0.5 - (x < 330 - d ? 0.06 : 0) + d / 500, x, y, 0.5); });
+  for (let i = 0; i < 90; i++) { const x = Math.round(r() * W), y = Math.round(300 + r() * 96); if (Math.abs(x - 380) > 60 + (y - 284) * 1.3) { l.rect(x - 1, y, 3, 1, hex('#f4ead0')); l.rect(x, y - 1, 1, 3, hex('#fff8dc')); } }
+  for (let y = 284; y < 312; y++) for (let x = 0; x < W; x++) if ((x < 322 || x > 438) && y - 284 < 22 + n(x / 9, 3) * 8 && l.alpha(x, y)) l.set(x, y, hex('#0c1a14', 110)); // a sombra comprida da sebe
+  const wood = ramp('#2c1a16', '#4c2e20', '#74482c', '#a87044', '#d8a468'), plank = (y: number, h: number): void => { l.rect(528, y - 1, 124, h + 2, INK); l.fill(530, y, 649, y + h - 1, (x, py) => tone(wood, 0.78 - (py - y) / h * 0.3 + (n(x / 12, py) - 0.5) * 0.3, x, py, 0.3)); };
+  for (const x of [538, 634]) { l.rect(x - 1, 262, 8, 66, INK); l.rect(x, 263, 6, 64, hex('#3c3a46')); l.rect(x, 263, 2, 64, hex('#7a7686')); } plank(268, 9); plank(282, 9); plank(300, 8); // dois nomes cortados na madeira
+  for (const [x, w] of [[556, 13], [576, 9], [596, 15]] as const) { l.rect(x, 285, w, 1, wood[0]!); l.rect(x + 2, 287, w - 3, 1, wood[0]!); }
+  l.rect(145, 150, 8, 172, INK); l.rect(147, 152, 4, 170, hex('#3c3a46')); l.rect(147, 152, 1, 170, hex('#8a8494')); l.rect(138, 128, 22, 27, INK); l.rect(141, 131, 16, 20, hex('#ffd078')); l.rect(144, 134, 9, 14, hex('#fff4c8')); l.poly([[136, 130], [149, 118], [162, 130]], INK); l.rect(139, 320, 20, 5, INK);
+  return l;
+}

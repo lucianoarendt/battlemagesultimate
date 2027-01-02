@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 import { FakePad, withPads } from './fake-pads.ts';
-import { DUNGEONS, FOES, MAPS, type MatchState, TILE, dungeonMap } from '../packages/sim/src/index.ts';
+import { DUNGEONS, FOES, LAWN, MAPS, type MatchState, TILE, dungeonMap } from '../packages/sim/src/index.ts';
 
 type Debug = { bm: { session: { state: MatchState } | null } };
 const state = (p: Page): Promise<MatchState | null> => p.evaluate(() => { const s = (window as unknown as Debug).bm.session?.state; return s ? structuredClone(s) : null; });
@@ -62,7 +62,7 @@ test('história: as almas oferecem três relíquias e a porta só abre com a esc
 async function enter(page: Page, dungeon: 'floresta' | 'vulcao' | 'ruinas' | 'torre' | 'relogio' | 'parque', at: string, col: number, row: number, solto = true): Promise<string[]> {
   const rooms = DUNGEONS[dungeon].rooms, map = MAPS[dungeonMap(dungeon)], till = rooms.findIndex((r) => r.id === at), pick = (...k: string[]): number[] => map.objects.flatMap((o, i) => (k.includes(o.k) ? [i] : []));
   const save = { x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, known: [0, 1, 2, 3, 4], relics: [], rooms: rooms.map((_, i) => (i < till ? 2 : 0)), lit: pick('fire'), gone: solto ? pick('cage', 'letter', 'sprout') : pick('letter', 'sprout'), frag: 0, uc: 0, duo: solto || dungeon !== 'parque' }; // no Parque, o Necromante chega sozinho
-  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6].slice(0, { floresta: 1, vulcao: 2, ruinas: 3, torre: 4, relogio: 5, parque: 6 }[d]), seen: ['chefe', 'metade', 'sirene', 'cartao'].map((m) => ({ floresta: 'floresta4:', vulcao: 'vulcao4:', ruinas: 'gelo4:', torre: 'torre5:', relogio: 'relogio3:', parque: 'parque2:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
+  await page.addInitScript(([s, d]) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6].slice(0, { floresta: 1, vulcao: 2, ruinas: 3, torre: 4, relogio: 5, parque: 6 }[d]), seen: ['chefe', 'metade', 'sirene', 'cartao'].map((m) => ({ floresta: 'floresta5:', vulcao: 'vulcao5:', ruinas: 'gelo5:', torre: 'torre6:', relogio: 'relogio4:', parque: 'parque3:' })[d] + m), run: { plan: 2, dungeon: d, save: s } })); }, [save, dungeon] as const);
   const errors = await open(page); await page.getByTestId('story-go').click(); await expect.poll(async () => (await state(page))?.story?.duo, { timeout: 30_000 }).toBe(save.duo);
   return errors;
 }
@@ -337,4 +337,24 @@ test('parque: quem já terminou revê as cenas pelo mapa, e a estante da Amora s
   await page.addInitScript(() => { localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6, 7], frag: 200 })); });
   const errors = await open(page); await page.locator('[data-chapter="7"]').click(); await page.waitForTimeout(900); await page.screenshot({ path: info.outputPath('mapa.png') }); await page.getByTestId('story-scenes').click();
   await expect.poll(async () => { const s = page.getByTestId('skip'); if (await s.isVisible()) await s.click({ timeout: 1000 }).catch(() => undefined); return page.locator('.mapa').isVisible(); }, { timeout: 60_000, intervals: [500] }).toBe(true); expect(errors).toEqual([]);
+});
+
+test('gramado: no mesmo aparelho, o controle responde a pergunta e joga com o Barão; o fim abre o gramado no x1', async ({ page }, info) => {
+  await withPads(page); const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  const save = { x: 2200, y: 900, known: [0, 1, 2, 3, 4], relics: [], rooms: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0], lit: [], gone: [], frag: 0, uc: 0, duel: true };
+  await page.addInitScript((run) => { if (!localStorage.getItem('bm:historia')) localStorage.setItem('bm:historia', JSON.stringify({ done: [1, 2, 3, 4, 5, 6, 7], run })); }, { plan: 2, dungeon: 'gramado', save });
+  await page.goto('/?debug'); await page.getByTestId('story').click(); await page.getByTestId('story-go').click(); await expect(page.locator('.placar')).toBeVisible({ timeout: 30_000 });
+  // Sem segunda pessoa não há pergunta. Com ela, a pergunta vem na tentativa seguinte.
+  await expect(page.getByTestId('ask-yes')).toHaveCount(0); const pad = await new FakePad(page, 0, 'ps4').plug(); await page.keyboard.press('KeyD'); await pad.tap('south'); await expect(page.getByTestId('guest-in')).toBeVisible(); await page.waitForTimeout(600); await pad.tap('south');
+  await page.evaluate(() => { const s = (window as unknown as Debug).bm.session!.state; s.story!.lawn!.duel!.score = [0, 4]; s.mages[0].hp = 20; s.mages[0].x = s.mages[1].x - 60; s.mages[0].y = s.mages[1].y; });
+  await page.getByTestId('retry').click({ timeout: 60_000 }); await expect(page.getByTestId('ask-yes')).toBeVisible(); await page.screenshot({ path: info.outputPath('pergunta-local.png') }); await page.waitForTimeout(800); await pad.tap('south', 'south'); // depois do mouse, o primeiro toque só acende o foco
+  await expect(page.getByTestId('ask-yes')).toHaveCount(0); await expect.poll(async () => (await state(page))!.story!.lawn!.duel!.human).toBe(true);
+  const a = (await state(page))!; await pad.set([], [-1, 0]); await page.waitForTimeout(600); await pad.set([]); const b = (await state(page))!; expect(a.mages[1].x - b.mages[1].x).toBeGreaterThan(40); expect(Math.abs(b.mages[0].x - a.mages[0].x)).toBeLessThan(3);
+  await page.screenshot({ path: info.outputPath('barao-local.png') });
+  // Direto ao cais: a cena do fim tem três partes, e pular leva de uma à outra.
+  await page.evaluate(() => { const s = (window as unknown as Debug).bm.session!.state, l = s.story!.lawn!; l.stage = 'volta'; l.walk = { lit: 1, idle: 0 }; });
+  const quay = LAWN.quay; await page.evaluate((q) => { for (const m of (window as unknown as Debug).bm.session!.state.mages) { m.x = q.x; m.y = q.y; } }, quay);
+  const skip = page.getByTestId('skip'); for (let i = 0; i < 3; i++) { await skip.click({ timeout: 20_000 }); await page.waitForTimeout(200); if (i < 2) await expect(page.locator('.cine')).toBeVisible(); }
+  await expect(page.getByTestId('once-more')).toBeVisible(); await page.screenshot({ path: info.outputPath('ultimo.png') }); await page.getByTestId('once-more').click();
+  await expect(page.locator('.screen')).toContainText('Jogador', { timeout: 15_000 }); await page.screenshot({ path: info.outputPath('lugares.png') }); expect(errors).toEqual([]);
 });

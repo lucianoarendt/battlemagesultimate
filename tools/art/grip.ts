@@ -9,7 +9,7 @@ type P = readonly [number, number];
 export function fist(q: Img, x: number, y: number, ang: number, from: P, r: number, ramp: Ramp): void {
   const ux = Math.cos(ang), uy = Math.sin(ang), side = (from[0] - x) * -uy + (from[1] - y) * ux < 0 ? -1 : 1;
   const at = (along: number, across: number): P => [x + (ux * along - uy * side * across) * r, y + (uy * along + ux * side * across) * r];
-  if (q.s === 1 && r < 3.4) { q.limb(...at(-0.4, 0.15), ...at(0.4, 0.15), r * 0.9, r * 0.9, ramp, 0.06); return; }
+  if (q.s < 2 && r < 3.4) { q.limb(...at(-0.4, 0.15), ...at(0.4, 0.15), r * 0.9, r * 0.9, ramp, 0.06); return; }
   q.limb(...at(-0.45, 0.4), ...at(0.45, 0.4), r * 0.78, r * 0.78, ramp, -0.08);
   const gap = [ramp[0]!, ramp[0]!];
   const digit = (a: P, b: P, w: number): void => { q.limb(...a, ...b, w * r + 0.34, w * r + 0.34, gap); q.limb(...a, ...b, w * r, w * r * 0.9, ramp, 0.12); };

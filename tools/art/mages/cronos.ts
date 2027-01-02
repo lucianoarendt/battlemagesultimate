@@ -45,6 +45,7 @@ export function drawCronos(dst: Img, dir: Dir, p: Pose): void {
     if (!back) { const x = r.cx + r.lx; l.disc(x, r.shY + 5, 1.8, GOLD[2]!); l.disc(x, r.shY + 5, 0.8, VOID); }
     l.line(-4 + r.lx * 0.6, r.hipY, 4 + r.lx * 0.6, r.hipY, GOLD[2]!);
   });
+  p.lap?.(dst);
   if (!side && !back) sleeve(-1, fx, fy);
 
   if (!back) face(dst, r, p, { skin: SKIN, eye: [hex('#1a1038'), hex('#5a2ca8'), hex('#a868f0'), hex('#ffd98a')], brow: HAIR[1]!, blush: hex('#e59ac0'), lashes: true, pupil: 'star', wide: 0.95, rest: 'smile' });

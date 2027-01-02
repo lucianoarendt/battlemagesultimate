@@ -1,5 +1,6 @@
 import type { MapChoice } from '@bm/protocol';
-import { MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId } from '@bm/sim';
+import { myMaps } from '../story/progress.ts';
+import { MAGES, MAGE_IDS, MAPS, type MAP_IDS, DRAWN_MAPS, type MageId } from '@bm/sim';
 import { enterSound, sfx } from '../audio/sfx.ts';
 import { SOLO_LABELS } from '../input/controls.ts';
 import type { Seat as Place } from '../input/seats.ts';
@@ -98,7 +99,7 @@ export class SelectScreen {
       b.style.setProperty('--c', MAGES[id].color); this.cards.set(id, b);
       return b;
     }));
-    const maps = h('div', { class: 'maps', role: 'group', 'aria-label': 'Arenas' }, ...([...MAP_IDS, 'sorteio'] as MapChoice[]).map((id) => {
+    const maps = h('div', { class: 'maps', role: 'group', 'aria-label': 'Arenas' }, ...([...myMaps(), 'sorteio'] as MapChoice[]).map((id) => {
       const c = h('canvas', { width: '58', height: '34', 'aria-hidden': 'true' }), name = id === 'sorteio' ? 'Sorteio' : MAPS[id].name;
       this.thumb(c, id);
       const b = h('button', { 'data-map': id, 'aria-label': name, title: name, onclick: () => { sfx('ui'); on.map(id); } }, c);
@@ -115,7 +116,7 @@ export class SelectScreen {
   private thumb(c: HTMLCanvasElement, id: MapChoice): void {
     const g = c.getContext('2d')!, { width: w, height: hh } = c, strip = (m: (typeof MAP_IDS)[number], x: number, sx: number, sw: number, dw: number): void => { g.fillStyle = m === 'vulcao' ? '#dd4a14' : '#3580bd'; g.fillRect(x, 0, dw, hh); g.drawImage(this.assets.ground[m], sx, 190, sw, (sw * hh) / dw, x, 0, dw, hh); };
     if (id !== 'sorteio') { strip(id, 0, 230, 690, w); return; }
-    MAP_IDS.forEach((m, i) => strip(m, (i * w) / 4, 400, 170, w / 4));
+    DRAWN_MAPS.forEach((m, i) => strip(m, (i * w) / 4, 400, 170, w / 4));
     g.fillStyle = '#07060daa'; g.fillRect(0, 0, w, hh); g.font = `${Math.round(hh * 0.8)}px Runa`; g.textAlign = 'center'; g.fillStyle = '#ece7fb'; g.fillText('?', w / 2, hh * 0.78);
   }
 

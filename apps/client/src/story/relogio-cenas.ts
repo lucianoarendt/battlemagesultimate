@@ -139,7 +139,7 @@ function office(s: Cine, hour: number, draw: () => void): void { scenery(s, 'rel
 function timecard(s: Cine, stamp: number, k = 1): void {
   const { g } = s; g.save(); g.scale(k, k); poly(s, [[-154, -96], [158, -96], [158, 102], [-154, 102]], '#1a1220', 0.5); poly(s, [[-158, -100], [140, -100], [158, -82], [158, 98], [-158, 98]], '#1a1220'); poly(s, [[-155, -97], [139, -97], [155, -81], [155, 95], [-155, 95]], '#f0e2bc'); poly(s, [[-155, -97], [139, -97], [155, -81], [155, -66], [-155, -66]], '#2e4a38');
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '22px BattleMages'; g.fillStyle = '#f0e2bc'; g.fillText('Cartão de ponto', -142, -82); g.fillStyle = '#1a1220'; for (const [i, l] of ['Nome: Crona', 'Função: corda', 'Entradas: 1.097', 'Saídas: 0'].entries()) { g.font = '24px BattleMages'; g.fillText(l, -142, -44 + i * 32); g.fillStyle = '#c8b48a'; g.fillRect(-142, -30 + i * 32, 284, 1); g.fillStyle = '#1a1220'; }
-  if (stamp > 0) { g.save(); g.translate(76, 64); g.rotate(-0.14); const q = mixn(2.6, 1, Math.min(1, stamp)); g.scale(q, q); g.globalAlpha = Math.min(1, stamp * 1.4) * 0.92; g.strokeStyle = g.fillStyle = '#b5241c'; g.lineWidth = 4; g.strokeRect(-74, -19, 148, 38); g.font = '26px BattleMages'; g.textAlign = 'center'; g.fillText('COMPARECEU', 0, 1); g.restore(); } g.restore();
+  if (stamp > 0) { g.save(); g.translate(58, 62); g.rotate(-0.1); const q = mixn(2.6, 1, Math.min(1, stamp)); g.scale(q, q); g.globalAlpha = Math.min(1, stamp * 1.4) * 0.92; g.strokeStyle = g.fillStyle = '#b5241c'; g.lineWidth = 4; g.strokeRect(-88, -19, 176, 38); g.font = '26px BattleMages'; g.textAlign = 'center'; g.fillText('COMPARECEU', 0, 1); g.restore(); } g.restore();
 }
 const card: Shot[] = [
   { // um minuto, com um dedo só
@@ -163,7 +163,7 @@ const card: Shot[] = [
   },
   { // a conta dela estava certa
     secs: 6.2, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.6, () => sfx('block')]], lines: [say(1.2, 'Todo dia sumia um minuto, e eu achava que tinha contado errado.', 'crona')],
-    draw(s, t) { const lay = ease(span(t, 0.2, 0.8)); stage(s, camera(t, [0, [476, 282, 2.5]], [2.6, [480, 276, 2.4]], [3.4, [506, 252, 2.8]], [6.2, [508, 252, 2.9]]), () => office(s, 17.167, () => { ladder(s, 440, 300, 352); folder(s, 432, 294); person(s, 'crona_lado', act(t, [0, 4], [1, 2], [2.4, 0], [3.8, 2]), 530, FLOOR, { flip: true }); const x = mixn(474, 468, lay), y = mixn(286, 292, lay); poly(s, [[x - 14, y - 6], [x + 14, y - 8], [x + 17, y + 3], [x - 12, y + 6]], '#1c1038'); poly(s, [[x - 11, y - 6], [x + 13, y - 8], [x + 15, y], [x - 10, y + 3]], '#f6ecd2'); })); },
+    draw(s, t) { const lay = ease(span(t, 0.2, 0.8)); stage(s, camera(t, [0, [476, 282, 2.5]], [2.6, [480, 276, 2.4]], [3.4, [506, 252, 2.8]], [6.2, [508, 252, 2.9]]), () => office(s, 17.167, () => { ladder(s, 440, 300, 352); folder(s, 432, 294); person(s, 'crona_lado', act(t, [0, 4], [1, 2], [2.4, 0], [3.8, 2]), 514, FLOOR, { flip: true }); const x = mixn(458, 440, lay), y = mixn(286, 289, lay); poly(s, [[x - 14, y - 6], [x + 14, y - 8], [x + 17, y + 3], [x - 12, y + 6]], '#1c1038'); poly(s, [[x - 11, y - 6], [x + 13, y - 8], [x + 15, y], [x - 10, y + 3]], '#f6ecd2'); })); },
   },
   { // embaixo dos papéis, o nome dela
     secs: 9.4, fadeIn: 0.08, fadeOut: 0.06, cues: [[0.5, () => sfx('swing')], [0.9, () => sfx('swing')], [3.6, () => sfx('tick')], [6.2, () => { sfx('thud'); sfx('block'); }]],
@@ -183,7 +183,7 @@ const card: Shot[] = [
   },
   { // ele devolve o cartão a ela
     secs: 5.4, fadeIn: 0.06, fadeOut: 0.5, cues: [[0.6, () => sfx('block')], [2.2, () => sfx('grab')]], lines: [say(1.6, 'Guarde. Ainda pode servir.', 'necromante')],
-    draw(s, t) { const x = 604, [hx, hy] = GRAB[2]; stage(s, camera(t, [0, [566, 226, 2]], [2.2, [560, 236, 2.3]], [5.4, [540, 244, 2.7]]), () => office(s, 17.2, () => { const cx = track(t, [0, x + hx], [2.6, x + hx], [3.3, 524], [3.7, 520]), cy = track(t, [0, FLOOR + hy + 8], [2.6, FLOOR + hy + 8], [3.3, FLOOR - 66], [3.6, FLOOR - 66], [3.8, FLOOR - 50]); poly(s, [[cx - 11, cy - 7], [cx + 11, cy - 7], [cx + 11, cy + 8], [cx - 11, cy + 8]], '#1a1220'); poly(s, [[cx - 9, cy - 5], [cx + 9, cy - 5], [cx + 9, cy + 6], [cx - 9, cy + 6]], '#f0e2bc'); person(s, 'necro_pega', act(t, [0, 2], [1, 3], [3.4, 1], [4.4, 0]), x, FLOOR); person(s, 'crona_lado', act(t, [0, 2], [1.4, 0], [2.5, 4], [3.8, 2]), 468, FLOOR); })); },
+    draw(s, t) { const x = 604, [hx, hy] = GRAB[2]; stage(s, camera(t, [0, [566, 226, 2]], [2.2, [560, 236, 2.3]], [5.4, [540, 244, 2.7]]), () => office(s, 17.2, () => { const low = t > 2.6, cx = low ? track(t, [2.6, x - 68], [2.9, x - 68], [3.3, 530], [3.8, 532]) : x + hx - 8, cy = low ? track(t, [2.6, FLOOR - 82], [2.9, FLOOR - 82], [3.3, FLOOR - 68], [3.6, FLOOR - 68], [3.8, FLOOR - 50]) : FLOOR + hy - 10; poly(s, [[cx - 11, cy - 7], [cx + 11, cy - 7], [cx + 11, cy + 8], [cx - 11, cy + 8]], '#1a1220'); poly(s, [[cx - 9, cy - 5], [cx + 9, cy - 5], [cx + 9, cy + 6], [cx - 9, cy + 6]], '#f0e2bc'); person(s, 'necro_pega', act(t, [0, 2], [1, 3], [2.6, 1], [4.4, 0]), x, FLOOR); person(s, 'crona_lado', act(t, [0, 2], [1.4, 0], [2.5, 4], [3.8, 2]), 468, FLOOR); })); },
   },
 ];
 
@@ -262,7 +262,7 @@ const ending: Shot[] = [
   { // e ela o toma até o fundo
     secs: 7.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[3.1, () => sfx('block')]], lines: [say(4, 'O que acontece amanhã?', 'necromante')],
     draw(s, t) {
-      if (t < 3.2) { stage(s, [532, 256, 3], () => house(s, t, { lit: 0, front: () => wash(s, '#10122c', 0.5) })); const { g } = s, k = Math.min(s.W / 640, s.H / 360); g.save(); g.translate(s.W / 2, s.H / 2); g.scale(k, k); put(s, 'xicara', act(t, [0, 0], [0.7, 1], [1.4, 2], [2.1, 3]), 0, 26 - 10 * spring(t, 0.3, 0.6), { k: 1.7, rot: -0.16 * Math.sin(span(t, 0.3, 2.4) * 3.14) }); g.restore(); }
+      if (t < 3.2) { stage(s, [532, 256, 3], () => house(s, t, { lit: 0, front: () => wash(s, '#10122c', 0.5) })); const { g } = s, k = Math.min(s.W / 640, s.H / 360); g.save(); g.translate(s.W / 2, s.H / 2); g.scale(k, k); const leave = 420 * ease(span(t, 2.5, 3.1)); g.translate(0, 26 - 10 * spring(t, 0.3, 0.6)); g.rotate(-0.16 * Math.sin(span(t, 0.3, 2.4) * 3.14)); put(s, 'mao_crona', 0, 176 + leave, -24); put(s, 'xicara', act(t, [0, 0], [0.7, 1], [1.4, 2], [2.1, 3]), 0, 0, { k: 1.7 }); put(s, 'mao_crona_dedos', 0, 176 + leave, -24); g.restore(); }
       else stage(s, camera(t, [3.2, [486, 226, 1.9]], [7.4, [480, 222, 2.05]]), () => house(s, t, { lit: 0, dawn: span(t, 3.2, 9), front: () => { person(s, 'necro_frente', act(t, [3.2, 2], [3.8, 0], [6, 1]), 418, FLOOR); person(s, 'crona_cha', act(t, [3.2, 4], [5.4, 1]), 528, FLOOR + 4); } }));
     },
   },
@@ -289,7 +289,13 @@ const ending: Shot[] = [
     draw(s, t) {
       const inn = span(t, 0.2, 2.6), out = span(t, 4.8, 7.4), inside = t > 2.6 && t < 4.8; stage(s, camera(t, [0, [500, 250, 1.4]], [2.6, [560, 246, 1.6]], [4.8, [560, 246, 1.6]], [6.8, [470, 262, 2]], [7.4, [430, 262, 2.6]], [9.2, [430, 262, 2.8]]), () => {
         shop(s, t); if (inside) s.glow(638, 250, 140 * spark(t, 3.3, 1.2), '#ff7aa8', 1); if (!inside && t < 2.6) { const x = mixn(330, 634, inn); person(s, 'pai_loja', act(t, [0, steps(6), 7]), x, 360); } else if (t >= 4.8) { const x = mixn(634, 150, out); person(s, 'pai_sai', act(t, [0, steps(6), 9]), x, 360, { flip: true, up: hop((t * 1.6) % 1, 0, 0.6) * 6 }); }
-        if (t > 3.4) { s.glow(430, 266, 40, '#ffffff', 0.4); poly(s, [[396, 283], [470, 283], [474, 292], [392, 292]], '#9a4468'); put(s, 'sapatinhos', 0, 432, 284); }
+        const lay = ease(span(t, 2.9, 3.5)), back = ease(span(t, 3.8, 4.4)); // de dentro, o braço dele põe os sapatos na vitrine
+        if (t > 3.5) { s.glow(430, 266, 40, '#ffffff', 0.4); poly(s, [[396, 283], [470, 283], [474, 292], [392, 292]], '#9a4468'); put(s, 'sapatinhos', 0, 432, 284); }
+        if (t > 2.9 && t < 4.4) {
+          const { g } = s, x = mixn(mixn(570, 448, lay), 580, back), y = 262; g.save(); g.beginPath(); g.rect(300, 180, 239, 103); g.clip(); if (t <= 3.5) put(s, 'sapatinhos', 0, x - 16, y + 22);
+          poly(s, [[x + 6, y - 9], [x + 150, y - 20], [x + 150, y + 18], [x + 6, y + 9]], '#1a1220'); poly(s, [[x + 7, y - 6], [x + 150, y - 17], [x + 150, y + 15], [x + 7, y + 6]], '#7a4e30'); poly(s, [[x + 7, y + 1], [x + 150, y + 2], [x + 150, y + 15], [x + 7, y + 6]], '#4f3020');
+          for (const [r, c] of [[9.5, '#1a1220'], [7, '#c98a64']] as const) s.dot(x, y, r, c); g.restore();
+        }
       });
     },
   },

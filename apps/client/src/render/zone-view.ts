@@ -1,6 +1,7 @@
 import { ZONES, type Zone, secs, spec } from '@bm/sim';
 import { type Assets, FX, blit } from './assets.ts';
 import type { Lighting } from './lighting.ts';
+import { isLawnZone, lawnZoneBody, lawnZoneGround } from './lawn-fx.ts';
 import { arcOf } from './dinamo.ts';
 import { look } from './looks.ts';
 import { BARE } from './ult-view.ts';
@@ -26,7 +27,7 @@ function ringOf(r: number, warn: string, t: number): HTMLCanvasElement {
 export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: Lighting): void {
   const sp = spec(ZONES, z.s), lk = look(z.s), c = lk.c, delay = secs(sp.delay), total = delay + secs(sp.duration);
   if (t <= 0 || sp.scene || sp.at === 'arena') return;
-  const warn = mine ? c[1]! : '#ff4a4a';
+  const warn = mine && !(z.o === 2 && isLawnZone(z.s)) ? c[1]! : '#ff4a4a'; if ((isLawnZone(z.s) || z.s === 'tesoura_poda') && lawnZoneGround(g, z, t, z.o !== 2, light)) return;
   if (z.s.endsWith('_lane')) { // investida: a faixa inteira por onde a máquina vai passar
     if (t >= delay) return;
     const k = t / delay; g.save(); g.translate(Math.round(z.x), Math.round(z.y)); g.rotate(z.a);
@@ -87,7 +88,7 @@ export function drawZoneGround(g: G, z: Zone, t: number, mine: boolean, light: L
 /** Partes altas de uma área, ordenadas com os personagens. */
 export function drawZoneBody(g: G, assets: Assets, z: Zone, t: number): void {
   const sp = spec(ZONES, z.s), delay = secs(sp.delay), on = t - delay;
-  const total = secs(sp.duration);
+  const total = secs(sp.duration); if (isLawnZone(z.s) && lawnZoneBody(g, assets, z, t)) return;
   switch (z.s) {
     case 'minute_rim': case 'minute_axis': case 'hour_crack': { // o ponteiro passa pelo chão, do eixo à ponta
       const back = z.s === 'minute_rim' ? 96 : 0, life = z.s === 'hour_crack' ? 9 : 5; if (on < 0 || on > life) break; const k = 1 - on / life, w = z.s === 'hour_crack' ? 13 : 7;

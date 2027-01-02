@@ -2,6 +2,7 @@ import { WORLD_SPECS } from './world.ts';
 import { FOES } from './story/foes.ts';
 import { CLOCK_SPECS } from './story/cronometro.ts';
 import { PARK_SPECS } from './story/brinquedos.ts';
+import { LAWN_SPECS } from './story/barao.ts';
 import { STORY_SPECS } from './story/relics.ts';
 import { asSummon } from './story/types.ts';
 import { MAGES } from './mages/index.ts';
@@ -17,6 +18,8 @@ export const SUMMONS = new Map<string, SummonSpec>();
 
 /** Efeitos de supremas: somados, respeitam o teto de dano por uso. */
 export const ULT_EFFECTS = new Set<string>();
+/** Tiros do ataque básico de cada mago, com as versões que as relíquias trocam. */
+export const BASICS = new Set<string>();
 
 function register(e: Effect, ult = false): void {
   if (ult && 'id' in e) ULT_EFFECTS.add(e.id);
@@ -33,8 +36,10 @@ WORLD_SPECS.forEach((e) => register(e));
 STORY_SPECS.forEach((e) => register(e));
 CLOCK_SPECS.forEach((e) => register(e));
 PARK_SPECS.forEach((e) => register(e));
+LAWN_SPECS.forEach((e) => register(e));
 for (const f of Object.values(FOES)) { register(asSummon(f)); f.attacks.forEach((a) => a.effects.forEach((e) => register(e))); }
 for (const mage of Object.values(MAGES)) mage.abilities.forEach((ab, slot) => ab.effects.forEach((e) => register(e, slot === 4)));
+for (const mage of Object.values(MAGES)) for (const e of mage.abilities[0].effects) if ('id' in e) for (const id of [e.id, `${e.id}_deep`]) if (PROJECTILES.has(id)) BASICS.add(id);
 for (const map of Object.values(MAPS)) for (const m of map.mechanics) if (m.type === 'meteors') register(m.zone);
 
 export function spec<T>(index: Map<string, T>, id: string): T {

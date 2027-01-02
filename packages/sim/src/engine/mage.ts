@@ -4,7 +4,8 @@ import { AIM_STEPS, clamp, q } from '../math.ts';
 import type { Input, Mage } from '../state.ts';
 import { gainCharge, spendCharge, ultReady } from './charge.ts';
 import { moveBody, terrainAt, touchesMage } from './collision.ts';
-import { type Ctx, mageDef, other, targetable } from './ctx.ts';
+import { DUEL } from '../content/story/barao.ts';
+import { type Ctx, dueling, mageDef, other, targetable } from './ctx.ts';
 import { hurtMage, knock } from './damage.ts';
 import { trySwap } from './futures.ts';
 import { HIST_EVERY, HIST_MAX, addZone, needsHistory, releaseAbility } from './spawn.ts';
@@ -26,7 +27,8 @@ export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
   const stunned = hasStatus(m, 'stun');
   for (let i = 0; i < m.cd.length; i++) if (m.cd[i]! > 0) m.cd[i]!--;
   if (m.pc > 0) m.pc--;
-  m.mana = q(Math.min(MAX_MANA, m.mana + (def.manaRegen * manaScale(c.s)) / TICK_RATE));
+  const only = dueling(c.s); // o último duelo usa a mana de 2017
+  m.mana = q(Math.min(only ? DUEL.mana : Math.max(MAX_MANA, m.mana), m.mana + (only ? DUEL.regen : def.manaRegen * manaScale(c.s)) / TICK_RATE));
   if (c.s.phase === 'fight' && !c.s.halt && c.s.ft % TICK_RATE === 0) gainCharge(c.s, m, ULT.second);
   if (m.an !== 'none' && c.s.tick - m.at >= ANIM_TICKS[m.an]) m.an = 'none';
   if (!stunned) {
@@ -43,7 +45,7 @@ export function stepMage(c: Ctx, idx: 0 | 1, input: Readonly<Input>): void {
 }
 
 function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void {
-  const abilities = mageDef(m).abilities;
+  const abilities = dueling(c.s) ? [DUEL.kit[idx as 0 | 1]] : mageDef(m).abilities;
   if (m.cast) {
     if (--m.cast.t <= 0) {
       const { slot } = m.cast;
@@ -56,7 +58,7 @@ function stepCasting(c: Ctx, idx: number, m: Mage, input: Readonly<Input>): void
   if (m.dash) return;
   // Suprema primeiro, básico por último: segurar o ataque não atrapalha as habilidades.
   for (let slot = SLOT_BTN.length - 1; slot >= 0; slot--) {
-    const ab = abilities[slot]!;
+    const ab = abilities[slot]; if (!ab) continue;
     if (!(input.b & SLOT_BTN[slot]!) || m.cd[slot]! > 0 || m.mana < ab.mana) continue;
     if (slot === ULT_SLOT && !ultReady(m)) continue;
     if (slot !== MOVE_SLOT && hasStatus(m, 'charm')) continue;
