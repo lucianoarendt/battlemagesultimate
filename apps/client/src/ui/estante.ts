@@ -1,7 +1,7 @@
 import { BOONS, type BoonDef, CARRY, MAGES } from '@bm/sim';
 import { sfx } from '../audio/sfx.ts';
 import { type Progress, buyBoon, toggleCarry } from '../story/progress.ts';
-import { BOOK_IDS, CASES } from '../story/santuario-plan.ts';
+import { BOOK_IDS, CASES, TALES_COLOR } from '../story/santuario-plan.ts';
 import { h } from './dom.ts';
 import { type Voice, voiceColor, voiceMark } from './voices.ts';
 
@@ -15,10 +15,12 @@ export const KEEPERS: Record<number, { title: string; line: string; who?: Voice 
   5: { title: 'Estante do Voltaire', line: 'Só confio em livros que terminam com uma pergunta, e por isso escrevi estes.', who: 'voltaire' },
   6: { title: 'Estante da Crona', line: 'Todos estes livros têm o marcador na penúltima página. Eu voltei para ler o final de cada um.', who: 'crona' },
   7: { title: 'Estante da Amora', line: 'Escrevi uma dedicatória em cada um destes livros, e você só vai achar se ler.', who: 'amora' },
+  8: { title: 'Estante do Tales', line: 'Achei estes livros por aí e dei uso a eles, mas, se algum for seu, pode levar de volta.', who: 'tales' },
 };
-/** O que a Amora escreveu na primeira página de cada livro dela. Só aparece em quem já foi lido. */
+/** O que a Amora e o Tales escreveram na primeira página de cada livro deles. Só aparece em quem já foi lido. */
 const DEDICATED: Readonly<Record<string, string>> = {
   vizinhanca: '“Para quem divide o guarda-chuva e finge que nem estava chovendo tanto.”', cafune: '“Para quem dorme de casaco, porque alguém tem que reparar.”', postal: '“Para a Dalva, que pediu um livro com selo.”',
+  poda: '“Para quem ficou com a tesoura: comece pelo lado do sol, e não invente.”', regras: '“A terceira é a única que importa, e quem escreveu fui eu.”', remo: '“Escrevi este na barca, e por isso a minha letra saiu feia pela primeira vez.”',
 };
 export const booksOf = (shelf: number): BoonDef[] => Object.values(BOONS).filter((b) => b.shelf === shelf);
 
@@ -61,5 +63,5 @@ export function shelfPanel(shelf: number, get: () => Progress, on: { changed(p: 
   const el = h('section', { class: 'screen shade estante', role: 'dialog', 'aria-label': keeper.title },
     h('button', { class: 'link back', 'data-back': '', 'data-testid': 'shelf-back', onclick: () => { sfx('ui'); on.close(); } }, '‹ Fechar'),
     h('header', {}, h('h1', {}, keeper.title), said), h('div', { class: 'tomos', 'data-grupo': '' }, ...cards), h('div', { class: 'pagina' }, desc, now, h('div', { class: 'atos' }, buy, take)), top);
-  el.style.setProperty('--c', mage ? MAGES[mage].color : '#6fb7ff'); return el;
+  el.style.setProperty('--c', mage === 'tales' ? TALES_COLOR : mage ? MAGES[mage].color : '#6fb7ff'); return el;
 }

@@ -56,7 +56,7 @@ export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
   const r = grimRig(dir, p, { tall: 4, waist: 7 }), { side, back, headX, headY, hx, hy, fx, fy } = r, drag = p.sway * 0.9 - (side ? p.lean * 0.6 : 0) + Math.sin(p.ph) * 0.4;
   const floor = Math.min(0, r.by + 4) * 0.8 - p.fall * 0.5, hem = floor - (back ? 0.6 : side ? 2.4 : 3.6) * (1 - p.fall * 0.8);
   const staff = (): void => { let tip = { x: 0, y: 0, ang: 0 }; part(dst, (l) => { tip = shaft(l, hx, hy, r.ang, (21 - p.up * 0.35 - Math.max(0, p.up - 9)) * r.len, Math.min(r.butt, Math.max(3, -hy)), WOOD); }); staffHead(dst, tip, p); };
-  const free = (): void => { if (p.bare !== 'uma') strongArm(dst, r, -1, ...(p.hand ?? [fx, fy] as const), COAT, PLATE, { claw: true, out: !!p.hand }); }, near = !!p.acting && !side;
+  const free = (): void => { if (p.bare !== 'uma') strongArm(dst, r, -1, ...(p.hand ?? [fx, fy] as const), COAT, PLATE, { claw: true, out: !!p.hand, ...(p.fingers && { fingers: p.fingers[1] }) }); }, near = !!p.acting && !side;
 
   if (p.anim === 'select' && p.f > 3) souls(dst, p);
   if (back) { if (!p.bare) staff(); } else part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: -3, bottom: floor - 1, w1: 16 }));
@@ -77,6 +77,7 @@ export function drawNecromante(dst: Img, dir: Dir, p: Pose): void {
   });
   if (!back) part(dst, (l) => { const x = r.lx * 0.4 + r.cx * 0.8, y = r.hipY + 0.5; l.disc(x, y - 0.4, 2.2, BONE[2]!); l.rect(x - 1, y + 1.2, 2, 1.4, BONE[1]!); l.set(x - 0.9, y - 0.2, INK); l.set(x + 0.9, y - 0.2, INK); }); // fivela de caveira
   if (back) part(dst, (l) => cape(l, r, p, CAPE, { ragged: 2, wind: 2, bottom: floor - 0.6, w1: 16 }));
+  p.lap?.(dst);
   if (!back && !side) free();
   if (near) actingArm(dst, r, p, COAT, PLATE);
   for (const s of side ? [1] : [-1, 1]) if (!side || back) pauldron(dst, r, s, PLATE, BONE);

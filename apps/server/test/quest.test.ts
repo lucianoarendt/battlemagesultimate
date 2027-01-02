@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServerMessage } from '@bm/protocol';
-import { Btn, DUNGEONS, type DungeonId, MAPS, type ObjState, StoryBtn, type StorySave, TILE, dungeonMap } from '@bm/sim';
+import { Btn, DUNGEONS, type DungeonId, LAWN, MAPS, type ObjState, StoryBtn, type StorySave, TILE, dungeonMap } from '@bm/sim';
 import { PATIENCE } from '../src/quest.ts';
 import { Room, newRoom } from '../src/room.ts';
 
@@ -93,4 +93,13 @@ describe('história em dupla', () => {
     const got = r.out[1]!.flatMap((m) => (m.t === 'q' && m.play?.length ? [m.play] : [])); expect(got).toEqual([turn.play]); expect(r.last(1, 'q')!.s.story!.turn!.play).toEqual([]); expect(r.last(1, 'q')!.s.story!.turn!.rec[0].p).toEqual([]);
   });
   it('trocar de mago vale para os dois lados', () => { const r = pair(); r.press(1, StoryBtn.Swap); r.play(3); expect(r.game().story!.lead).toBe(1); expect([r.last(0, 'q')!.seat, r.last(1, 'q')!.seat]).toEqual([0, 1]); });
+  it('no Gramado, a segunda pessoa vira o Barão pela rede, e quem volta cai direto no duelo', () => {
+    const d = DUNGEONS.gramado, duel: StorySave = { ...LAWN.corners[0]!, known: [0, 1, 2, 3, 4], relics: [], rooms: d.rooms.map((_, i) => (i < d.rooms.length - 1 ? 2 : 0)), lit: [], gone: [], frag: 0, uc: 0, duel: true };
+    const r = pair('gramado', duel), lawn = () => r.game().story!.lawn!; expect(lawn().duel!.ask).toBeGreaterThan(0); r.press(0, StoryBtn.Play); r.play(4); expect(lawn().duel!.ask).toBeGreaterThan(0); r.press(1, StoryBtn.Play); r.play(4); expect(lawn().duel).toMatchObject({ human: true, ask: 0 });
+    const x = r.game().mages[1].x; r.press(1, Btn.Left); r.play(8); expect(r.game().mages[1].x).toBeLessThan(x - 20); r.drop(1); r.play(4); expect(lawn().duel).toMatchObject({ human: false, ask: 0 });
+  });
+  it('no Gramado, a partida para nas cenas novas', () => {
+    const r = pair('gramado', null), st = r.game().story!; r.game().sums = []; st.wave = 9; r.ready(0, 1); const o = MAPS[dungeonMap('gramado')].objects.filter((q) => q.k === 'post').sort((a, b) => b.y - a.y)[0]!; for (let k = 0; k < 200 && st.rooms[0] !== 2; k++) { r.game().sums = []; r.play(1); if (st.lawn!.up) Object.assign(r.game().mages[1], { x: o.x, y: o.y }); }
+    expect(st.rooms[0]).toBe(2); expect(r.last(0, 'hold')).toMatchObject({ on: true, ask: true });
+  });
 });

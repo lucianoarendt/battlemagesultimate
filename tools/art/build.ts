@@ -13,10 +13,15 @@ import { guardSheet } from './park-guard.ts';
 import { FORGE_POSTERS, FORGE_PROPS, FORGE_SHOTS, FORGE_SPRITES, bakeForge } from './forge.ts';
 import { ICE_POSTERS, ICE_PROPS, ICE_SHOTS, ICE_SPRITES, bakeLake } from './frost.ts';
 import { BEAR_SPRITES } from './bear.ts';
+import { baronParts } from './baron.ts';
 import { FX } from './fx.ts';
 import { CLOCK_POSTERS, CLOCK_PROPS, CLOCK_SHOTS, CLOCK_SPRITES } from './clock.ts';
 import { bakeClock } from './clock-ground.ts';
 import { PARK_POSTERS, PARK_PROPS, PARK_SHOTS, PARK_SPRITES } from './park.ts';
+import { LAWN_PROPS, LAWN_SHOTS } from './lawn.ts';
+import { lawnFoes } from './lawn-foes.ts';
+import { garden } from './lawn-map.ts';
+import { bakeLawn } from './lawn-ground.ts';
 import { bakePark } from './park-ground.ts';
 import { TOWER_CAST } from './tower-scenes.ts';
 import { TOWER_POSTERS, TOWER_PROPS, TOWER_SHOTS, TOWER_SPRITES } from './tower.ts';
@@ -27,11 +32,15 @@ import { ICON, buildAppIcon, buildFavicon, buildIcons } from './icons.ts';
 import { MAGE_ART } from './mages/index.ts';
 import { AIM_OFFSETS, AIM_STEP, YAW } from './aim.ts';
 import { FOOT_X, FOOT_Y, FRAME, along, lastTip, layer } from './parts.ts';
-import { clockPage, posterPage } from './pages.ts';
+import { clockPage, lawnPage, posterPage } from './pages.ts';
+import { LAWN_CAST, trim } from './lawn-cast.ts';
+import { LAWN_CLOSE } from './lawn-close.ts';
+import { LAWN_SCENES } from './lawn-places.ts';
 import { AIMED_ANIMS, ANIMS, BIG_ANIMS, type Anim, DIRS, FPS, TURNED_ANIMS, pose } from './pose.ts';
 import { PROPS, type PropSprite } from './props.ts';
 import { bookcases, covers, hall } from './library.ts';
 import { Img } from './raster.ts';
+import { type Piece, groundPieces } from '../../apps/client/src/render/ground-pieces.ts';
 import { SCENES, STACKS, WINDOWS } from './scenes.ts';
 import { RELIC_IDS, RELIC_PROPS, SOUL_PROPS, relicSheet } from './souls.ts';
 import { FOE_SHOTS, TOMB_PROPS } from './tomb.ts';
@@ -98,17 +107,19 @@ function packPages(set: Record<string, PropSprite>, pageOf: (name: string) => st
   return Object.fromEntries(Object.keys(set).map((name) => [name, all[name]!]));
 }
 
-const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES, ...guardSheet(1) }, 'foes', 2048), ursao = pack(BEAR_SPRITES, 'ursao', 1400), posters = packPages({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, posterPage, 2048), relogio = packPages(CLOCK_CAST, clockPage, 2048), parque = pack(PARK_CAST, 'parque', 2048), tempestade = pack(TOWER_CAST, 'tempestade', 2048);
+const props = pack({ ...PROPS, ...TOMB_PROPS, ...WOOD_PROPS, ...SOUL_PROPS, ...BEAST_PROPS, ...RELIC_PROPS, ...FORGE_PROPS, ...ICE_PROPS, ...TOWER_PROPS, ...CLOCK_PROPS, ...PARK_PROPS }, 'props', 1152), fx = pack({ ...FX, ...FOE_SHOTS, ...WOOD_SHOTS, ...FORGE_SHOTS, ...ICE_SHOTS, ...TOWER_SHOTS, ...CLOCK_SHOTS, ...PARK_SHOTS, ...LAWN_SHOTS }, 'fx'), foes = pack({ ...FOE_SPRITES, ...COMPANY_SPRITES, ...FORGE_SPRITES, ...ICE_SPRITES, ...TOWER_SPRITES, ...CLOCK_SPRITES, ...PARK_SPRITES, ...guardSheet(1) }, 'foes', 2048), gramado_jogo = pack({ ...LAWN_PROPS, ...lawnFoes(1) }, 'gramado_jogo', 1400), ursao = pack(BEAR_SPRITES, 'ursao', 1400), barao_duelo = pack(baronParts(1), 'barao_duelo', 1400), barao = pack(baronParts(1.5), 'barao', 1400), barao_perto = pack(baronParts(3), 'barao_perto', 1400), posters = packPages({ ...POSTERS, ...COMPANY_POSTERS, ...WOOD_POSTERS, ...CLASP_POSTERS, ...FORGE_POSTERS, ...ICE_POSTERS, ...TOWER_POSTERS, ...CLOCK_POSTERS, ...PARK_POSTERS }, posterPage, 2048), relogio = packPages(CLOCK_CAST, clockPage, 2048), parque = pack(PARK_CAST, 'parque', 2048), tempestade = pack(TOWER_CAST, 'tempestade', 2048), gramado = packPages(Object.fromEntries(Object.entries({ ...LAWN_CAST, ...LAWN_CLOSE }).map(([id, p]) => [id, trim(p, (w, h) => new Img(w, h))])), lawnPage, 2048);
 const giants = Object.fromEntries(MAGE_IDS.map((id) => [id, pack(GIANTS[id], `ult_${id}`, id === 'roberson' ? 1900 : 1400)]));
 for (const kind of ['water', 'lava'] as const) liquidSheet(kind).save(`${OUT}/${kind}.png`);
+/** Um pedaço de um chão grande. */
+const cut = (from: Img, p: Piece): Img => { const out = new Img(p.w, p.h); for (let y = 0; y < p.h; y++) out.d.set(from.d.subarray(((p.y + y) * from.w + p.x) * 4, ((p.y + y) * from.w + p.x + p.w) * 4), y * p.w * 4); return out; };
 for (const id of MAP_IDS) { const { ground, tide } = bakeGround(id); ground.save(`${OUT}/ground_${id}.png`); tide?.save(`${OUT}/tide_${id}.png`); }
-for (const id of DUNGEON_IDS) if (id === 'ruinas' || id === 'torre') { const map = dungeonMap(id), { ground, ice } = (id === 'torre' ? bakeTower : bakeLake)(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'relogio' || id === 'parque') { const map = dungeonMap(id); (id === 'parque' ? bakePark : bakeClock)(map).save(`${OUT}/ground_${map}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
-for (const [name, draw] of Object.entries({ ...SCENES, ...CLOCK_SCENES, ...PARK_SCENES })) draw().save(`${OUT}/cena_${name}.png`);
+for (const id of DUNGEON_IDS) if (id === 'ruinas' || id === 'torre') { const map = dungeonMap(id), { ground, ice } = (id === 'torre' ? bakeTower : bakeLake)(map); ground.save(`${OUT}/ground_${map}.png`); ice.save(`${OUT}/ice_${map}.png`); } else if (id === 'relogio' || id === 'parque' || id === 'gramado') { const map = dungeonMap(id); const whole = (id === 'gramado' ? bakeLawn : id === 'parque' ? bakePark : bakeClock)(map), pieces = groundPieces(map); if (!pieces) whole.save(`${OUT}/ground_${map}.png`); else for (const p of pieces) cut(whole, p).save(`${OUT}/${p.name}.png`); } else if (id === 'vulcao') { const map = dungeonMap(id), { ground, tide } = bakeForge(map); ground.save(`${OUT}/ground_${map}.png`); tide.save(`${OUT}/tide_${map}.png`); } else (id === 'floresta' ? bakeForest : bakeDungeon)(dungeonMap(id)).save(`${OUT}/ground_${dungeonMap(id)}.png`);
+for (const [name, draw] of Object.entries({ ...SCENES, ...CLOCK_SCENES, ...PARK_SCENES, ...LAWN_SCENES, jardim: garden })) draw().save(`${OUT}/cena_${name}.png`);
 
 hall().save(`${OUT}/santuario.png`); bookcases().save(`${OUT}/estantes.png`); covers().save(`${OUT}/livros.png`);
 relicSheet().save(`${OUT}/relics.png`);
 buildFont(`${OUT}/battlemages.ttf`); buildDisplayFont(`${OUT}/runa.otf`); buildIcons(`${OUT}/icons.png`); buildFavicon('apps/client/public/favicon.png'); for (const s of [192, 512]) buildAppIcon(`apps/client/public/icone-${s}.png`, s);
 
 const table = (list: readonly Anim[]): Record<string, { at: number; n: number; fps: number }> => { let o = 0; return Object.fromEntries(list.map((a) => { const at = o; o += ANIMS[a]; return [a, { at, n: ANIMS[a], fps: FPS[a] }]; })); };
-writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, ursao, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
+writeFileSync('apps/client/src/render/atlas.json', `${JSON.stringify({ frame: FRAME, footX: FOOT_X, footY: FOOT_Y, cols: COLS, icon: ICON, perAim, perDir, turnedAt, victoryAt, anims: { ...table(AIMED_ANIMS), ...table(TURNED_ANIMS), ...table(['victory']) }, aimed: AIMED_ANIMS, tips, big: { scale: BIG, cols: BIG_COLS, anims: table(BIG_ANIMS) }, props, fx, giants, foes, posters, relogio, parque, tempestade, gramado, ursao, gramado_jogo, barao_duelo, barao, barao_perto, windows: WINDOWS, stacks: STACKS, relics: RELIC_IDS }, null, 1)}\n`);
 console.log('arte pronta');

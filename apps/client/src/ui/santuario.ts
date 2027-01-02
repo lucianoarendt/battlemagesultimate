@@ -7,8 +7,8 @@ import { type Facing, facing } from '../render/facing.ts';
 import { Lighting } from '../render/lighting.ts';
 import { drawMage, loopFrame } from '../render/mage-view.ts';
 import { calm } from '../settings.ts';
-import { type Progress, buyBoon, shelfOpen } from '../story/progress.ts';
-import { BOOK, BOOK_IDS, CASE, CASES, type Case, DESK_X, DOOR_X, HALL, TORCHES } from '../story/santuario-plan.ts';
+import { type Progress, buyBoon, shelfOpen, shelfThere } from '../story/progress.ts';
+import { BOOK, BOOK_IDS, CASE, CASES, type Case, DESK_X, DOOR_X, HALL, TALES_COLOR, TORCHES } from '../story/santuario-plan.ts';
 import { ease, rnd, span } from './cine.ts';
 import { h } from './dom.ts';
 import { KEEPERS, booksOf, satchel } from './estante.ts';
@@ -27,6 +27,7 @@ const SPEED = 168, NEAR = 56, REACH_Y = 304, STEP = 0.3, OPENING = 1.5, CELL_W =
 type G = CanvasRenderingContext2D;
 type Spot = { k: 'porta'; x: number } | { k: 'estante'; x: number; shelf: number };
 const SPOTS: readonly Spot[] = [{ k: 'porta', x: DOOR_X }, { k: 'estante', x: DESK_X, shelf: 0 }, ...CASES.map((c) => ({ k: 'estante' as const, x: c.x, shelf: c.shelf }))];
+const hue = (c: Case): string => (c.mage === 'tales' ? TALES_COLOR : MAGES[c.mage].color);
 const seenKey = (shelf: number): string => `estante:${shelf}`;
 interface Bit { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; c: string }
 
@@ -80,10 +81,12 @@ export class Santuario implements Ticking {
   private point(e: PointerEvent): void {
     if (this.reading || this.leaving) return;
     const box = this.canvas.getBoundingClientRect(), x = ((e.clientX - box.left) / box.width) * this.cam.w + this.cam.x, y = ((e.clientY - box.top) / box.height) * this.cam.h + this.cam.y;
-    const spot = y < HALL.wall + 26 ? SPOTS.find((s) => Math.abs(s.x - x) < 62) ?? null : null;
+    const spot = y < HALL.wall + 26 ? this.spots().find((s) => Math.abs(s.x - x) < 62) ?? null : null;
     this.goal = spot ? { x: spot.x, y: 250, spot } : { x: clamp(x, HALL.left, HALL.right), y: clamp(y, HALL.top, HALL.bottom), spot: null };
   }
-  private near(): Spot | null { const { x, y } = this.me; if (y > REACH_Y) return null; const s = SPOTS.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); return Math.abs(s.x - x) < NEAR ? s : null; }
+  /** O que dá para abrir: a estante do Tales só existe depois do final. */
+  private spots(): readonly Spot[] { const p = this.host.get(); return SPOTS.filter((s) => s.k === 'porta' || shelfThere(p, s.shelf)); }
+  private near(): Spot | null { const { x, y } = this.me; if (y > REACH_Y) return null; const s = this.spots().reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); return Math.abs(s.x - x) < NEAR ? s : null; }
 
   tick(dt: number): void {
     this.t += dt; this.jolt = Math.max(0, this.jolt - dt * 2); this.refused = Math.max(0, this.refused - dt);
@@ -116,7 +119,7 @@ export class Santuario implements Ticking {
     }
     for (const [shelf, was] of this.opening) {
       const t = was + dt; this.opening.set(shelf, t);
-      if (was < 0.45 && t >= 0.45) { const c = CASES[shelf - 1]!; sfx('boom'); sfx('memory'); this.jolt = calm() ? 0 : 1; for (let i = 0; i < 46; i++) { const a = rnd(i + shelf * 50) * Math.PI * 2, v = 40 + rnd(i * 3) * 130; this.bits.push({ x: c.x, y: FOOT - 80, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 150, t: 0, life: 0.7 + rnd(i * 7) * 0.8, c: i % 3 ? MAGES[c.mage].color : '#fff4cf' }); } }
+      if (was < 0.45 && t >= 0.45) { const c = CASES[shelf - 1]!; sfx('boom'); sfx('memory'); this.jolt = calm() ? 0 : 1; for (let i = 0; i < 46; i++) { const a = rnd(i + shelf * 50) * Math.PI * 2, v = 40 + rnd(i * 3) * 130; this.bits.push({ x: c.x, y: FOOT - 80, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 150, t: 0, life: 0.7 + rnd(i * 7) * 0.8, c: i % 3 ? hue(c) : '#fff4cf' }); } }
       if (t > OPENING) this.opening.delete(shelf);
     }
   }
@@ -148,7 +151,7 @@ export class Santuario implements Ticking {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#040309'; g.fillRect(0, 0, cam.w, cam.h);
     g.save(); g.translate(-cam.ox, -cam.oy); g.drawImage(room, 0, 0);
     const p = this.host.get(); this.door(g);
-    for (const c of CASES) if (cam.sees(c.x, FOOT - 80, 90)) this.shelf(g, sheet, c, p);
+    for (const c of CASES) if (shelfThere(p, c.shelf) && cam.sees(c.x, FOOT - 80, 90)) this.shelf(g, sheet, c, p);
     TORCHES.forEach((x, i) => { this.torch(g, x, i); });
     this.actors(g, p); this.motes(g);
     g.restore();
@@ -162,7 +165,7 @@ export class Santuario implements Ticking {
     this.light.add(DOOR_X, 200, 130, '#9cc4ff', k);
   }
   private shelf(g: G, sheet: HTMLImageElement, c: Case, p: Progress): void {
-    const i = c.shelf - 1, open = shelfOpen(p, c.shelf), fresh = open && !p.seen.includes(seenKey(c.shelf)), t = this.opening.get(c.shelf), x = c.x - CELL_W / 2, y = FOOT - (CASE.h + 18), color = MAGES[c.mage].color;
+    const i = c.shelf - 1, open = shelfOpen(p, c.shelf), fresh = open && !p.seen.includes(seenKey(c.shelf)), t = this.opening.get(c.shelf), x = c.x - CELL_W / 2, y = FOOT - (CASE.h + 18), color = hue(c);
     const lit = open && !fresh ? (t === undefined ? 1 : ease(span(t, 0.4, 1))) : 0;
     if (lit < 1) g.drawImage(sheet, i * CELL_W, CELL_H, CELL_W, CELL_H, x, y, CELL_W, CELL_H);
     if (lit > 0) { g.globalAlpha = lit; g.drawImage(sheet, i * CELL_W, 0, CELL_W, CELL_H, x, y, CELL_W, CELL_H); g.globalAlpha = 1; this.light.add(c.x, FOOT - 84, 104, color, 0.5 * lit); this.life(g, c); }
@@ -187,6 +190,7 @@ export class Santuario implements Ticking {
     if (c.mage === 'necromante') for (let i = 0; i < 6; i++) { const k = (t * 0.22 + rnd(i)) % 1; dot(c.x + (rnd(i * 5) - 0.5) * 100 + Math.sin(t * 2 + i) * 5, y0 - 10 - k * 170, 2, i % 2 ? '#ff5a6e' : '#a78bff', Math.sin(k * Math.PI) * 0.8); }
     if (c.mage === 'roberson') for (let i = 0; i < 5; i++) { const k = (t * 0.16 + rnd(i * 3)) % 1; dot(c.x + (rnd(i * 7) - 0.5) * 104 + Math.sin(t * 1.6 + i * 2) * 9, y0 - 158 + k * 165, 2, i % 2 ? '#a4d878' : '#f2a8d0', Math.min(1, (1 - k) * 4)); }
     if (c.mage === 'ignara') { for (let i = 0; i < 12; i++) { const k = (t * 0.6 + rnd(i * 9)) % 1; dot(c.x + (rnd(i * 4) - 0.5) * 34 + Math.sin(t * 3 + i) * 6 * k, y0 - 164 - k * 42, 2, k < 0.4 ? '#ffe08c' : '#ff8a2a', 1 - k); } this.light.add(c.x, y0 - 172, 74 + Math.sin(t * 9) * 4, '#ff9a3d', 0.9); }
+    if (c.mage === 'tales') for (let i = 0; i < 5; i++) { const k = (t * 0.18 + rnd(i * 13)) % 1; dot(c.x + (rnd(i * 8) - 0.5) * 100 + Math.sin(t * 2 + i * 3) * 6, y0 - 140 + k * 146, 2, i % 2 ? '#7fae5a' : '#b8d890', Math.min(1, (1 - k) * 4)); } // o que a tesoura deixou cair
     if (c.mage === 'nivea') for (let i = 0; i < 10; i++) { const k = (t * 0.14 + rnd(i * 11)) % 1; dot(c.x + (rnd(i * 6) - 0.5) * 116 + Math.sin(t + i) * 6, y0 - 150 + k * 156, i % 3 ? 1 : 2, '#ffffff', Math.min(1, (1 - k) * 3)); }
     if (c.mage === 'voltaire' && (t * 1.3) % 1 < 0.34) { const beat = Math.floor(t * 1.3), frame = Math.floor(t * 22); g.globalAlpha = 1; for (const [w, col] of [[3, '#6a7dff'], [1, '#ffffff']] as const) { g.fillStyle = col; for (let x = -34; x <= 34; x += 2) { const e = 1 - Math.abs(x) / 36; const y = y0 - 172 - 10 * e + (rnd(frame * 31 + x) - 0.5) * 12 * e; g.fillRect(Math.round(c.x + x), Math.round(y), 2, w); } } this.light.add(c.x, y0 - 176, 90, beat % 2 ? '#b9c4ff' : '#ffe27a', 1); }
     g.globalAlpha = 1;
@@ -201,9 +205,10 @@ export class Santuario implements Ticking {
     const shadow = (x: number, y: number, r = 15): void => { g.globalAlpha = 0.42; g.fillStyle = '#04030a'; g.beginPath(); g.ellipse(x, y, r, 5, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
     for (const c of CASES) {
       if (!shelfOpen(p, c.shelf) || !p.seen.includes(seenKey(c.shelf)) || (this.opening.get(c.shelf) ?? 1) < 0.5 || !this.cam.sees(c.x, 240, 90)) continue;
-      const x = c.x + 47, y = HALL.wall + 26, dx = me.x - x, dy = me.y - y, close = Math.hypot(dx, dy) < 130;
+      if (c.mage === 'tales') continue; // em terra ele não fica: está na barca, remando
+      const { mage } = c, x = c.x + 47, y = HALL.wall + 26, dx = me.x - x, dy = me.y - y, close = Math.hypot(dx, dy) < 130;
       if (c.shelf === 1) list.push({ y, draw: () => { shadow(x, y, 11); const bow = Math.hypot(dx, dy) < 84 ? 3 : close ? 1 : 0; blit(g, assets.props, PROPS['alma_dama']!, bow * 4 + (calm() ? 0 : Math.floor(t * 5) % 4), x, y); this.light.add(x, y - 24, 56, '#6fb7ff', 0.7); } });
-      else { const f = facing(close ? (((Math.atan2(dy, dx) / (Math.PI * 2)) * 1024) + 1024) % 1024 : 256); list.push({ y, draw: () => { shadow(x, y); drawMage(g, assets, c.mage, { anim: 'idle', frame: calm() ? 0 : loopFrame('idle', t + c.shelf * 0.4), ...f }, x, y); } }); }
+      else { const f = facing(close ? (((Math.atan2(dy, dx) / (Math.PI * 2)) * 1024) + 1024) % 1024 : 256); list.push({ y, draw: () => { shadow(x, y); drawMage(g, assets, mage, { anim: 'idle', frame: calm() ? 0 : loopFrame('idle', t + c.shelf * 0.4), ...f }, x, y); } }); }
     }
     const fade = Math.min(span(this.t, 0.1, 0.5), this.leaving ? 1 - span(this.leaving, 0.1, 0.45) : 1);
     list.push({ y: me.y, draw: () => { g.globalAlpha = fade; if (fade === 1) shadow(me.x, me.y); this.books(g, p, false); drawMage(g, assets, 'necromante', { anim: me.moving ? 'walk' : 'idle', frame: calm() && !me.moving ? 0 : loopFrame(me.moving ? 'walk' : 'idle', t), ...this.look }, me.x, me.y, fade); this.books(g, p, true); g.globalAlpha = 1; } });

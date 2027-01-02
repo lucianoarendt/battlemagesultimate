@@ -1,5 +1,5 @@
 import type { MapChoice } from '@bm/protocol';
-import { type BotLevel, CHAPTERS, COUNTDOWN, type DungeonId, FOES, MAGES, MAGE_IDS, MAPS, MAP_IDS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
+import { type BotLevel, CHAPTERS, COUNTDOWN, type DungeonId, FOES, MAGES, MAGE_IDS, MAPS, DRAWN_MAPS, type MageId, type MapId, type SimEvent, botInput, canSwap, createBot, ultReady } from '@bm/sim';
 import { playMusic } from './audio/music.ts';
 import { enterSound, sfx } from './audio/sfx.ts';
 import { applyVolume, audioBlocked, restAudio } from './audio/synth.ts';
@@ -16,7 +16,7 @@ import { type LobbyView, RoomClient, createRoom, quickMatch } from './net/room-c
 import { type Assets, mageSheets } from './render/assets.ts';
 import { Scene } from './render/scene.ts';
 import { ultsOn } from './render/ult-view.ts';
-import { myMages, packed, progress } from './story/progress.ts';
+import { myMages, myMaps, packed, progress } from './story/progress.ts';
 import { StoryMode } from './story/story-mode.ts';
 import { page } from './moldura.ts';
 import { Meter } from './meter.ts';
@@ -109,7 +109,7 @@ export class App {
     this.story = new StoryMode({
       assets, solo: this.controls.solo, show: (el, moving) => { this.screen(el); this.moving = moving ?? null; }, over: (el) => this.overlayStory(el), arena: (s, hud) => this.enterStory(s, hud),
       crew: (on) => this.crew(on), swapLabel: () => this.swapLabel(), control: (on) => { this.controls.enabled = on; }, labels: (seat = 0) => this.labelsFor(seat), basics: () => this.basics(),
-      roam: (act) => { this.roaming = true; this.raw = (_, a) => act(a); (document.activeElement as HTMLElement | null)?.blur(); }, stroll: () => this.controls.stroll(), okLabel: () => this.okLabel(), online: (d) => void this.create(d), leave: () => this.leaveArena(), menu: () => this.menu(), pause: () => this.togglePause(),
+      roam: (act) => { this.roaming = true; this.raw = (_, a) => act(a); (document.activeElement as HTMLElement | null)?.blur(); }, stroll: () => this.controls.stroll(), okLabel: () => this.okLabel(), online: (d) => void this.create(d), leave: () => this.leaveArena(), rematch: () => this.rematch(), menu: () => this.menu(), pause: () => this.togglePause(),
     });
     this.controls.toWorld = (x, y) => this.scene.toWorld(x, y);
     this.scene.onEvent = (e) => this.heard(e);
@@ -119,7 +119,7 @@ export class App {
     const { pads } = this.controls;
     pads.onUi = (i, act) => this.padAct(i, act);
     pads.claim = (i) => this.claim(i);
-    pads.onPress = (i) => { if (pads.pad(i)?.ready) this.controls.use(i); this.onGesture(); this.versus?.skip(); };
+    pads.onPress = (i) => { if (pads.pad(i)?.ready && i !== this.controls.guest) this.controls.use(i); this.onGesture(); this.versus?.skip(); };
     pads.onStranger = (i) => this.stranger(i);
     pads.onLost = (i) => { this.declined.delete(i); this.padLost(i); };
     this.controls.onUsing = () => this.relabel();
@@ -326,7 +326,7 @@ export class App {
   private showcase = false;
   private demo(): void {
     this.showcase = true; this.veil.set(0); this.screen();
-    const bots = [createBot(seed(), 'dificil'), createBot(seed(), 'dificil')] as const, map = pick(MAP_IDS), a = pick(MAGE_IDS);
+    const bots = [createBot(seed(), 'dificil'), createBot(seed(), 'dificil')] as const, map = pick(DRAWN_MAPS), a = pick(MAGE_IDS);
     let s: LocalSession | null = null;
     const src = (i: 0 | 1): InputSource => () => botInput(bots[i], s!.state, i);
     const mages: [MageId, MageId] = [a, pick(MAGE_IDS.filter((m) => m !== a))]; this.assets.keep(mageSheets(mages));
@@ -364,7 +364,7 @@ export class App {
   }
   /** Cada um com o seu cursor na fileira de magos, ao mesmo tempo. */
   private chooseDuo(): void {
-    const { seats, pads } = this.controls, names: [string, string] = ['Jogador 1', 'Jogador 2'], maps = [...MAP_IDS, 'sorteio'] as MapChoice[];
+    const { seats, pads } = this.controls, names: [string, string] = ['Jogador 1', 'Jogador 2'], maps = [...myMaps(), 'sorteio'] as MapChoice[];
     if (!seats.full) { this.joinDuo(); return; }
     this.offline = 'duo'; this.leaveArena();
     const lock = this.lock(() => true); for (const i of [0, 1] as const) if (lock(i, this.picks.mages[i])) this.picks.mages[i] = 'necromante';
@@ -413,13 +413,19 @@ export class App {
 
   private fightLocal(names: [string, string]): void {
     const need = mageSheets(this.picks.mages); this.assets.keep(need); // as outras folhas, da história e de quem foi só espiado, saem da memória
-    const duo = this.offline === 'duo', bot = createBot(seed(), this.picks.level), map: MapId = this.picks.map === 'sorteio' ? pick(MAP_IDS) : this.picks.map;
+    const duo = this.offline === 'duo', bot = createBot(seed(), this.picks.level), map: MapId = this.picks.map === 'sorteio' ? pick(DRAWN_MAPS) : this.picks.map;
     let s: LocalSession | null = null;
     const foe: InputSource = duo ? this.controls.seat(1) : () => botInput(bot, s!.state, 1);
     s = new LocalSession({ map, mages: [...this.picks.mages], seed: seed(), names, viewer: duo ? null : 0, sources: [duo ? this.controls.seat(0) : this.controls.solo, foe] });
     // A contagem só anda com os dois magos e as supremas prontos: ninguém entra em campo invisível, e nada baixa no meio da luta.
     s.held = !this.assets.has(need); this.enterArena(s, map, s.state.mages.map((m) => m.kind) as [MageId, MageId]);
     if (s.held) void this.assets.ready(need).then(() => { s.held = false; this.scene.heat(); });
+  }
+
+  /** O botão do fim da história: o gramado, e os dois magos do primeiro jogo. Sem um segundo aparelho, o outro lado é o Tales. */
+  private rematch(): void {
+    this.room?.leave(); this.room = null; this.leaveArena(); this.picks = { mages: ['necromante', 'necromante'], map: 'gramado', level: 'normal' };
+    if (hasTouch() && !this.controls.pads.list.some((p) => p.ready)) { this.offline = 'treino'; this.fightLocal([settings.name.trim() || 'Você', 'Tales']); } else this.startDuo();
   }
 
   // ---- sala online

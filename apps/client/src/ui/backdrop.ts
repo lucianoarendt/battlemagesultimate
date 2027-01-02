@@ -14,7 +14,7 @@ const SCENES: readonly { layers: readonly (readonly [string, number])[]; motes: 
   { layers: [['cena_torre_ceu', 0.2], ['cena_torre', 0.9]], motes: 'faisca' },
   { layers: [['cena_torre_ceu', 0.2], ['cena_torre_rua_noite', 1]], motes: 'poeira' },
   { layers: [['cena_aurora_ceu', 0.2], ['cena_aurora_longe', 0.8]], motes: 'folha' },
-  { layers: [['cena_tocos_ceu', 0.3]], motes: 'poeira' },
+  { layers: [['cena_tocos_ceu', 0.2], ['cena_jardim', 0.9]], motes: 'folha' },
 ];
 /** As folhas de todos os cenários do mapa. São pequenas: ficam, para a volta ao mapa não piscar. */
 export const BACKDROPS: readonly string[] = [...new Set(SCENES.flatMap((s) => s.layers.map(([name]) => name)))];

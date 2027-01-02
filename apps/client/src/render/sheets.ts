@@ -19,6 +19,8 @@ export class Sheets<T> {
     this.epoch++; const wanted = new Set(names);
     for (const n of this.got.keys()) if (!wanted.has(n)) this.got.delete(n);
   }
+  /** Solta estas no meio de um capítulo: quem espera outras continua esperando. */
+  drop(names: Iterable<string>): void { for (const n of names) this.got.delete(n); }
   /** Espera todas chegarem. Falso se um `keep` passou no meio: a pessoa já foi para outro lugar. */
   async ready(names: readonly string[]): Promise<boolean> {
     const { epoch } = this;

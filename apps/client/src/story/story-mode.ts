@@ -15,9 +15,11 @@ import { shelfPanel } from '../ui/estante.ts';
 import { type Ticking, waiting } from '../ui/menus.ts';
 import { HALL_SHEETS, Santuario } from '../ui/santuario.ts';
 import { ELAS, StoryHud } from '../ui/story-hud.ts';
-import { chapterEnd, fallen, letterPanel } from '../ui/story-screens.ts';
+import { askPanel, chapterEnd, fallen, lastScreen, letterPanel, whatNext } from '../ui/story-screens.ts';
 import { PLAN, packed, progress, saveProgress } from './progress.ts';
-import { MOMENTS, type Moment, type Said, TALES, type Tale, openingSheets, sheetsFor } from './tales.ts';
+import { ONCE_MORE } from './gramado-falas.ts';
+import { ANSWER, type Desk, LawnScript, paired } from './gramado-modo.ts';
+import { INSTEAD, MOMENTS, type Moment, type Said, TALES, type Tale, idleSheets, openingSheets, sheetsFor } from './tales.ts';
 
 /** O que a história pede a quem costura as telas. */
 export interface Host {
@@ -34,6 +36,7 @@ export interface Host {
   /** Para onde ela empurra. */ stroll(): [number, number];
   /** O botão de confirmar no aparelho em uso. */ okLabel(): string | Node;
   /** Abre uma sala para jogar este capítulo com um amigo. */ online(dungeon: DungeonId): void;
+  /** Uma luta no gramado: duas pessoas neste aparelho ou, só com o toque, contra o Tales. */ rematch(): void;
   leave(): void; menu(): void; pause(): void;
 }
 /** A sala de quem joga em dupla pela rede. */
@@ -65,6 +68,8 @@ export class StoryMode {
   /** O aviso de quase cair já foi dado nesta tentativa. */ private warned = false;
   /** Já se disse, nesta tentativa, o que fazer quando o Ursão se curva. */ private bent = false;
   /** O passo da casa das engrenagens que a dica mostra agora. */ private step = '';
+  /** O que só existe no Gramado. */ private lawn: LawnScript | null = null;
+  /** A pergunta à segunda pessoa, antes do último duelo. */ private ask: { el: HTMLElement; tick(left: number): void; mine: boolean } | null = null;
   private hintFor = 0; private ticket = 0;
   constructor(host: Host) { this.host = host; }
 
@@ -73,7 +78,7 @@ export class StoryMode {
   get watching(): boolean { return !!this.cine; }
   press(): void { this.cine?.press(); }
   /** Sai de tudo. Chamado sempre que outra parte do jogo assume a tela. */
-  stop(): void { this.ticket++; this.pair = null; this.run = 0; this.mate = null; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.hall = null; this.queue = []; }
+  stop(): void { this.ticket++; this.pair = null; this.run = 0; this.mate = null; const c = this.cine; this.cine = null; c?.drop(); this.session = null; this.hud = null; this.panel = null; this.hall = null; this.queue = []; this.ask = null; }
   /** A pessoa trocou de aparelho. */
   relabel(): void { this.hall?.relabel(); }
 
@@ -93,9 +98,9 @@ export class StoryMode {
     this.stop(); this.pair = pair; this.mate = mate; this.dungeon = dungeon; this.run = s.run;
     if (!again && !await this.fetch()) return;
     const { ticket } = this; while (!s.authoritative) { await new Promise((r) => setTimeout(r, 30)); if (ticket !== this.ticket) return; }
-    if (!again) void this.host.assets.ready(this.tale.later);
+    if (!again && !this.tale.parts) void this.host.assets.ready(this.tale.later);
     const { tick, story } = s.state, start = s.fresh && tick === 0;
-    Object.assign(this, again ? was : { earned: 0, falls: 0, spent: 0 }); if (!back) this.banked = story!.frag;
+    if (!again) this.lawn = null; Object.assign(this, again ? was : { earned: 0, falls: 0, spent: 0 }); if (!back) this.banked = story!.frag;
     if (start && pair.owner) this.forget();
     this.begin(s);
     if (start && !again) this.play('abertura', () => this.play('portao', () => this.hold(false))); else this.hold(false);
@@ -106,7 +111,7 @@ export class StoryMode {
   private tell(dt: number): void {
     const s = this.session; if (!(s instanceof OnlineStorySession) || !this.hud || s.offline) { this.told = null; return; }
     const st = s.state.story!, waits = s.paused && !s.away && !st.over; this.waited = waits ? this.waited + dt : 0; this.hud.watching = s.watching;
-    const now = this.waited > 0.7 ? `Esperando ${this.mate ?? 'a sala'}…` : !s.watching || this.busy || st.over ? null : 'Só um mago luta nesta parte. Você volta logo.';
+    const now = this.ask && !this.ask.mine ? null : this.waited > 0.7 ? `Esperando ${this.mate ?? 'a sala'}…` : !s.watching || this.busy || st.over ? null : paired(s.state) ? 'O duelo é dos dois. Você assiste daqui.' : 'Só um mago luta nesta parte. Você volta logo.';
     if (now !== this.told) { this.told = now; this.hud.notice(now); }
   }
   /** Na primeira vez em que alguém pega a Vela nesta tentativa, conta o que ela faz. */
@@ -139,29 +144,29 @@ export class StoryMode {
   /** Todas as cenas do capítulo em sequência, para quem já o terminou. */
   private async reel(): Promise<void> {
     if (!await this.fetch()) return;
-    if (!await this.host.assets.ready(this.tale.later)) return;
+    if (!this.tale.need && !await this.host.assets.ready(this.tale.later)) return;
     this.host.show(h('section', { class: 'screen' })); playMusic(MAPS[dungeonMap(this.dungeon)].music);
     const next = (left: readonly Moment[]): void => { const [id, ...rest] = left; if (id) this.play(id, () => next(rest)); else { playMusic(0); this.map(); } };
     next(MOMENTS);
   }
   private async enter(fresh: boolean): Promise<void> {
-    if (!await this.fetch()) return;
-    void this.host.assets.ready(this.tale.later);
-    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run;
-    this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
+    const run = fresh || progress.run?.dungeon !== this.dungeon ? null : progress.run; if (!await this.fetch(run?.save)) return;
+    if (!this.tale.parts) void this.host.assets.ready(this.tale.later);
+    this.lawn = null; this.falls = 0; this.spent = 0; this.earned = 0; this.banked = run?.save.frag ?? 0;
     if (run) { this.start(run.save); return; }
     this.forget();
     playMusic(MAPS[dungeonMap(this.dungeon)].music);
     this.host.show(h('section', { class: 'screen' })); this.play('abertura', () => this.play('portao', () => { this.start(); }));
   }
   /** Capítulo do começo: a fogueira se apaga, e as cenas voltam a tocar. */
-  private forget(): void { const old = new Set(MOMENTS.map((id) => this.known(id))); saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) }); }
+  private forget(): void { const old = new Set([...MOMENTS, ...INSTEAD].map((id) => this.known(id))); saveProgress({ run: null, seen: progress.seen.filter((k) => !old.has(k)) }); }
   /** Traz as imagens da dungeon. Falso quando a pessoa já foi para outro lugar. */
-  private async fetch(): Promise<boolean> {
+  private async fetch(save?: StorySave): Promise<boolean> {
     const { assets } = this.host, ticket = ++this.ticket, { tale } = this;
     this.host.show(waiting(tale.entering, () => this.part(() => this.map())));
     assets.keep([...sheetsFor(this.dungeon), ...BACKDROPS]); // as do capítulo anterior saem da memória
-    return await assets.ready(openingSheets(this.dungeon)) && ticket === this.ticket;
+    const need = tale.parts?.(save?.rooms ?? [], save?.duel ? 'duelo' : 'salas'), idle = need ? idleSheets(this.dungeon, save ? need : [...need, ...tale.first]) : []; assets.drop(idle); this.settled = '';
+    return await assets.ready(openingSheets(this.dungeon).filter((n) => !idle.includes(n))) && ticket === this.ticket;
   }
 
   private start(save?: StorySave): void {
@@ -171,21 +176,31 @@ export class StoryMode {
   }
   /** Põe a tentativa na tela. */
   private begin(s: StoryPlay): void {
-    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = ''; this.told = null; this.waited = 0; this.guided = false;
+    this.queue = []; this.panel = null; this.warned = false; this.bent = false; this.step = ''; this.told = null; this.waited = 0; this.guided = false; this.ask = null;
     const hud = new StoryHud(this.host.assets, s.state, s.names[0], this.tale, () => this.host.pause());
     if (this.pair) hud.mate = this.mate ?? 'Seu amigo';
+    if (this.dungeon === 'gramado') (this.lawn ??= new LawnScript(this.desk())).fresh();
     this.session = s; this.hud = hud; this.host.arena(s, hud); this.host.crew(true); playMusic(MAPS[s.state.map].music);
   }
 
   tick(dt: number): void {
     this.cine?.tick(dt); this.tell(dt); this.guide();
-    const s = this.session; if (s instanceof OnlineStorySession && s.asked) s.hold(this.busy || s.away);
+    const s = this.session; if (s instanceof OnlineStorySession && s.asked) s.hold((this.busy && !this.ask) || s.away);
+    this.question();
     if (this.busy || this.session?.paused) return;
     for (const q of this.queue) q.t -= dt;
     const due = this.queue.filter((q) => q.t <= 0); this.queue = this.queue.filter((q) => q.t > 0);
     for (const q of due) q.run();
-    this.warn(); this.gears();
+    this.warn(); this.gears(); this.tidy(); if (this.session) this.lawn?.tick();
     if (this.hintFor > 0 && (this.hintFor -= dt) <= 0) this.hud?.hint();
+  }
+  /** Em que parte do capítulo a memória está arrumada. */
+  private settled = '';
+  /** Mudou de parte: solta as folhas que ela não usa e traz as que usa. */
+  private tidy(): void {
+    const st = this.session?.state.story, { parts } = this.tale; if (!st || !parts) return;
+    const key = `${st.rooms.join('')}${st.lawn?.stage}`; if (key === this.settled) return; this.settled = key;
+    const need = parts(st.rooms, st.lawn?.stage), { assets } = this.host; assets.drop(idleSheets(this.dungeon, need)); void assets.ready(need);
   }
   private later(t: number, run: () => void): void { this.queue.push({ t, run }); }
   private hint(secs: number, ...what: (Node | string)[]): void { this.hintFor = secs; this.hud?.hint(...what); }
@@ -194,6 +209,26 @@ export class StoryMode {
     if (!lines?.length) return; let t = wait;
     for (const [who, text] of lines) { this.queue.push({ t, run: () => this.hud?.talk(who, text), said: true }); t += 1.6 + text.length * 0.055; }
     this.later(t, () => this.hud?.talk());
+  }
+  /** O que o Gramado pode pedir daqui. */
+  private desk(): Desk {
+    const state = (): Desk['state'] => this.session!.state, hud = (): StoryHud => this.hud!;
+    return {
+      get state() { return state(); }, get hud() { return hud(); }, tale: this.tale,
+      once: (id, then = () => undefined) => this.once(id, then), hint: (secs, text) => this.hint(secs, text), later: (secs, run) => this.later(secs, run), bank: () => this.bank(this.session!.state.story!.save), fight: () => playMusic(this.tale.boss.music),
+      talk: (lines, wait) => { this.queue = this.queue.filter((q) => !q.said); if (!wait) this.hud?.talk(); this.talk(lines, wait); },
+      paper: (letter, then) => this.open(letterPanel(letter, () => { this.close(); then?.(); })),
+    };
+  }
+  /** Antes do duelo, a segunda pessoa escolhe se joga com o Barão. O jogo espera, e a pergunta some sozinha. */
+  private question(): void {
+    const s = this.session, q = s && !this.cine && !s.state.story!.over ? this.lawn?.asking(!(s instanceof OnlineStorySession) || s.seated === 1) ?? null : null;
+    if (!q) { if (this.ask) { const { el, mine } = this.ask; this.ask = null; el.remove(); if (mine) { this.panel = null; this.host.control(true); } } return; }
+    if (!this.ask) {
+      const say = (b: number): void => { s!.answer(b); panel.sent(); }, panel = askPanel(q.mine, s instanceof OnlineStorySession, { yes: () => say(ANSWER.yes), no: () => say(ANSWER.no) });
+      this.ask = { ...panel, mine: q.mine }; if (q.mine) { this.panel = panel.el; this.host.over(panel.el); } else this.hud!.el.append(panel.el);
+    }
+    this.ask.tick(q.left);
   }
   /** O mago salvo avisa uma vez quando o herói está quase caindo. */
   private warn(): void {
@@ -228,8 +263,11 @@ export class StoryMode {
   private play(id: Moment, then: () => void): void {
     const shots = this.tale.scenes[id]; if (!shots) { then(); return; }
     if (this.session) this.hold(true);
-    const key = this.known(id);
-    this.cine = new Cine(this.host.assets, shots, () => { if (!this.cine) return; this.cine = null; if (!progress.seen.includes(key)) saveProgress({ seen: [...progress.seen, key] }); then(); });
+    const need = this.tale.need?.(id), { assets } = this.host, { ticket } = this;
+    if (need && !this.session) assets.drop(idleSheets(this.dungeon, need)); // de cena em cena, fora do jogo
+    if (need && !assets.has(need)) { void assets.ready(need).then((ok) => { if (ok && ticket === this.ticket) this.play(id, then); }); return; }
+    const key = this.known(id), mate = this.pair && !this.pair.owner ? this.mate : null; // o nome da história é o de quem joga com o Necromante
+    this.cine = new Cine(this.host.assets, shots, () => { if (!this.cine) return; this.cine = null; if (!progress.seen.includes(key)) saveProgress({ seen: [...progress.seen, key] }); then(); }, mate ?? undefined);
     this.host.over(this.cine.el);
   }
   /** Como `play`, mas quem já viu a cena (e caiu depois dela) segue direto. */
@@ -241,6 +279,7 @@ export class StoryMode {
   heard(e: SimEvent): void { if (e.k === 'story' && this.session) this.beat(e.e, e.v); }
   private beat(b: StoryBeat, v: number): void {
     const s = this.session!, st = s.state.story!, hud = this.hud!, def = dungeonOf(st), { tale } = this;
+    if (this.lawn?.beat(b, v)) return;
     if (b === 'room') {
       this.queue = this.queue.filter((q) => !q.said);
       const r = def.rooms[v]!, last = v === def.rooms.length - 1, fight = (): void => { playMusic(tale.boss.music); hud.announce(r.forms === undefined ? tale.boss.name : r.name, r.forms === undefined ? 'bad' : 'lugar', 1800); };
@@ -286,7 +325,7 @@ export class StoryMode {
     if (b === 'blaze') { this.hint(0.01); hud.announce('A Ignara reacendeu!', 'memoria', 2200); }
     if (b === 'winter') { this.hint(0.01); hud.announce('O inverno voltou', 'memoria', 2200); }
     if (b === 'bare') hud.announce('A caldeira abriu!', 'memoria', 1300);
-    if (b === 'over') { this.closed = this.run; this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.triumph(); else { this.falls++; this.later(1.7, () => this.fell()); } }
+    if (b === 'over') { this.closed = this.run; this.host.control(false); playMusic(v === 1 ? 5 : 0); this.spent += s.state.tick / TICK_RATE; if (v === 1) this.triumph(); else { this.falls++; this.lawn?.fell(); this.later(this.lawn?.pause ?? 1.7, () => this.fell()); } }
   }
   /** Id da sala em que o herói está, mesmo das que não têm luta. */
   private roomHere(): string { const s = this.session!.state, m = s.mages[s.story!.lead], x = m.x / TILE, y = m.y / TILE; return dungeonOf(s.story!).rooms.find(({ rect: [a, b, w, h] }) => x >= a && y >= b && x < a + w && y < b + h)?.id ?? ''; }
@@ -304,7 +343,8 @@ export class StoryMode {
     const st = s.state.story!, room = st.at >= 0 ? dungeonOf(st).rooms[st.at]!.name : dungeonOf(st).name;
     const more = Math.max(0, st.frag - this.banked); // o que se juntou fica, para a próxima tentativa sair mais forte
     this.earned += more; if (more) saveProgress({ frag: progress.frag + more });
-    this.open(fallen(room, { bed: this.tale.bed, says: this.tale.fallen, frag: more, lit: st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => { if (this.pair) this.pair.again(); else this.start(st.save); }, hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()) }));
+    const duel = !!this.lawn?.dueling;
+    this.open(fallen(room, { bed: duel ? ONCE_MORE : this.tale.bed, says: this.tale.falls?.[this.roomHere()] ?? this.tale.fallen, frag: more, lit: !duel && st.save.lit.some((i) => MAPS[s.state.map].objects[i]?.k === 'fire') }, { retry: () => { if (this.pair) this.pair.again(); else this.start(st.save); }, hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()) }));
   }
   /** A vitória respira antes do fim. No Parque, a cena do abraço só toca depois que alguém entra nele, no clarão do toque. */
   private triumph(): void {
@@ -315,11 +355,12 @@ export class StoryMode {
     const s = this.session; if (!s) return;
     const st = s.state.story!, def = dungeonOf(st), first = !progress.done.includes(def.chapter), more = Math.max(0, st.frag - this.banked), frag = this.earned + more;
     saveProgress({ frag: progress.frag + more, done: [...new Set([...progress.done, def.chapter])], ...(this.pair && !this.pair.owner ? {} : { run: null }) });
-    this.play('fim', () => {
-      const next = CHAPTERS.find((c) => c.n === def.chapter + 1);
+    const close = (): void => {
       const { pair } = this; this.host.leave(); playMusic(0);
-      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: next?.dungeon ? `${next.name} se abriu no mapa.` : `${next?.name ?? 'O próximo capítulo'}: ainda sendo escrito.` }, { hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()), menu: () => this.part(() => this.host.menu()), ...(pair ? { room: () => pair.room() } : {}) });
+      const end = chapterEnd(this.host.assets, { name: def.name, kind: def.hero, first, frag, time: this.spent, falls: this.falls, relics: st.relics, freed: whatNext(def.chapter), ...(def.chapter === CHAPTERS.length ? { title: 'Fim' } : {}) }, { hall: () => this.part(() => void this.sanctuary()), map: () => this.part(() => this.map()), menu: () => this.part(() => this.host.menu()), ...(pair ? { room: () => pair.room() } : {}) });
       this.stop(); this.pair = pair; this.host.show(end.el, end); sfx('win');
-    });
+    };
+    // O último quadro fica na tela, em silêncio, até alguém escolher.
+    this.play('fim', () => { if (!this.lawn) { close(); return; } playMusic(0); this.hold(true); const last = lastScreen(this.host.assets, { again: () => this.part(() => { this.stop(); this.host.rematch(); }), go: () => { last.remove(); this.panel = null; close(); } }); this.panel = last; this.host.over(last); });
   }
 }

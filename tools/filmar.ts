@@ -25,7 +25,7 @@ try {
     bm.frame = () => undefined; const MAGOS = ['necromante', 'roberson', 'ignara', 'nivea', 'voltaire', 'cronos', 'amora'] as const, need = new Set<string>(), extra = bm.assets.extra.bind(bm.assets), rows: Row[] = [], open = (l: readonly Shot[]): InstanceType<typeof Cine> => { const c = new Cine(bm.assets, l, () => undefined); document.querySelector('#ui')!.replaceChildren(c.el); return c; };
     for (const m of MAGOS) bm.assets.mage(m); while (MAGOS.some((m) => !bm.assets.mage(m))) await new Promise((r) => setTimeout(r, 40));
     (bm.assets as { extra: typeof extra }).extra = (n) => { need.add(n); return extra(n); };
-    const nameOf = new Map<unknown, string>([POSTERS, FOES, PROPS, ATLAS.relogio, ATLAS.parque, ATLAS.tempestade].flatMap((t) => Object.entries(t).map(([k, m]) => [m, k] as const)));
+    const nameOf = new Map<unknown, string>([POSTERS, FOES, PROPS, ATLAS.relogio, ATLAS.parque, ATLAS.tempestade, ATLAS.gramado].flatMap((t) => Object.entries(t).map(([k, m]) => [m, k] as const)));
     // Primeira passada: descobre as folhas. Segunda: anota quem atua, com que pose e onde.
     for (const pass of [0, 1]) for (const shot of shots) {
       const s = paced(shot), c = open([s]), log: Record<string, { set: Set<string>; anims: Set<string>; x: number[] }> = {}, cam: number[] = []; let mark = '', since = 0, still = 0, now = '', t = 0;

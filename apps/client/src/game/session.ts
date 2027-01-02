@@ -24,6 +24,7 @@ export interface StoryPlay extends Session {
   /** O mago que esta pessoa conduz. */ readonly lead: 0 | 1;
   /** Esta pessoa conduz a Vela, e não um mago. */ readonly helper: boolean;
   /** O jogo está parado: por esta pessoa ou, em dupla pela rede, pela outra. */ readonly paused: boolean;
+  /** Responde à pergunta de antes do último duelo. */ answer(b: number): void;
   /** Esta pessoa abriu ou fechou uma cena, uma carta ou o menu. */ hold(on: boolean): void;
 }
 
