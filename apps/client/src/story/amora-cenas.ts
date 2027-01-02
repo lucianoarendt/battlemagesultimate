@@ -165,7 +165,7 @@ const caldron: Shot[] = [
   },
   { // e enche a bolsa, pulando para alcançar
     secs: 6, fadeIn: 0.06, fadeOut: 0.5, cues: [[0.5, () => sfx('boing')], [1.7, () => sfx('boing')], [2.9, () => sfx('boing')], [4.2, () => sfx('leaves')]],
-    draw(s, t) { const j = Math.floor(t / 1.2), q = t % 1.2, up = j < 3 ? hop(q, 0.3, 0.6) * 64 : 0, x = 560 + j * 14; stage(s, camera(t, [0, [570, 230, 1.7]], [3.4, [580, 236, 1.8]], [6, [610, 256, 2]]), () => boiler(s, t, { front: () => { person(s, 'necro_livre', act(t, [0, 6], [3.8, 2]), 706, 376, { flip: true }); person(s, j < 3 ? 'amora_joga' : 'amora_lado', j < 3 ? (up > 10 ? 1 : 0) : act(t, [3.6, 0], [4.2, 7], [5, 3]), x, 380, { up }); if (j < 3 && q > 0.6) put(s, 'carta', 0, x + (q < 0.9 ? 76 : mixn(76, 0, span(q, 0.9, 1.15))), 292 - up, { k: 0.62 }); put(s, 'bolsa', 1, x - 12, 322 - up); } })); },
+    draw(s, t) { const j = Math.floor(t / 1.2), q = t % 1.2, up = j < 3 ? hop(q, 0.3, 0.6) * 64 : 0, x = 560 + j * 14; stage(s, camera(t, [0, [570, 230, 1.7]], [3.4, [580, 236, 1.8]], [6, [610, 256, 2]]), () => boiler(s, t, { front: () => { person(s, 'necro_livre', act(t, [0, 6], [3.8, 2]), 706, 376, { flip: true }); person(s, j < 3 ? 'amora_joga' : 'amora_lado', j < 3 ? (up > 10 ? 1 : 0) : act(t, [3.6, 0], [4.2, 7], [5, 3]), x, 380, { up }); if (j < 3 && q > 0.6) put(s, 'carta', 0, x + (q < 0.9 ? 76 : mixn(50, 4, span(q, 0.9, 1.15))), (q < 0.9 ? 292 : mixn(318, 332, span(q, 0.9, 1.15))) - up, { k: 0.62 }); put(s, 'bolsa', 1, x - 12, 322 - up); } })); },
   },
 ];
 /** Na saída da sala: a que tem nome no verso. */
