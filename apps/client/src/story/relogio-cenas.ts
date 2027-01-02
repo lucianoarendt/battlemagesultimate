@@ -289,7 +289,13 @@ const ending: Shot[] = [
     draw(s, t) {
       const inn = span(t, 0.2, 2.6), out = span(t, 4.8, 7.4), inside = t > 2.6 && t < 4.8; stage(s, camera(t, [0, [500, 250, 1.4]], [2.6, [560, 246, 1.6]], [4.8, [560, 246, 1.6]], [6.8, [470, 262, 2]], [7.4, [430, 262, 2.6]], [9.2, [430, 262, 2.8]]), () => {
         shop(s, t); if (inside) s.glow(638, 250, 140 * spark(t, 3.3, 1.2), '#ff7aa8', 1); if (!inside && t < 2.6) { const x = mixn(330, 634, inn); person(s, 'pai_loja', act(t, [0, steps(6), 7]), x, 360); } else if (t >= 4.8) { const x = mixn(634, 150, out); person(s, 'pai_sai', act(t, [0, steps(6), 9]), x, 360, { flip: true, up: hop((t * 1.6) % 1, 0, 0.6) * 6 }); }
-        if (t > 3.4) { s.glow(430, 266, 40, '#ffffff', 0.4); poly(s, [[396, 283], [470, 283], [474, 292], [392, 292]], '#9a4468'); put(s, 'sapatinhos', 0, 432, 284); }
+        const lay = ease(span(t, 2.9, 3.5)), back = ease(span(t, 3.8, 4.4)); // de dentro, o braço dele põe os sapatos na vitrine
+        if (t > 3.5) { s.glow(430, 266, 40, '#ffffff', 0.4); poly(s, [[396, 283], [470, 283], [474, 292], [392, 292]], '#9a4468'); put(s, 'sapatinhos', 0, 432, 284); }
+        if (t > 2.9 && t < 4.4) {
+          const { g } = s, x = mixn(mixn(570, 448, lay), 580, back), y = 262; g.save(); g.beginPath(); g.rect(300, 180, 239, 103); g.clip(); if (t <= 3.5) put(s, 'sapatinhos', 0, x - 16, y + 22);
+          poly(s, [[x + 6, y - 9], [x + 150, y - 20], [x + 150, y + 18], [x + 6, y + 9]], '#1a1220'); poly(s, [[x + 7, y - 6], [x + 150, y - 17], [x + 150, y + 15], [x + 7, y + 6]], '#7a4e30'); poly(s, [[x + 7, y + 1], [x + 150, y + 2], [x + 150, y + 15], [x + 7, y + 6]], '#4f3020');
+          for (const [r, c] of [[9.5, '#1a1220'], [7, '#c98a64']] as const) s.dot(x, y, r, c); g.restore();
+        }
       });
     },
   },
