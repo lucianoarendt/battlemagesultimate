@@ -97,7 +97,7 @@ const rescue: Shot[] = [
     secs: 9.6, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.3, () => sfx('omen')], [7.2, () => sfx('block')]], lines: [say(0.4, 'Onde você leu isso?', 'amora'), say(2.7, 'Saiu de um frasco. Eles fervem as suas cartas e vendem o cheiro na cidade.', 'necromante')],
     draw(s, t) {
       if (t < 6.8) { stage(s, camera(t, [0, [404, 262, 2.4]], [2.4, [410, 258, 2.3]], [2.8, [490, 242, 1.9]], [6.8, [486, 242, 2.05]]), () => cottage(s, t, { ink: true, front: () => pair(s, t, { ax: 404, a: ['amora_lado', act(t, [0, 3], [4.6, 7])], n: ['necro_livre', act(t, [0, 0], [3.4, 2], [5.4, 3])] }) })); return; }
-      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 6.9, 7.4)), out = ease(span(t, 7.9, 8.7)) * 330; s.g.save(); s.g.translate(20, mixn(-120, 50, q)); s.g.rotate(-0.1); scrap(s, 1.3); s.g.restore(); put(s, 'luva', 3, -44 - out, mixn(-110, 62, q), { k: 0.95 }); if (out < 40) put(s, 'luva_dedos', 0, -44 - out, mixn(-110, 62, q), { k: 0.95 }); put(s, 'xicarinha', 0, 220, 60, { k: 2.2 }); });
+      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 6.9, 7.4)), out = ease(span(t, 7.9, 8.7)) * 330; put(s, 'luva', 3, -40 - out, mixn(-110, 62, q), { k: 0.95 }); s.g.save(); s.g.translate(20, mixn(-120, 50, q)); s.g.rotate(-0.1); scrap(s, 1.3); s.g.restore(); put(s, 'luva_dedos', 0, -40 - out, mixn(-110, 62, q), { k: 0.95 }); put(s, 'xicarinha', 0, 220, 60, { k: 2.2 }); });
     },
   },
   { // uma hora
@@ -106,7 +106,7 @@ const rescue: Shot[] = [
   },
   { // o maço, entre as duas xícaras
     secs: 8, fadeIn: 0.06, fadeOut: 0.06, cues: [[1.6, () => sfx('block')]], lines: [say(2.4, 'Estas você deixou para mim. Depois delas, não chegou mais nenhuma.', 'necromante')],
-    draw(s, t) { close(s, [376, 280, 3], () => room(s), 0.5, () => { const k = track(t, [0, 0.9], [2, 0.92], [8, 1.1]); s.g.scale(k, k); tabletop(s); const q = ease(span(t, 0.4, 1.6)), out = ease(span(t, 2.2, 3.2)) * 380, y = mixn(-190, 36, q); put(s, 'xicarinha', 0, -210, 76, { k: 2.4 }); put(s, 'xicarinha', 0, 210, 76, { k: 2.4 }); put(s, 'luva', 0, -26 - out, y + 20, { k: 1 }); put(s, 'maco_perto', 0, 10, y + 14, { k: 0.72 }); if (out < 60) put(s, 'luva_dedos', 0, -40 - out, y + 34, { k: 1 }); s.glow(0, 20, 220 * span(t, 1.6, 3), WARM, 0.35); }); },
+    draw(s, t) { close(s, [376, 280, 3], () => room(s), 0.5, () => { const k = track(t, [0, 0.9], [2, 0.92], [8, 1.1]); s.g.scale(k, k); tabletop(s); const q = ease(span(t, 0.4, 1.6)), out = ease(span(t, 2.2, 3.2)) * 380, y = mixn(-190, 36, q); put(s, 'xicarinha', 0, -210, 76, { k: 2.4 }); put(s, 'xicarinha', 0, 210, 76, { k: 2.4 }); put(s, 'luva', 3, -76 - out, y + 20, { k: 1 }); put(s, 'maco_perto', 0, 10, y + 14, { k: 0.72 }); put(s, 'luva_dedos', 0, -76 - out, y + 20, { k: 1 }); s.glow(0, 20, 220 * span(t, 1.6, 3), WARM, 0.35); }); },
   },
   { // você guardou
     secs: 9, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => sfx('love')]], lines: [say(1.4, 'Você guardou.', 'amora'), say(4.6, 'Eu não sei quem é você, mas conheço esta letra.', 'necromante')],

@@ -113,7 +113,7 @@ const gate: Shot[] = [
     secs: 7.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => sfx('drain')], [2, () => sfx('blunder')], [2.6, () => sfx('splash')], [4.9, () => sfx('grab')]],
     draw(s, t) {
       const cough = t > 1.9 && t < 2.6 ? Math.sin(t * 60) * 1.6 : 0, fly = span(t, 2.6, 3.1), px = mixn(TAP[0] + 16, 318, fly), py = mixn(230, 262, fly * fly) - Math.sin(fly * 3.14) * 16; if (t < 4.7) stage(s, camera(t, [0, [272, 224, 2.7]], [1.9, [272, 224, 2.7]], [3.2, [300, 240, 3.1]], [4.7, [306, 244, 3.2]]), () => { s.g.translate(cough, 0); parkGate(s, { t, full: 0.7, shoes: false, clerk: () => clerk(s, act(t, [0, 3], [2, 1], [3, 0]), 226), front: () => { if (t < 1.9 || (t > 3.3 && t < 4)) { s.g.fillStyle = MIST; s.g.fillRect(TAP[0] + 12, 232, 4, 18); } if (t > 2.55) { s.g.save(); s.g.translate(px, py); s.g.rotate(fly * 5.6); scrap(s, 0.17); s.g.restore(); } } }); });
-      else close(s, [330, 250, 2.8], () => parkGate(s, { t, full: 0.7, shoes: false }), 0.6, () => { const up = 60 * (1 - spring(t, 4.7, 0.5)); s.g.translate(0, up); put(s, 'luva', 3, -26, 12, { k: 1.1 }); s.g.save(); s.g.translate(40, 2); s.g.rotate(-0.08); scrap(s, 1.7, t); s.g.restore(); put(s, 'luva_dedos', 0, -26, 12, { k: 1.1 }); }, '#200c20');
+      else close(s, [330, 250, 2.8], () => parkGate(s, { t, full: 0.7, shoes: false }), 0.6, () => { const up = 60 * (1 - spring(t, 4.7, 0.5)); s.g.translate(0, up); put(s, 'luva', 3, -12, 12, { k: 1.1 }); s.g.save(); s.g.translate(40, 2); s.g.rotate(-0.08); scrap(s, 1.7, t); s.g.restore(); put(s, 'luva_dedos', 0, -12, 12, { k: 1.1 }); }, '#200c20');
     },
   },
   { // uma amostra. Só ele ouve

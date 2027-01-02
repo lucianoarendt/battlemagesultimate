@@ -107,7 +107,7 @@ const NIGHT = ramp('#0c1230', '#1a2657', '#2b3f86', '#4f6fc4'), BOOT = ramp('#0e
 /** Um mago em tamanho de cartaz, na pose que a cena pede. Cada item é o gesto de base com o que muda nele. */
 export type Act = Partial<Pose> & { from?: Anim };
 export function mage(id: MageId, dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void, /** Pontos a mais na frente, para o cajado esticado. */ room = 0): PropSprite {
-  return { ax: 34 * 3, ay: 80 * 3, frames: list.map(({ from = 'idle', f = 0, ...a }, i) => { const l = room ? new Img(FRAME + room, FRAME, 3).at(FOOT_X, FOOT_Y) : frame(3); l.dith = 0; MAGE_ART[id](l, dir, { ...pose(from, f), ...(from === 'idle' && { bob: 0, up: 0, nod: 0 }), acting: true, ...a }); over?.(l, i); const cut = new Img(76 + room, 88, 3); cut.blit(l, (34 - FOOT_X) * 3, (80 - FOOT_Y) * 3); return cut; }) };
+  return { ax: 34 * 3, ay: 80 * 3, frames: list.map(({ from = 'idle', f = 0, ...a }, i) => { const l = room ? new Img(FRAME + room, FRAME, 3).at(FOOT_X, FOOT_Y) : frame(3); l.dith = 0; MAGE_ART[id](l, dir, { ...pose(from, f), ...(from === 'idle' && { bob: 0, up: 0, nod: 0 }), acting: true, ...((id === 'necromante' || id === 'voltaire') && { fingers: ['solta', 'solta'] as const }), ...a }); over?.(l, i); const cut = new Img(76 + room, 88, 3); cut.blit(l, (34 - FOOT_X) * 3, (80 - FOOT_Y) * 3); return cut; }) };
 }
 export const crona = (dir: Dir, list: readonly Act[], over?: (l: Img, f: number) => void): PropSprite => mage('cronos', dir, list.map((a) => ({ bare: true, ...a })), over);
 export const steps = (o: Act = {}): Act[] => Array.from({ length: 8 }, (_, f) => ({ from: 'walk', f, ...o }));
@@ -141,7 +141,7 @@ function wrist(l: Img, f: number): void {
 }
 /** Mão dela que segura algo pela beirada, vinda da direita: os dedos atrás e, na folha `_dedos`, o polegar na frente. */
 function pinch(l: Img, front: boolean): void {
-  if (front) { plump(l, [[22, 4, 8], [12, 0, 6], [2, -2, 4.6], [-6, -1, 4]], true); return; }
+  if (front) { plump(l, [[24, -2, 8], [13, -8, 6], [2, -9.6, 4.6], [-6, -8, 4]], true); return; }
   plump(l, [[92, 8, 10], [52, 6, 7.4], [40, 5, 7]]); for (const [y, x] of [[-9, -16], [-2, -20], [5, -19], [12, -13]] as const) dedinho(l, [[20, y * 0.7 + 4], [2, y], [x, y + 1]], 4); plump(l, [[42, 5, 6.8], [30, 5, 11], [20, 4, 12]]); cuff(l, 52, 17);
 }
 /** Mão dela fechada numa haste em pé, vinda da direita: a palma atrás e, na folha `_dedos`, os quatro dedos que dão a volta por cima. A haste passa em x = 0. */
