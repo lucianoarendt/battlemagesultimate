@@ -135,10 +135,12 @@ const gate: Shot[] = [
   { // a Crona põe a xícara no balcão, e o lacre sobe
     secs: 9.8, fadeIn: 0.06, fadeOut: 0.06, cues: [[2.6, () => sfx('block')], [5.2, () => sfx('block')], [6.4, () => sfx('drain')], [6.9, () => sfx('love')]], lines: [say(0.4, 'Eu tenho.', 'crona')],
     draw(s, t) {
-      const x = track(t, [0, 596], [1.8, 486]), walk = t > 0.2 && t < 1.8, put1 = ease(span(t, 2.2, 2.8)), lift = ease(span(t, 4, 5.2)), at: readonly [number, number] = lift > 0 ? [mixn(392, SPOT[0] + 14, lift), mixn(262, SPOT[1] - 2, lift) - Math.sin(lift * 3.14) * 24] : [mixn(x - 32, 392, put1), mixn(FLOOR - 60, 262, put1)];
+      const x = track(t, [0, 596], [1.8, 486]), walk = t > 0.2 && t < 1.8, put1 = ease(span(t, 2.2, 2.8)), turn = t > 4.3, high = t > 4.9, done = t > 5.3, gx = mixn(330, SPOT[0] + 54, ease(span(t, 4.3, 4.9)));
+      // no balcão, depois na mão do guarda, depois na prateleira
+      const at: readonly [number, number] = high ? [SPOT[0], SPOT[1] - 5] : turn ? [gx - 59, 236] : t > 4 ? [390, mixn(262, 236, ease(span(t, 4, 4.3)))] : [mixn(x - 32, 392, put1), mixn(FLOOR - 60, 262, put1)];
       stage(s, camera(t, [0, [540, 226, 1.9]], [2, [440, 236, 2]], [3, [400, 244, 2.6]], [4, [390, 240, 2.4]], [5.4, [270, 214, 2]], [6.2, [364, 240, 4.6]], [9.8, [364, 240, 5]]), () => parkGate(s, {
-        t, full: mixn(0.7, 0.82, spring(t, 6.6, 0.8)), shoes: false, cup: lift >= 1, clerk: () => { const busy = lift > 0 && lift < 1; put(s, 'guarda_cena', busy ? 6 : act(t, [0, 1], [3.2, 6], [5.2, 7], [6, 0]), mixn(330, 246, lift), 330, { flip: busy }); if (lift > 0 && lift < 1) put(s, 'xicarinha', 0, ...at); },
-        front: () => { trio(s, t, { nx: 560, gx: 620, girl: ['dalva_nova_junta', 0], necro: ['necro_so', act(t, [0, 0], [1.4, 4], [4.4, 2])], cx: x, crona: walk ? ['crona_anda', act(t, [0, steps(), 9])] : t < 2.2 ? ['crona_cha', act(t, [0, 0], [1.8, 4])] : ['crona_vazia', act(t, [2.2, 2], [4.2, 0])] }); if (walk) put(s, 'xicarinha', 0, x - 34, FLOOR - 54); else if (t >= 2.2 && lift <= 0) put(s, 'xicarinha', 0, ...at); },
+        t, full: mixn(0.7, 0.82, spring(t, 6.6, 0.8)), shoes: false, cup: done, clerk: () => { if (t > 4 && !done) put(s, 'xicarinha', 0, ...at, { k: turn ? 0.8 : 1 }); put(s, 'guarda_cena', high && !done ? 8 : act(t, [0, 1], [3.2, 6], [5.3, 7], [6, 0]), gx, 330, { flip: turn && !done }); },
+        front: () => { trio(s, t, { nx: 560, gx: 620, girl: ['dalva_nova_junta', 0], necro: ['necro_so', act(t, [0, 0], [1.4, 4], [4.4, 2])], cx: x, crona: walk ? ['crona_anda', act(t, [0, steps(), 9])] : t < 2.2 ? ['crona_cha', act(t, [0, 0], [1.8, 4])] : ['crona_vazia', act(t, [2.2, 2], [4.2, 0])] }); if (walk) put(s, 'xicarinha', 0, x - 34, FLOOR - 54); else if (t >= 2.2 && t <= 4) put(s, 'xicarinha', 0, ...at); },
       }));
     },
   },
