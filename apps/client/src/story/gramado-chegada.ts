@@ -29,7 +29,7 @@ export const ARRIVAL = cut([
     },
   },
   { // o cajado erguido na mão, e a tábua que range
-    secs: 7, fadeIn: 0.06, fadeOut: 0.06, cues: [...[0.5, 1.1, 1.7, 2.3, 2.9, 3.5, 4.1, 4.7].map((at) => [at, () => sfx('type')] as const), [5.3, () => sfx('gate')]], lines: [[0.8, 'Ele saiu antes do sol, com os sapatos na mão, para não acordar ninguém.', 5.2]],
+    secs: 7, fadeIn: 0.06, fadeOut: 0.06, cues: [...[0.5, 1.1, 1.7, 2.3, 2.9, 3.5, 4.1, 4.7].map((at) => [at, () => sfx('type')] as const), [5.3, () => sfx('gate')]], lines: [[0.8, 'Ele saiu antes do sol, em silêncio, para não acordar ninguém.', 5.2]],
     draw(s, t) { const x = track(t, [0, 60], [5.3, 470]); stage(s, camera(t, [0, [320, 220, 1.05]], [5.2, [430, 236, 1.25]], [5.6, [486, 244, 1.55]], [7, [486, 244, 1.6]]), () => { scenery(s, 'gram_corredor'); person(s, t < 6.4 ? 'gn_cajado' : 'gn_cais', t < 6.4 ? act(t, [0, steps(), 6.4], [5.3, 8]) : 0, x, FLOOR + (t > 5.3 && t < 5.5 ? 1 : 0)); wash(s, '#1c2250', 0.35); s.glow(x + 10, 250, 120, '#8a94d0', 0.18); }); },
   },
   { // o barqueiro que não dorme
@@ -37,31 +37,31 @@ export const ARRIVAL = cut([
     draw(s, t) { stage(s, camera(t, [0, [300, 262, 1.5]], [6.2, [318, 262, 1.66]]), () => dock(s, t, { lit: -4, nx: track(t, [0, 120], [1, 200]), n: t < 1 ? ['gn_cajado', act(t, [0, steps(), 7])] : ['gn_cais', act(t, [1, [0, 1], 1.2])] })); },
   },
   { // ele aponta a outra margem com a mão livre
-    secs: 3.2, fadeIn: 0.06, fadeOut: 0.06, lines: [say(0.5, 'É só para um.', 'necromante')],
+    secs: 3.2, fadeIn: 0.06, fadeOut: 0.06, lines: [say(0.5, 'Hoje eu vou atravessar sozinho.', 'necromante')],
     draw(s, t) { stage(s, camera(t, [0, [236, 246, 2]], [3.2, [244, 246, 2.06]]), () => dock(s, t, { lit: -4, n: ['gn_cais', act(t, [0, 0], [0.35, 2], [2.4, 0])] })); },
   },
   { // a luz acha um rosto de cada vez
-    secs: 6.6, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.4, () => sfx('heal')]], lines: [say(2.5, 'Os outros disseram a mesma coisa, um de cada vez.', 'roberson')],
+    secs: 6.6, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.4, () => sfx('heal')]], lines: [say(2.5, 'Os outros cinco me disseram a mesma coisa, um de cada vez.', 'roberson')],
     draw(s, t) { stage(s, camera(t, [0, [440, 236, 1.1]], [6.6, [450, 242, 1.2]]), () => dock(s, t, { rob: ['gr_lampiao', act(t, [0, 0], [0.35, 2], [0.7, 3])], lit: track(t, [0.5, -2], [2.5, 6]), front: () => s.glow(mixn(360, 690, part(t, 0.5, 2.5)), 268, 130, GREEN, 0.3) })); },
   },
   { // a surpresa
-    secs: 4.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => { sfx('boing'); sfx('splash'); }]], lines: [say(0.6, 'SURPRESA! ...Eu dormi? A surpresa já foi?', 'ignara')],
+    secs: 4.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => { sfx('boing'); sfx('splash'); }]], lines: [say(0.6, 'SURPRESA! Espera, eu dormi? Vocês fizeram a surpresa sem mim?', 'ignara')],
     draw(s, t) { stage(s, camera(t, [0, [436, 262, 1.9]], [4.4, [440, 262, 1.96]]), () => dock(s, t, { rob: ['gr_lampiao', 2], ign: act(t, [0, [0, 1], 1.2], [0.5, 2], [1.5, 3], [3.2, 4]), hop: t > 0.5 ? Math.max(0, 7 * (1 - span(t, 0.5, 2.6))) : 0, niv: act(t, [0, 0], [0.7, 2], [3.4, 0]) })); if (t > 0.5) s.flash(0.2 * (1 - span(t, 0.5, 0.8)), '#ffb060'); },
   },
   { // o convite
-    secs: 3.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.2, () => sfx('leaves')]], lines: [say(0.7, 'O convite só tem o meu nome.', 'necromante')],
+    secs: 3.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.2, () => sfx('leaves')]], lines: [say(0.7, 'O convite veio só para mim.', 'necromante')],
     draw(s, t) { stage(s, camera(t, [0, [224, 244, 2.2]], [3.4, [230, 242, 2.3]]), () => dock(s, t, { n: ['gn_convite', act(t, [0, 0], [0.4, 1])] })); },
   },
   { // o dedo para na bolsa
-    secs: 5.8, fadeIn: 0.06, fadeOut: 0.06, cues: [0.8, 1.3, 1.8, 2.3, 2.8].map((at) => [at, () => sfx('count')] as const), lines: [say(0.5, 'A barca tem seis lugares, e nós somos cinco. Eu contei duas vezes.', 'crona')],
+    secs: 5.8, fadeIn: 0.06, fadeOut: 0.06, cues: [0.8, 1.3, 1.8, 2.3, 2.8].map((at) => [at, () => sfx('count')] as const), lines: [say(0.5, 'A barca tem seis lugares e nós somos cinco, então sobra um. Eu contei duas vezes.', 'crona')],
     draw(s, t) { stage(s, camera(t, [0, [480, 262, 1.7]], [3, [560, 262, 1.8]], [5.8, [572, 262, 1.9]]), () => dock(s, t, { rob: ['gr_lampiao', 0], cro: act(t, [0, 0], [1.4, 2], [1.7, 1], [2.3, 0], [2.3, 1], [2.8, 0], [2.8, 1], [4.6, 2]) })); },
   },
   { // debaixo do chapéu
-    secs: 5.6, fadeIn: 0.06, fadeOut: 0.06, lines: [say(0.5, 'E o envelope eu já li. A letra é bonita demais para ser de um amigo.', 'voltaire')],
+    secs: 5.6, fadeIn: 0.06, fadeOut: 0.06, lines: [say(0.5, 'Eu já li esse envelope, e a letra é bonita demais para ser de um amigo.', 'voltaire')],
     draw(s, t) { stage(s, camera(t, [0, [576, 262, 2.3]], [5.6, [572, 260, 2.45]]), () => dock(s, t, { rob: ['gr_lampiao', 0] })); },
   },
   { // só por fora
-    secs: 6.6, fadeIn: 0.06, fadeOut: 0.06, lines: [say(0.4, 'Você leu a minha carta.', 'necromante'), say(2.7, 'Só por fora. Por dentro, quem leu foi a Amora.', 'voltaire')],
+    secs: 6.6, fadeIn: 0.06, fadeOut: 0.06, lines: [say(0.4, 'Você leu a minha carta.', 'necromante'), say(2.7, 'Eu só li por fora, porque quem abriu foi a Amora.', 'voltaire')],
     draw(s, t) { const b = t > 2.4; stage(s, b ? [600, 262, 2] : [232, 244, 2.1], () => dock(s, t, { rob: ['gr_lampiao', 0], n: ['gn_convite', act(t, [0, 1], [2, 2])], amo: ['amora_banco', t > 4.6 ? 5 : 0, t > 4.6 ? spring(t, 4.6, 0.4) * 5 : 0] })); },
   },
   { // o lugar guardado
@@ -69,7 +69,7 @@ export const ARRIVAL = cut([
     draw(s, t) { const pat = t > 1 && t < 1.7; stage(s, camera(t, [0, [650, 266, 2.2]], [4.2, [640, 266, 2.3]]), () => dock(s, t, { rob: ['gr_lampiao', 0], bag: t < 0.6, amo: ['amora_banco', pat ? 6 : t > 1.7 ? 5 : 0, pat ? 3 * Math.abs(Math.sin((t - 1) * 8)) : 0], front: () => { if (t >= 0.6) put(s, 'bolsa', 0, BX + 168, BY - 78, { k: 0.72 }); } })); },
   },
   { // um vão de água entre os dois
-    secs: 5.2, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.4, () => sfx('splash')]], lines: [say(1.6, 'Calce os sapatos. A madeira está molhada.', 'nivea')],
+    secs: 5.2, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.4, () => sfx('splash')]], lines: [say(1.6, 'Dê a mão e pise devagar, que a madeira está molhada.', 'nivea')],
     draw(s, t) { stage(s, camera(t, [0, [380, 236, 1.12]], [5.2, [350, 240, 1.24]]), () => dock(s, t, { rob: ['gr_lampiao', 0], ign: 4, bag: false, help: act(t, [0, 0], [1.3, 4]), n: ['gn_cais', act(t, [0, 0], [0.8, 3], [2, 0], [3.6, 4])], nx: track(t, [0, NX], [2.6, NX], [3.4, NX + 22]), front: () => put(s, 'bolsa', 0, BX + 168, BY - 78, { k: 0.72 }) })); },
   },
   { // o passo do cais para a barca, de mão dada, e a margem de quem espera
