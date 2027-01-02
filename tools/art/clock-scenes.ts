@@ -41,7 +41,8 @@ export function girl(l: Img, age: number, act: Girl, f: number, gown: Ramp = DRE
 }
 /** Dormindo com o rosto na mesa. A âncora é a beirada da mesa. 0 e 1: respira. */
 function asleep(l: Img, f: number): void {
-  const u = f * -0.8; piece(l, (q) => q.poly([[-13, 9], [6, 9], [6, -5 + u], [0, -12 + u], [-9, -10 + u]], shaded(DRESS, -4, -4, 9, 14))); piece(l, (q) => { q.limb(-3, -5, 8, -3, 2.6, 2.4, DRESS); q.limb(8, -3, 22, -3, 2.4, 2, DRESS); q.ball(23, -3, 2.2, 1.9, FACE); });
+  const u = f * -0.8; for (const d of [1, 0]) piece(l, (q) => { q.limb(5 + d, 14.6, -9 + d, 14.8, 2.3, 2, FACE); q.limb(-8 + d, 14.8, -12 + d, 14.8, 2.2, 2, CREAM); q.limb(-13 + d, 13.4, -14 + d, 15.4, 2, 1.8, LEATHER); }); // de joelhos, sentada nos calcanhares
+  piece(l, (q) => q.poly([[-14, 12.6], [8, 12.6], [6, -5 + u], [0, -12 + u], [-9, -10 + u]], shaded(DRESS, -4, -4, 9, 14))); piece(l, (q) => { q.limb(-3, -5, 8, -3, 2.6, 2.4, DRESS); q.limb(8, -3, 22, -3, 2.4, 2, DRESS); q.ball(23, -3, 2.2, 1.9, FACE); });
   piece(l, (q) => q.lock(6, -11 + u, -2, -8, -4, 0, 3, HAIR, 0.3)); piece(l, (q) => q.ball(11, -10 + u, 8.4, 7.6, HAIR)); piece(l, (q) => q.ball(12.4, -7.4 + u, 6.2, 5, FACE, 0.16)); l.fill(4, -18, 20, -9, (x, y) => (((x - 11) / 8.4) ** 2 + ((y + 10 - u) / 7.6) ** 2 < 1 && y < -10.6 + u + Math.abs(((x + 40) % 5) - 2.5) * 0.7 ? HAIR[x < 10 ? 3 : 2]! : null)); piece(l, (q) => q.lock(18, -13 + u, 26, -11, 25, -4, 3, HAIR, 0.3));
   for (const x of [10, 15]) { l.line(x, -7 + u, x + 1.4, -6.4 + u, INK); l.line(x + 1.4, -6.4 + u, x + 3, -7 + u, INK); } l.rect(12.6, -4 + u, 1.8, 1, hex('#a84a44')); l.disc(8.4, -5 + u, 1.2, hex('#f49a90', 150)); l.line(18, -3, 16, 3, CREAM[3]!);
 }
@@ -159,7 +160,7 @@ function stool(l: Img): void { piece(l, (q) => { for (const s of [-1, 1]) q.limb
 function toes(l: Img): void { plump(l, [[-8, -70, 10], [-8, -44, 9], [-9, -16, 8], [-6, -10, 9]]); piece(l, (q) => q.poly([[-20, -36], [4, -36], [3, -20], [-19, -20]], CREAM[2]!)); for (let i = 0; i < 4; i++) plump(l, [[22, -6 + i * 0.6, 4.4], [28 + [3, 3, 2, 0][i]!, -8 + i * 2.8, [4.4, 3.8, 3.4, 3][i]!]], true); piece(l, (q) => { q.poly([[-22, 2], [-22, -16], [-8, -19], [6, -13], [24, -10], [25, -5], [22, 2]], shaded(LEATHER, 0, -8, 24, 12)); q.rect(-23, 1, 50, 4, LEATHER[0]!); q.line(-8, -12, 6, -8, LEATHER[3]!); }); }
 
 export const CLOCK_POSTERS: Record<string, PropSprite> = {
-  dalva_dorme: set(56, 36, 22, 24, 2, asleep, 3), nonato_ergue: set(64, 84, 22, 76, 6, lift, 3), nonato_tenta: set(64, 76, 22, 68, 6, heft, 3), nonato_colo: set(64, 76, 22, 68, 6, carry, 3),
+  dalva_dorme: set(56, 44, 22, 24, 2, asleep, 3), nonato_ergue: set(64, 84, 22, 76, 6, lift, 3), nonato_tenta: set(64, 76, 22, 68, 6, heft, 3), nonato_colo: set(64, 76, 22, 68, 6, carry, 3),
   nonato_anda: set(56, 64, 24, 56, 6, (l, f) => adult(l, NONATO, stroll(f)), 3), nonato_volta: set(56, 64, 24, 56, 6, (l, f) => adult(l, WORN, stroll(f)), 3), ivone_anda: set(56, 64, 24, 56, 6, (l, f) => adult(l, IVONE, stroll(f)), 3),
   /** 0 em pé, 1 e 2 se curva até a testa da menina. */
   ivone_beija: set(56, 64, 24, 56, 3, (l, f) => adult(l, IVONE, [{}, { bow: 0.7, lean: 4, near: [11, 11] as V }, { bow: 1.1, lean: 7, squat: 0.3, near: [12, 11] as V }][f]!), 3),
