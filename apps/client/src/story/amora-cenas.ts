@@ -68,7 +68,7 @@ const meeting: Shot[] = [
         const fix = t > 1.5, k = spring(t, 1.5, 0.4), come = spring(t, 0.3, 0.6); his(s, t, fix ? 1 : 0, act(t, [0, 0], [0.6, 1], [2.2, 2], [2.32, 1], [2.9, 0]), fix ? 3 * Math.exp(-(t - 1.5) * 5) : 0);
         pinch(s, fix ? mixn(250, 222, k) : mixn(520, 250, come), fix ? mixn(40, -92, k) : 40);
       }); return; }
-      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 4.2, 5.4)), x = mixn(190, 40, q), hand = t > 5.8 ? mixn(0, 260, ease(span(t, 5.8, 6.8))) : 0; s.g.save(); s.g.translate(x, 74); s.g.rotate(0.05); s.g.scale(0.62, 0.62); envelope(s, 78, 50, false); write(s, 'Amora', 0, 4, 34, '#7a2048', 0.12); s.g.restore(); put(s, 'bolo', 1, -20, 60, { k: 2.3 }); if (t > 3.6) put(s, 'mao_amora', 0, mixn(400, x + 78, ease(span(t, 3.6, 4.2))) + hand, 78, { k: 0.9 }); s.glow(-230, -60, 170, WARM, 0.5); });
+      close(s, [376, 280, 3], () => room(s), 0.5, () => { tabletop(s); const q = ease(span(t, 4.2, 5.4)), x = mixn(190, 40, q), hand = t > 5.8 ? mixn(0, 260, ease(span(t, 5.8, 6.8))) : 0; s.g.save(); s.g.translate(x, 74); s.g.rotate(0.05); s.g.scale(0.62, 0.62); envelope(s, 78, 50, false); write(s, 'Amora', 0, 4, 34, '#7a2048', 0.12); s.g.restore(); put(s, 'bolo', 1, -20, 60, { k: 2.3 }); if (t > 3.6) for (const part of ['mao_amora', 'mao_amora_dedos']) put(s, part, 0, mixn(400, x + 78, ease(span(t, 3.6, 4.2))) + hand, 78, { k: 0.9 }); s.glow(-230, -60, 170, WARM, 0.5); });
     },
   },
   { // duas xícaras
