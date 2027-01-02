@@ -28,7 +28,7 @@ export interface BarPose {
   /** Ponta da mangueira: na mão esquerda, num ponto do chão, ou recolhida no carretel. */ hose: 'mao' | V | null; /** Carretel nas costas. */ reel: boolean;
   /** Vento no casaco, de -2 a 2. */ wind: number;
   /** Orbe na mão direita: tamanho de 0 a 1 e cor; `cinco` gira as cinco. */ orb: { k: number; c: string } | null;
-  /** Não solta fumaça. */ still?: boolean;
+  /** Não solta fumaça. */ still?: boolean; /** O que ele segura: vai por cima do corpo e por baixo das mãos, em pontos do desenho. */ grip?: (g: G) => void;
 }
 const HIP = -30, REACH = 10, FIVE = [1, 1, 1, 1, 1] as const, DARK = [0, 0, 0, 0, 0] as const;
 /** De pé, de casaco aberto e tesoura na mão, como luta. */
@@ -93,6 +93,7 @@ export function drawBarao(g: G, sheet: Sheet, p: BarPose): void {
   if (!plain) part('aba', waist, p.lean * 0.5, 1, drop, gale);
   if (p.shears?.belt) { const o: V = on(-8, 3); part('tesoura', [o[0], o[1]], 1.5 + Math.sin(p.t * 2) * 0.05, 0.62, 0.62, 1); part('tesoura', [o[0], o[1]], 1.56 + Math.sin(p.t * 2) * 0.05, 0.62, 0.62, 0); }
   const look = p.look ?? d, a = p.lean * 0.55 + p.nod, f = BAR_FACES.indexOf(p.face); if (!p.hat) part('topete', neck, a, 1, 1, look === 0 ? 2 : look > 0 ? 0 : 1); part(look === 0 ? 'cabeca_f' : look > 0 ? 'cabeca_d' : 'cabeca_e', neck, a, 1, 1, f); hat(neck, a);
+  if (p.grip) { g.save(); p.grip(g); g.restore(); }
   // O braço do lado para onde ele olha é o mais longe: vai primeiro.
   for (const w of d > 0 ? (['left', 'right'] as const) : (['right', 'left'] as const)) if (front(w)) arm(w);
   if (p.shears?.both && !p.shears.belt) { const h = barHand(p, 'left'); part('mao', h.at, p.shears.a + (Math.cos(h.a - p.shears.a) < 0 ? Math.PI : 0), 1, 1, 4 + nude); }
