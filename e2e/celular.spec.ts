@@ -92,6 +92,6 @@ test('celular: a descrição de uma relíquia não cobre o mago nem os botões',
   }, { at, x, y, ids, wave: r.waves.length });
   const card = page.locator('.oferta.on'); await expect(card.locator('.relic')).toBeVisible(); await page.waitForTimeout(700); await page.screenshot({ path: info.outputPath('reliquia.png') });
   const box = (await card.boundingBox())!, feet = await page.evaluate(() => { const { bm } = window as unknown as { bm: { inspect(): { s: MatchState }; scene: { toScreen(x: number, y: number): { x: number; y: number } } } }, m = bm.inspect().s.mages[0]; return bm.scene.toScreen(m.x, m.y).y; });
-  expect(box.y).toBeGreaterThan(feet + 20); expect(box.y + box.height).toBeLessThanOrEqual(412);
+  expect(box.y).toBeGreaterThan(feet + 20); expect(box.y + box.height).toBeLessThanOrEqual(412); expect(box.height).toBeLessThan(75);
   for (const sel of ['.stick.move', '.tbtn.t1', '.stick.aim']) { const b = (await page.locator(sel).boundingBox())!; expect(b.x >= box.x + box.width || b.x + b.width <= box.x).toBe(true); }
 });
