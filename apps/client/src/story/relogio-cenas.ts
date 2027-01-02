@@ -262,7 +262,7 @@ const ending: Shot[] = [
   { // e ela o toma até o fundo
     secs: 7.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[3.1, () => sfx('block')]], lines: [say(4, 'O que acontece amanhã?', 'necromante')],
     draw(s, t) {
-      if (t < 3.2) { stage(s, [532, 256, 3], () => house(s, t, { lit: 0, front: () => wash(s, '#10122c', 0.5) })); const { g } = s, k = Math.min(s.W / 640, s.H / 360); g.save(); g.translate(s.W / 2, s.H / 2); g.scale(k, k); put(s, 'xicara', act(t, [0, 0], [0.7, 1], [1.4, 2], [2.1, 3]), 0, 26 - 10 * spring(t, 0.3, 0.6), { k: 1.7, rot: -0.16 * Math.sin(span(t, 0.3, 2.4) * 3.14) }); g.restore(); }
+      if (t < 3.2) { stage(s, [532, 256, 3], () => house(s, t, { lit: 0, front: () => wash(s, '#10122c', 0.5) })); const { g } = s, k = Math.min(s.W / 640, s.H / 360); g.save(); g.translate(s.W / 2, s.H / 2); g.scale(k, k); const leave = 420 * ease(span(t, 2.5, 3.1)); g.translate(0, 26 - 10 * spring(t, 0.3, 0.6)); g.rotate(-0.16 * Math.sin(span(t, 0.3, 2.4) * 3.14)); put(s, 'mao_crona', 0, 176 + leave, -24); put(s, 'xicara', act(t, [0, 0], [0.7, 1], [1.4, 2], [2.1, 3]), 0, 0, { k: 1.7 }); put(s, 'mao_crona_dedos', 0, 176 + leave, -24); g.restore(); }
       else stage(s, camera(t, [3.2, [486, 226, 1.9]], [7.4, [480, 222, 2.05]]), () => house(s, t, { lit: 0, dawn: span(t, 3.2, 9), front: () => { person(s, 'necro_frente', act(t, [3.2, 2], [3.8, 0], [6, 1]), 418, FLOOR); person(s, 'crona_cha', act(t, [3.2, 4], [5.4, 1]), 528, FLOOR + 4); } }));
     },
   },
