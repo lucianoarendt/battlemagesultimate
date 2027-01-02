@@ -77,6 +77,13 @@ function seatedRobe(l: Img, c: Ramp, hem: Ramp, ink = EDGE): void {
   piece(l, (q) => { q.poly([[-10.4, -9.4], [10.4, -9.4], [9.4, -2], [-9.4, -2]], (x) => c[Math.abs(x) < 1.2 ? 0 : x < 3 ? 2 : 1]!); q.poly([[-6, -14], [6, -14], [10.8, -10], [9.8, -7.6], [3, -6.8], [0, -8], [-3, -6.8], [-9.8, -7.6], [-10.8, -10]], shaded(c, -3, -11, 13, 9)); }, ink);
   piece(l, (q) => { for (let x = -9; x <= 9; x += 2.25) q.ball(x, -2, 1.8, 1.6, hem); }, ink);
 }
+/** O colo dela com as mãos juntas: as duas mangas descem dos ombros, com o punho de pele, e as mãos pequenas se encontram no meio. */
+const clasped = (cx: number) => (l: Img): void => {
+  seatedRobe(l, ROBE, FLUFF);
+  for (const s of [-1, 1]) piece(l, (q) => { q.limb(s * 5 + cx * 0.3, -18.4, s * 6.4 + cx * 0.6, -14.4, 2.3, 2.3, ROBE, 0.2); q.limb(s * 6.4 + cx * 0.6, -14.4, s * 3.6 + cx, -12.6, 2.3, 2, ROBE, 0.2); }, EDGE);
+  for (const s of [-1, 1]) piece(l, (q) => q.ball(s * 3 + cx, -12.4, 1.5, 2, FLUFF), EDGE);
+  piece(l, (q) => { q.ball(cx + 0.9, -12.3, 1.7, 1.6, SKIN); q.ball(cx - 0.8, -12.5, 1.7, 1.6, SKIN); }, hex('#a06a72'));
+};
 /** De joelhos à japonesa, de lado: o manto cobre as pernas dobradas, e o tronco continua à vista. */
 function seizaRobe(l: Img, c: Ramp, hem: Ramp, ink = EDGE): void { cutLegs(l, -5.6); piece(l, (q) => { q.limb(-9, -2.6, 11, -2.4, 3.2, 2.8, c, -0.2); q.limb(-3, -6, 10, -4.6, 3.4, 3, c, 0.12); q.line(-8, -3, 11, -2.4, c[0]!); }, ink); piece(l, (q) => { for (let x = -11; x <= 13; x += 2.4) q.ball(x, 0.4, 1.7, 1.3, hem); }, ink); }
 function hat(l: Img, x: number, y: number, k = 1): void { piece(l, (q) => { q.limb(x, y - 2, x - 1, y - 9 * k, 6.4 * k, 4 * k, HAT); q.limb(x - 1, y - 9 * k, x - 9 * k, y - 15 * k, 3.4 * k, 0.6, HAT); }); piece(l, (q) => q.ball(x, y, 13 * k, 3 * k, HAT)); piece(l, (q) => q.limb(x - 5 * k, y - 2.6, x + 5 * k, y - 2.6, 1.1, 1.1, COPPER)); }
@@ -127,8 +134,8 @@ export const LAWN_CAST: Record<string, PropSprite> = {
   // ---- a Nívea
   /** De lado, sem o cajado: 0 e 1 respira, 2 lê a etiqueta, 3 passa a mão na prateleira, 4 estende a mão, 5 olha para cima. */ gv_lado: nivea('side', [{}, { bob: 1, f: 2 }, { nod: 2 }, { up: 20, reach: 4, nod: -1 }, { up: 7, reach: 2 }, { nod: -2.4 }]), gv_anda: nivea('side', steps()),
   /** De joelhos: 0 e 1 respira, 2 tira o floco, 3 com o floco na palma, olhando. */ gv_joelho: nivea('side', [{ bob: 7 }, { bob: 7.6, f: 2 }, { bob: 7, up: 15, reach: 3, nod: -1 }, { bob: 7, up: 6, reach: -2, nod: 2 }].map((a) => ({ ...a, lap: (l: Img) => seizaRobe(l, ROBE, FLUFF) })), (l, f) => { if (f > 1) { const [x, y] = f === 2 ? [21.6, -23] : [16.6, -14.4]; for (let i = 0; i < 6; i++) { const a = i * 1.047; l.hair(x!, y!, x! + Math.cos(a) * 3.6, y! + Math.sin(a) * 3.6, hex('#ffffff')); } } }),
-  /** Sentada na cadeira ou no banco da barca: 0 e 1 respira, 2 vira o rosto para a outra, 3 conta nos dedos. */
-  gv_senta: nivea('front', [{}, { f: 2, bob: 0.6 }, { nod: 2, lean: -2 }, { up: 9, reach: -8, nod: 2 }].map((a) => ({ bare: 'uma' as const, up: 0, reach: -17, ...a, lap: (l: Img) => seatedRobe(l, ROBE, FLUFF) })), (l, f) => { arm(l, ROBE, [-5 - (f === 2 ? 1.2 : 0), -18.4], [-3.4, -12.4], 2, EDGE); piece(l, (q) => q.ball(-4, -12.8, 2.7, 2.3, FLUFF), EDGE); piece(l, (q) => q.ball(-1.2, -12.4, 2, 1.9, SKIN), EDGE); }), cadeira_gelo: set(32, 44, 16, 40, 1, chair, 3),
+  /** Sentada na cadeira ou no banco da barca, com as mãos juntas no colo: 0 e 1 respira, de frente, 2 vira o rosto para a outra. 3: fecha os olhos, ouvindo. */
+  gv_senta: join(nivea('down', [{}, { f: 2, bob: 0.6 }].map((a) => ({ ...a, bare: 'duas' as const, lap: clasped(0) }))), nivea('front', [{ nod: 1.4, bare: 'duas' as const, lap: clasped(2) }, { nod: 2, f: 4, bare: 'duas' as const, lap: clasped(2) }]), [0, 1, 2, 3]), cadeira_gelo: set(32, 44, 16, 40, 1, chair, 3),
   // ---- o Voltaire
   /** De chapéu no peito: 0 segura, 1 olha para baixo, 2 respira. */ gl_chapeu: volt('front', [{}, { nod: 3 }, { bob: 1 }].map((a) => ({ hatless: true, up: 2, reach: -14, hand: [-8, -24] as const, fingers: ['punho', 'punho'] as const, ...a })), (l) => { hat(l, 0, -22, 0.84); for (const s of [-1, 1]) piece(l, (q) => { q.ball(s * 9.4, -22, 2.3, 2, METAL); q.limb(s * 9, -23, s * 6, -24.2, 0.9, 0.7, METAL, 0.3); }); }),
   /** De mãos no bolso: 0 e 1 respira, 2 olha para baixo, 3 ri pelo nariz. */ gl_bolso: volt('front', poses({ up: 1, reach: -12, hand: [-8, -19] }, { up: 1, reach: -12, hand: [-8, -18], bob: 1 }, { up: 1, reach: -12, hand: [-8, -19], nod: 3 }, { up: 1, reach: -12, hand: [-8, -20], nod: 1, bob: -1.4 }).map((a) => ({ ...a, fingers: ['punho', 'punho'] as const }))),

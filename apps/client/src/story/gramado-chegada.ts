@@ -6,16 +6,16 @@ import { WARM, close, crypt, envelope } from './parque-palco.ts';
 
 /** A chegada: ele tenta ir sozinho, e os outros já estavam na barca. O gesto é a mão que alguém estende. */
 const BX = 528, BY = 352, NX = 206, NY = 352, clink = (at: number): readonly [number, () => void] => [at, () => sfx('thud')];
-interface Crew { ign?: number | null; niv?: number; cro?: number; vol?: number; amo?: readonly [id: string, f: number, up?: number]; bag?: boolean; rob?: readonly [id: string, f: number]; /** Até onde a luz do lampião chegou, em lugares. */ lit?: number; hop?: number; /** A Nívea de pé, virada para o cais: a pose dela. */ help?: number }
+interface Crew { ign?: number | null; cro?: number; vol?: number; amo?: readonly [id: string, f: number, up?: number]; bag?: boolean; rob?: readonly [id: string, f: number]; /** Até onde a luz do lampião chegou, em lugares. */ lit?: number; hop?: number; /** A Nívea de pé, virada para o cais: a pose dela. */ help?: number }
 /** A barca com os cinco, do barqueiro à proa. O sexto lugar é o da bolsa. */
 function crew(s: Cine, t: number, o: Crew = {}): void {
   const { lit = 9 } = o, dark = (i: number): number => 1 - span(lit, i - 0.6, i + 0.4), breath = Math.floor(t * 1.2) % 2, up = (o.rob?.[1] ?? 0) >= 2, help = o.help !== undefined,
     rob: Rider = { id: o.rob?.[0] ?? 'gr_lampiao', f: o.rob?.[1] ?? breath, at: -1, k: 0.8, dark: 0, flip: !up }, cro: Rider = { id: 'gc_conta', f: o.cro ?? 2, at: 2, dx: -5, dark: dark(2) }, riders: Rider[] = [
-    ...(up ? [] : [rob]), ...(o.ign === null ? [] : [{ id: 'gi_dorme', f: o.ign ?? breath, at: 0, dark: dark(0), up: o.hop ?? 0, ...(help && { dx: 20, flip: true }) }]), ...(help ? [{ id: 'gv_lado', f: o.help!, at: 0, dx: -28, up: 6, flip: true }] : [{ id: 'gv_senta', f: o.niv ?? breath, at: 1, dark: dark(1), flip: true }]),
+    ...(up ? [] : [rob]), ...(o.ign === null ? [] : [{ id: 'gi_dorme', f: o.ign ?? breath, at: 0, dark: dark(0), up: o.hop ?? 0, ...(help && { dx: 52, flip: true }) }]), ...(help ? [{ id: 'gv_lado', f: o.help!, at: 0, dx: -6, up: 4, flip: true }] : [{ id: 'gv_senta', f: breath, at: 1, dark: dark(1) }]),
     ...(o.cro === 1 ? [] : [cro]), { id: 'gl_dorme', f: o.vol ?? breath, at: 3, dark: dark(3) }, ...(o.cro === 1 ? [cro] : []), { id: o.amo?.[0] ?? 'amora_banco', f: o.amo?.[1] ?? 0, at: 5, dark: dark(5), up: o.amo?.[2] ?? 0, flip: true }, ...(up ? [rob] : [])];
   boat(s, t, BX, BY, { riders, dark: dark(1) * 0.8, rot: o.hop ? Math.sin(t * 9) * 0.02 * o.hop : 0, cargo: () => { put(s, 'remo', 0, 20, -10, { k: 0.5 }); if (o.bag !== false) put(s, 'bolsa', 0, 102, -88, { k: 0.8, ...(dark(4) > 0 && { tint: '#101a38', tk: 0.8 * dark(4) }) }); } });
 }
-const dock = (s: Cine, t: number, o: Crew & { n?: readonly [id: string, f: number]; nx?: number; front?: () => void } = {}): void => quay(s, t, DAWN, { fog: 1, front: () => { crew(s, t, o); person(s, o.n?.[0] ?? 'gn_cais', o.n?.[1] ?? 0, o.nx ?? NX, NY, { k: 0.84 }); s.glow(BX - 172, BY - 60, 90, GREEN, 0.5); o.front?.(); } });
+const dock = (s: Cine, t: number, o: Crew & { n?: readonly [id: string, f: number]; nx?: number; front?: () => void } = {}): void => quay(s, t, DAWN, { fog: 1, front: () => { crew(s, t, o); person(s, o.n?.[0] ?? 'gn_cais', o.n?.[1] ?? 0, o.nx ?? NX, NY, { k: 0.84 }); s.glow(BX - 172, BY - 60, 90, GREEN, o.help === undefined ? 0.5 : 0.18); o.front?.(); } });
 
 export const ARRIVAL = cut([
   { // as cartas, o envelope, e o fio no lugar do botão
@@ -46,7 +46,7 @@ export const ARRIVAL = cut([
   },
   { // a surpresa
     secs: 4.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.5, () => { sfx('boing'); sfx('splash'); }]], lines: [say(0.6, 'SURPRESA! Espera, eu dormi? Vocês fizeram a surpresa sem mim?', 'ignara')],
-    draw(s, t) { stage(s, camera(t, [0, [436, 262, 1.9]], [4.4, [440, 262, 1.96]]), () => dock(s, t, { rob: ['gr_lampiao', 0], ign: act(t, [0, [0, 1], 1.2], [0.5, 2], [1.5, 3], [3.2, 4]), hop: t > 0.5 ? Math.max(0, 7 * (1 - span(t, 0.5, 2.6))) : 0, niv: act(t, [0, 0], [0.7, 2], [3.4, 0]) })); if (t > 0.5) s.flash(0.2 * (1 - span(t, 0.5, 0.8)), '#ffb060'); },
+    draw(s, t) { stage(s, camera(t, [0, [436, 262, 1.9]], [4.4, [440, 262, 1.96]]), () => dock(s, t, { rob: ['gr_lampiao', 0], ign: act(t, [0, [0, 1], 1.2], [0.5, 2], [1.5, 3], [3.2, 4]), hop: t > 0.5 ? Math.max(0, 7 * (1 - span(t, 0.5, 2.6))) : 0 })); if (t > 0.5) s.flash(0.2 * (1 - span(t, 0.5, 0.8)), '#ffb060'); },
   },
   { // o convite
     secs: 3.4, fadeIn: 0.06, fadeOut: 0.06, cues: [[0.2, () => sfx('leaves')]], lines: [say(0.7, 'O convite veio só para mim.', 'necromante')],
@@ -94,4 +94,4 @@ function plank(s: Cine, t: number): void {
   put(s, 'mao_nivea_perto', 2, x + 30, y + 14, { k: 0.9 }); put(s, 'luva', hold < 0.6 ? 0 : 2, mixn(64, 112, hold), y, { k: 0.72 }); if (hold >= 1) put(s, 'mao_nivea_frente', 0, x + 22, y - 2, { k: 0.9 });
 }
 /** Todos sentados, e o Roberson rema. */
-function boatOff(s: Cine, t: number): void { boat(s, t, 340, 336, { wake: 1, oars: [{ at: -1, a: t * 2 }], riders: [{ id: 'gr_rema', f: act(t, [0, [0, 1, 2, 1], 2]), at: -1, k: 0.8 }, { id: 'gi_dorme', f: 4, at: 0 }, { id: 'gv_senta', f: Math.floor(t) % 2, at: 1, flip: true }, { id: 'gc_conta', f: 2, at: 2 }, { id: 'gl_dorme', f: Math.floor(t) % 2, at: 3 }, { id: 'gn_senta', f: act(t, [0, 0], [4, 3]), at: 4, dx: -6 }, { id: 'amora_banco', f: 0, at: 5, dx: 8, flip: true }] }); }
+function boatOff(s: Cine, t: number): void { boat(s, t, 340, 336, { wake: 1, oars: [{ at: -1, a: t * 2 }], riders: [{ id: 'gr_rema', f: act(t, [0, [0, 1, 2, 1], 2]), at: -1, k: 0.8 }, { id: 'gi_dorme', f: 4, at: 0 }, { id: 'gv_senta', f: Math.floor(t) % 2, at: 1 }, { id: 'gc_conta', f: 2, at: 2 }, { id: 'gl_dorme', f: Math.floor(t) % 2, at: 3 }, { id: 'gn_senta', f: act(t, [0, 0], [4, 3]), at: 4, dx: -6 }, { id: 'amora_banco', f: 0, at: 5, dx: 8, flip: true }] }); }
