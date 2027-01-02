@@ -183,7 +183,7 @@ const card: Shot[] = [
   },
   { // ele devolve o cartão a ela
     secs: 5.4, fadeIn: 0.06, fadeOut: 0.5, cues: [[0.6, () => sfx('block')], [2.2, () => sfx('grab')]], lines: [say(1.6, 'Guarde. Ainda pode servir.', 'necromante')],
-    draw(s, t) { const x = 604, [hx, hy] = GRAB[2]; stage(s, camera(t, [0, [566, 226, 2]], [2.2, [560, 236, 2.3]], [5.4, [540, 244, 2.7]]), () => office(s, 17.2, () => { const cx = track(t, [0, x + hx], [2.6, x + hx], [3.3, 524], [3.7, 520]), cy = track(t, [0, FLOOR + hy + 8], [2.6, FLOOR + hy + 8], [3.3, FLOOR - 66], [3.6, FLOOR - 66], [3.8, FLOOR - 50]); poly(s, [[cx - 11, cy - 7], [cx + 11, cy - 7], [cx + 11, cy + 8], [cx - 11, cy + 8]], '#1a1220'); poly(s, [[cx - 9, cy - 5], [cx + 9, cy - 5], [cx + 9, cy + 6], [cx - 9, cy + 6]], '#f0e2bc'); person(s, 'necro_pega', act(t, [0, 2], [1, 3], [3.4, 1], [4.4, 0]), x, FLOOR); person(s, 'crona_lado', act(t, [0, 2], [1.4, 0], [2.5, 4], [3.8, 2]), 468, FLOOR); })); },
+    draw(s, t) { const x = 604, [hx, hy] = GRAB[2]; stage(s, camera(t, [0, [566, 226, 2]], [2.2, [560, 236, 2.3]], [5.4, [540, 244, 2.7]]), () => office(s, 17.2, () => { const low = t > 2.6, cx = low ? track(t, [2.6, x - 68], [2.9, x - 68], [3.3, 530], [3.8, 532]) : x + hx - 8, cy = low ? track(t, [2.6, FLOOR - 82], [2.9, FLOOR - 82], [3.3, FLOOR - 68], [3.6, FLOOR - 68], [3.8, FLOOR - 50]) : FLOOR + hy - 10; poly(s, [[cx - 11, cy - 7], [cx + 11, cy - 7], [cx + 11, cy + 8], [cx - 11, cy + 8]], '#1a1220'); poly(s, [[cx - 9, cy - 5], [cx + 9, cy - 5], [cx + 9, cy + 6], [cx - 9, cy + 6]], '#f0e2bc'); person(s, 'necro_pega', act(t, [0, 2], [1, 3], [2.6, 1], [4.4, 0]), x, FLOOR); person(s, 'crona_lado', act(t, [0, 2], [1.4, 0], [2.5, 4], [3.8, 2]), 468, FLOOR); })); },
   },
 ];
 
