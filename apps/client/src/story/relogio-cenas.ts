@@ -139,7 +139,7 @@ function office(s: Cine, hour: number, draw: () => void): void { scenery(s, 'rel
 function timecard(s: Cine, stamp: number, k = 1): void {
   const { g } = s; g.save(); g.scale(k, k); poly(s, [[-154, -96], [158, -96], [158, 102], [-154, 102]], '#1a1220', 0.5); poly(s, [[-158, -100], [140, -100], [158, -82], [158, 98], [-158, 98]], '#1a1220'); poly(s, [[-155, -97], [139, -97], [155, -81], [155, 95], [-155, 95]], '#f0e2bc'); poly(s, [[-155, -97], [139, -97], [155, -81], [155, -66], [-155, -66]], '#2e4a38');
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '22px BattleMages'; g.fillStyle = '#f0e2bc'; g.fillText('Cartão de ponto', -142, -82); g.fillStyle = '#1a1220'; for (const [i, l] of ['Nome: Crona', 'Função: corda', 'Entradas: 1.097', 'Saídas: 0'].entries()) { g.font = '24px BattleMages'; g.fillText(l, -142, -44 + i * 32); g.fillStyle = '#c8b48a'; g.fillRect(-142, -30 + i * 32, 284, 1); g.fillStyle = '#1a1220'; }
-  if (stamp > 0) { g.save(); g.translate(76, 64); g.rotate(-0.14); const q = mixn(2.6, 1, Math.min(1, stamp)); g.scale(q, q); g.globalAlpha = Math.min(1, stamp * 1.4) * 0.92; g.strokeStyle = g.fillStyle = '#b5241c'; g.lineWidth = 4; g.strokeRect(-74, -19, 148, 38); g.font = '26px BattleMages'; g.textAlign = 'center'; g.fillText('COMPARECEU', 0, 1); g.restore(); } g.restore();
+  if (stamp > 0) { g.save(); g.translate(58, 62); g.rotate(-0.1); const q = mixn(2.6, 1, Math.min(1, stamp)); g.scale(q, q); g.globalAlpha = Math.min(1, stamp * 1.4) * 0.92; g.strokeStyle = g.fillStyle = '#b5241c'; g.lineWidth = 4; g.strokeRect(-88, -19, 176, 38); g.font = '26px BattleMages'; g.textAlign = 'center'; g.fillText('COMPARECEU', 0, 1); g.restore(); } g.restore();
 }
 const card: Shot[] = [
   { // um minuto, com um dedo só
